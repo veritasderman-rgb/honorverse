@@ -8,6 +8,20 @@
     }
   },
   "rewrites": [
-    { "source": "/analytika", "destination": "/analytika.html" }
+    {
+      "source": "/analytika",
+      "destination": "/analytika.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    }
   ]
 }

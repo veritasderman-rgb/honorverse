@@ -1,2 +1,6 @@
+# Wall of Battle nemá být ve vyhledávačích. Proto tu NENÍ „Disallow: /“:
+# zákaz procházení by Googlu bránil přečíst noindex (meta tag i hlavičku
+# X-Robots-Tag) a stránka by mohla zůstat v indexu jako
+# „Indexed, though blocked by robots.txt“. Google ji musí projít, aby ji vyřadil.
 User-agent: *
-Disallow: /
+Allow: /
