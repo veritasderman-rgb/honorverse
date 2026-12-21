@@ -566,3 +566,5 @@ export type WorkerInMsg =
 export type WorkerOutMsg =
   | { kind: 'snapshot'; state: SimState; compression: number }
   | { kind: 'ready'; scenario: Scenario }
+  /** worker odmítl zprávu (např. obnovu s neznámým scénářem) */
+  | { kind: 'error'; reason: 'unknownScenario' | 'invalidState'; message: string }

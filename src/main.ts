@@ -38,6 +38,7 @@ import {
   shipRewards, type CampaignNode,
 } from './data/campaign'
 import { scoreMission } from './sim/score'
+import { isValidMissionSave, SAVE_VERSION } from './sim/saveGuard'
 import {
   fetchOverall, fetchRank, fetchTop, rankSummary, submitScore,
 } from './ui/leaderboard'
@@ -649,6 +650,8 @@ function showFleetHall(): void {
  *  jen kampaň, skirmish/arkáda jsou krátké. Jeden slot: poslední rozehraná. */
 const SAVE_KEY = 'wob-mission-save'
 interface MissionSave {
+  /** verze formátu — save bez verze/s jinou se zahodí (viz sim/saveGuard.ts) */
+  v: number
   missionId: string
   t: number
   savedAt: number
@@ -663,9 +666,11 @@ function loadMissionSave(): MissionSave | null {
   try {
     const raw = localStorage.getItem(SAVE_KEY)
     if (!raw) return null
-    const s = JSON.parse(raw) as MissionSave
-    return s && typeof s.missionId === 'string' && s.state ? s : null
-  } catch { return null }
+    const s: unknown = JSON.parse(raw)
+    if (isValidMissionSave(s)) return s as MissionSave
+    clearMissionSave() // stará verze / poškozený save — hra nabídne misi od začátku
+    return null
+  } catch { clearMissionSave(); return null }
 }
 function clearMissionSave(): void {
   try { localStorage.removeItem(SAVE_KEY) } catch { /* noop */ }
@@ -680,7 +685,7 @@ function autosaveMission(state: SimState): void {
     // events vyprázdnit: snapshotová dávka už je započtená ve statistice
     // i zobrazená — po obnově by se počítala (a ukazovala) podruhé
     localStorage.setItem(SAVE_KEY, JSON.stringify({
-      missionId: currentMissionId, t: state.t, savedAt: Date.now(),
+      v: SAVE_VERSION, missionId: currentMissionId, t: state.t, savedAt: Date.now(),
       state: { ...state, events: [] }, stats: controller.stats.report,
     }))
   } catch { /* plné úložiště — zkusíme příště */ }
@@ -1314,6 +1319,19 @@ function showOutcome(state: SimState): void {
 
 /** pořadí trupů pro volbu HUD (DD a menší → kadetský, od CL plný) */
 const HULL_RANK: Record<string, number> = { DD: 1, CL: 2, CA: 3, BC: 4, DN: 5, STN: 5 }
+
+// chyba workeru (neplatný save, pád): hláška hráči + zahodit rozehraný save
+bridge.onError = reason => {
+  clearMissionSave()
+  const key = reason === 'unknownScenario' ? 'save.errScenario' : 'save.errWorker'
+  const el = overlay(
+    `<h2>${t('save.errTitle')}</h2>`
+    + `<div class="brief">${esc(t(key))}</div>`
+    + `<button id="save-err-ok">${t('common.ok').toUpperCase()}</button>`,
+  )
+  el.classList.add('clscard')
+  onTap(el.querySelector('#save-err-ok'), () => { el.remove(); showStarMap() })
+}
 
 bridge.onReady = scenario => {
   currentMissionId = scenario.id

@@ -5,6 +5,8 @@ export class SimBridge {
   private worker: Worker
   /** volá se s každým snapshotem (~20×/s) */
   onSnapshot: ((state: SimState, compression: number) => void) | null = null
+  /** chyba workeru (odmítnutá obnova, výjimka) — UI ukáže hlášku */
+  onError: ((reason: 'unknownScenario' | 'invalidState' | 'workerCrash', message: string) => void) | null = null
   /** volá se po inicializaci scénáře */
   onReady: ((scenario: Scenario) => void) | null = null
 
@@ -14,6 +16,10 @@ export class SimBridge {
       const msg = e.data
       if (msg.kind === 'snapshot') this.onSnapshot?.(msg.state, msg.compression)
       else if (msg.kind === 'ready') this.onReady?.(msg.scenario)
+      else if (msg.kind === 'error') this.onError?.(msg.reason, msg.message)
+    }
+    this.worker.onerror = (e: ErrorEvent) => {
+      this.onError?.('workerCrash', e.message || 'worker error')
     }
   }
 
