@@ -4,35 +4,46 @@
  */
 import { defineConfig, type Plugin } from 'vite'
 import { fileURLToPath } from 'node:url'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 /**
- * Verze cache service workeru: hash commitu z Vercelu, jinak čas buildu.
- * public/sw.js Vite jen kopíruje, takže zástupný řetězec nahradíme až v dist.
+ * Doplní do service workeru verzi cache (hash commitu z Vercelu, jinak čas
+ * buildu) a seznam souborů skořápky k předcachování. public/sw.js Vite jen
+ * kopíruje, takže zástupné řetězce nahradíme až v dist.
  */
-function swCacheVersion(): Plugin {
-  const placeholder = '__BUILD_ID__'
-  let swPath = ''
+function swBuildInfo(): Plugin {
+  let outDir = ''
   return {
-    name: 'sw-cache-version',
+    name: 'sw-build-info',
     apply: 'build',
     configResolved(config) {
-      swPath = resolve(config.root, config.build.outDir, 'sw.js')
+      outDir = resolve(config.root, config.build.outDir)
     },
     closeBundle() {
-      const source = readFileSync(swPath, 'utf8')
-      if (!source.includes(placeholder)) {
-        throw new Error(`sw.js neobsahuje ${placeholder}, verzi cache nelze doplnit`)
-      }
+      const swPath = resolve(outDir, 'sw.js')
       const id = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || Date.now().toString(36)
-      writeFileSync(swPath, source.replaceAll(placeholder, id))
+      const precache = [
+        '/', '/index.html', '/analytika.html', '/manifest.webmanifest',
+        ...readdirSync(resolve(outDir, 'assets')).map((file) => `/assets/${file}`),
+      ]
+      let source = readFileSync(swPath, 'utf8')
+      for (const [placeholder, value] of [
+        ['__BUILD_ID__', id],
+        ["['__PRECACHE__']", JSON.stringify(precache)],
+      ]) {
+        if (!source.includes(placeholder)) {
+          throw new Error(`sw.js neobsahuje ${placeholder}`)
+        }
+        source = source.replace(placeholder, () => value)
+      }
+      writeFileSync(swPath, source)
     },
   }
 }
 
 export default defineConfig({
-  plugins: [swCacheVersion()],
+  plugins: [swBuildInfo()],
   build: {
     rollupOptions: {
       input: {
