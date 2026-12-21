@@ -314,7 +314,14 @@ const DICT: Record<string, { cs: string; en: string }> = {
     en: 'I agree to my e-mail being stored for historical scores',
   },
   'lb.submit': { cs: 'ODESLAT DO ŽEBŘÍČKU', en: 'SUBMIT TO LEADERBOARD' },
-  'lb.errNick': { cs: 'Zadej přezdívku (aspoň 2 znaky).', en: 'Enter a nickname (at least 2 characters).' },
+  'lb.errNick': { cs: 'Zadej přezdívku (2–24 znaků).', en: 'Enter a nickname (2–24 characters).' },
+  'lb.errNickChars': {
+    cs: 'Přezdívka obsahuje nepovolený znak (třeba < > & " ` \\ nebo neviditelný znak).',
+    en: 'The nickname contains a forbidden character (such as < > & " ` \\ or an invisible one).',
+  },
+  'lb.errEmail': { cs: 'E-mail nemá platný tvar.', en: 'The e-mail address is not valid.' },
+  'lb.limit': { cs: 'Příliš mnoho odeslání. Zkus to za 10 minut.', en: 'Too many submissions. Try again in 10 minutes.' },
+  'lb.invalid': { cs: 'Žebříček tento zápis nepřijal.', en: 'The leaderboard did not accept this entry.' },
   'lb.errConsent': {
     cs: 'E-mail uložíme jen se souhlasem — zaškrtni ho, nebo e-mail smaž.',
     en: 'We only store the e-mail with consent — tick the box, or clear the e-mail.',
