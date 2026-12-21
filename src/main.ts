@@ -42,6 +42,8 @@ import { isValidMissionSave, SAVE_VERSION } from './sim/saveGuard'
 import {
   fetchOverall, fetchRank, fetchTop, rankSummary, submitScore,
 } from './ui/leaderboard'
+import { checkNickname, isValidEmail } from './ui/leaderboardRules'
+import { leaderTable } from './ui/leaderboardView'
 import type { Scenario, SimEvent, SimState } from './sim/types'
 import { localizeEventText } from './data/localizeEvent'
 
@@ -575,10 +577,9 @@ function showStarMap(): void {
         hallBody!.innerHTML = `<span class="dim">${rows ? t('hall.empty') : t('hall.offline')}</span>`
         return
       }
-      hallBody!.innerHTML = `<table class="lb-table"><tr><th>#</th><th>${t('hall.captain')}</th><th>${t('hall.points')}</th><th>${t('hall.missions')}</th></tr>`
-        + rows.map((r, i) =>
-          `<tr><td>${i + 1}.</td><td>${esc(r.nickname)}</td><td>${r.total}</td><td>${r.missions}</td></tr>`).join('')
-        + `</table>`
+      hallBody!.replaceChildren(leaderTable(
+        ['#', t('hall.captain'), t('hall.points'), t('hall.missions')],
+        rows.map((r, i) => [`${i + 1}.`, r.nickname, r.total, r.missions])))
     })
   })
 
@@ -1264,12 +1265,17 @@ function showOutcome(state: SimState): void {
     const nick = (el.querySelector<HTMLInputElement>('#lb-nick')?.value ?? '').trim()
     const email = (el.querySelector<HTMLInputElement>('#lb-email')?.value ?? '').trim()
     const consent = el.querySelector<HTMLInputElement>('#lb-consent')?.checked === true
-    if (nick.length < 2) {
-      result.innerHTML = `<span class="bad">${esc(t('lb.errNick'))}</span>`
+    const nickErr = checkNickname(nick)
+    if (nickErr) {
+      result.innerHTML = `<span class="bad">${esc(t(nickErr === 'chars' ? 'lb.errNickChars' : 'lb.errNick'))}</span>`
       return
     }
     if (email && !consent) {
       result.innerHTML = `<span class="bad">${esc(t('lb.errConsent'))}</span>`
+      return
+    }
+    if (email && !isValidEmail(email)) {
+      result.innerHTML = `<span class="bad">${esc(t('lb.errEmail'))}</span>`
       return
     }
     savePref(NICK_KEY, nick)
@@ -1277,33 +1283,33 @@ function showOutcome(state: SimState): void {
     submitBtn!.disabled = true
     result.innerHTML = `<span class="dim">${esc(t('lb.sending'))}</span>`
     void (async () => {
-      const ok = await submitScore({
+      const sent = await submitScore({
         mission_id: currentMissionId, nickname: nick,
         email: consent && email ? email : null, consent,
         score: score.total, time_s: Math.max(1, Math.round(state.t)),
         losses: state.ships.filter(s => s.side === 'player' && s.destroyed).length,
         launched: stats.ourLaunched, hits: stats.ourHits,
       })
-      if (!ok) {
+      if (sent !== 'ok') {
         submitBtn!.disabled = false
-        result.innerHTML = `<span class="bad">${esc(t('lb.failed'))}</span>`
+        const key = sent === 'limit' ? 'lb.limit' : sent === 'invalid' ? 'lb.invalid' : 'lb.failed'
+        result.innerHTML = `<span class="bad">${esc(t(key))}</span>`
         return
       }
       const [top, rank] = await Promise.all([
         fetchTop(currentMissionId, 10), fetchRank(currentMissionId, score.total),
       ])
-      let html = `<div class="ok">${esc(t('lb.saved'))}</div>`
+      result.innerHTML = `<div class="ok">${esc(t('lb.saved'))}</div>`
       if (top && rank) {
-        html += `<div class="lb-rank">${esc(rankSummary(score.total, top, rank.better, rank.total))}</div>`
-        html += `<table class="lb-table"><tr><th>#</th><th>${t('hall.captain')}</th><th>${t('hall.points')}</th><th>${t('lb.time')}</th><th>${t('lb.losses')}</th></tr>`
-          + top.map((r, i) =>
-            `<tr><td>${i + 1}.</td><td>${esc(r.nickname)}</td><td>${r.score}</td>`
-            + `<td>${fmtTime(r.time_s)}</td><td>${r.losses}</td></tr>`).join('')
-          + `</table>`
+        const rankEl = document.createElement('div')
+        rankEl.className = 'lb-rank'
+        rankEl.textContent = rankSummary(score.total, top, rank.better, rank.total)
+        result.append(rankEl, leaderTable(
+          ['#', t('hall.captain'), t('hall.points'), t('lb.time'), t('lb.losses')],
+          top.map((r, i) => [`${i + 1}.`, r.nickname, r.score, fmtTime(r.time_s), r.losses])))
       } else {
-        html += `<span class="dim">${esc(t('lb.loadFailed'))}</span>`
+        result.insertAdjacentHTML('beforeend', `<span class="dim">${esc(t('lb.loadFailed'))}</span>`)
       }
-      result.innerHTML = html
     })()
   })
   // ZNOVU = reload se stejnou misí (skirmish znovu otevře stavbu bitvy);

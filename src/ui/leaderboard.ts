@@ -2,9 +2,13 @@
  * Žebříček (Supabase PostgREST, projekt wall-of-battle).
  * Anonymní INSERT do wob_scores; čtení jen přes views bez e-mailů
  * (wob_leaderboard, wob_overall) — e-mail nikdy neopouští databázi.
+ * Zápis hlídá databáze (supabase/migrations/20261221120000_ochrana_zebricku.sql):
+ * rozsahy, povolené sloupce a limit na IP. Skóre počítá klient, takže
+ * věrohodný podvrh to nepozná.
  * Všechny síťové chyby degradují na null — hra bez sítě funguje dál.
  */
 import { t, tf } from './i18n'
+import { isValidEntry, parseLeaderRows, parseOverallRows } from './leaderboardRules'
 
 const API = 'https://asvvsygcxdixwgmdumjm.supabase.co/rest/v1'
 /** publishable klíč — je určený do klienta, práva hlídá RLS na serveru */
@@ -60,14 +64,25 @@ export interface OverallRow {
   missions: number
 }
 
-/** odešle skóre; true = uloženo */
-export async function submitScore(entry: ScoreEntry): Promise<boolean> {
+/** ok = uloženo; limit = 429; invalid = odmítnutá data; failed = síť/server */
+export type SubmitResult = 'ok' | 'limit' | 'invalid' | 'failed'
+
+/** odešle skóre */
+export async function submitScore(entry: ScoreEntry): Promise<SubmitResult> {
+  if (!isValidEntry(entry)) return 'invalid'
   const res = await call('/wob_scores', {
     method: 'POST',
     body: JSON.stringify(entry),
     headers: { Prefer: 'return=minimal' },
   })
-  return res !== null && res.ok
+  if (res === null) return 'failed'
+  if (res.ok) return 'ok'
+  return res.status === 429 ? 'limit' : res.status === 400 ? 'invalid' : 'failed'
+}
+
+/** tělo odpovědi jako JSON; poškozené = null */
+async function readJson(res: Response): Promise<unknown> {
+  try { return await res.json() } catch { return null }
 }
 
 /** top N mise (řazeno skóre ↓, při shodě dřívější zápis) */
@@ -77,7 +92,7 @@ export async function fetchTop(missionId: string, limit = 10): Promise<LeaderRow
     + `&select=nickname,score,time_s,losses,created_at`
     + `&order=score.desc,created_at.asc&limit=${limit}`)
   if (!res || !res.ok) return null
-  return res.json() as Promise<LeaderRow[]>
+  return parseLeaderRows(await readJson(res))
 }
 
 /** kolik zápisů mise je lepších než score + celkový počet zápisů mise */
@@ -103,7 +118,7 @@ export async function fetchRank(
 export async function fetchOverall(limit = 10): Promise<OverallRow[] | null> {
   const res = await call(`/wob_overall?order=total.desc&limit=${limit}`)
   if (!res || !res.ok) return null
-  return res.json() as Promise<OverallRow[]>
+  return parseOverallRows(await readJson(res))
 }
 
 /**
