@@ -1321,7 +1321,14 @@ function showOutcome(state: SimState): void {
 const HULL_RANK: Record<string, number> = { DD: 1, CL: 2, CA: 3, BC: 4, DN: 5, STN: 5 }
 
 // chyba workeru (neplatný save, pád): hláška hráči + zahodit rozehraný save
+let errorShown = false
 bridge.onError = reason => {
+  if (errorShown) return // worker po výjimce může hlásit opakovaně
+  errorShown = true
+  // nejdřív zastavit simulaci, jinak ji visibilitychange/pagehide uloží znovu
+  runningState = null
+  controller.setCompression(0)
+  bridge.halt()
   clearMissionSave()
   const key = reason === 'unknownScenario' ? 'save.errScenario' : 'save.errWorker'
   const el = overlay(
@@ -1330,10 +1337,11 @@ bridge.onError = reason => {
     + `<button id="save-err-ok">${t('common.ok').toUpperCase()}</button>`,
   )
   el.classList.add('clscard')
-  onTap(el.querySelector('#save-err-ok'), () => { el.remove(); showStarMap() })
+  onTap(el.querySelector('#save-err-ok'), () => { el.remove(); errorShown = false; showStarMap() })
 }
 
 bridge.onReady = scenario => {
+  errorShown = false
   currentMissionId = scenario.id
   // hudební sada mise (amb/battle-<id>.mp3); skirmish jede na výchozích stopách
   audio.setMissionMusic(scenario.id === 'skirmish' ? null : scenario.id)
@@ -1363,6 +1371,7 @@ bridge.onReady = scenario => {
 }
 
 bridge.onSnapshot = (state, compression) => {
+  if (errorShown) return // simulace zastavena po chybě — pozdní snapshot ignorovat
   audio.onSnapshot(state)
   // haptika (mobil): zásah do vlastní lodi krátce zavibruje
   if (state.events.some(e => (e.kind === 'missileHit' || e.kind === 'energyHit') && e.slowdown)) {

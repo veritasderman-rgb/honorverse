@@ -70,6 +70,39 @@ describe('saveGuard', () => {
   })
 })
 
+describe('saveGuard: povinná pole lodí a raket', () => {
+  const shipFields = ['fireControl', 'buffs', 'terminalTimes', 'subsystems', 'throttle',
+    'missiles', 'pods', 'cms', 'decoys', 'tubeCooldown', 'energyCooldown', 'wedgeOn',
+    'activeSensors', 'decoyActive', 'surrendered', 'lastSurrenderDemandAt', 'doctrine']
+  for (const f of shipFields) {
+    it(`odmítne loď bez ${f}`, () => {
+      const c = clone(makeSave(fresh()))
+      delete (c.state.ships[0] as unknown as Record<string, unknown>)[f]
+      expect(isValidMissionSave(c)).toBe(false)
+    })
+  }
+  it('odmítne loď s neúplným fireControl/buffs/subsystems', () => {
+    for (const [k, sub] of [['fireControl', 'mode'], ['buffs', 'repairUntil'],
+      ['buffs', 'repairBonus'], ['subsystems', 'impellerFwd'], ['subsystems', 'pdlc']] as const) {
+      const c = clone(makeSave(fresh()))
+      delete ((c.state.ships[0] as unknown as Record<string, Record<string, unknown>>)[k])[sub]
+      expect(isValidMissionSave(c)).toBe(false)
+    }
+  })
+  it('odmítne raketu s chybějícími poli; save s raketou projde', () => {
+    const st = fresh()
+    run(st, 6000)
+    const ok = makeSave(st)
+    if (ok.state.missiles.length === 0) return
+    expect(isValidMissionSave(ok)).toBe(true)
+    for (const f of ['def', 'pos', 'vel', 'phase', 'mode', 'lock', 'salvoId', 'driveRemaining']) {
+      const c = clone(ok)
+      delete (c.state.missiles[0] as unknown as Record<string, unknown>)[f]
+      expect(isValidMissionSave(c)).toBe(false)
+    }
+  })
+})
+
 describe('determinismus po obnově', () => {
   // NÁLEZ: determinismus po obnově NEplatí (ani se structuredClone jako ve workeru).
   // Pravděpodobná příčina: sensorClock (WeakMap<SimState, number> v sim/sensors.ts)

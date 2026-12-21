@@ -3,7 +3,7 @@
  * Není to úplné schéma — hlídá jen přítomnost a typy polí, bez kterých by
  * worker/engine po obnově spadl (save ze starší verze s jiným tvarem).
  */
-import { SHIP_CLASSES } from '../data/defs'
+import { MISSILES, SHIP_CLASSES } from '../data/defs'
 import { SCENARIOS } from '../data/missions'
 
 /** Verze formátu savu; při změně tvaru SimState/MissionSave ji zvyšte. */
@@ -21,11 +21,36 @@ function validShip(s: unknown): boolean {
     && typeof s.classId === 'string' && s.classId in SHIP_CLASSES
     && isVec(s.pos) && isVec(s.vel) && isNum(s.heading) && isNum(s.hull)
     && (s.nav === null || (isObj(s.nav) && typeof s.nav.kind === 'string'))
-    && isObj(s.subsystems) && typeof s.destroyed === 'boolean'
+    && validSubsystems(s.subsystems) && typeof s.destroyed === 'boolean'
+    && isNum(s.throttle) && isNum(s.missiles) && isNum(s.pods) && isNum(s.cms)
+    && isNum(s.decoys) && isNum(s.tubeCooldown) && isNum(s.energyCooldown)
+    && typeof s.wedgeOn === 'boolean' && typeof s.activeSensors === 'boolean'
+    && typeof s.decoyActive === 'boolean' && typeof s.surrendered === 'boolean'
+    && isNum(s.lastSurrenderDemandAt) && typeof s.doctrine === 'string'
+    && validFireControl(s.fireControl) && validBuffs(s.buffs)
+    && Array.isArray(s.terminalTimes)
 }
 
+const SUBSYS_KEYS = ['impellerFwd', 'impellerAft', 'sidewallPort', 'sidewallStbd',
+  'tubesPort', 'tubesStbd', 'energyPort', 'energyStbd', 'pdlc', 'cm', 'sensors', 'ecm']
+const FC_MODES = ['hold', 'auto', 'nearest', 'biggest', 'spread']
+
+const validSubsystems = (x: unknown): boolean =>
+  isObj(x) && SUBSYS_KEYS.every(k => isNum(x[k]))
+const validFireControl = (x: unknown): boolean =>
+  isObj(x) && FC_MODES.includes(x.mode as string)
+  && (x.targetId === null || isNum(x.targetId)) && isNum(x.salvoSize)
+  && (isNum(x.driveMode) || typeof x.driveMode === 'string') && typeof x.engaged === 'boolean'
+const validBuffs = (x: unknown): boolean =>
+  isObj(x) && isNum(x.lockBonus) && isNum(x.lockUntil)
+  && isNum(x.repairBonus) && isNum(x.repairUntil)
+
 function validMissile(m: unknown): boolean {
-  return isObj(m) && isNum(m.id) && isVec(m.pos) && isVec(m.vel) && isNum(m.targetId)
+  return isObj(m) && isNum(m.id) && SIDES.includes(m.side as string)
+    && typeof m.def === 'string' && m.def in MISSILES
+    && isVec(m.pos) && isVec(m.vel) && isNum(m.targetId)
+    && (isNum(m.mode) || typeof m.mode === 'string') && typeof m.phase === 'string'
+    && isNum(m.driveRemaining) && isNum(m.lock) && isNum(m.salvoId)
 }
 
 /** true, pokud `state` má tvar, který worker po obnově unese */
