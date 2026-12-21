@@ -4,7 +4,8 @@
  * cache-first pro statická aktiva (hashované soubory Vite, obrázky, audio).
  * Hra nemá serverové závislosti — po prvním načtení běží celá offline.
  */
-const CACHE = 'wob-v1'
+// verzi doplní build (plugin ve vite.config.ts), aby nové nasazení zahodilo starou cache
+const CACHE = 'wob-__BUILD_ID__'
 
 self.addEventListener('install', () => self.skipWaiting())
 

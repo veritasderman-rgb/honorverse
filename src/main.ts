@@ -271,7 +271,7 @@ function markCleared(id: string): void {
   try { localStorage.setItem(CLEARED_KEY, JSON.stringify([...s])) } catch { /* noop */ }
 }
 
-/** testovací režim: odemkne všechny mise na mapě (localStorage / ?unlockall=1) */
+/** testovací režim: odemkne všechny mise na mapě (localStorage; ve vývoji i ?unlockall=1) */
 const UNLOCK_ALL_KEY = 'wob-unlock-all'
 function unlockAllOn(): boolean {
   try { return localStorage.getItem(UNLOCK_ALL_KEY) === '1' } catch { return false }
@@ -1413,7 +1413,8 @@ applyStaticI18n()
 // start: ?mission=id přeskočí menu (tlačítko ZNOVU), jinak výběr mise;
 // při prvním spuštění kampaně se před výběrem jednou ukáže úvod příběhu
 const params = new URLSearchParams(location.search)
-if (params.get('unlockall') === '1') setUnlockAll(true) // testovací odemčení z URL
+// testovací odemčení z URL — jen ve vývoji, v produkci se parametr ignoruje
+if (import.meta.env.DEV && params.get('unlockall') === '1') setUnlockAll(true)
 const requested = params.get('mission')
 // bookmark / ručně upravené ?mission= nesmí přeskočit linii — jen odemčené mise
 // (test-override „odemknout vše" tuhle bránu obchází záměrně)
