@@ -105,6 +105,15 @@ const DICT: Record<string, { cs: string; en: string }> = {
   'prep.arms': { cs: 'VÝZBROJ', en: 'ARMAMENT' },
   'tut.fwdTip': { cs: 'další krok', en: 'next step' },
   'prep.start': { cs: 'START', en: 'START' },
+  'save.errTitle': { cs: 'ULOŽENÁ MISE', en: 'SAVED MISSION' },
+  'save.errScenario': {
+    cs: 'Uloženou misi nelze obnovit (neznámý scénář). Uložení bylo zahozeno — začněte misi od začátku.',
+    en: 'The saved mission cannot be restored (unknown scenario). The save was discarded — please start the mission again.',
+  },
+  'save.errWorker': {
+    cs: 'Simulace narazila na chybu a uložená mise byla zahozena. Začněte misi od začátku.',
+    en: 'The simulation hit an error and the saved mission was discarded. Please start the mission again.',
+  },
   'prep.resume': { cs: '⏵ POKRAČOVAT', en: '⏵ RESUME' },
   'prep.back': { cs: 'ZPĚT', en: 'BACK' },
   'loadout.strike': { cs: 'Úderný', en: 'Strike' },

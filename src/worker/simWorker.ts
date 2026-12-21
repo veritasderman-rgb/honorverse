@@ -77,7 +77,13 @@ self.onmessage = (e: MessageEvent<WorkerInMsg>) => {
       // obnova uložené mise: stav je kompletní (vč. rng a triggerů);
       // scénář dohledáme jen kvůli 'ready' pro UI (hudba, HUD, plot)
       if (msg.lang) setSimLang(msg.lang)
-      const scenario = loadScenario(msg.state.scenarioId)
+      // neznámé scénář NEnahrazujeme demem — obnovu odmítneme
+      const restoreScenario = SCENARIOS?.[msg.state?.scenarioId]
+      if (!restoreScenario) {
+        post({ kind: 'error', reason: 'unknownScenario', message: `Unknown scenarioId: ${String(msg.state?.scenarioId)}` })
+        break
+      }
+      const scenario = restoreScenario
       state = msg.state
       state.firedTriggers ??= [] // starší save bez pole — bezpečný default
       compression = 0
