@@ -7,12 +7,26 @@ Alžbětinská paralela ve vesmíru: kaperské listy, zlaté flotily izotopů,
 Velká armáda plující na Avalonskou křižovatku — a Cádiz na konci.
 Fyzikální model inspirovaný tvrdou space operou (rozbor viz
 docs/GAME_DESIGN.md): impelerové klíny, rakety s laserovými hlavicemi,
-vrstvená obrana. Kampaň o 10 misích, minimalistická vektorová grafika.
+vrstvená obrana. Kampaň o 12 misích a 3 vedlejší operace, minimalistická
+vektorová grafika.
 
-**Stav projektu:** fáze návrhu.
+**Stav projektu:** hratelná hra — mise `mission00`–`mission11` a vedlejší
+`side01`–`side03` (viz `src/data/missions/`).
+
+## Vývoj
+
+```bash
+npm ci          # instalace závislostí
+npm run dev     # vývojový server
+npm test        # testy (Vitest)
+npm run build   # kontrola typů (tsc) a produkční build do dist/
+```
+
+CI (GitHub Actions, `.github/workflows/ci.yml`) spouští kontrolu typů a testy
+u každého pull requestu a po pushi do výchozí větve.
 
 📄 **[Rešerše předlohy a kompletní herní návrh](docs/GAME_DESIGN.md)** —
 rozbor fyziky boje v sérii Honor Harrington (rešerše cizího díla, hra sama
-běží ve vlastním světě), klíčová čísla pro simulaci, návrh 10 misí
+běží ve vlastním světě), klíčová čísla pro simulaci, původní návrh 10 misí
 se zvraty, technická architektura (TypeScript + Canvas + Web Worker)
 a plán vývoje po fázích.
