@@ -7,26 +7,42 @@
  * čistá funkce času, takže se dá záběr přetáčet i nahrávat snímek po snímku.
  */
 import * as T from 'three'
-import { DELKA, DOLET, planSalvy, podilDrahy, STRIHY, type PlanRakety } from './casovani'
+import { DELKA, DOLET, planSalvy, PLOSINY_PREDEHRA, podilDrahy, STRIHY, type PlanRakety } from './casovani'
 import { HVEZDA, OHEN, PRSTENEC } from './efekty'
 import {
-  BILA, hladce, Jeviste, mix, MODRA, PAPRSEK, TEPLA, V, type VolbyJeviste,
+  BILA, hladce, Jeviste, mix, MODRA, PAPRSEK, TEPLA, V, type VolbyJeviste, type Zaber,
 } from './jeviste'
+import type { DecorField } from '../../sim/types'
+import type { Kulisa } from './kulisy'
 import type { Lod3D } from './lode'
 import { nahoda } from './materialy'
-import { MODELY, zarStrany, type Zar } from './pravidla'
-import type { VysledekSalvy } from './salvy'
-import type { UdalostLodi } from './udalosti'
+import { mistoMise } from './mista'
+import type { Zar } from './pravidla'
+import type { Kandidat } from './rozhodujici'
+import type { Osud, VysledekSalvy } from './salvy'
+import { ZaberEnergie } from './zaberEnergie'
+import { ZaberFlotily } from './zaberFlotily'
+import { ZaberSkoku } from './zaberSkoku'
 import { ZaberUdalosti } from './zaberUdalosti'
 
 export { DELKA }
 export { Jeviste, type Obdelnik } from './jeviste'
+export { nahrajZvuk, ozvucZaber, ZvukZaberu } from './zvuk'
 export { Hangar3D, type LodVHangaru } from './hangar3d'
 
 /** zkrácená vzdálenost lodí (loď měří 30) */
 const DALKA = 170
 /** odstup, ve kterém laserová hlavice detonuje */
 const ODSTUP = 20
+/** víc raket už obraz nečte; z větší salvy se ukáže poměrný vzorek */
+const MAX_RAKET = 60
+const MAX_PLOSIN = 8
+/** šachet na jedné plošině (PODS_PER_POD) a zároveň na jejím modelu */
+const RAKET_PLOSINY = 6
+
+/** velká salva na poměrný vzorek, pořadí osudů zůstává */
+const probrat = (o: readonly Osud[]): readonly Osud[] =>
+  o.length <= MAX_RAKET ? o : Array.from({ length: MAX_RAKET }, (_, i) => o[Math.floor(i * o.length / MAX_RAKET)])
 
 interface Raketa extends PlanRakety {
   krivka: T.CubicBezierCurve3
@@ -49,7 +65,8 @@ export class Zaber3D extends Jeviste {
 
   // stav jednoho záběru
   private v: VysledekSalvy | null = null
-  private udalost: ZaberUdalosti | null = null
+  /** záběr mimo raketovou salvu */
+  private zaber: Zaber | null = null
   private strelec: Lod3D | null = null
   private cil: Lod3D | null = null
   private rakety: Raketa[] = []
@@ -62,6 +79,14 @@ export class Zaber3D extends Jeviste {
   /** první zásah: od něj je na cíli vidět stav po salvě */
   private zasahOd = Infinity
   private poZasahu = false
+  /** předehra: o kolik je plán salvy posunutý (plošiny) */
+  private posun = 0
+  private tlum = 1
+  private idMise: string | null = null
+  private plosiny: Kulisa | null = null
+  private mistaPlosin: T.Vector3[] = []
+  /** ze které strany plošin se točí jejich odpal */
+  private stranaOdpalu = 1
   /** loď při volné prohlídce */
   private ukazana: Lod3D | null = null
 
@@ -69,41 +94,104 @@ export class Zaber3D extends Jeviste {
     super(platno, o)
     const telo = new T.CylinderGeometry(0.13, 0.19, 1.5, 8)
     telo.rotateZ(-Math.PI / 2)
-    this.strely = new T.InstancedMesh(telo, new T.MeshStandardMaterial({ color: 0xc8d0d4, metalness: 0.6, roughness: 0.4 }), 40)
+    this.strely = new T.InstancedMesh(telo, new T.MeshStandardMaterial({ color: 0xc8d0d4, metalness: 0.6, roughness: 0.4 }), MAX_RAKET)
     this.strely.frustumCulled = false
     this.scena.add(this.strely)
   }
 
   /** délka právě připraveného záběru (s) */
-  get delka(): number { return this.udalost?.delka ?? DELKA }
+  get delka(): number { return this.zaber?.delka ?? DELKA + this.posun }
 
-  /** záběr zničení, kapitulace nebo těžkého zásahu */
-  nastavUdalost(u: UdalostLodi, nadech?: string): void {
+  /** místo podle mise; opakované volání pro tutéž misi nic nestojí */
+  async pripravMisi(id: string, ambient?: string, decor?: readonly DecorField[]): Promise<void> {
+    if (this.idMise === id) return
+    this.idMise = id
+    await this.pripravMisto(mistoMise(id, ambient, decor))
+  }
+
+  /** postaví záběr podle druhu okamžiku */
+  nastavKandidata(k: Kandidat): void {
+    this.probitvu(k.typ === 'flotila')
+    this.prazdno(k.typ === 'skok')
+    if (k.typ === 'salva') { this.nastav(k.salva); return }
     this.skryjVse()
     this.v = null
     this.ukazana = null
-    this.nadech(nadech)
-    this.udalost?.zrus()
-    this.udalost = new ZaberUdalosti(this, u, this.o.klid)
+    this.zaber?.zrus()
+    this.zaber = null
+    if (this.plosiny) this.plosiny.skupina.visible = false
+    const { klid } = this.o
+    this.zaber = k.typ === 'udalost' ? new ZaberUdalosti(this, k.udalost, klid)
+      : k.typ === 'energie' ? new ZaberEnergie(this, k.energie, klid)
+        : k.typ === 'skok' ? new ZaberSkoku(this, k.skok, klid)
+          : new ZaberFlotily(this, k.flotila, klid)
+  }
+
+  /** plošiny se stahují zvlášť, až když nějaká salva z plošin opravdu letí */
+  async pripravPlosiny(): Promise<void> {
+    if (this.plosiny) return
+    const p = await this.kulisa('plosina', MAX_PLOSIN)
+    p.skupina.visible = false
+    this.scena.add(p.skupina)
+    this.plosiny = p
+  }
+  get maPlosiny(): boolean { return this.plosiny !== null }
+
+  /** plošiny za zádí střelce; vrací ústí jejich šachet, když už míří na cíl */
+  private rozestavPlosiny(raket: number): T.Vector3[] | null {
+    const p = this.plosiny
+    const l = this.strelec!
+    if (!p) return null
+    const n = Math.min(MAX_PLOSIN, Math.max(1, Math.ceil(raket / RAKET_PLOSINY)))
+    const zad = l.obal.min.x - 9
+    const q = nahoda(raket * 31 + 5)
+    this.mistaPlosin = Array.from({ length: n }, (_, i) => {
+      const rada = Math.floor(i / 2)
+      return l.skupina.localToWorld(V(zad - rada * 7 - q() * 2, (i % 2 ? -3.4 : 3.4) + (q() - 0.5) * 1.6, (rada % 2 ? 4.4 : -4.4) + (q() - 0.5) * 2))
+    })
+    const ven = this.mistaPlosin[0].clone().normalize()
+    this.stranaOdpalu = Math.abs(ven.z) > 0.25 ? -Math.sign(ven.z) : 1
+    p.kolik(n)
+    p.skupina.visible = true
+    return this.mistaPlosin.flatMap(m => p.usti.map(u => u.clone().add(m)))
+  }
+
+  /** plošiny se před odpalem dotáčejí z kurzu lodi na cíl */
+  private natocPlosiny(t: number): void {
+    const p = this.plosiny
+    if (!p || !this.v?.plosiny) return
+    const l = this.strelec!
+    const u = hladce(0.05, PLOSINY_PREDEHRA - 0.05, t)
+    const od = new T.Quaternion().setFromEuler(l.skupina.rotation)
+    this.mistaPlosin.forEach((m, i) => {
+      const kv = od.clone().slerp(new T.Quaternion(), hladce(i * 0.05, 0.7 + i * 0.04, u))
+      p.postav(i, m, kv, 1)
+      // trysky dotáčení a světlo odjištění
+      if (u > 0 && u < 1) this.zare.pridej(m.clone().add(V(-1.6, 0.9, 0).applyQuaternion(kv)), 1.1, BILA, 0.35 * Math.sin(u * Math.PI), OHEN, 0.6)
+      if (t > PLOSINY_PREDEHRA - 0.3) this.zare.pridej(m.clone().add(V(2.4, 1.25, 0)), 0.8, BARVA_STOPY[l.zar], 0.8)
+    })
+    p.hotovo()
   }
 
   override ukazLod(...a: Parameters<Jeviste['ukazLod']>): Lod3D {
+    this.probitvu(false)
+    this.prazdno(false)
     this.v = null
-    this.udalost?.zrus()
-    this.udalost = null
+    this.zaber?.zrus()
+    this.zaber = null
+    if (this.plosiny) this.plosiny.skupina.visible = false
     return this.ukazana = super.ukazLod(...a)
   }
 
   /** postaví záběr podle výsledku salvy */
-  nastav(v: VysledekSalvy, nadech?: string): void {
+  private nastav(v: VysledekSalvy): void {
     this.skryjVse()
-    this.udalost?.zrus()
-    this.udalost = null
+    this.zaber?.zrus()
+    this.zaber = null
     this.ukazana = null
-    const strelec = this.obsad(0, MODELY[v.strelec.trida], zarStrany(v.strelec.strana))
-    const cil = this.obsad(1, MODELY[v.cil.trida], zarStrany(v.cil.strana))
-    this.stav(strelec, v.strelec.poskozeni, v.strelec.id)
-    this.stav(cil, v.cilPred ?? v.cil.poskozeni, v.cil.id)
+    const levobok = v.bok === 'levobok'
+    const d = this.postavDvojici(v.strelec, v.cil, v.cilPred, v.smer, v.prilet, levobok, DALKA)
+    const { strelec, cil, konecTrupu } = d
     const ms = strelec.meritko
     const mc = cil.meritko
     this.poZasahu = false
@@ -111,50 +199,29 @@ export class Zaber3D extends Jeviste {
     this.strelec = strelec
     this.cil = cil
     this.posledniStrih = -1
-    this.nadech(nadech)
-
-    // kurzy zůstávají skutečné: u střelce vůči směru palby, u cíle vůči směru příletu
-    // (stanice kurz nemá: natočí se bokem k tomu, co na ni letí)
-    const levobok = v.bok === 'levobok'
-    const ks = strelec.klin.userData.ma ? v.strelec.kurz - v.smer : levobok ? -Math.PI / 2 : Math.PI / 2
-    const kc = cil.klin.userData.ma ? v.cil.kurz - v.prilet : Math.PI / 2
-    strelec.skupina.position.set(0, 0, 0)
-    strelec.skupina.rotation.y = ks
-    cil.skupina.position.set(DALKA, 0, 0)
-    cil.skupina.rotation.y = kc
-    strelec.klin.visible &&= v.strelec.klin
-    cil.klin.visible &&= v.cil.klin
-    strelec.trup.rotation.x = 0
-    // odvalená loď nastavuje směru `odval` hřbet, a tím i horní rovinu klínu
-    cil.trup.rotation.x = v.cil.odval == null ? 0
-      : Math.sin(v.cil.odval - v.cil.kurz) >= 0 ? -Math.PI / 2 : Math.PI / 2
-    for (const l of [strelec, cil]) { l.skupina.visible = true; l.skupina.updateMatrixWorld(true) }
-
-    // bok, kterým se pálí, a strana, ze které kamera točí (musí na šachty vidět)
-    const bok = this.smerOdpalu.set(Math.sin(ks) * (levobok ? -1 : 1), 0, Math.cos(ks) * (levobok ? -1 : 1))
-    const prid = V(Math.cos(ks), 0, -Math.sin(ks))
-    const skore = (l: number): number => {
-      const c = V(0.66, 0, 0.75 * l)
-      return c.dot(bok) * 2 + c.dot(prid) * 0.4 + l * 0.05
-    }
-    this.strana = skore(1) >= skore(-1) ? 1 : -1
+    this.strana = d.strana
+    this.stranaCile = d.stranaCile
+    const bok = this.smerOdpalu.copy(d.bok)
+    this.posun = v.plosiny ? PLOSINY_PREDEHRA : 0
+    if (this.plosiny) this.plosiny.skupina.visible = false
+    const usti = v.plosiny ? this.rozestavPlosiny(v.raket) : null
+    if (usti) bok.set(1, 0, 0)
 
     const q = nahoda(v.salvoId * 7919 + 13)
-    const k = levobok ? 'l' : 'p'
-    const sachty = strelec.uchyty[`sachty-${k}`]
-    // obrana cíle střílí z boku přivráceného k raketám
-    const kb = Math.sin(kc) >= 0 ? 'l' : 'p'
-    const naBok = kb === 'l' ? -Math.cos(kc) : Math.cos(kc)
-    // aspekt jako v simu: do otevřeného hrdla nebo zádě jde paprsek mezi rovinami klínu
-    const konecTrupu = -Math.cos(kc) > Math.cos(0.5) ? 1 : Math.cos(kc) > Math.cos(0.35) ? -1 : 0
-    this.stranaCile = konecTrupu !== 0 || naBok * this.strana > -0.15 ? this.strana : -this.strana
+    const sachty = strelec.uchyty[`sachty-${d.kbok}`]
+    const kb = d.kcil // obrana cíle střílí z boku přivráceného k raketám
     const naCil = (p: T.Vector3): T.Vector3 => cil.trup.localToWorld(p.clone())
-    const n = v.osudy.length
-    this.rakety = planSalvy(v.osudy, v.salvoId).map((p): Raketa => {
+    const osudy = probrat(v.osudy)
+    const n = osudy.length
+    // salva z plošin má zásahů i desítky: jeden každý musí být tišší, ať loď v záři nezmizí
+    const zasahu = osudy.filter(o => o === 'zasah').length
+    let zasah = 0
+    this.tlum = Math.min(1, Math.sqrt(4 / Math.max(1, zasahu)))
+    this.rakety = planSalvy(osudy, v.salvoId).map((p): Raketa => {
       const f = n > 1 ? p.sachta / (n - 1) - 0.5 : 0
       // salva menší než bok: šachty od středu
       const s0 = sachty.length === 0 ? V() : sachty[(Math.floor((sachty.length - n) / 2) + p.sachta + sachty.length) % sachty.length]
-      const a = strelec.trup.localToWorld(s0.clone())
+      const a = usti ? usti[p.sachta % usti.length] : strelec.trup.localToWorld(s0.clone())
       const vys = (p.sachta % 3 - 1) * 4.4 + (q() - 0.5) * 2.4
       const konec = V(DALKA - ODSTUP * Math.max(1, mc) - q() * 5, vys * 1.3, -this.strana * 2 + f * 26)
       if (p.osud === 'klin') konec.set(DALKA - 10.5 * mc, vys * 0.5, f * 16)
@@ -170,7 +237,8 @@ export class Zaber3D extends Jeviste {
         // paprsky jdou do boku přivráceného k detonaci; minutí jde nad loď nebo pod ni
         const bokC = cil.uchyty[`sachty-${kb}`][0] ?? V(0, 0, (kb === 'l' ? cil.obal.min.z : cil.obal.max.z) * 0.85)
         const mimo = p.osud === 'mimo'
-        const x0 = (f * 13 + (q() - 0.5) * 5) * mc
+        // zásahy se rozloží po celém boku, ať se výbuchy neslijí do jedné skvrny
+        const x0 = mimo ? 0 : (((zasah++ + 0.5) / zasahu - 0.5) * 17 + (q() - 0.5) * 2.5) * mc
         for (let i = 0; i < 4; i++) {
           if (mimo) terce.push(V(DALKA + 26, (vys >= 0 ? 1 : -1) * (15 * Math.max(1, mc) + i * 3), konec.z + (i - 1.5) * 9))
           else {
@@ -218,7 +286,7 @@ export class Zaber3D extends Jeviste {
     const strih = t < STRIHY[1] ? 0 : t < STRIHY[2] ? 1 : 2
     const l = strih === 2 ? this.stranaCile : this.strana
     const cas = this.o.klid ? STRIHY[strih] + 0.8 : t
-    const u = (cas - STRIHY[strih]) / ((STRIHY[strih + 1] ?? DELKA) - STRIHY[strih])
+    const u = Math.max(0, cas - STRIHY[strih]) / ((STRIHY[strih + 1] ?? DELKA) - STRIHY[strih])
     // na výšku širší objektiv a větší odstup, ať se vejde celá loď
     const ms = this.strelec!.meritko
     const mc = this.cil!.meritko
@@ -227,7 +295,18 @@ export class Zaber3D extends Jeviste {
     const od = 1 + uzky * 0.5 + Math.max(0, uzky - 0.6) * 0.7
     const poz = V()
     const hled = V()
-    if (strih === 0) {
+    if (strih === 0 && this.v!.plosiny && this.mistaPlosin.length > 0) {
+      // plošiny vpředu, loď za nimi; salva odlétá napříč obrazem
+      const s = V()
+      for (const m of this.mistaPlosin) s.add(m)
+      s.divideScalar(this.mistaPlosin.length)
+      const ven = s.clone().normalize()
+      const w = (cas + this.posun) / (STRIHY[1] + this.posun)
+      // kamera stojí proti směru letu raket, loď zůstává v pozadí
+      const bokem = V(ven.z, 0, -ven.x).multiplyScalar(this.stranaOdpalu)
+      poz.copy(s).addScaledVector(ven, mix(19, 25, w) * od).addScaledVector(bokem, mix(19, 24, w) * od).add(V(0, mix(6, 11, w), 0))
+      hled.copy(s).addScaledVector(ven, -mix(9, 3, w)).add(V(mix(2, 9, w), 1, 0))
+    } else if (strih === 0) {
       poz.set(mix(24, 31, u) * od, mix(4.5, 8, u) * (1 + uzky * 1.5), mix(34, 31, u) * od * l).multiplyScalar(ms)
       hled.set(mix(1, 6, u), 0.8 - uzky * 2, 0).multiplyScalar(ms)
     } else if (strih === 1) {
@@ -261,8 +340,8 @@ export class Zaber3D extends Jeviste {
   renderuj(t: number): void {
     this.vykresli(t, () => {
       this.strely.count = 0
-      if (this.v) this.snimekZaberu(t)
-      else if (this.udalost) this.udalost.snimek(t)
+      if (this.v) { this.natocPlosiny(t); this.snimekZaberu(t - this.posun) }
+      else if (this.zaber) this.zaber.snimek(t)
       else this.klidovka(t)
       this.strely.visible = this.strely.count > 0
     })
@@ -282,12 +361,16 @@ export class Zaber3D extends Jeviste {
     const strih = this.rucniKamera ? (this.posledniStrih < 0 ? 0 : this.posledniStrih) : this.vedKameru(t)
     if (strih !== this.posledniStrih) {
       this.posledniStrih = strih
-      this.zrcadli(strih === 2 ? this.stranaCile : l)
-      if (strih === 0) this.nasvit(V(), V(0.25, 0.62, 0.8 * l), strelec.meritko)
+      // z plošin se dívá jinam než při odpalu z boku: obloha i světlo jdou s kamerou
+      const zeme = strih === 0 && this.v!.plosiny && this.mistaPlosin.length > 0
+        ? Math.sign(this.kamera.position.z - this.mistaPlosin[0].z) || 1 : l
+      this.zrcadli(strih === 2 ? this.stranaCile : zeme)
+      if (strih === 0) this.nasvit(V(), V(0.25, 0.62, 0.8 * zeme), strelec.meritko)
       else this.nasvit(V(DALKA, 0, 0), V(-0.75, 0.7, 0.42 * (strih === 2 ? this.stranaCile : l)), cil.meritko)
     }
     // po odpalu je střelec za kamerou; jeho klín by do ní jen zasahoval
     strelec.skupina.visible = strih === 0
+    if (this.plosiny && this.v!.plosiny) this.plosiny.skupina.visible = strih === 0
     if (strelec.skupina.visible) { this.trysky(strelec, 1); this.ohne(strelec, t) }
     // s prvním zásahem se na cíli objeví skutečné škody (zpět při přetáčení)
     const po = t > this.zasahOd + 0.06
@@ -378,7 +461,7 @@ export class Zaber3D extends Jeviste {
         this.stuhy.pridej(body, oko, barvaObrany, u => 0.2 * (1 - u * 0.6), u => (1 - u) ** 1.5 * 1.3 * s)
         if (po < 0) this.zare.pridej(body[0], 1.1, barvaObrany, 1.6)
       }
-      if (po >= 0) this.vybuch(konec, po, 3.2, x.sachta)
+      if (po >= 0) this.vybuch(konec, po, 2.8, x.sachta, 0.45)
     } else if (x.osud === 'pdlc') {
       // laserové věžičky: svazek krátkých pulzů, poslední trefí
       for (const [d, mimo] of [[-0.2, 1.8], [-0.09, 0.8], [0, 0]] as const) {
@@ -388,7 +471,7 @@ export class Zaber3D extends Jeviste {
         this.stuhy.pridej([x.obrana, p], oko, barvaObrany, () => 0.17, () => 2.4 * (1 - s / 0.11))
         this.zare.pridej(x.obrana, 1.5, barvaObrany, 1.6 * (1 - s / 0.11))
       }
-      if (po >= 0) this.vybuch(konec, po, 3.4, x.sachta)
+      if (po >= 0) this.vybuch(konec, po, 3, x.sachta, 0.5)
     } else if (x.osud === 'klin') {
       if (po >= 0 && po < 1) {
         this.vybuch(konec, po, 3.8, x.sachta)
@@ -401,23 +484,25 @@ export class Zaber3D extends Jeviste {
       // detonace laserové hlavice a z ní svazek paprsků
       if (po < 0.7) {
         const u = po / 0.7
-        this.zare.pridej(konec, 7.5 * (0.6 + u), MODRA, (1 - u) ** 3 * 1.1)
-        this.zare.pridej(konec, 10, BILA, Math.max(0, 1 - po / 0.22) * 1.2, HVEZDA)
-        this.bleskni(konec, MODRA, (1 - u) ** 3 * 420)
+        this.zare.pridej(konec, 7.5 * (0.6 + u), MODRA, (1 - u) ** 3 * 1.1 * this.tlum)
+        this.zare.pridej(konec, 10, BILA, Math.max(0, 1 - po / 0.22) * 1.2 * this.tlum, HVEZDA)
+        this.bleskni(konec, MODRA, (1 - u) ** 3 * 420 * this.tlum)
       }
       if (po < 0.42) {
         const s = Math.min(1, po / 0.03) * (1 - po / 0.42) ** 1.4
-        for (const c of x.terce) this.stuhy.pridej([konec, c], oko, PAPRSEK, () => 0.2, () => 2.6 * s)
+        for (const c of x.terce) this.stuhy.pridej([konec, c], oko, PAPRSEK, () => 0.2, () => 2.6 * s * this.tlum)
       }
       if (x.osud === 'zasah') {
+        // u husté salvy stačí na raketu jeden viditelný průstřel
         x.terce.forEach((c, i) => {
+          if (this.tlum < 0.7 && i !== x.sachta % 4) return
           const s = po - 0.03 - i * 0.05
           if (s < 0) return
-          this.vybuch(c, s, (i % 2 ? 1.9 : 2.9) * velikost, x.sachta + i * 3)
+          this.vybuch(c, s, (i % 2 ? 1.6 : 2.4) * velikost * (0.6 + 0.4 * this.tlum), x.sachta + i * 3)
           // žhavý průstřel zůstává svítit do konce záběru
           const k = 0.55 + 0.45 * Math.sin(t * 19 + i * 2 + x.sachta)
           this.zare.pridej(c, 1.2, TEPLA, Math.min(1, s * 4) * (0.5 + 0.35 * k))
-          if (i === 1) this.bleskni(c.clone().lerp(konec, 0.12), TEPLA, Math.exp(-s * 3.2) * 90)
+          if (i === 1) this.bleskni(c.clone().lerp(konec, 0.12), TEPLA, Math.exp(-s * 3.2) * 90 * this.tlum)
         })
       }
     }

@@ -9,7 +9,7 @@ import {
 import { leaderTable } from '../src/ui/leaderboardView'
 
 const SQL = readFileSync(
-  new URL('../supabase/migrations/20261221120000_ochrana_zebricku.sql', import.meta.url), 'utf8')
+  new URL('../supabase/migrations/20261223180000_zebricek_denni_bitva.sql', import.meta.url), 'utf8')
 
 const entry: ScoreEntry = {
   mission_id: 'mission01', nickname: 'Honor Č.', email: null, consent: false,

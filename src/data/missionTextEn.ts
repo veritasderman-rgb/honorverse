@@ -4,6 +4,8 @@
  * česká data zůstávají kanonická (viz briefings.ts), UI při angličtině
  * nahrazuje přes lookup; bez zásahu do simu.
  */
+import { OBLOUK } from './oblouk'
+
 export const MISSION_TEXT_EN: Record<string, string> = {
   // ---------- zprávy triggerů ----------
   'Cygnus zrychluje k hyperlimitu! Vojenský kompenzátor!':
@@ -144,4 +146,5 @@ export const MISSION_TEXT_EN: Record<string, string> = {
     'A withdrawal buoy on the Cádiz hyper limit. If everything goes wrong, this is the way home.',
   'Ústupový bod na hyperlimitu. Kaperská doktrína má tři kroky: udeřit, rozbít, zmizet — tohle je ten třetí.':
     'A withdrawal point on the hyper limit. Privateer doctrine has three steps: strike, break, vanish — this is the third.',
+  ...Object.assign({}, ...OBLOUK.map(b => b.texty)) as Record<string, string>,
 }

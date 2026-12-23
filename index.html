@@ -23,7 +23,8 @@
     #hud-tl { top: 30px; left: 8px; width: 336px; bottom: 96px; overflow-y: auto; }
     #hud-tr { top: 30px; right: 8px; width: 340px; bottom: 96px; overflow-y: auto; }
     #hud-bottom { left: 8px; right: 364px; bottom: 8px; flex-direction: row; align-items: flex-end; }
-    #hud-br { right: 8px; bottom: 8px; width: 340px; max-height: 46vh; overflow-y: auto; justify-content: flex-end; }
+    #hud-br { right: 8px; bottom: 8px; width: 340px; max-height: 46vh; overflow-y: auto; }
+    #hud-br.uzky { max-height: 27vh; }
     /* sloupce jen jako fallback scrollují, panely samotné se nesmí roztahovat */
     .hud > * { flex-shrink: 0; }
     .panel { border: 1px solid #1c3a1e; padding: 4px 6px; background: #05080ac0; backdrop-filter: blur(2px); pointer-events: auto; }
@@ -180,6 +181,8 @@
     .story-section > button { display: block; width: 100%; text-align: left; color: #d8b34f; }
     .story-section .story { margin-top: 8px; font-size: 12px; }
     .overlay button { padding: 6px 22px; font-size: 13px; }
+    /* příprava mise: start a pokračování jsou po ruce i bez rolování */
+    .prep-akce { position: sticky; bottom: -20px; margin: 12px -26px -20px; padding: 8px 26px 12px; background: #081008; border-top: 1px solid #1c3a1e; }
     .brief-img { width: 100%; max-height: 260px; object-fit: cover; border: 1px solid #2a5a2e; margin-bottom: 12px; display: block; }
     /* Ken Burns: pomalý pan/zoom scény briefingu (filmový prolog k VO).
        Kontejner ořezává přesah transformace; respektuje reduced-motion. */
@@ -241,68 +244,6 @@
     .mission-row { margin-bottom: 10px; }
     .mission-row button { display: block; width: 100%; text-align: left; }
     .mission-desc { color: #6fae74; margin-top: 3px; font-size: 12px; }
-    /* --- hvězdná mapa kampaně (star chart) --- */
-    .overlay.menu-map .box { max-width: min(1000px, 96vw); }
-    .sm-progress { color: #9fd8a0; font-size: 12px; margin-bottom: 8px; }
-    .sm-progress b { color: #d8b34f; }
-    .starmap { position: relative; width: 100%; margin-bottom: 12px; }
-    .starmap-svg { display: block; width: 100%; height: auto; aspect-ratio: 1000 / 600;
-      overflow: visible; border: 1px solid #17331c; border-radius: 4px;
-      background: radial-gradient(ellipse 75% 70% at 50% 50%, #0b1526 0%, #070c16 55%, #02040a 100%); }
-    /* spirální galaxie */
-    .starmap-svg .neb { opacity: .14; filter: blur(34px); }
-    .starmap-svg .gx-core { fill: url(#gxCore); filter: blur(10px); }
-    .starmap-svg .gx-core2 { fill: #fff6e6; opacity: .5; filter: blur(8px); }
-    /* hyperkoridory */
-    .starmap-svg .lane { stroke-width: 2; fill: none; }
-    .starmap-svg .lane.done { stroke: #3fae7a; stroke-opacity: .85;
-      filter: drop-shadow(0 0 3px #2fae6a88); }
-    .starmap-svg .lane.open { stroke: #4fd2e0; stroke-opacity: .8; stroke-dasharray: 7 6;
-      filter: drop-shadow(0 0 3px #4fd2e088); animation: laneflow 1.2s linear infinite; }
-    .starmap-svg .lane.locked { stroke: #35473a; stroke-opacity: .55; stroke-dasharray: 2 8; }
-    .starmap-svg .lane.bonus { stroke: #d8a63f; stroke-dasharray: 4 7; }
-    @keyframes laneflow { to { stroke-dashoffset: -13; } }
-    /* soustavy */
-    .starmap-svg .sys .hit { fill: transparent; }
-    .starmap-svg .sys[data-mission] .hit { cursor: pointer; }
-    .starmap-svg .sys .node { stroke-width: 2; }
-    .starmap-svg .sys .glow { opacity: .18; }
-    .starmap-svg .sys .badge { font-size: 13px; font-weight: 700; text-anchor: middle;
-      dominant-baseline: central; pointer-events: none; }
-    .starmap-svg .sys .title { font-size: 13px; fill: #7fa987; pointer-events: none; }
-    .starmap-svg .sys.done .node { fill: #123020; stroke: #58e06a; }
-    .starmap-svg .sys.done .glow { fill: #58e06a; }
-    .starmap-svg .sys.done .badge { fill: #58e06a; }
-    .starmap-svg .sys.done .title { fill: #6fae74; }
-    .starmap-svg .sys.open .node { fill: #0b2a30; stroke: #5fe0ee;
-      filter: drop-shadow(0 0 5px #4fd2e0); }
-    .starmap-svg .sys.open .glow { fill: #4fd2e0; animation: syspulse 1.8s ease-in-out infinite; }
-    .starmap-svg .sys.open .badge { fill: #bff2f8; }
-    .starmap-svg .sys.open .title { fill: #a7dbe2; }
-    .starmap-svg .sys.locked .node { fill: #0d160f; stroke: #35473a; }
-    .starmap-svg .sys.locked .glow { fill: transparent; }
-    .starmap-svg .sys.locked .badge { fill: #46603f; }
-    .starmap-svg .sys.locked .title { fill: #3f5a45; }
-    .starmap-svg .sys.bonus.open .node { stroke: #f0c14f; filter: drop-shadow(0 0 5px #d8a63f); }
-    .starmap-svg .sys.bonus.open .glow { fill: #d8a63f; }
-    .starmap-svg .sys.bonus.open .badge { fill: #ffe9a8; }
-    .starmap-svg .sys.bonus .title { fill: #d8bd7f; }
-    .starmap-svg .sys[data-mission] { cursor: pointer; }
-    .starmap-svg .sys[data-mission]:hover .node { stroke-width: 3; }
-    .starmap-svg .sys[data-mission]:hover .title { fill: #eaf6ec; }
-    @keyframes syspulse { 0%,100% { opacity: .12; } 50% { opacity: .34; } }
-    /* „jsi zde" */
-    .starmap-svg .here { pointer-events: none; }
-    .starmap-svg .here .pulse { fill: none; stroke: #d8b34f; stroke-width: 2;
-      transform-box: fill-box; transform-origin: center;
-      animation: herepulse 1.6s ease-out infinite; }
-    .starmap-svg .here .ship { fill: #f2d97a; filter: drop-shadow(0 0 3px #d8b34f); }
-    .starmap-svg .here .here-lbl { fill: #f2d97a; font-size: 12px; font-weight: 700;
-      letter-spacing: 1px; }
-    @keyframes herepulse { 0% { stroke-opacity: .8; r: 15px; } 100% { stroke-opacity: 0; r: 30px; } }
-    .sm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .sm-actions button { flex: 1 1 auto; }
-    @media (max-width: 900px) { .sm-actions button { flex-basis: 45%; } }
     /* --- komunikace: avatary, panel, toasty --- */
     .comm-ava { position: relative; flex: 0 0 34px; width: 34px; height: 34px; border: 1px solid #2a5a2e; background: #0b1a0c; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }
     .comm-ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -313,7 +254,7 @@
     .comm-body { flex: 1; min-width: 0; }
     .comm-name { color: #d8b34f; font-size: 11px; }
     .comm-text { color: #9fd8a0; font-size: 11px; line-height: 1.4; }
-    #toasts { position: absolute; left: 12px; bottom: 96px; z-index: 10; display: flex; flex-direction: column; gap: 6px; max-width: 420px; pointer-events: none; }
+    #toasts { position: absolute; left: 352px; bottom: 122px; z-index: 10; display: flex; flex-direction: column; gap: 6px; max-width: 420px; pointer-events: none; }
     .toast { position: relative; display: flex; gap: 8px; align-items: flex-start; border: 1px solid #2a5a2e; background: #081008ee; padding: 6px 28px 6px 10px; font-size: 12px; box-shadow: 0 0 18px #0f5a1430; transition: opacity .5s; }
     .toast.fade { opacity: 0; }
     /* zavírací křížek — jediný klikací prvek toastu (#toasts má pointer-events: none) */
@@ -329,7 +270,7 @@
     .toast-intro .intro-bio { color: #9fd8a0; font-size: 11px; line-height: 1.45; max-width: 320px; }
     /* telefon: toasty kompaktní — medailonek postavy se nevejde, karta nese
        jen jméno, roli a repliku; menší avatar a písmo */
-    body.phone .toast { font-size: 11px; padding: 4px 30px 4px 8px; max-width: calc(78vw - 120px); }
+    body.phone .toast { font-size: 11px; padding: 4px 30px 4px 8px; max-width: calc(100vw - 190px); }
     body.phone .toast-x { width: 30px; height: 30px; font-size: 18px; opacity: .85; }
     body.phone .toast-intro .intro-bio { display: none; }
     body.phone .toast-intro .comm-ava { flex-basis: 36px; width: 36px; height: 36px; }
@@ -402,13 +343,13 @@
     body.phone .lbl-sm { display: inline; }
     body.phone #hud-bottom { left: 0; right: 0; bottom: 0; padding: 2px calc(2px + env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) calc(2px + env(safe-area-inset-left)); }
     body.phone #hud-bottom .panel { width: 100%; box-sizing: border-box; }
-    body.phone #hud-bottom button { min-height: 34px; padding: 4px 8px; font-size: 13px; }
+    body.phone #hud-bottom button { min-height: 38px; padding: 4px 8px; font-size: 13px; }
     body.phone #hud-bottom .panel h3 { display: none; } /* hlavička „Rozkazy" jen bere místo */
     body.phone .ob { flex-wrap: wrap; row-gap: 4px; }
     body.phone .ob .obg { padding: 0 4px; }
     body.phone #hud-br { display: none; } /* komunikaci nesou toasty, log netřeba */
-    /* vlevo stojí stavový prstenec lodi — toast vedle něj, jinak zakryje portrét a jméno mluvčího */
-    body.phone #toasts { bottom: 100px; left: 132px; max-width: calc(86vw - 120px); }
+    /* pod horní lištou mezi záložkami panelů: dole by hláška zakryla rozkazy, uprostřed vlastní loď */
+    body.phone #toasts { bottom: auto; top: 46px; left: 52px; max-width: calc(100vw - 150px); }
 
     /* M1: stavový prstenec vlastní lodi (mobil) — infografika místo textu.
        Zobrazuje ho jen MobileHud na body.phone; palcová zóna vlevo dole. */

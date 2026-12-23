@@ -38,7 +38,7 @@ describe('příběh kampaně (story.ts)', () => {
 
   it('prology jsou psané ve druhé osobě („tvoje/tvůj/tvá loď…")', () => {
     for (const [id, story] of Object.entries(MISSION_STORY)) {
-      expect(/[Tt]v(oje|ůj|á|ou|é)/.test(story.prolog), `prolog ${id} není ve 2. osobě`).toBe(true)
+      expect(/[Tt]v(oje|ojí|ůj|á|ou|é)/.test(story.prolog), `prolog ${id} není ve 2. osobě`).toBe(true)
     }
   })
 

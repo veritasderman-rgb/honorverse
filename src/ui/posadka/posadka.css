@@ -31,7 +31,8 @@
 .crew-mem { margin-bottom: 10px; }
 .crew-mem-title { color: #eaffea; font-size: 13px; }
 .overlay button.crew-reread { display: block; width: 100%; text-align: left; margin-top: 4px; padding: 6px 10px; }
-.crew-foot { margin-top: 14px; }
+/* po celé kampani je seznam dlouhý přes patnáct obrazovek: Zpět je pořád po ruce */
+.crew-foot { position: sticky; bottom: -20px; margin: 14px -26px -20px; padding: 8px 26px 12px; background: #081008; border-top: 1px solid #1c3a1e; }
 
 /* telefon: užší karty a menší portréty */
 body.phone .talk .comm-ava { flex-basis: 36px; width: 36px; height: 36px; }

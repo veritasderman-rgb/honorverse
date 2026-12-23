@@ -106,6 +106,15 @@ interface MusicTrack {
   failed: boolean
 }
 
+/** mise 12–30 si půjčují sadu mise, na kterou místem nebo dějem navazují */
+const HUDBA_OBLOUKU: Record<string, string> = {
+  mission12: 'side02', mission13: 'mission04', mission14: 'mission01', mission15: 'mission06',
+  mission16: 'mission05', mission17: 'mission09', mission18: 'mission02', mission19: 'mission07',
+  mission20: 'mission08', mission21: 'mission06', mission22: 'mission03', mission23: 'mission10',
+  mission24: 'side01', mission25: 'mission08', mission26: 'side03', mission27: 'mission11',
+  mission28: 'mission05', mission29: 'mission10', mission30: 'mission01',
+}
+
 export class AudioManager {
   private ctx: AudioContext | null = null
   private masterGain!: GainNode
@@ -134,6 +143,8 @@ export class AudioManager {
   private settings = loadSettings()
   /** čas posledního přehrání každého SFX (throttle dávek událostí) */
   private lastSfx = new Map<SfxName, number>()
+  /** správce, který má odemčený zvuk (bojová kamera si o výstup říká sama) */
+  private static aktivni: AudioManager | null = null
 
   // ---------- veřejné API ----------
 
@@ -173,6 +184,7 @@ export class AudioManager {
     this.noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
     const data = this.noiseBuf.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+    AudioManager.aktivni = this
     ctx.resume().catch(() => {})
     // spustí hudbu aktuálního logického stavu (typicky 'menu')
     this.applyMusic(this.current)
@@ -196,7 +208,7 @@ export class AudioManager {
   /** soubor stopy stavu: mise má vlastní podkres (cruise/tension) a bitvu
    *  (combat/critical); menu/victory/defeat a chybějící soubory → výchozí */
   private musicFile(state: MusicState): string {
-    const m = this.missionMusic
+    const m = this.missionMusic && (HUDBA_OBLOUKU[this.missionMusic] ?? this.missionMusic)
     if (m) {
       const file = state === 'cruise' || state === 'tension' ? `audio/music/amb-${m}.mp3`
         : state === 'combat' || state === 'critical' ? `audio/music/battle-${m}.mp3`
@@ -235,6 +247,21 @@ export class AudioManager {
   duck(on: boolean): void {
     this.ducked = on
     if (this.ctx) this.ramp(this.musicGain, on ? 0 : this.settings.music, 0.4)
+  }
+
+  /**
+   * Výstup pro zvuk 3D záběru: sběrnice efektů (hlasitost i ztlumení platí samy)
+   * a sdílený šum. null = zvuk ještě není odemčený nebo stojí.
+   */
+  static vystupZaberu(): { ctx: AudioContext; vystup: AudioNode; sum: AudioBuffer } | null {
+    const a = AudioManager.aktivni
+    return a?.ctx?.state === 'running' ? { ctx: a.ctx, vystup: a.sfxGain, sum: a.noiseBuf } : null
+  }
+
+  /** po dobu záběru ustoupí hudba do pozadí; na uložené nastavení nesahá */
+  static behemZaberu(on: boolean): void {
+    const a = AudioManager.aktivni
+    if (a?.ctx && !a.ducked) a.ramp(a.musicGain, a.settings.music * (on ? 0.45 : 1), 0.3)
   }
 
   setSfxVolume(v: number): void {

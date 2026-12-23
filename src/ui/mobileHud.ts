@@ -7,6 +7,7 @@
  * vnější oblouk = tah, ikony klín/senzory (EMCON), kolem mřížka pipů 12
  * subsystémů (zelená/jantar/červená). Detail zůstává v šuplíku (Panels).
  */
+import { getLang } from './i18n'
 import type { ShipState, SimEvent, SimState, Subsystems } from '../sim/types'
 import type { HudView, UiState } from './panels'
 import { esc, fmtKm } from './panels'
@@ -250,11 +251,11 @@ export class MobileHud implements HudView {
     const wedge = `<text x="46" y="52" class="mh-ic ${ship.wedgeOn ? 'on' : 'off'}"><title>klín ${ship.wedgeOn ? 'ZAP' : 'VYP'}</title>⬡</text>`
     const emcon = `<text x="66" y="52" class="mh-ic ${ship.activeSensors ? 'warn' : 'on'}"><title>senzory ${ship.activeSensors ? 'AKTIVNÍ' : 'pasivní'}</title>${ship.activeSensors ? '◉' : '○'}</text>`
 
-    return `<svg viewBox="0 0 120 120" role="img" aria-label="Stav lodi ${ship.name}">`
+    return `<svg viewBox="0 0 120 120" role="img" aria-label="${getLang() === 'en' ? 'Ship status' : 'Stav lodi'} ${ship.name}">`
       + `<circle cx="${CX}" cy="${CY}" r="50" class="mh-bg"/>`
       + thrArc + hullArc + pips + wedge + emcon
       + `<text x="${CX}" y="70" class="mh-hullpct" style="fill:${health(hullFrac)}">${Math.round(hullFrac * 100)}</text>`
-      + `<text x="${CX}" y="84" class="mh-lbl">TRUP %</text>`
+      + `<text x="${CX}" y="84" class="mh-lbl">${getLang() === 'en' ? 'HULL' : 'TRUP'} %</text>`
       + `</svg>`
       + `<div class="mh-name">${ship.name}</div>`
   }

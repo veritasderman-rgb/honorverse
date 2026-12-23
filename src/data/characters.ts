@@ -45,7 +45,8 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     },
   },
   engineer: {
-    name: 'Tomáš „Chief" Havel',
+    name: 'Tomáš „Chief“ Havel',
+    nameEn: 'Tomáš “Chief” Havel',
     signed: true,
     roleKey: 'speaker.engineer',
     bio: {
@@ -160,6 +161,53 @@ export const CHARACTERS: Record<string, CharacterDef> = {
         + 'věci nejklidnějším hlasem.',
       en: 'First Naval Lord. Thirty years in the service taught her to say '
         + 'the worst things in the calmest voice.',
+    },
+  },
+  merchant: {
+    name: 'kapitán nákladní lodi',
+    nameEn: 'freighter captain',
+    roleKey: 'speaker.merchant',
+    bio: {
+      cs: 'Civilista s termínem dodání a s papíry, které nechce ukazovat dvakrát.',
+      en: 'A civilian with a delivery date and papers he would rather not show twice.',
+    },
+  },
+  soames: {
+    name: 'Viktor Soames',
+    signed: true,
+    roleKey: 'speaker.soames',
+    bio: {
+      cs: 'Praporčík čerstvě z Akademie. Je drzý, rychlý a ptá se proč. Halvorsen ho vybrala osobně a důvod neřekla.',
+      en: 'An ensign fresh from the Academy. Insolent, quick, and he asks why. Halvorsen picked him herself and would not say why.',
+    },
+  },
+  morag: {
+    name: 'Morag MacAllanová',
+    nameEn: 'Morag MacAllan',
+    signed: true,
+    roleKey: 'speaker.morag',
+    bio: {
+      cs: 'Sestra Ewana MacAllana. Stejné žalmy, stejný hlas, ale rozkazy si opravdu přečte.',
+      en: 'Ewan MacAllan\'s sister. The same psalms, the same voice, but she does actually read her orders.',
+    },
+  },
+  queipo: {
+    name: 'Baltasar Queipo',
+    signed: true,
+    roleKey: 'speaker.queipo',
+    bio: {
+      cs: 'Tvář junty. Mluví v tiskových zprávách a o sobě ve třetí osobě. Bojuje dobře, a to je na něm to nejhorší.',
+      en: 'The face of the junta. Speaks in press releases and of himself in the third person. He fights well, which is the worst thing about him.',
+    },
+  },
+  ortizova: {
+    name: 'Pilar Ortizová',
+    nameEn: 'Pilar Ortiz',
+    signed: true,
+    roleKey: 'speaker.ortizova',
+    bio: {
+      cs: 'Komisařka, která dřív hlídala slova ostatním. Od chvíle, kdy fráze přestaly platit, mluví krátce.',
+      en: 'A commissar who used to police other people\'s words. Since the phrases stopped working she keeps her own short.',
     },
   },
   claymore: {

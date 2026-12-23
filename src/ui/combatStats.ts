@@ -10,6 +10,8 @@ import type { SimEvent } from '../sim/types'
 export interface CombatStats {
   ourLaunched: number; ourKilled: number; ourHits: number
   incLaunched: number; incKilled: number; incHits: number
+  /** zásahy do hrdla a zádi (naše / cizí) */
+  ourThroat: number; ourKilt: number; incThroat: number; incKilt: number
   /** rozpad ztrát NAŠICH raket podle příčiny (cause z eventů) */
   ourLoss: Record<string, number>
   /** rozpad práce NAŠÍ obrany na příchozích raketách */
@@ -19,6 +21,7 @@ export interface CombatStats {
 export const emptyStats = (): CombatStats => ({
   ourLaunched: 0, ourKilled: 0, ourHits: 0,
   incLaunched: 0, incKilled: 0, incHits: 0,
+  ourThroat: 0, ourKilt: 0, incThroat: 0, incKilt: 0,
   ourLoss: {}, incLoss: {},
 })
 
@@ -45,7 +48,18 @@ export class CombatStatsTracker {
     } else if (ev.kind === 'missileHit') {
       if (ev.side === 'player') s.ourHits++
       else if (ev.side === 'enemy') s.incHits++
+      // missileHit nese stranu RAKETY
+      this.countAspect(ev.aspect, ev.side === 'player', ev.side === 'enemy')
+    } else if (ev.kind === 'energyHit') {
+      // energyHit nese stranu CÍLE
+      this.countAspect(ev.aspect, ev.side === 'enemy', ev.side === 'player')
     }
+  }
+
+  private countAspect(aspect: SimEvent['aspect'], ours: boolean, theirs: boolean): void {
+    const s = this.stats
+    if (aspect === 'throat') { if (ours) s.ourThroat++; else if (theirs) s.incThroat++ }
+    if (aspect === 'kilt') { if (ours) s.ourKilt++; else if (theirs) s.incKilt++ }
   }
 
   /** statistika pro skórování (odpaly/zásahy vlastní strany) */

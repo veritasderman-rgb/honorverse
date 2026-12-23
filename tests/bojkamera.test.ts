@@ -72,12 +72,13 @@ describe('sběr salv', () => {
     ], s)).toEqual([])
   })
 
-  it('salva z plošin se přeskakuje: neletí ze šachet', () => {
+  it('salva z plošin je poznat: neletí ze šachet', () => {
     const s = souboj()
-    expect(new SberacSalv().zpracuj([
+    const [v] = new SberacSalv().zpracuj([
       uda({ kind: 'launch', shipId: s.ships[0].id, count: 1, salvoId: 4, slowdown: true }),
       uda({ kind: 'missileHit', shipId: s.ships[1].id, salvoId: 4 }),
-    ], s)).toEqual([])
+    ], s)
+    expect(v).toMatchObject({ plosiny: true, raket: 1 })
   })
 
   it('palebný bok je ten přivrácený k cíli', () => {
@@ -152,7 +153,8 @@ describe('pravidla spouštění', () => {
   })
 
   it('komunikace a zpráva mise záběr utnou, hláška posádky ne', () => {
-    expect(utinaZaber(uda({ kind: 'comm' }))).toBe(true)
+    expect(utinaZaber(uda({ kind: 'comm', slowdown: true }))).toBe(true)
+    expect(utinaZaber(uda({ kind: 'comm' }))).toBe(false)
     expect(utinaZaber(uda({ kind: 'objective' }))).toBe(true)
     expect(utinaZaber(uda({ kind: 'message', slowdown: true }))).toBe(true)
     expect(utinaZaber(uda({ kind: 'message', slowdown: true, speaker: 'tactical' }))).toBe(false)
@@ -275,9 +277,14 @@ describe('rozvržení a soubory', () => {
     const line = new Set([
       'scena.ts', 'lode.ts', 'materialy.ts', 'prostredi.ts', 'efekty.ts',
       'jeviste.ts', 'povrch.ts', 'zaberUdalosti.ts', 'hangar3d.ts',
+      'kulisy.ts', 'zaberEnergie.ts', 'zaberSkoku.ts', 'zaberFlotily.ts', 'okoli.ts',
     ])
     for (const f of readdirSync(slozka)) {
-      if (!line.has(f)) expect(readFileSync(new URL(f, slozka), 'utf8')).not.toMatch(/from 'three/)
+      if (line.has(f)) continue
+      const text = readFileSync(new URL(f, slozka), 'utf8')
+      expect(text, f).not.toMatch(/from 'three/)
+      // ani oklikou: z líného modulu smí hlavní balík jen typy
+      for (const m of text.matchAll(/^import (?!type )[^'"]*from '\.\/(\w+)'/gm)) expect(line.has(`${m[1]}.ts`), `${f} → ${m[1]}`).toBe(false)
     }
   })
 })

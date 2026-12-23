@@ -10,7 +10,7 @@ import { setLang, t } from '../src/ui/i18n'
 afterEach(() => setLang('cs'))
 
 /** mluvčí používaní scénáři (SPEAKERS v ui/panels.ts) */
-const SPEAKER_IDS = [
+const SPEAKER_IDS = ['merchant', 'soames', 'morag', 'queipo', 'ortizova', 
   'captain', 'xo', 'engineer', 'tactical', 'comms',
   'enemy-captain', 'pirate', 'station', 'governor', 'rival', 'skipper',
   'lindqvist', 'admiral', 'claymore',

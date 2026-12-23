@@ -110,7 +110,7 @@ vysílačku…"
 výkon, jaký žádný obchodník mít neměl, a Rowan strávil následující tři
 hodiny nejpoučnější honičkou svého života. Naučila ho, že standardní výkon
 je prohra, plný výkon je matematika a nouzových sto dvacet procent je
-ruleta, ve které šéfinženýr Tomáš „Chief" Havel vyhrožuje výpovědí. Naučila
+ruleta, ve které šéfinženýr Tomáš „Chief“ Havel vyhrožuje výpovědí. Naučila
 ho, že rakety odpálené na deset milionů kilometrů jsou drahý ohňostroj — a
 že tatáž salva z milionu kilometrů je poprava, protože obrana cíle prostě
 nestihne zareagovat.

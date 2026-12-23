@@ -9,22 +9,39 @@
  */
 import type { SimEvent, SimState } from '../../sim/types'
 import type { UiState } from '../panels'
+import { SCENARIOS } from '../../data/missions'
+import { ENERGY_MAX_RANGE } from '../../sim/constants'
+import { AudioManager } from '../audio'
 import { t } from '../i18n'
+import { PLOSINY_PREDEHRA, SKOK } from './casovani'
 import { jeTelefon, maGrafiku } from './grafika'
 import { Kvalita, NEUNOSNE } from './kvalita'
-import { titulek, titulekUdalosti, type Titulek } from './popis'
+import { SberacEnergie } from './energie'
+import { jeVelka, sestava, SledovacFlotily, STROP_LODI, vyberLode, type Flotila } from './flotila'
+import { titulekKandidata, type Titulek } from './popis'
 import {
-  hlasiKapitulaci, jeNaZaber, jeZapnuto, MODELY, podlePrednosti, Rezie, utinaZaber, type Duvod,
+  hlasiKapitulaci, jeNaZaber, jeZapnuto, MODELY, podlePrednosti, Rezie, utinaZaber, uzVidel, zapamatujVidene, type Duvod,
 } from './pravidla'
-import { silnejsi, type Kandidat } from './rozhodujici'
+import { silnejsi, tridyKandidata, type Kandidat } from './rozhodujici'
 import { SberacSalv } from './salvy'
 import type { Obdelnik, Zaber3D } from './scena'
+import { chystaSeSkok, skokNaKonci, type Skok } from './skok'
 import { SberacUdalosti } from './udalosti'
+import type { ozvucZaber, ZvukZaberu } from './zvuk'
 
 /** '1' zapnuto, '0' vypnuto, jinak výchozí podle nastavení pohybu v systému */
 const KLIC = 'wob-bojkamera'
 /** čas, kdy se v titulku objeví výsledek (s) */
-const VYSLEDEK_OD = { salva: 4.3, zniceni: 2.9, kapitulace: 2.1, tezkyZasah: 0.8 } as const
+const VYSLEDEK_OD = {
+  salva: 4.3, plosiny: 4.3 + PLOSINY_PREDEHRA, zniceni: 2.9, kapitulace: 2.1, tezkyZasah: 0.8,
+  energie: 3.8, flotila: 0.9, skok: SKOK.skok + 0.3,
+} as const
+const vysledekOd = (k: Kandidat): number =>
+  VYSLEDEK_OD[k.typ === 'udalost' ? k.udalost.druh : k.typ === 'salva' && k.salva.plosiny ? 'plosiny' : k.typ]
+/** kolik celkového záběru musí proběhnout, aby platil za viděný (s) */
+const FLOTILA_VIDENO = 1.5
+/** jak dlouho asi trvá hláška posádky (s): záběr pod ní ztichne */
+const delkaHlasky = (text: string): number => Math.min(9, 1.2 + text.length * 0.062)
 
 const cti = (k: string): string | null => {
   try { return localStorage.getItem(k) } catch { return null }
@@ -54,6 +71,12 @@ export class BojovaKamera {
   private readonly vynutit = maGrafiku.vynutit()
   private sberac = new SberacSalv()
   private sberacUdalosti = new SberacUdalosti()
+  private sberacEnergie = new SberacEnergie()
+  private flotila = new SledovacFlotily()
+  /** mise skončila skokem za hyperlimit; pustí se nad obrazovkou výsledku */
+  private skok: Skok | null = null
+  private zvuk: ZvukZaberu | null = null
+  private ozvucZaber: typeof ozvucZaber | null = null
   /** nejsilnější okamžik mise — nabízí se k přehrání až na obrazovce výsledku */
   private okamzik: Kandidat | null = null
   private rezie = new Rezie()
@@ -69,6 +92,7 @@ export class BojovaKamera {
   private zaber: Zaber3D | null = null
   private priprava: Promise<void> | null = null
   private stahuji = new Set<string>()
+  private dalsiPohled = 0
   private telefon = false
   /** zařízení to nezvládá nebo se něco nenačetlo → hra běží dál bez kamery */
   private nejde = false
@@ -76,6 +100,8 @@ export class BojovaKamera {
   private bezi: Kandidat | null = null
   /** běží přehrávka z obrazovky výsledku, ne záběr ve hře */
   private prehravka = false
+  /** přehrávka se spustila sama (skok), hráč si ji nevyžádal */
+  private uvod = false
   private titulek: Titulek = { kdo: '', raket: '', proslo: '', obrana: '' }
   private t = 0
   private delka = 0
@@ -88,7 +114,12 @@ export class BojovaKamera {
     // ruční volba času během záběru platí — po něm nic nevracíme
     window.addEventListener('keydown', e => {
       if (!this.bezi) return
-      if (e.key === 'Escape') this.konec(true)
+      // přehrávka leží nad výsledkem: klávesa ji zavře a dál nepropadne
+      if (this.prehravka && ['Escape', 'Enter', ' '].includes(e.key)) {
+        e.stopImmediatePropagation()
+        e.preventDefault()
+        this.konec(true)
+      } else if (e.key === 'Escape') this.konec(true)
       else if ([' ', '+', '=', '-', '_'].includes(e.key)) this.vratitKompresi = null
     }, true)
     // pointerdown, ne click: panely tlačítko překreslí hned při stisku a click už na něj nedojde
@@ -102,6 +133,7 @@ export class BojovaKamera {
   addEvents(udalosti: SimEvent[]): void {
     this.udalosti.push(...udalosti)
     if (this.bezi && !this.prehravka && udalosti.some(utinaZaber)) this.konec(false)
+    for (const u of udalosti) if (u.speaker || u.voId) this.zvuk?.hlaska(delkaHlasky(u.text))
   }
 
   update(stav: SimState, ui: UiState): void {
@@ -112,35 +144,85 @@ export class BojovaKamera {
       this.mise = stav.scenarioId
       this.sberac = new SberacSalv()
       this.sberacUdalosti = new SberacUdalosti()
+      this.sberacEnergie = new SberacEnergie()
+      this.flotila = new SledovacFlotily()
+      this.skok = null
       this.rezie = new Rezie()
       this.okamzik = null
+      this.dalsiPohled = 0
     }
     this.cas = stav.t
-    if (stav.outcome !== 'running' && !this.prehravka) this.konec(false)
+    if (stav.outcome !== 'running' && !this.prehravka) {
+      this.konec(false)
+      this.skok ??= skokNaKonci(SCENARIOS[stav.scenarioId], stav)
+    }
     const udalosti = this.udalosti
     this.udalosti = []
     const nove = podlePrednosti(this.sberacUdalosti.zpracuj(udalosti, stav))
     const hotove = udalosti.length === 0 && stav.missiles.length === 0 ? [] : this.sberac.zpracuj(udalosti, stav)
+    const paprsky = this.sberacEnergie.zpracuj(udalosti, stav)
+    const bitva = this.flotila.zpracuj(udalosti, stav)
     // kandidát se pamatuje i s vypnutou kamerou: přehraje se jen na přání
     for (const salva of hotove) this.okamzik = silnejsi(this.okamzik, { typ: 'salva', salva })
+    for (const energie of paprsky) this.okamzik = silnejsi(this.okamzik, { typ: 'energie', energie })
     for (const udalost of nove) this.okamzik = silnejsi(this.okamzik, { typ: 'udalost', udalost })
+    if (this.skok) this.okamzik = silnejsi(this.okamzik, { typ: 'skok', skok: this.skok })
     if (!this.zapnuto || this.nejde || stav.outcome !== 'running') return
-    if (udalosti.some(u => u.kind === 'launch')) this.mozna(stav)
-    if ((hotove.length === 0 && nove.length === 0) || this.bezi || this.obsazeno()) return
+    if (udalosti.some(u => u.kind === 'launch')) this.mozna(stav, udalosti)
+    this.predem(stav)
+    if ((hotove.length === 0 && nove.length === 0 && paprsky.length === 0 && !bitva) || this.bezi || this.obsazeno()) return
     if (udalosti.some(u => utinaZaber(u) && !hlasiKapitulaci(u, nove))) return
     const ted = performance.now()
-    for (const udalost of nove) {
-      const duvod = this.rezie.zvazUdalost(udalost, ui.ownShipId, ted)
-      if (duvod && this.pripraveno([udalost.lod.trida])) { this.spust({ typ: 'udalost', udalost }, duvod); return }
+    const zkus = (k: Kandidat, duvod: Duvod | null): boolean => {
+      if (!duvod || !this.pripraveno(k)) return false
+      this.spust(k, duvod)
+      return true
     }
-    for (const salva of hotove) {
-      const duvod = this.rezie.zvaz(salva, ui.ownShipId, ted)
-      if (duvod && this.pripraveno([salva.strelec.trida, salva.cil.trida])) { this.spust({ typ: 'salva', salva }, duvod); return }
-    }
+    for (const udalost of nove) if (zkus({ typ: 'udalost', udalost }, this.rezie.zvazUdalost(udalost, ui.ownShipId, ted))) return
+    if (bitva && !uzVidel('flotila', this.mise) && zkus({ typ: 'flotila', flotila: bitva }, this.rezie.zvazFlotilu(ted))) return
+    for (const energie of paprsky) if (zkus({ typ: 'energie', energie }, this.rezie.zvazEnergii(energie, ui.ownShipId, ted))) return
+    for (const salva of hotove) if (zkus({ typ: 'salva', salva }, this.rezie.zvaz(salva, ui.ownShipId, ted))) return
   }
 
-  private pripraveno(tridy: string[]): boolean {
-    return this.zaber?.maModely(tridy.map(x => MODELY[x])) ?? false
+  private pripraveno(k: Kandidat): boolean {
+    const z = this.zaber
+    if (!z || !z.maMisto) return false
+    if (k.typ === 'flotila') return z.maFlotilu(modelyFlotily(k.flotila))
+    return z.maModely(tridyKandidata(k).map(x => MODELY[x])) && (k.typ !== 'salva' || !k.salva.plosiny || z.maPlosiny)
+  }
+
+  private stahniJednou(klic: string, prace: () => Promise<void>): void {
+    if (this.stahuji.has(klic)) return
+    this.stahuji.add(klic)
+    void prace().catch(() => { this.vzdat() }).finally(() => { this.stahuji.delete(klic) })
+  }
+
+  /** modely pro záběry, které se dají čekat: velká bitva, energetický dosah, hyperlimit */
+  private predem(stav: SimState): void {
+    if (stav.t < this.dalsiPohled) return
+    this.dalsiPohled = stav.t + 4
+    const vlastni = stav.ships.find(s => s.id === this.ui?.ownShipId)
+    const sk = chystaSeSkok(SCENARIOS[stav.scenarioId], stav)
+    if (sk && !uzVidel('skok', this.mise)) this.pripravTridy(tridyKandidata({ typ: 'skok', skok: sk }))
+    if (vlastni) {
+      const blizko = stav.ships.find(s => s.side === 'enemy' && !s.destroyed && !s.surrendered && jeNaZaber(vlastni.classId, s.classId)
+        && Math.hypot(s.pos.x - vlastni.pos.x, s.pos.y - vlastni.pos.y) < ENERGY_MAX_RANGE * 2)
+      if (blizko) this.pripravTridy([vlastni.classId, blizko.classId])
+    }
+    if (uzVidel('flotila', this.mise)) return
+    const f = sestava(stav)
+    if (!jeVelka(f)) return
+    const m = modelyFlotily({ ...f, raket: 0 })
+    if (this.zaber?.maFlotilu(m)) return
+    this.stahniJednou('flotila', async () => {
+      await (this.priprava ??= this.priprav(m[0]))
+      await Promise.all([this.zaber?.pripravFlotilu(m), this.pripravMisto()])
+    })
+  }
+
+  private pripravTridy(tridy: string[]): void {
+    const modely = tridy.map(x => MODELY[x])
+    if (!this.zaber?.maModely(modely)) this.stahniJednou(modely.join(), () => this.pripravModely(modely))
   }
 
   /** hráč zrovna něco vybírá nebo čte — obraz mu do toho nesmí skočit */
@@ -150,7 +232,7 @@ export class BojovaKamera {
   }
 
   /** letí salva, která by mohla dát záběr → stáhnout modely, než doletí */
-  private mozna(stav: SimState): void {
+  private mozna(stav: SimState, udalosti: readonly SimEvent[]): void {
     const trida = new Map(stav.ships.map(s => [s.id, s.classId]))
     const vlastni = this.ui?.ownShipId
     for (const m of stav.missiles) {
@@ -158,25 +240,29 @@ export class BojovaKamera {
       if (s !== vlastni && m.targetId !== vlastni) continue
       const dvojice = [trida.get(s) ?? '', trida.get(m.targetId) ?? '']
       if (!jeNaZaber(dvojice[0], dvojice[1])) continue
-      const modely = dvojice.map(x => MODELY[x])
-      const klic = modely.join()
-      if (this.stahuji.has(klic) || this.zaber?.maModely(modely)) continue
-      this.stahuji.add(klic)
-      void this.pripravModely(modely).catch(() => { this.vzdat() }).finally(() => { this.stahuji.delete(klic) })
+      this.pripravTridy(dvojice)
+    }
+    if (udalosti.some(u => u.kind === 'launch' && u.slowdown && (u.shipId === vlastni || u.side === 'enemy')) && !this.zaber?.maPlosiny) {
+      this.stahniJednou('plosiny', async () => {
+        await (this.priprava ??= this.priprav(MODELY[trida.get(vlastni ?? -1) ?? ''] ?? 'bastion'))
+        await this.zaber?.pripravPlosiny()
+      })
     }
   }
 
   /** postaví scénu (jednou) a stáhne modely; po nezdaru zůstane `nejde` */
   private async pripravModely(modely: string[]): Promise<void> {
     await (this.priprava ??= this.priprav(modely[0]))
-    await this.zaber?.priprav(modely)
+    // místo se mění jen s misí; stahuje se souběžně s loděmi
+    await Promise.all([this.zaber?.priprav(modely), this.pripravMisto()])
   }
 
   private async priprav(model: string): Promise<void> {
     if (!maGrafiku()) { this.nejde = true; return }
     this.telefon = jeTelefon()
     this.postavVrstvu()
-    const { Zaber3D } = await import('./scena')
+    const { Zaber3D, ozvucZaber } = await import('./scena')
+    this.ozvucZaber = ozvucZaber
     const z = new Zaber3D(this.platno, { telefon: this.telefon, klid: this.klid, zaklad: import.meta.env.BASE_URL })
     await z.priprav([model])
     const c = this.kontejner.getBoundingClientRect()
@@ -184,6 +270,11 @@ export class BojovaKamera {
     if (ms > NEUNOSNE && !this.vynutit) { this.vzdat(); z.zlikviduj(); return }
     this.kvalita = new Kvalita(this.telefon ? 2 : 0)
     this.zaber = z
+  }
+
+  /** místo právě hrané mise; samo se pozná, jestli se od minula změnilo */
+  private pripravMisto(): Promise<void> | undefined {
+    return this.zaber?.pripravMisi(this.mise, this.nadech, SCENARIOS[this.mise]?.decor)
   }
 
   private postavStyl(): void {
@@ -223,12 +314,11 @@ export class BojovaKamera {
 
   private nastavZaber(k: Kandidat): void {
     const z = this.zaber!
-    if (k.typ === 'salva') z.nastav(k.salva, this.nadech)
-    else z.nastavUdalost(k.udalost, this.nadech)
+    z.nastavKandidata(k)
     this.delka = z.delka
     this.bezi = k
     this.t = 0
-    this.titulek = k.typ === 'salva' ? titulek(k.salva) : titulekUdalosti(k.udalost)
+    this.titulek = titulekKandidata(k)
     delete this.popisek.dataset.klic
   }
 
@@ -252,16 +342,17 @@ export class BojovaKamera {
    * není nebo ho zařízení neukáže, nepřibude nic.
    */
   nabidniOkamzik(pred: Element | null): void {
+    this.pustSkok()
     const k = this.okamzik
     if (!k || !pred || this.nejde || !maGrafiku()) return
-    const x = k.typ === 'salva' ? titulek(k.salva) : titulekUdalosti(k.udalost)
+    const x = titulekKandidata(k)
     this.postavStyl()
     const box = document.createElement('div')
     box.className = 'bk-okamzik'
     const b = document.createElement('button')
     b.textContent = `▶ ${t('kamera.rozhodujici')}`
     const s = document.createElement('span')
-    s.textContent = [x.kdo, x.raket, k.typ === 'udalost' && k.udalost.zasahu > 0 ? x.obrana : x.proslo].filter(Boolean).join(' · ')
+    s.textContent = [x.kdo, x.raket, k.typ === 'udalost' && (k.udalost.zasahu > 0 || k.udalost.energie) ? x.obrana : x.proslo].filter(Boolean).join(' · ')
     box.append(b, s)
     b.addEventListener('click', () => {
       if (b.disabled) return
@@ -275,11 +366,23 @@ export class BojovaKamera {
     pred.before(box)
   }
 
+  /** mise skončila skokem: loď zmizí dřív, než se ukáže výsledek. Jen poprvé a jen když je z čeho. */
+  private pustSkok(): void {
+    const skok = this.skok
+    if (!skok || !this.zapnuto || this.nejde || document.hidden || uzVidel('skok', this.mise)) return
+    const k: Kandidat = { typ: 'skok', skok }
+    // čekat na stažení by znamenalo skočit hráči do čtení výsledku
+    if (!this.pripraveno(k)) return
+    zapamatujVidene('skok', this.mise)
+    this.uvod = true
+    void this.prehraj(k)
+  }
+
   /** přehraje okamžik přes celou obrazovku; false = nepovedlo se */
   private async prehraj(k: Kandidat): Promise<boolean> {
-    const tridy = k.typ === 'salva' ? [k.salva.strelec.trida, k.salva.cil.trida] : [k.udalost.lod.trida]
     try {
-      await this.pripravModely(tridy.map(x => MODELY[x]))
+      await this.pripravModely(tridyKandidata(k).map(x => MODELY[x]))
+      if (k.typ === 'salva' && k.salva.plosiny) await this.zaber?.pripravPlosiny()
       if (!this.zaber) return false
       this.prehravka = true
       document.body.appendChild(this.obal!)
@@ -292,13 +395,26 @@ export class BojovaKamera {
     } catch { this.vzdat(); return false }
   }
 
+  private ozvuc(k: Kandidat): void {
+    this.zvuk?.konec()
+    this.zvuk = null
+    const v = AudioManager.vystupZaberu()
+    if (!v || !this.ozvucZaber) return
+    this.zvuk = this.ozvucZaber(v, k, this.zaber?.stropLodi)
+    this.zvuk.krok(0)
+    AudioManager.behemZaberu(true)
+  }
+
   private smycka(k: Kandidat): void {
+    this.ozvuc(k)
     let minule = performance.now()
     const krok = (ted: number): void => {
       if (this.bezi !== k || !this.zaber) return
-      const dt = ted - minule
+      // první snímek nese čas ještě před vykreslením úvodního obrazu
+      const dt = Math.max(0, ted - minule)
       minule = ted
       this.t += Math.min(0.12, dt / 1000)
+      this.zvuk?.krok(this.t)
       if (this.t >= this.delka) { this.konec(true); return }
       const q = this.vynutit ? 'stejne' : this.kvalita.zmer(dt)
       if (q === 'vzdat') { this.vzdat(); return }
@@ -314,7 +430,7 @@ export class BojovaKamera {
     if (!this.zaber || !this.bezi) return
     this.zaber.renderuj(cas)
     const x = this.titulek
-    const hotovo = cas >= VYSLEDEK_OD[this.bezi.typ === 'salva' ? 'salva' : this.bezi.udalost.druh]
+    const hotovo = cas >= vysledekOd(this.bezi)
     if (this.popisek.dataset.klic === String(hotovo)) return
     this.popisek.dataset.klic = String(hotovo)
     const [b, s, m] = ['b', 'span', 'small'].map(e => document.createElement(e))
@@ -322,16 +438,27 @@ export class BojovaKamera {
     s.textContent = hotovo ? `${x.raket} · ${x.proslo}` : x.raket
     m.textContent = hotovo ? x.obrana : ''
     this.popisek.replaceChildren(b, s, m)
-    this.preskocit.textContent = t(this.prehravka ? 'kamera.zavrit' : 'kamera.preskocit')
+    this.preskocit.textContent = t(this.prehravka && !this.uvod ? 'kamera.zavrit' : 'kamera.preskocit')
   }
 
   /** `vratit` = obnovit kompresi času; po důležité události zůstává 1× */
   private konec(vratit: boolean): void {
     if (!this.bezi) return
+    if (this.bezi.typ === 'flotila') {
+      // uťatý hned na začátku se nepočítá: při další velké salvě dostane druhou šanci
+      if (vratit || this.t >= FLOTILA_VIDENO) zapamatujVidene('flotila', this.mise)
+      else this.rezie.odvolano('flotila')
+    }
     this.bezi = null
     this.obal?.classList.remove('on', 'prehravka')
+    if (this.zvuk) {
+      this.zvuk.konec()
+      this.zvuk = null
+      AudioManager.behemZaberu(false)
+    }
     if (this.prehravka) {
       this.prehravka = false
+      this.uvod = false
       this.vratitKompresi = null
       if (this.obal) this.kontejner.appendChild(this.obal)
       return
@@ -371,6 +498,12 @@ export class BojovaKamera {
     })
     misto.insertBefore(b, misto.children[1] ?? null)
   }
+}
+
+/** modely, které celkový záběr potřebuje (s největším stropem, ať se nestahuje dvakrát) */
+const modelyFlotily = (f: Flotila): string[] => {
+  const v = vyberLode(f, STROP_LODI.pocitac)
+  return [...new Set([...v.nase, ...v.jejich].map(l => MODELY[l.trida]))]
 }
 
 type Okraje = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom' | 'width' | 'height'>

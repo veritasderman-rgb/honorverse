@@ -8,6 +8,7 @@
  * Panely jsou sbalitelné (▾/▸ v hlavičce, stav v localStorage);
  * detail třídy lodi (lore + parametry) se rozklikává v paměti UI.
  */
+import { popisKontaktu } from './kontakt'
 import { MISSILES, SHIP_CLASSES } from '../data/defs'
 import { shipClassLore, shipClassName } from '../data/shipsEn'
 import {
@@ -15,6 +16,8 @@ import {
   ENERGY_MAX_RANGE, G, REPAIR_CAP_LIGHT, ROLL_TIME, SURRENDER_COOLDOWN, TUBE_COOLDOWN,
 } from '../sim/constants'
 import { effectiveTubes, sidewallPowerFactor } from '../sim/damage'
+import { holdRows } from '../sim/mechaniky'
+import { L, setSimLang } from '../sim/lang'
 import { estimatePenetration } from '../sim/estimate'
 import { moraleFor, surrenderChance, weaponsOut } from '../sim/surrender'
 import { autoDriveMode, fireSolution, poweredEnvelope } from '../sim/weapons'
@@ -123,6 +126,11 @@ const SPEAKERS: Record<string, { name: string; initials: string; img?: string | 
   'lindqvist': { name: 'speaker.lindqvist', initials: 'LIN', img: null },
   'admiral': { name: 'speaker.admiral', initials: 'ADM', img: null },
   'claymore': { name: 'speaker.claymore', initials: 'KNS', img: null },
+  'merchant': { name: 'speaker.merchant', initials: 'OBCH', img: null },
+  'soames': { name: 'speaker.soames', initials: 'SOA', img: null },
+  'morag': { name: 'speaker.morag', initials: 'KNS', img: null },
+  'queipo': { name: 'speaker.queipo', initials: 'QUE', img: null },
+  'ortizova': { name: 'speaker.ortizova', initials: 'ORT', img: null },
   'skipper': { name: 'speaker.skipper', initials: 'CYG', img: null },
   'pirate': { name: 'speaker.pirate', initials: 'PIR' },
   'station': { name: 'speaker.station', initials: 'STN' },
@@ -207,6 +215,12 @@ const lossBreakdown = (loss: Record<string, number>): string =>
 
 /** rozpracovaný souhrn osudu jedné naší salvy (kompletace → řádek do logu) */
 interface SalvoTally { launched: number; resolved: number; hits: number; loss: Record<string, number> }
+
+/** nejkratší doba, po kterou je toast vidět, než ho vytlačí další (ms) */
+const TOAST_MIN_MS = 3000
+/** doba na přečtení podle délky hlášky, nejvýš 5,5 s, ať fronta nestojí */
+const dobaCteni = (el: HTMLElement): number =>
+  Math.min(5500, Math.max(TOAST_MIN_MS, 1500 + 35 * (el.textContent?.length ?? 0)))
 
 /** localStorage klíč sbalených panelů ({klíč panelu: true}) */
 const FOLDS_KEY = 'wob-hud-folds'
@@ -342,17 +356,40 @@ export class Panels implements HudView {
     x.addEventListener('pointerdown', e => e.stopPropagation())
     x.addEventListener('click', e => { e.stopPropagation(); el.remove() })
     el.appendChild(x)
-    this.toasts.appendChild(el)
-    // strop toastů (telefon jen 2 — obrazovka je malá a karty velké); při
-    // úklidu přednostně obětuj běžné zprávy — intro karty postav se ukazují
-    // jen jednou za misi a nesmí zmizet neviděné
-    const cap = document.body.classList.contains('phone') ? 2 : 4
-    while (this.toasts.children.length > cap) {
-      const kids = [...this.toasts.children]
-      const victim = kids.find(k => !k.classList.contains('toast-intro')) ?? kids[0]
-      victim.remove()
+    this.toastQueue.push({ el, ms })
+    // zahlcení: nejstarší čekající běžná zpráva ustoupí (v komunikaci zůstane)
+    while (this.toastQueue.length > 6) {
+      const i = this.toastQueue.findIndex(q => !q.el.classList.contains('toast-intro'))
+      this.toastQueue.splice(Math.max(0, i), 1)
     }
-    setTimeout(() => { el.classList.add('fade'); setTimeout(() => el.remove(), 600) }, ms)
+    this.pumpToasts()
+  }
+
+  private toastQueue: { el: HTMLElement; ms: number }[] = []
+  private toastTimer = 0
+
+  /**
+   * Strop toastů (2, na telefonu 1: pod nimi je mapa). Když přijde víc hlášek
+   * naráz, další počká, až ta nejstarší byla vidět aspoň po dobu čtení, takže
+   * žádná replika nezmizí nepřečtená.
+   */
+  private pumpToasts(): void {
+    const box = this.toasts
+    if (!box) return
+    clearTimeout(this.toastTimer)
+    const cap = document.body.classList.contains('phone') ? 1 : 2
+    while (this.toastQueue.length > 0) {
+      if (box.children.length >= cap) {
+        const old = box.children[0] as HTMLElement
+        const wait = dobaCteni(old) - (performance.now() - Number(old.dataset.at))
+        if (wait > 0) { this.toastTimer = window.setTimeout(() => this.pumpToasts(), wait); return }
+        old.remove()
+      }
+      const { el, ms } = this.toastQueue.shift()!
+      el.dataset.at = String(performance.now())
+      box.appendChild(el)
+      setTimeout(() => { el.classList.add('fade'); setTimeout(() => el.remove(), 600) }, ms)
+    }
   }
 
   /** reset HUD logů a rozpracovaných salv — volat při startu nové mise.
@@ -362,6 +399,7 @@ export class Panels implements HudView {
     this.log = []
     this.commLog = []
     this.introduced.clear()
+    this.toastQueue = []
     this.flags = {}
   }
 
@@ -410,6 +448,8 @@ export class Panels implements HudView {
   /** připojí nové události ze snapshotu do logu (worker je po odeslání maže) */
   addEvents(events: SimEvent[]): void {
     for (const ev of events) {
+      // co zachytil nepřítel, není zpráva pro hráče
+      if (ev.kind === 'contactNew' && ev.side !== 'player') continue
       this.tallySalvo(ev)
       // zraněný člen posádky je na interkomu z ošetřovny (bonus do boje nedává)
       const spk = ev.speaker
@@ -458,6 +498,7 @@ export class Panels implements HudView {
   }
 
   update(state: SimState, ui: UiState, force = false): void {
+    setSimLang(getLang()) // L() v hlavním vlákně jinak mluví vždy česky (jazyk dostává jen worker)
     this.flags = state.flags
     this.lastState = state
     this.lastUi = ui
@@ -568,6 +609,12 @@ export class Panels implements HudView {
     this.hudBr.innerHTML =
       this.panelComms()
       + this.panelLog()
+    // komunikace a detail cíle sdílejí pravý sloupec: horní končí tam, kde spodní začíná
+    if (!document.body.classList.contains('phone')) {
+      this.hudBr.classList.toggle('uzky', ui.targetId != null)
+      const dole = `${Math.max(96, this.hudBr.offsetHeight + 14)}px`
+      if (this.hudTr.style.bottom !== dole) this.hudTr.style.bottom = dole
+    } else if (this.hudTr.style.bottom) this.hudTr.style.bottom = ''
   }
 
   /** BOJOVÁ STATISTIKA — naše palba vs. příchozí (z controllerova trackeru) */
@@ -692,7 +739,7 @@ export class Panels implements HudView {
       : ''
     const status = own.destroyed
       ? `<div class="bad">${t('ownShip.destroyed')}</div>`
-      : `<div class="row"><span>${t('ownShip.wedge')} <b class="${own.wedgeOn ? 'ok' : 'amber'}">${own.wedgeOn ? t('state.on') : t('state.off')}</b></span>`
+      : `<div class="row"><span>${t('ownShip.wedge')} <b class="${own.wedgeOn ? 'ok' : 'amber'}">${(own.wedgeSpinUp ?? 0) > 0 ? tf('manevry.wedgeIn', { s: Math.ceil(own.wedgeSpinUp!) }) : own.wedgeOn ? t('state.on') : t('state.off')}</b></span>`
         + `<span>${t('ownShip.sensors')} <b class="${own.activeSensors ? 'amber' : 'ok'}">${own.activeSensors ? t('sensors.active') : t('sensors.passive')}</b></span></div>`
         + `<div class="row"><span>${t('ownShip.attitude')} <b class="${own.rolledTo != null ? 'amber' : 'ok'}">${own.rolledTo != null ? t('attitude.rolled') : t('attitude.normal')}</b></span>`
         + `<span>${t('ownShip.throttle')} ${Math.round(own.throttle * 100)} %</span></div>`
@@ -778,7 +825,6 @@ export class Panels implements HudView {
     }).sort((a, b) => a.range - b.range)
     const MAX_ROWS = 6
     const rows = withRange.slice(0, MAX_ROWS).map(({ c, range }) => {
-      const cls = c.idQuality === 0 ? t('common.unknown') : (SHIP_CLASSES[c.classGuess]?.hullCode ?? c.classGuess)
       const q = [t('idq.wedge'), t('idq.class'), t('idq.ident')][c.idQuality]
       const speed = Math.hypot(c.vel.x, c.vel.y)
       const sel = c.shipId === ui.targetId ? ' sel' : ''
@@ -786,7 +832,7 @@ export class Panels implements HudView {
       const mark = capitulated ? '▽' : '◆'
       const clsColor = capitulated ? 'dim' : c.idQuality === 0 ? 'amber' : 'bad'
       return `<div class="contact-row${sel}" data-sel="${c.shipId}">`
-        + `<div class="row"><span class="${clsColor}">${mark} ${esc(cls)} #${c.shipId}${capitulated ? ` — ${t('contact.surrendered')}` : ''}</span><span>${fmtKm(range)}</span></div>`
+        + `<div class="row"><span class="${clsColor}">${mark} ${esc(popisKontaktu(state, c))}${capitulated ? ` — ${t('contact.surrendered')}` : ''}</span><span>${fmtKm(range)}</span></div>`
         + `<div class="row dim"><span>${fmtNum(speed)} km/s · ${q}</span><span>${t('contact.age')} ${Math.round(c.age)} s</span></div>`
         + `</div>`
     }).join('')
@@ -827,6 +873,9 @@ export class Panels implements HudView {
 
     // neherní objekt z map (planeta, bóje, sonda…): bez bojových řádků
     const civil = tgtShip?.side === 'neutral' && tgtShip.doctrine === 'buoy'
+    // neprozrazená falešná odezva: vrak i živá loď mezi vraky musí vypadat stejně
+    const masked = !!tgtShip?.echo && c.echo !== 'revealed'
+    const wreck = !!tgtShip?.echo && c.echo === 'revealed' && tgtShip.side === 'neutral'
 
     // kvalita palebného řešení naší vybrané lodi na tento cíl (senzorový duel)
     if (tgtShip && !civil && !tgtShip.destroyed && !own.destroyed) {
@@ -850,7 +899,7 @@ export class Panels implements HudView {
 
     // odhad poškození: idQuality 1 → kvantování 25 %, idQuality 2 → 10 %
     let estDamage: number | null = null
-    if (c.idQuality >= 1 && tgtShip && !civil) {
+    if (c.idQuality >= 1 && tgtShip && !civil && !masked) {
       const realDef = SHIP_CLASSES[tgtShip.classId]
       const dmg = realDef ? 1 - Math.max(0, tgtShip.hull) / realDef.hullPoints : 0
       const step = c.idQuality >= 2 ? 0.1 : 0.25
@@ -878,12 +927,12 @@ export class Panels implements HudView {
 
     // popisek objektu ze scénáře (planety, stanice, sondy, bóje, civilní
     // provoz): neutrálům se ukazuje hned, ostatním od klasifikace
-    if (tgtShip?.desc !== undefined && (tgtShip.side === 'neutral' || c.idQuality >= 1)) {
+    if (!masked && tgtShip?.desc !== undefined && (tgtShip.side === 'neutral' || c.idQuality >= 1)) {
       const desc = getLang() === 'en' ? (MISSION_TEXT_EN[tgtShip.desc] ?? tgtShip.desc) : tgtShip.desc
       body += `<div class="cls-lore">${esc(desc)}</div>`
     }
 
-    if (c.idQuality >= 2 && tDef && !civil) {
+    if (c.idQuality >= 2 && tDef && !civil && !wreck) {
       // výzbroj + porovnání raketových obálek (dle aktuální geometrie)
       body += `<div class="row"><span>${t('tg.armament')}</span>`
         + `<span>${tf('tg.armamentVal', { t: tDef.tubesPerBroadside, e: tDef.energyMountsPerBroadside })}</span></div>`
@@ -933,15 +982,32 @@ export class Panels implements HudView {
             + `<div class="row dim" title="${esc(tip)}"><span>${esc(line)}</span></div>`
         }
       }
-    } else if (c.idQuality < 2) {
+    } else if (c.idQuality < 2 && !wreck) {
       body += `<div class="row dim"><span>${t('tg.armUnknown')}</span></div>`
     }
 
-    if (!civil) body += this.surrenderControls(state, own, c, tgtShip, estDamage)
+    if (tgtShip?.inspect && tgtShip.side === 'neutral') {
+      // výzva nahoru: dole by ji na PC překryla komunikace
+      body = this.inspectControls(state, tgtShip) + body
+    } else if (!civil && !masked && !wreck) body += this.surrenderControls(state, own, c, tgtShip, estDamage)
 
     // neutrální objekty (planety, stanice, sondy, civilní provoz) nejsou „cíl"
     return this.panel('target',
-      tf(tgtShip?.side === 'neutral' ? 'tg.objectTitle' : 'tg.targetTitle', { id: c.shipId }), body)
+      tf(tgtShip?.side === 'neutral' && !masked ? 'tg.objectTitle' : 'tg.targetTitle', { id: c.shipId }), body)
+  }
+
+  /** výzva k zastavení: tlačítko → čekání na odpověď → loď stojí */
+  private inspectControls(state: SimState, target: ShipState): string {
+    if (target.destroyed) return ''
+    if (state.flags[`halted:${target.id}`]) {
+      return `<div class="row"><b class="ok">${esc(L('Loď stojí a čeká na kontrolu.', 'She has heaved to and awaits inspection.'))}</b></div>`
+    }
+    const pending = state.pendingComms.find(p => p.targetId === target.id)
+    if (pending) {
+      const s = Math.max(1, Math.ceil(pending.deliverAt - state.t))
+      return `<div class="btnrow"><button disabled>${esc(L(`Odpověď za ${s} s`, `Reply in ${s} s`))}</button></div>`
+    }
+    return `<div class="btnrow"><button data-act="demandSurrender">${esc(t('manevry.challenge'))}</button></div>`
   }
 
   /** tlačítko VYZVAT KE KAPITULACI + odhad šance (z KVANTOVANÉHO poškození) */
@@ -1023,7 +1089,7 @@ export class Panels implements HudView {
     // přesměrování: vyžaduje vybraný klasifikovaný kontakt + dosah řízení
     const c = ui.targetId != null ? state.contacts.player.find(x => x.shipId === ui.targetId) : undefined
     const tgtShip = c ? state.ships.find(s => s.id === c.shipId) : undefined
-    const tgtLabel = c ? `${SHIP_CLASSES[c.classGuess]?.hullCode ?? '???'} #${c.shipId}` : t('sv.selTarget')
+    const tgtLabel = c ? popisKontaktu(state, c) : t('sv.selTarget')
     const canRetarget = !!own && !own.destroyed && !!c && c.idQuality >= 1
       && !!tgtShip && !tgtShip.destroyed && !tgtShip.surrendered && inRange
     const title = !c
@@ -1045,6 +1111,25 @@ export class Panels implements HudView {
       + ctrlRow
       + `<div class="btnrow"><button data-act="retargetSalvo" title="${esc(title)}"${canRetarget ? '' : ' disabled'}>`
       + `${esc(tf('sv.retarget', { t: tgtLabel }))}</button></div>`)
+  }
+
+  /** Tlačítko klínu; u studeného klínu ukazuje, za jak dlouho naskočí. */
+  private wedgeOrder(own: ShipState | null | undefined, enabled: boolean, xN: string): string {
+    const cold = Math.ceil(own?.wedgeSpinUp ?? 0)
+    const full = cold > 0 ? tf('manevry.wedgeIn', { s: cold }).replace(/^./, c => c.toUpperCase())
+      : `${t('order.wedge')} ${own?.wedgeOn ? t('state.on') : t('state.off')}`
+    const short = cold > 0 ? `${t('order.wedge')} ${cold} s` : t('order.wedge')
+    return `<button data-act="wedge" class="${own?.wedgeOn ? 'active' : ''}" title="${esc(t('tip.wedge'))}"${enabled ? '' : ' disabled'}>`
+      + `${lbl(full, short)}${xN}</button>`
+  }
+
+  /** výzva i v liště rozkazů: na telefonu je panel cíle schovaný v šuplíku */
+  private challengeOrder(state: SimState, targetId: number | null): string {
+    const tg = state.ships.find(s => s.id === targetId)
+    if (!tg?.inspect || tg.side !== 'neutral' || tg.destroyed || state.flags[`halted:${tg.id}`]) return ''
+    if (state.pendingComms.some(p => p.targetId === tg.id)) return ''
+    return `<button data-act="demandSurrender" class="active" title="${esc(t('manevry.challenge'))}">`
+      + `${lbl(esc(t('manevry.challenge')), esc(L('Výzva', 'Hail')))}</button>`
   }
 
   private panelOrders(state: SimState, own: ShipState | null, ui: UiState): string {
@@ -1163,6 +1248,7 @@ export class Panels implements HudView {
     return this.panel('orders', t('panel.orders'),
       `<div class="ob">`
       + `<span class="obg">`
+      + this.challengeOrder(state, ui.targetId)
       + `<button data-act="intercept" title="${esc(tip.intercept)}"${dis(canFire)}>${lbl(t('order.intercept'), t('order.interceptShort'))}${xN}</button>`
       + `<button data-act="course" title="${esc(tip.course)}" class="${ui.courseMode ? 'active' : ''}"${dis(!noShip)}>${ui.courseMode ? lbl(t('order.courseActive'), t('order.courseActiveShort')) : `${lbl(t('order.course'), t('order.courseShort'))}${xN}`}</button>`
       + throttleSeg
@@ -1187,7 +1273,7 @@ export class Panels implements HudView {
       + `${lbl(`${t('order.roll')}`, '⟳')}${xN}</button>`
       + `<button data-act="deployDecoy" title="${esc(tip.decoy)}"${dis(!noShip && (own?.decoys ?? 0) > 0)}>`
       + `${lbl(`${t('order.decoy')} (${own?.decoys ?? 0})`, `◎${own?.decoys ?? 0}`)}</button>`
-      + `<button data-act="wedge" class="${own?.wedgeOn ? 'active' : ''}" title="${esc(tip.wedge)}"${dis(!noShip)}>${lbl(`${t('order.wedge')} ${own?.wedgeOn ? t('state.on') : t('state.off')}`, t('order.wedge'))}${xN}</button>`
+      + this.wedgeOrder(own, !noShip, xN)
       + `<button data-act="sensors" class="${own?.activeSensors ? 'active' : ''}" title="${esc(tip.sensors)}"${dis(!noShip)}>${lbl(`${t('order.sensors')} ${own?.activeSensors ? t('state.on') : t('state.off')}`, t('order.sensorsShort'))}${xN}</button>`
       + `</span>`
       + formationSeg
@@ -1203,7 +1289,10 @@ export class Panels implements HudView {
       // texty cílů se překládají dle (scenarioId, id) — fallback český text
       return `<div class="obj ${o.state}">${mark} ${esc(objectiveText(state.scenarioId, o.id, o.text))}</div>`
     }).join('')
-    return this.panel('objectives', t('panel.objectives'), rows || '<div class="dim">—</div>')
+    // průběh „drž pozici“ i mimo mapu
+    const holds = holdRows(state).map(h =>
+      `<div class="obj obj-hold${h.inside ? '' : ' dim'}">⏱ ${esc(h.text)}</div>`).join('')
+    return this.panel('objectives', t('panel.objectives'), rows + holds || '<div class="dim">—</div>')
   }
 
   /** komunikační log — poslední 2 hlášky s avatary (kind 'comm') */

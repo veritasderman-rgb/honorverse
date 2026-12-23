@@ -58,3 +58,29 @@ export function podilDrahy(t: number, odpal: number, dolet: number): number {
   const vyhoz = Math.min(1, u / 0.07)
   return 0.05 * (1 - (1 - vyhoz) ** 2) + 0.95 * u ** 1.8
 }
+
+// ---- ostatní záběry: tytéž časy používá obraz (zaber*.ts) i zvuk (zvukPlan.ts) ----
+
+/** salva z plošin: o kolik se posune plán salvy, než se plošiny otevřou (s) */
+export const PLOSINY_PREDEHRA = 1.1
+
+export const ZNICENI = {
+  delka: 5.8, hlavice: [0.4, 0.52, 0.66], vybuchy: [1.05, 1.4, 1.75, 2.05, 2.3, 2.5, 2.66],
+  klinOd: 1.45, klinDo: 1.75, lom: 2.8,
+} as const
+export const KAPITULACE = { delka: 5, klinOd: 1.1, klinDo: 1.9, svetla: 2.4 } as const
+export const TEZKY = { delka: 4.2, hlavice: [0.66, 0.8, 1.02], vybuchy: [1.6, 2.15, 2.6] } as const
+
+/** energetická palba: nabití, svazky, dořezávání cíle */
+export const ENERGIE = { delka: 5.6, strihy: [0, 2.15, 3.05], paprsek: 1.35, rozestup: 0.09, konec: 3.75 } as const
+/** kdy pálí i-tá zbraň boku */
+export const oknoPaprsku = (i: number): [number, number] =>
+  [ENERGIE.paprsek + i * ENERGIE.rozestup, ENERGIE.konec + i * 0.07]
+
+export const SKOK = { delka: 6.4, strih: 2.5, nabeh: 0.7, skok: 4.1 } as const
+
+export const FLOTILA = { delka: 7.6, strihy: [0, 2.9, 4.9], odpal: 0.9, dopad: 5.3 } as const
+
+/** odpal i-té lodi z `n`: vlna přejde stěnou za necelou sekundu */
+export const odpalLodi = (i: number, n: number): number =>
+  FLOTILA.odpal + (n > 1 ? i / (n - 1) : 0) * 0.9

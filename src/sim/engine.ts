@@ -16,6 +16,9 @@ import { collectAIOrders } from './ai'
 import { demandSurrender, updatePendingComms } from './surrender'
 import { spawnShip, updateTriggers } from './scenario'
 import { updateFormations } from './formation'
+import { noteFireOn, updateMechanics } from './mechaniky'
+import { updateCrossing } from './manevry'
+import { updateAsteroids } from './teren'
 import { EMERGENCY_THROTTLE_MAX } from './constants'
 import { dist, dot, norm, sub } from './vec'
 import { SCENARIOS } from '../data/missions'
@@ -41,7 +44,8 @@ function scenarioFor(state: SimState): Scenario | null {
   if (cached) return cached
   const src = SCENARIOS[state.scenarioId]
   if (!src) return null
-  const copy = copyScenario(src)
+  // triggery upravené vstupem (posila z doku) si nese stav, registr je nezná
+  const copy = copyScenario(state.triggers ? { ...src, triggers: state.triggers } : src)
   const fired = new Set(state.firedTriggers ?? [])
   for (const t of copy.triggers) if (fired.has(t.id)) t.fired = true
   scenarioCopies.set(state, copy)
@@ -141,12 +145,23 @@ function applyOrder(state: SimState, order: Order): void {
       break
     }
     case 'setWedge':
+      if ((ship.wedgeSpinUp ?? 0) > 0) { // studený klín: rozkaz nic neurychlí
+        if (ship.doctrine === 'player') {
+          state.events.push({
+            t: state.t, kind: 'message', shipId: ship.id, side: ship.side, speaker: 'engineer',
+            text: L(`Klín nabíhá, ještě ${Math.ceil(ship.wedgeSpinUp!)} s.`,
+              `Wedge is spinning up, ${Math.ceil(ship.wedgeSpinUp!)} s to go.`),
+          })
+        }
+        break
+      }
       ship.wedgeOn = order.on // senzory zůstávají — jen klín
       break
     case 'setActiveSensors':
       ship.activeSensors = order.on
       break
     case 'roll':
+      if ((ship.wedgeSpinUp ?? 0) > 0) break // bez klínu se není čím krýt
       ship.rolledTo = order.towards
       break
     case 'launchSalvo':
@@ -196,7 +211,12 @@ function applyOrder(state: SimState, order: Order): void {
     }
     case 'fireEnergy': {
       const target = liveTarget(state, order.targetId)
-      if (target) fireEnergy(state, ship, target)
+      if (target) {
+        // odmítnutý rozkaz (dosah, nabíjení, odvalení, vyřazené zbraně) není výstřel
+        const pred = ship.energyCooldown
+        fireEnergy(state, ship, target)
+        if (ship.side === 'player' && ship.energyCooldown > pred) noteFireOn(state, target)
+      }
       break
     }
     case 'demandSurrender':
@@ -254,6 +274,18 @@ export const sim: SimApi = {
       firedTriggers: [],
       scenarioId: scenario.id,
     }
+    // pravidla mise: ve stavu jen, když je scénář má
+    if (scenario.rules) state.rules = { ...scenario.rules }
+    if (scenario.rules?.asteroidCover) {
+      const fields = (scenario.decor ?? []).filter(f => f.kind === 'asteroids')
+      if (fields.length > 0) state.cover = fields.map(f => ({ ...f, center: { ...f.center } }))
+    }
+    // vstup mise smí triggery upravit (posila mění práh porážky) — po obnově
+    // uložené mise je zná jen stav; beze změny se neukládají
+    const zRegistru = SCENARIOS[scenario.id]
+    if (zRegistru && JSON.stringify(zRegistru.triggers) !== JSON.stringify(scenario.triggers)) {
+      state.triggers = structuredClone(scenario.triggers)
+    }
     // lodě v pořadí pole — id od 1 (triggery na to spoléhají)
     for (const spec of scenario.ships) spawnShip(state, spec)
     // triggery per stav — nesdílet fired s registrem ani jinými běhy
@@ -290,6 +322,10 @@ export const sim: SimApi = {
     updateCrew(state, dt)
     // (8b) doručení zpráv na cestě (výzvy ke kapitulaci — roll až teď)
     updatePendingComms(state)
+    // (8c) scénářové mechaniky (studený klín, miny, posily, neutrálové)
+    updateMechanics(state, dt)
+    updateAsteroids(state, dt)
+    updateCrossing(state)
     // (9) triggery scénáře
     const scenario = scenarioFor(state)
     if (scenario) updateTriggers(state, scenario)

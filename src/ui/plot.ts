@@ -4,8 +4,12 @@
  * vlastní loď (followId) + pan tažením, log-zoom kolečkem.
  * Mezi snapshoty extrapoluje pozice vel·(reálný čas · komprese).
  */
+import { jmenoKontaktu, jmenoLode } from './kontakt'
 import { SHIP_CLASSES } from '../data/defs'
-import { CM_INTERCEPT_RANGE, ENERGY_MAX_RANGE } from '../sim/constants'
+import { CM_INTERCEPT_RANGE, ENERGY_MAX_RANGE, THROAT_HALF_ANGLE } from '../sim/constants'
+import { crossingState } from '../sim/manevry'
+import { inField } from '../sim/teren'
+import { holdStatus } from '../sim/mechaniky'
 import { predictPath } from '../sim/physics'
 import {
   drawEffects, drawWrecks, ingestEvents, shipSilhouette,
@@ -17,7 +21,8 @@ import {
 } from './hull3d'
 import { lodNaMape } from './mapaLode'
 import { sceneFor, type SceneDef } from './scenes'
-import { t, tf } from './i18n'
+import { getLang, t, tf } from './i18n'
+import { setSimLang } from '../sim/lang'
 import { bodyStyleFor, drawBody } from './celestial'
 import type {
   Contact, DecorField, Hyperlimit, MissileState, ShipState, SimState, Vec2,
@@ -725,6 +730,9 @@ export class TacticalPlot {
 
     const s = this.state
     if (!s) return
+    this.drawFields(ctx)
+    this.drawHolds(ctx)
+    this.drawThroat(ctx)
 
     this.drawRangeRings(ctx)
     for (const ship of s.ships) {
@@ -745,6 +753,7 @@ export class TacticalPlot {
       if (ship.side === 'player' && !ship.destroyed) this.drawOwnShip(ctx, ship)
     }
     for (const c of s.contacts.player) this.drawContact(ctx, c)
+    this.drawArrivals(ctx)
     // vraky (trvalé zakreslení) a bojové efekty nad vším
     drawWrecks(ctx, this.wrecks, pt => this.worldToScreen(pt))
     drawEffects(ctx, this.effects, performance.now(), pt => this.worldToScreen(pt))
@@ -795,6 +804,155 @@ export class TacticalPlot {
     ctx.lineWidth = 1
     ctx.strokeRect(Math.min(b.x0, b.x1), Math.min(b.y0, b.y1),
       Math.abs(b.x1 - b.x0), Math.abs(b.y1 - b.y0))
+    ctx.restore()
+  }
+
+  /** pole, která kryjí (pravidlo mise): hranice a popisek */
+  private drawFields(ctx: CanvasRenderingContext2D): void {
+    for (const f of this.state?.cover ?? []) {
+      const p = this.worldToScreen(f.center)
+      const r = f.radius / this.kmPerPx
+      if (r < 8) continue
+      ctx.save()
+      // hnědý nádech a kratší čárkování, ať se neplete s dosahovými kruhy
+      ctx.strokeStyle = '#b09a74'
+      ctx.fillStyle = '#b09a74'
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2)
+      ctx.globalAlpha = 0.09
+      ctx.fill()
+      ctx.globalAlpha = 0.8
+      ctx.setLineDash([2, 4])
+      ctx.stroke()
+      ctx.textAlign = 'center'
+      // popisek drž na obrazovce (pod lištou)
+      ctx.fillText(t('manevry.field'), p.x, Math.max(80, p.y - r + 14))
+      ctx.restore()
+    }
+  }
+
+  /** kruhy „drž pozici“ s průběhem */
+  private drawHolds(ctx: CanvasRenderingContext2D): void {
+    setSimLang(getLang())
+    // víc kruhů kolem téže lodi: popisky pod sebe, ať se nepřekryjí
+    const stacked = new Map<string, number>()
+    for (const h of Object.values(this.state?.holds ?? {})) {
+      const p = this.worldToScreen(h.center)
+      const r = Math.max(14, h.radius / this.kmPerPx)
+      const k = !holdStatus(h) ? 0 : Math.min(1, h.elapsed / h.need)
+      ctx.save()
+      ctx.strokeStyle = h.inside ? CLR.own : CLR.hyperlimit
+      ctx.fillStyle = ctx.strokeStyle
+      ctx.setLineDash([6, 6])
+      ctx.globalAlpha = 0.6
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.setLineDash([])
+      ctx.globalAlpha = 1
+      ctx.lineWidth = 3
+      ctx.beginPath()
+      ctx.arc(p.x, p.y, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2)
+      ctx.stroke()
+      ctx.textAlign = 'center'
+      const at = `${Math.round(p.x)},${Math.round(p.y)}`
+      const row = stacked.get(at) ?? 0
+      stacked.set(at, row + 1)
+      const status = holdStatus(h)
+      // na telefonu nad kruhem: pod ním jsou rozkazy a hlášky
+      const y = document.body.classList.contains('phone') ? p.y - r - 8 - row * 14 : p.y + r + 14 + row * 14
+      ctx.fillText([h.label ?? t('manevry.hold'), status].filter(Boolean).join(' '), p.x, y)
+      ctx.restore()
+    }
+  }
+
+  /** místa, kde vystoupí posily */
+  private drawArrivals(ctx: CanvasRenderingContext2D): void {
+    const s = this.state
+    for (const a of s?.pendingArrivals ?? []) {
+      const p = this.worldToScreen(a.ships[0].pos)
+      const pulse = matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 0 : (performance.now() / 120) % 10
+      ctx.save()
+      ctx.strokeStyle = CLR.hyperlimit
+      ctx.fillStyle = CLR.hyperlimit
+      ctx.setLineDash([2, 4])
+      for (const r of [8 + pulse, 18 + pulse]) {
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, r, 0, Math.PI * 2)
+        ctx.stroke()
+      }
+      ctx.textAlign = 'center'
+      ctx.fillText(tf('manevry.arrival', { s: Math.max(0, Math.ceil(a.at - s!.t)) }), p.x, p.y - 34)
+      ctx.restore()
+    }
+  }
+
+  /** vybraný nepřátelský kontakt s čerstvými daty (jen z něj smíme číst kurz) */
+  private selectedFoe(): ShipState | null {
+    const s = this.state
+    const c = s?.contacts.player.find(x => x.shipId === this.selectedId)
+    if (!s || !c || c.memory === true || c.idQuality < 1 || c.age >= 0.5 || c.mine) return null
+    const foe = s.ships.find(x => x.id === c.shipId)
+    if (!foe || foe.destroyed || foe.surrendered || foe.side !== 'enemy') return null
+    return (SHIP_CLASSES[foe.classId]?.maxAccelG ?? 0) > 0 ? foe : null
+  }
+
+  /** kužel hrdla vybraného nepřítele a kdo komu křižuje T */
+  private drawThroat(ctx: CanvasRenderingContext2D): void {
+    const foe = this.selectedFoe()
+    if (!foe) return
+    const own = this.state!.ships.find(x => x.id === this.followId && x.side === 'player' && !x.destroyed)
+    const who = own ? crossingState(own, foe) : null
+    const p = this.worldToScreen(this.exPos(foe.pos, foe.vel))
+    const r = Math.max(46, Math.min(260, 2_500_000 / this.kmPerPx))
+    ctx.save()
+    const color = who === 'we' ? CLR.own : who === 'they' ? CLR.contactHostile : CLR.hyperlimit
+    ctx.fillStyle = color
+    ctx.strokeStyle = color
+    ctx.beginPath()
+    ctx.moveTo(p.x, p.y)
+    ctx.arc(p.x, p.y, r, -foe.heading - THROAT_HALF_ANGLE, -foe.heading + THROAT_HALF_ANGLE)
+    ctx.closePath()
+    ctx.globalAlpha = who === 'we' ? 0.22 : 0.1
+    ctx.fill()
+    ctx.globalAlpha = 0.7
+    ctx.stroke()
+    ctx.textAlign = 'center'
+    // popisek uvnitř kužele, ať nepadá přes vlastní loď
+    ctx.fillText(t('manevry.throat'),
+      p.x + Math.cos(foe.heading) * r * 0.72, p.y - Math.sin(foe.heading) * r * 0.72)
+    if (who && own) {
+      // nápis u vlastní lodi, ať je vidět i na telefonu
+      const q = this.worldToScreen(this.exPos(own.pos, own.vel))
+      ctx.globalAlpha = 1
+      ctx.font = 'bold 13px Consolas, Menlo, monospace'
+      ctx.fillText(t(`manevry.cross.${who}`), q.x, q.y + 46)
+    }
+    ctx.restore()
+  }
+
+  /** mina (kosočtverec s trny) nebo prozrazený vrak (zlomený trup) */
+  private drawObject(ctx: CanvasRenderingContext2D, p: Vec2, c: Contact, foe: ShipState | undefined): void {
+    const mine = c.mine === true
+    const color = mine ? CLR.contactHostile : CLR.surrendered
+    ctx.save()
+    ctx.translate(p.x, p.y)
+    ctx.strokeStyle = color
+    ctx.fillStyle = color
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    if (mine) {
+      ctx.moveTo(0, -5); ctx.lineTo(5, 0); ctx.lineTo(0, 5); ctx.lineTo(-5, 0); ctx.closePath()
+      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        ctx.moveTo(x * 3, y * 3); ctx.lineTo(x * 6, y * 6)
+      }
+    } else {
+      ctx.moveTo(-10, -2); ctx.lineTo(-2, -4); ctx.lineTo(-4, 3); ctx.lineTo(-10, 2); ctx.closePath()
+      ctx.moveTo(2, -1); ctx.lineTo(10, 1); ctx.lineTo(4, 5); ctx.closePath()
+    }
+    ctx.stroke()
+    ctx.fillText(mine ? t('manevry.mine') : `${foe?.name ?? ''} · ${t('manevry.wreck')}`, 10, 14)
     ctx.restore()
   }
 
@@ -967,17 +1125,18 @@ export class TacticalPlot {
     if (!ship) return
     const p = this.worldToScreen(this.exPos(ship.pos, ship.vel))
     const sensorRange = SHIP_CLASSES[ship.classId]?.activeSensorRange ?? 0
+    const en = getLang() === 'en'
     const rings: { r: number; label: string; color?: string }[] = [
-      { r: MISSILE_ENVELOPE_LO, label: 'rakety LO ~7,3M km' },
-      { r: MISSILE_ENVELOPE_HI, label: 'rakety HI ~1,6M km' },
-      { r: CM_INTERCEPT_RANGE, label: 'CM 2,5M km' },
-      { r: ENERGY_MAX_RANGE, label: 'energie 500k km' },
+      { r: MISSILE_ENVELOPE_LO, label: en ? 'missiles LO ~7.3M km' : 'rakety LO ~7,3M km' },
+      { r: MISSILE_ENVELOPE_HI, label: en ? 'missiles HI ~1.6M km' : 'rakety HI ~1,6M km' },
+      { r: CM_INTERCEPT_RANGE, label: en ? 'CM 2.5M km' : 'CM 2,5M km' },
+      { r: ENERGY_MAX_RANGE, label: en ? 'energy 500k km' : 'energie 500k km' },
     ]
     // dosah aktivních senzorů (plná identifikace) — čárkovaně, vlastní barva
     if (sensorRange > 0) {
       rings.push({
         r: sensorRange,
-        label: `senzory ${(sensorRange / 1e6).toFixed(0)} M km`,
+        label: `${en ? 'sensors' : 'senzory'} ${(sensorRange / 1e6).toFixed(0)} M km`,
         color: CLR.sensorRing,
       })
     }
@@ -1074,7 +1233,7 @@ export class TacticalPlot {
     // tady zůstane jen popisek + pickable (bez malého kotouče).
     if (ship.classId === 'planet' && this.renderMode === 'hw') {
       ctx.fillStyle = CLR.label
-      ctx.fillText(ship.name, p.x + PLANET_R + 4, p.y + 3)
+      ctx.fillText(jmenoLode(ship.name), p.x + PLANET_R + 4, p.y + 3)
       // hitbox pokrývá celé vykreslené těleso (drawCelestials, poloměr PLANET_R)
       this.pickables.push({ id: ship.id, x: p.x, y: p.y, r: PLANET_R })
       return
@@ -1106,7 +1265,7 @@ export class TacticalPlot {
       ctx.stroke()
       ctx.globalAlpha = 1
       ctx.fillStyle = CLR.label
-      ctx.fillText(ship.name, p.x + R + 6, p.y + 3)
+      ctx.fillText(jmenoLode(ship.name), p.x + R + 6, p.y + 3)
       ctx.restore()
       // hitbox i výběrový kroužek dle SKUTEČNÉ velikosti kotouče (CIC ~13 px),
       // ne dle HW poloměru PLANET_R — jinak by kroužek trčel kolem drobné planety
@@ -1129,7 +1288,7 @@ export class TacticalPlot {
       ctx.stroke()
       ctx.globalAlpha = 0.55
       ctx.fillStyle = CLR.label
-      ctx.fillText(ship.name, p.x + 8, p.y + 3)
+      ctx.fillText(jmenoLode(ship.name), p.x + 8, p.y + 3)
       ctx.restore()
       this.pickables.push({ id: ship.id, x: p.x, y: p.y })
       return
@@ -1151,7 +1310,7 @@ export class TacticalPlot {
     ctx.lineTo(p.x, p.y + r + 3)
     ctx.stroke()
     ctx.fillStyle = CLR.label
-    ctx.fillText(ship.name, p.x + r + 5, p.y + 3)
+    ctx.fillText(jmenoLode(ship.name), p.x + r + 5, p.y + 3)
     this.pickables.push({ id: ship.id, x: p.x, y: p.y })
   }
 
@@ -1254,7 +1413,18 @@ export class TacticalPlot {
     ctx.restore()
 
     ctx.fillStyle = CLR.label
-    ctx.fillText(ship.name + (ship.activeSensors ? ' [AKT]' : ''), p.x + 12, p.y - 10)
+    ctx.fillText(ship.name + (ship.activeSensors ? (getLang() === 'en' ? ' [ACT]' : ' [AKT]') : ''), p.x + 12, p.y - 10)
+    const note = (ship.wedgeSpinUp ?? 0) > 0
+      ? tf('manevry.wedgeIn', { s: Math.ceil(ship.wedgeSpinUp!) })
+      : this.state?.cover && inField(this.state.cover, ship.pos) ? t('manevry.hidden') : null
+    if (note) {
+      // pod trupem, vedle jména by ho překryla silueta lodi
+      ctx.save()
+      ctx.textAlign = 'center'
+      ctx.fillStyle = CLR.own
+      ctx.fillText(note, p.x, p.y + 30)
+      ctx.restore()
+    }
   }
 
   private drawContact(ctx: CanvasRenderingContext2D, c: Contact): void {
@@ -1272,6 +1442,12 @@ export class TacticalPlot {
     // odhad polohy: poslední známá pozice + vel · (stáří dat + čas od snapshotu)
     const est = memory ? c.pos : this.exPos(c.pos, c.vel, c.age)
     const p = this.worldToScreen(est)
+    // mina a prozrazený vrak mají vlastní značku
+    if (c.mine || (c.echo === 'revealed' && foe?.side === 'neutral')) {
+      this.pickables.push({ id: c.shipId, x: p.x, y: p.y })
+      this.drawObject(ctx, p, c, foe)
+      return
+    }
     if (memory) ctx.save()
     if (memory) ctx.globalAlpha = 0.45
     const guessHullPick = SHIP_CLASSES[c.classGuess]?.hullCode
@@ -1356,7 +1532,7 @@ export class TacticalPlot {
       ctx.restore()
     }
 
-    const cls = guessHull ?? (c.idQuality === 0 ? '???' : c.classGuess)
+    const cls = jmenoKontaktu(this.state!, c) ?? guessHull ?? (c.idQuality === 0 || c.classGuess === 'neznámá' ? '???' : c.classGuess)
     ctx.fillStyle = color
     if (surrendered) {
       // vlajka kapitulace nad značkou
@@ -1386,6 +1562,14 @@ export class TacticalPlot {
         }
       }
     }
+    // poznámky pod značkou: povaha velitele (po identifikaci), stín, zastavení
+    const notes: string[] = []
+    if (foe?.personality && foe.side === 'enemy' && !surrendered && c.idQuality >= 1) {
+      notes.push(t(`manevry.velitel.${foe.personality}`))
+    }
+    if (c.cover) notes.push(t('manevry.shaded'))
+    if (this.state?.flags[`halted:${c.shipId}`]) notes.push(t('manevry.halted'))
+    notes.forEach((n, i) => ctx.fillText(n, p.x + 10, p.y + 34 + i * 10))
     if (memory) ctx.restore()
   }
 

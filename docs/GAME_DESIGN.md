@@ -535,3 +535,13 @@ prokazatelně zábavném jádru.
 - [Honorverse Wiki — Spacecraft in the Honorverse (Wikipedia content)](https://honorverse.fandom.com/wiki/Honorverse:Wikipedia_content/Spacecraft_in_the_Honorverse)
 - David Weber: přílohy a „infodumpy" v knihách *On Basilisk Station*,
   *The Honor of the Queen*, *The Short Victorious War* (éra, ze které hra vychází)
+
+## Manévry, teren a velení (doplněno)
+
+- **Křižování T:** zásah do hrdla obchází boční štít a násobí se 1,25. Mapa ukazuje u vybraného
+  nepřítele kužel hrdla a kdo komu křižuje. Statistika počítá zásahy do hrdla a zádi.
+  S pravidlem mise `crossingT` navíc malý bonus zámku, hlášky a bonus do skóre.
+- **Asteroidové pole:** s pravidlem `asteroidCover` kryje před senzory a trestá plný tah.
+- **Povahy velitelů:** opatrný, útočný, raketový marnotratník, lstivý.
+- **Postoj flotily:** výchozí, útočný, obranný, skrytý. Mění jen vstupní hodnoty před bitvou.
+- **Mechaniky misí 12–29:** viz docs/MECHANIKY_MISI.md.

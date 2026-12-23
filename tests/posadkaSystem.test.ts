@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { CHARACTERS } from '../src/data/characters'
 import { SCENARIOS } from '../src/data/missions'
 import {
-  CREW_SCENES, type CrewId, type MissionOutcomeChoice, type MissionScenes, type Scene,
+  CREW_SCENES, OUTCOME_CHOICES, type CrewId, type MissionOutcomeChoice, type MissionScenes, type Scene,
 } from '../src/data/posadka'
 import { sim } from '../src/sim/engine'
 import type { Scenario, ShipState, SimState } from '../src/sim/types'
@@ -167,12 +167,12 @@ describe('volby a důvěra', () => {
   })
 
   it('rozhodnutí uvnitř mise: po výhře první platné, i s důvěrou', () => {
-    const outcomes: Record<string, MissionOutcomeChoice> = {
-      mission02: { id: 'm02', options: [
+    const outcomes: Record<string, MissionOutcomeChoice[]> = {
+      mission02: [{ id: 'm02', options: [
         { id: 'ne', when: { flag: 'jiny' }, trust: { xo: -2 } },
         { id: 'ano', when: { flag: 'zachraneno' }, trust: { comms: 2 } },
         { id: 'zbytek', when: {} },
-      ] },
+      ] }],
     }
     const info = { ctx: ctx({ missionId: 'mission02', outcome: 'win', flags: { zachraneno: true } }), hull: 1 }
     const data = { scenes: {}, outcomes }
@@ -186,7 +186,8 @@ describe('volby a důvěra', () => {
 describe('zkušenost, zranění a zástup', () => {
   it('příští mise jde po hlavní linii; po boční operaci první nevyčištěná', () => {
     expect(nextMission('mission06')).toBe('mission07')
-    expect(nextMission('mission11')).toBeNull()
+    expect(nextMission('mission11')).toBe('mission12')
+    expect(nextMission('mission30')).toBeNull()
     expect(nextMission('side01', ['mission00', 'mission01'])).toBe('mission02')
   })
 
@@ -258,7 +259,7 @@ describe('vliv na boj', () => {
 
   it('hlášení posádky se v logu podepíše jménem bez funkční předpony', () => {
     expect(crewLogText('engineer', 'Inženýr: impeler znovu online', false))
-      .toBe('Tomáš „Chief" Havel: impeler znovu online')
+      .toBe('Tomáš „Chief“ Havel: impeler znovu online')
     expect(crewLogText('tactical', 'Tactical officer: target locked', true)).toBe('Dana Reyes: target locked')
     expect(crewLogText('engineer', 'Engineer: ring back', true, { 'crew:wounded:engineer': true }))
       .toBe('Nora Lindqvist: ring back')
@@ -325,6 +326,18 @@ describe('data scén', () => {
             expect(n, `${scene.id} ${option}`).toBeLessThanOrEqual(9)
           }
         }
+      }
+    }
+  })
+})
+
+describe('rozhodnutí padlá uvnitř misí', () => {
+  it('každá možnost má český i anglický text bez dlouhé pomlčky', () => {
+    for (const volby of Object.values(OUTCOME_CHOICES)) {
+      for (const o of volby.flatMap(ch => ch.options)) {
+        expect(o.text?.cs, o.id).toBeTruthy()
+        expect(o.text?.en, o.id).toBeTruthy()
+        expect(`${o.text?.cs}${o.text?.en}`).not.toContain('—')
       }
     }
   })

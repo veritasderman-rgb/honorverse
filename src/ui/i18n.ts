@@ -5,6 +5,12 @@
  * klíčích; `t(key)` vrací text aktuálního jazyka (zdrojová mutace slovníku
  * je česká, výchozí jazyk hry je ale angličtina).
  */
+import { TEXTY as KAMERA } from './texty/kamera'
+import { TEXTY as MANEVRY } from './texty/manevry'
+import { TEXTY as MEZIMISE } from './texty/mezimise'
+import { TEXTY as ZAVER } from './texty/zaver'
+import { TEXTY as MAPA } from './texty/mapa'
+
 export type Lang = 'cs' | 'en'
 
 const LANG_KEY = 'wob-lang'
@@ -40,6 +46,7 @@ export function toggleLang(): Lang {
 
 /** slovník: klíč → { cs, en } */
 const DICT: Record<string, { cs: string; en: string }> = {
+  ...KAMERA, ...MANEVRY, ...MEZIMISE, ...MAPA, ...ZAVER,
   // posádka
   'menu.crew': { cs: '👥 POSÁDKA', en: '👥 CREW' },
   'crew.title': { cs: 'POSÁDKA', en: 'CREW' },
@@ -381,6 +388,7 @@ const DICT: Record<string, { cs: string; en: string }> = {
   'score.losses': { cs: 'ztráty ({n}×)', en: 'losses ({n}×)' },
   'score.noLosses': { cs: 'bez ztrát', en: 'no losses' },
   'score.accuracy': { cs: 'přesnost raket ({n} %)', en: 'missile accuracy ({n} %)' },
+  'score.crossing': { cs: 'křížení T', en: 'crossing the T' },
   'score.difficulty': { cs: 'obtížnost ×{n}', en: 'difficulty ×{n}' },
   // after-action rozbor
   'aa.title': { cs: 'ROZBOR BITVY', en: 'AFTER ACTION REPORT' },
@@ -417,6 +425,7 @@ const DICT: Record<string, { cs: string; en: string }> = {
     cs: 'ztráty rozhodly — chraňte lodě rolováním a bočními štíty',
     en: 'losses decided it — protect your ships by rolling and with sidewalls',
   },
+  'aa.v.loseOrders': { cs: 'mise skončila rozkazem, ne bojem: selhal cíl', en: 'an objective failed; no battle decided this' },
   'aa.v.loseOdds': { cs: 'rozhodla přesila nepřítele', en: 'the enemy\'s superior numbers decided it' },
   'loss.fizzle': { cs: 'minula', en: 'missed' },
   // síň flotily
@@ -471,6 +480,11 @@ const DICT: Record<string, { cs: string; en: string }> = {
   'speaker.rival': { cs: 'Kapitán Velké armády', en: 'Captain, Grand Army' },
   'speaker.lindqvist': { cs: 'Zástupkyně šéfinženýra', en: 'Deputy Chief Engineer' },
   'speaker.admiral': { cs: 'První námořní lordka', en: 'First Naval Lord' },
+  'speaker.merchant': { cs: 'Kapitán nákladní lodi', en: 'Freighter Captain' },
+  'speaker.soames': { cs: 'Kormidlo a senzory', en: 'Helm and Sensors' },
+  'speaker.morag': { cs: 'Kapitánka KNS Claymore II', en: 'Captain, KNS Claymore II' },
+  'speaker.queipo': { cs: 'Generál-komodor junty', en: 'General-Commodore of the Junta' },
+  'speaker.ortizova': { cs: 'Politická komisařka', en: 'Political Commissar' },
   'speaker.claymore': { cs: 'Kapitán KNS Claymore', en: 'Captain, KNS Claymore' },
   'speaker.skipper': { cs: 'Kapitán Cygnusu', en: 'Master of Cygnus' },
   'speaker.pirate': { cs: 'Pirát', en: 'Pirate' },

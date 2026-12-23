@@ -11,7 +11,7 @@ Poměry délky a šířky vycházejí z HULL_GEOM v src/ui/hull3d.ts (obchodníc
 jsou proti mapě zvětšení podle tonáže), počty šachet, protiraket, bodové obrany
 a paprsků ze src/data/defs.ts. Dvojice loď/třída je v MODELY v pravidla.ts.
 
-Soubory: stavebnice.py (tvary), avalon.py, imperium.py, ostatni.py (lodě), lode_seznam.py (seznam), zapis.py (glb).
+Soubory: stavebnice.py (tvary), avalon.py, imperium.py, ostatni.py (lodě), kulisy.py (prostředí a plošiny), lode_seznam.py (seznam), zapis.py (glb).
 Obrázky pro taktickou mapu z týchž modelů dělá mapa.py.
 
 Spuštění:  pip install bpy==5.3.0   (Python 3.13)
@@ -22,17 +22,20 @@ import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stavebnice import Lod
 from zapis import slouci, uloz_glb, zastin
-from lode_seznam import LODE, MERITKO
+from lode_seznam import KULISY, LODE, MERITKO, ZMENSENI
 
 VYSTUP, *VYBER = sys.argv[1:]
 os.makedirs(VYSTUP, exist_ok=True)
 
 UCHYTY = ('sachty-l', 'sachty-p', 'cm-l', 'cm-p', 'pdlc-l', 'pdlc-p', 'trysky', 'uzly')
-for jmeno in VYBER or LODE:
-    stavba, seed = LODE[jmeno]
+VSE = {**LODE, **KULISY}
+for jmeno in VYBER or VSE:
+    stavba, seed = VSE[jmeno]
     for blizko in (True, False):
         bpy.ops.wm.read_factory_settings(use_empty=True)
         s = Lod(blizko, seed); s.meritko = MERITKO.get(jmeno, 1.0); stavba(s); ob, meta = slouci(s, jmeno)
         for u in UCHYTY: s.body.setdefault(u, [])
         ao = zastin(ob, 2.6, 64 if blizko else 96)
+        # UV jsou 16bitové a končí na 32 jednotkách: větší kulisa se uloží zmenšená, hra ji zase zvětší
+        for v in ob.data.vertices: v.co *= ZMENSENI.get(jmeno, 1.0)
         uloz_glb(os.path.join(VYSTUP, jmeno + ('' if blizko else '-mala') + '.glb'), jmeno, ob, meta, ao, s.body)

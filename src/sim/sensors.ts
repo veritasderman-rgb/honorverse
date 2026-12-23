@@ -9,8 +9,12 @@
  * lodě s rostoucí nejistotou (plot kreslí kružnici age·|vel|).
  */
 import { L, classNameL } from './lang'
-import type { Contact, SimState } from './types'
-import { C, SENSOR_UPDATE_INTERVAL } from './constants'
+import type { Contact, Cover, ShipState, SimState } from './types'
+import { coverFactors } from './teren'
+import {
+  C, ECHO_DETECT_RANGE, ECHO_REVEAL_RANGE, MINE_ACTIVE_DETECT_FACTOR, MINE_DETECT_RANGE,
+  SENSOR_UPDATE_INTERVAL,
+} from './constants'
 import { dist } from './vec'
 import { SHIP_CLASSES } from '../data/defs'
 import { voiceFirstContact, voiceWarshipClassified } from './voice'
@@ -21,6 +25,17 @@ const sensorClock = new WeakMap<SimState, number>()
 /** Pomocná: kontakty dané strany. */
 export function contactsFor(state: SimState, side: 'player' | 'enemy' | 'neutral'): Contact[] {
   return state.contacts[side]
+}
+
+/** falešná odezva se zblízka prozradí */
+function revealEcho(state: SimState, target: ShipState): void {
+  state.flags[`echo:${target.id}`] = true
+  state.events.push({
+    t: state.t, kind: 'contactClassified', shipId: target.id, slowdown: true,
+    text: target.side === 'neutral'
+      ? L(`${target.name}: jen vrak. Ta odezva byla falešná.`, `${target.name}: just a wreck. That echo was false.`)
+      : L(`${target.name} není vrak, je živý!`, `${target.name} is no wreck, she's alive!`),
+  })
 }
 
 /**
@@ -47,6 +62,9 @@ export function updateSensors(state: SimState, dt: number): void {
       let wedgeDetected = false
       let quality: 0 | 1 | 2 = 0
       let seen = false
+      // asteroidy: stín platí, jen když cíl nikdo nevidí bez překážky
+      let clearView = false
+      let cover: Cover | null = null
 
       // ZAKRESLENO V MAPÁCH: neutrální statické objekty (planety, stanice,
       // navigační bóje, sondy — doctrine 'buoy') zná každý z navigačních
@@ -62,15 +80,30 @@ export function updateSensors(state: SimState, dt: number): void {
         const def = SHIP_CLASSES[obs.classId]
         if (!def) continue
         const d = dist(obs.pos, target.pos)
-        const seesWedge = target.wedgeOn && d < def.wedgeDetectionRange
-        const seesClose = d < def.activeSensorRange
+        const shade = coverFactors(state, obs.pos, target.pos)
+        const seesWedge = target.wedgeOn && d < def.wedgeDetectionRange * shade.wedge
+        let seesClose = d < def.activeSensorRange * shade.active
+        // mina je malá a tichá; vrak vrací odezvu na velkou dálku
+        if (target.mine) {
+          const reach = (target.mine.detectRange ?? MINE_DETECT_RANGE)
+            * (obs.activeSensors ? MINE_ACTIVE_DETECT_FACTOR : 1)
+          seesClose = def.activeSensorRange > 0 && d < reach * shade.active
+        } else if (target.echo) {
+          seesClose = def.activeSensorRange > 0 && d < (target.echo.detectRange ?? ECHO_DETECT_RANGE)
+          const near = (target.echo.revealRange ?? ECHO_REVEAL_RANGE) * (obs.activeSensors ? 2 : 1)
+          if (side === 'player' && d < near && state.flags[`echo:${target.id}`] !== true) {
+            revealEcho(state, target)
+          }
+        }
         if (!seesWedge && !seesClose) continue
         seen = true
+        if (shade.cover === null) clearView = true
+        else cover = shade.cover
         if (seesWedge) wedgeDetected = true
         if (d < bestDist) bestDist = d
         // kvalita identifikace: 2 = aktivní zaměření zblízka, 1 = blízko, 0 = jen klín
         let q: 0 | 1 | 2 = 0
-        if (seesClose && obs.activeSensors) q = 2
+        if (seesClose && obs.activeSensors && shade.cover === null) q = 2
         else if (d < 2 * def.activeSensorRange) q = 1
         if (q > quality) quality = q
       }
@@ -98,10 +131,22 @@ export function updateSensors(state: SimState, dt: number): void {
       // objekt z map (charted) má polohu kanonickou — bez stáří
       const age = wedgeDetected || !Number.isFinite(bestDist) ? 0 : bestDist / C
       const revealed = state.flags[`revealed:${target.id}`] === true
-      const classGuess = quality === 2 || revealed ? target.classId : 'neznámá'
+      let classGuess = quality === 2 || revealed ? target.classId : 'neznámá'
       const def = SHIP_CLASSES[target.classId]
+      let echo: 'revealed' | undefined
+      if (target.echo) {
+        if (state.flags[`echo:${target.id}`] === true) {
+          echo = 'revealed'; classGuess = target.classId; quality = 2
+        } else {
+          classGuess = target.echo.classId; quality = 1
+        }
+      }
+      if (target.mine) classGuess = target.classId
 
       next.push({
+        ...(cover && !clearView ? { cover } : {}),
+        ...(echo ? { echo } : {}),
+        ...(target.mine ? { mine: true } : {}),
         shipId: target.id,
         // aproximace zpožděného obrazu: skutečná pozice minus vel·age
         pos: { x: target.pos.x - target.vel.x * age, y: target.pos.y - target.vel.y * age },
@@ -116,9 +161,11 @@ export function updateSensors(state: SimState, dt: number): void {
       // nová stopa → událost (UI zpomalí čas); objekty z map nejsou „nový
       // kontakt" — jsou tam odjakživa, žádné hlášky ani zpomalení
       if (!charted && !prev.some(c => c.shipId === target.id)) {
-        const known = classGuess !== 'neznámá'
-          ? classNameL(classGuess, SHIP_CLASSES[classGuess]?.name ?? classGuess)
-          : L('neznámá loď', 'unknown ship')
+        const known = target.mine
+          ? L('mina', 'mine')
+          : classGuess !== 'neznámá'
+            ? classNameL(classGuess, SHIP_CLASSES[classGuess]?.name ?? classGuess)
+            : L('neznámá loď', 'unknown ship')
         state.events.push({
           t: state.t,
           kind: 'contactNew',
@@ -128,10 +175,10 @@ export function updateSensors(state: SimState, dt: number): void {
           slowdown: true,
         })
         // hláska spojaře: první nepřátelský kontakt mise (jen strana hráče)
-        if (side === 'player') voiceFirstContact(state, target)
+        if (side === 'player' && !target.mine && !target.echo) voiceFirstContact(state, target)
       }
       // hláska taktického: klasifikace VÁLEČNÉ lodi (jednou na loď)
-      if (side === 'player' && classGuess !== 'neznámá') {
+      if (side === 'player' && classGuess !== 'neznámá' && !target.mine && !target.echo) {
         voiceWarshipClassified(state, target)
       }
     }

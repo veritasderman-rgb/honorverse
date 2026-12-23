@@ -102,6 +102,7 @@ export type Speaker =
   | 'rival' | 'skipper'
   // zástupkyně ve strojovně, hlas Admirality, kaledonský spojenec
   | 'lindqvist' | 'admiral' | 'claymore'
+  | 'merchant' | 'soames' | 'morag' | 'queipo' | 'ortizova'
 
 /**
  * Řízení palby lodi. Režimy:
@@ -306,6 +307,81 @@ export interface ShipState {
    * idQuality; jde jen o identifikaci předem známého objektu mise.
    */
   objective?: boolean
+
+  // ---- scénářové mechaniky (docs/MECHANIKY_MISI.md); chybí-li, chování beze změny ----
+  /** vlastní kvalita raketové elektroniky lodi (přebije třídu) */
+  missileQuality?: number
+  /** studený klín: zbývající sekundy náběhu; dokud běží, klín ani boční štíty nejsou */
+  wedgeSpinUp?: number
+  /** falešná odezva: z dálky vypadá jako `classId`, zblízka se prozradí */
+  echo?: EchoSpec
+  /** mina: jednorázová plošina, odpálí se na nepřítele v dosahu */
+  mine?: MineSpec
+  /** neutrál, kterého lze vyzvat k zastavení a kontrole */
+  inspect?: InspectSpec
+  /** povaha velitele nepřátelské lodi (sim/velitele.ts) */
+  personality?: Personality
+}
+
+export type Personality = 'cautious' | 'aggressive' | 'spammer' | 'cunning'
+
+/** Volitelná pravidla mise; chybějící = vypnuto. */
+export interface ScenarioRules {
+  /** křižování T: malý bonus zámku do hrdla a hlášky */
+  crossingT?: boolean
+  /** pole asteroidů ze scenario.decor zakrývají a jsou nebezpečná při plném tahu */
+  asteroidCover?: boolean
+}
+
+export interface EchoSpec {
+  /** třída, za kterou se objekt z dálky vydává */
+  classId: string
+  /** do této vzdálenosti se prozradí (km); s aktivními senzory dvojnásobek */
+  revealRange?: number
+  /** dosah, na který je odezva vidět (km) */
+  detectRange?: number
+}
+
+export interface MineSpec {
+  /** dosah odpalu (km) */
+  range: number
+  /** počet raket */
+  missiles: number
+  /** dosah detekce na pasivech (km); aktivní senzory ho násobí */
+  detectRange?: number
+}
+
+export interface InspectSpec {
+  /** comply = skutečný neutrál (zastaví), run = ozbrojený běžec (odmítne a bojuje) */
+  reply: 'comply' | 'run'
+  /** odpověď kapitána v rádiu */
+  text?: { cs: string; en: string }
+  /** doktrína běžce po odmítnutí (výchozí 'hunter') */
+  doctrine?: string
+  /** text porážky, když hráč na skutečného neutrála vystřelí */
+  loseText?: { cs: string; en: string }
+}
+
+/** Posily na cestě hyperprostorem (akce 'hyperArrival'). */
+export interface PendingArrival {
+  /** sim čas příletu */
+  at: number
+  ships: Scenario['ships']
+  text?: string
+  flag?: string
+}
+
+/** Průběh podmínky 'holdZone' — čte ho UI (kruh a procenta). */
+export interface HoldState {
+  /** loď, která drží (null = kterákoli hráčova) */
+  shipId: number | null
+  center: Vec2
+  radius: number
+  need: number
+  elapsed: number
+  inside: boolean
+  lastT: number
+  label?: string
 }
 
 /** Senzorový kontakt — co daná strana VÍ (ne pravda). */
@@ -333,7 +409,15 @@ export interface Contact {
   memory?: boolean
   /** memory: statický objekt (maxAccelG 0) — poloha se nemění, kreslí se pevně */
   staticObject?: boolean
+  /** falešná odezva už prozrazená (vrak, maskovaný objekt) */
+  echo?: 'revealed'
+  /** kontakt je mina */
+  mine?: boolean
+  /** všichni pozorovatelé ho vidí jen přes asteroidy */
+  cover?: Cover
 }
+
+export type Cover = 'inside' | 'behind'
 
 /**
  * Zpráva letící éterem rychlostí světla (výzva ke kapitulaci + odpověď).
@@ -424,6 +508,8 @@ export interface SimEvent {
   voId?: string
   /** missileKilled/Miss: PŘÍČINA zániku rakety (rozpad bojové statistiky) */
   cause?: LossCause
+  /** missileHit/energyHit: odkud zásah přišel (statistika hrdla a zádi) */
+  aspect?: 'throat' | 'kilt' | 'port' | 'stbd'
   /** launch/missileKilled/Hit/Miss: id salvy (souhrn osudu salvy v UI) */
   salvoId?: number
 }
@@ -445,7 +531,7 @@ export type LossCause =
 export interface TriggerCondition {
   kind: 'time' | 'distanceBelow' | 'distanceAbove' | 'shipDestroyed' | 'flag'
     | 'wedgeOn' | 'shipsDestroyedCount' | 'shipSurrendered' | 'classified'
-    | 'flagNot' | 'hullBelow'
+    | 'flagNot' | 'hullBelow' | 'holdZone'
   t?: number
   shipA?: number
   shipB?: number
@@ -459,12 +545,20 @@ export interface TriggerCondition {
   count?: number
   /** hullBelow: splněno, když loď ŽIJE a hull < fraction × hullPoints třídy */
   fraction?: number
+  /** holdZone: pevný střed kruhu (jinak poloha lodi shipA); poloměr = distance, sekundy = t */
+  center?: Vec2
+  /** holdZone: max. rychlost vůči shipA (nebo vůči klidu), km/s */
+  maxSpeed?: number
+  /** holdZone: po opuštění kruhu odpočet nenulovat */
+  keep?: boolean
+  /** holdZone: popisek na mapě */
+  label?: { cs: string; en: string }
 }
 
 export interface TriggerAction {
   kind: 'message' | 'setDoctrine' | 'spawnShip' | 'revealClass' | 'setFlag'
     | 'objectiveComplete' | 'objectiveFail' | 'winMission' | 'loseMission'
-    | 'addObjective' | 'comm' | 'setSide' | 'podSalvo'
+    | 'addObjective' | 'comm' | 'setSide' | 'podSalvo' | 'hyperArrival'
   text?: string
   shipId?: number
   doctrine?: string
@@ -482,6 +576,10 @@ export interface TriggerAction {
   /** kind 'podSalvo': cíl a počet raket salvy z raketových podů */
   targetId?: number
   count?: number
+  /** kind 'hyperArrival': lodě, prodleva od výstrahy (s), hláška po příletu; text = výstraha */
+  ships?: Scenario['ships']
+  delay?: number
+  arrivalText?: string
 }
 
 export interface Trigger {
@@ -529,6 +627,8 @@ export interface Scenario {
   decor?: DecorField[]
   /** nádech mlhoviny soustavy (css barva) — atmosféra mise na pozadí plotu */
   ambient?: string
+  /** volitelná pravidla (křižování T, asteroidy) */
+  rules?: ScenarioRules
 }
 
 // ---------- celkový stav ----------
@@ -552,6 +652,16 @@ export interface SimState {
    *  engine), tohle je perzistentní stopa pro save/restore rozehrané mise.
    *  Volitelné kvůli ručně stavěným stavům v testech; engine si ho doplní. */
   firedTriggers?: string[]
+  /** triggery scénáře, jen když je vstup mise upravil (liší se od registru) */
+  triggers?: Trigger[]
+  /** posily na cestě (hyperArrival) */
+  pendingArrivals?: PendingArrival[]
+  /** průběh podmínek holdZone, klíč „idTriggeru:index“ */
+  holds?: Record<string, HoldState>
+  /** pravidla mise (kopie ze scénáře, přežijí uložení) */
+  rules?: ScenarioRules
+  /** pole asteroidů, která kryjí (jen s pravidlem asteroidCover) */
+  cover?: DecorField[]
 }
 
 // ---------- API enginu (implementuje sim/engine.ts) ----------

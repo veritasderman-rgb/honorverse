@@ -105,12 +105,28 @@ const CS = `<h2>NÁPOVĚDA</h2>
     <b>Odpověď</b><span>letí rychlostí světla tam i zpět (2×vzdálenost/c); další výzva na týž cíl až po 180 s</span>
     <b>Po kapitulaci</b><span>loď vypne klín a přestane bojovat — na plotu šedá se symbolem ▽; nestřílej na ni</span>
   </div>
+  <h4>Dok, denní bitva a výzvy</h4>
+  <div class="help-grid">
+    <b>Dok</b><span>po vyhrané misi kampaně dostaneš pár dní a dílů: oprava lodi, plnější zásobníky, zásoby obrany, plošina navíc, posila nebo volno pro zraněného. Nic z toho není nutné. Volby platí do příští vyhrané mise, porážka je nespotřebuje.</span>
+    <b>Denní bitva</b><span>jedna bitva denně, pro všechny stejná (datum UTC). Započítaný pokus je jeden a utratí se startem, zkušebních je kolik chceš.</span>
+    <b>Výzvy</b><span>u volné a denní bitvy: beze ztrát ×1,25, do času ×1,2, jen pasivní senzory ×1,4, v přesile ×1,3 (jen volná). Nesplněná výzva nic nebere.</span>
+    <b>Převaha</b><span>pruh nahoře porovnává tvoje lodě s protivníkem, o kterém víš. Neidentifikované kontakty nepočítá, jen je hlásí jako +N?.</span>
+  </div>
+  <h4>Manévry a velitelé</h4>
+  <div class="help-grid">
+    <b>Křížení T</b><span>kdo střílí nepříteli do přídě, obchází jeho boční štít. Mapa ukáže kužel vybraného nepřítele, když ho křižuješ, i když on křižuje tebe.</span>
+    <b>Asteroidové pole</b><span>v některých bitvách se v poli a za ním dá schovat před senzory. Plný tah v kamení ale loď ničí.</span>
+    <b>Postoj flotily</b><span>volba před misí: útočný (plný tah, palba hned), obranný (silné boční štíty, návnada venku), skrytý (klín dole, senzory ticho).</span>
+    <b>Povaha velitele</b><span>u rozpoznané nepřátelské lodi mapa napíše, komu čelíš: opatrný drží odstup, útočný jde blízko, marnotratný plýtvá raketami, lstivý šetří a klame.</span>
+  </div>
   <h4>Bojová statistika</h4>
   <div class="help-grid">
     <b>Panel nad logem</b><span>NAŠE PALBA: odpáleno / sestřeleno / zásahy / úspěšnost; PŘÍCHOZÍ: odpáleno na nás / pobráno obranou / zásahy do nás</span>
     <b>Šachty</b><span>panel vlastní lodi ukazuje „šachty N/M funkční" — poškozené šachty zmenšují salvu</span>
     <b>Nabíjení</b><span>bary „šachty nabití" a „energetika nabití" v panelu vlastní lodi — plný bar = zbraň připravena</span>
-  </div>`
+  </div>
+  <h4>Zásluhy</h4>
+  <p class="dim">Asteroidy v záběrech: „Asteroids Pack (rocky version)“, <a href="https://sketchfab.com/3d-models/asteroids-pack-rocky-version-adde1ecf129e4509be8af61b84bafa85" target="_blank" rel="noopener">SebastianSosnowski</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, upraveno.</p>`
 
 const EN = `<h2>HELP</h2>
   <h4>Keys</h4>
@@ -212,12 +228,28 @@ const EN = `<h2>HELP</h2>
     <b>The reply</b><span>travels at lightspeed both ways (2×distance/c); the next demand on the same target only after 180 s</span>
     <b>After surrender</b><span>the ship drops its wedge and stops fighting — grey on the plot with the ▽ symbol; don't shoot at her</span>
   </div>
+  <h4>Dock, daily battle and challenges</h4>
+  <div class="help-grid">
+    <b>Dock</b><span>after a campaign victory you get a few days and parts: overhaul a ship, fuller magazines, defence stores, an extra pod, a reinforcement or leave for a wounded officer. None of it is required. Your choices hold until your next victory; a defeat does not use them up.</span>
+    <b>Daily battle</b><span>one battle a day, the same for everyone (UTC date). You get one counted attempt, spent when you start, and as many practice runs as you like.</span>
+    <b>Challenges</b><span>in skirmish and daily battles: no losses ×1.25, against the clock ×1.2, passive sensors only ×1.4, outnumbered ×1.3 (skirmish only). A failed challenge costs nothing.</span>
+    <b>Balance bar</b><span>the bar at the top compares your ships with the enemy you know about. Unidentified contacts are not counted, only shown as +N?.</span>
+  </div>
+  <h4>Manoeuvres and commanders</h4>
+  <div class="help-grid">
+    <b>Crossing the T</b><span>shots into the enemy's bow bypass the sidewall. The plot shows the cone of the selected enemy when you cross him, and when he crosses you.</span>
+    <b>Asteroid field</b><span>in some battles you can hide from sensors inside or behind the field. Full throttle among the rocks damages the ship.</span>
+    <b>Fleet stance</b><span>chosen before the mission: aggressive (full throttle, fire at once), defensive (strong sidewalls, decoy out), silent (wedge down, sensors quiet).</span>
+    <b>Commander's temper</b><span>for an identified enemy the plot tells you who you face: a cautious one keeps his distance, an aggressive one closes in, a spendthrift wastes missiles, a cunning one saves and deceives.</span>
+  </div>
   <h4>Combat statistics</h4>
   <div class="help-grid">
     <b>Panel above the log</b><span>OUR FIRE: launched / shot down / hits / hit rate; INCOMING: launched at us / stopped by defense / hits on us</span>
     <b>Tubes</b><span>the own-ship panel shows "tubes N/M working" — damaged tubes shrink the volley</span>
     <b>Reloading</b><span>the "missile tubes" and "energy weapons" bars in the own-ship panel — a full bar = weapon ready</span>
-  </div>`
+  </div>
+  <h4>Credits</h4>
+  <p class="dim">Asteroids in the camera shots: "Asteroids Pack (rocky version)" by <a href="https://sketchfab.com/3d-models/asteroids-pack-rocky-version-adde1ecf129e4509be8af61b84bafa85" target="_blank" rel="noopener">SebastianSosnowski</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified.</p>`
 
 /** vnitřní HTML boxu nápovědy v aktuálním jazyce + tlačítko ZAVŘÍT */
 export function helpBoxHtml(): string {

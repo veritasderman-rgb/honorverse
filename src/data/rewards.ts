@@ -43,6 +43,8 @@ function applyShipReward(scenario: Scenario, cleared: readonly string[]): void {
     if (scenario.ships.some(s => s.name === r.name)) continue // už ve flotile
     placed++
     scenario.ships.push({
+      // záporné id: automatická čísla lodí mise se nesmí posunout, míří na ně triggery
+      id: -20 - placed,
       classId: r.classId, side: 'player', name: r.name,
       // vedle vlajky, střídavě nad/pod, ať se nekryjí
       pos: {
@@ -58,11 +60,15 @@ function applyShipReward(scenario: Scenario, cleared: readonly string[]): void {
   }
 }
 
+export const SOLO: ReadonlySet<string> = new Set(['mission13', 'mission25', 'mission30'])
+
 /**
  * Aplikuje všechny odměny bočních operací na klon scénáře. Voláno v přípravě
  * kampaňové mise (po veteránství a loadoutu).
  */
 export function applyBonusRewards(scenario: Scenario, cleared: readonly string[]): void {
+  // sólové mise: kurýr beze zbraní, souboj admirálů, poslední hlídka
+  if (SOLO.has(scenario.id)) return
   applyPodReward(scenario, cleared)
   applyShipReward(scenario, cleared)
 }

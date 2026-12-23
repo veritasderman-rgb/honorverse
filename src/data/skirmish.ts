@@ -3,7 +3,7 @@
  * Scénář se generuje deterministicky z konfigurace a posílá workeru přímo
  * (bridge.startScenario) — vítězství/porážka přes shipsDestroyedCount.
  */
-import type { Scenario, Side } from '../sim/types'
+import type { Personality, Scenario, Side } from '../sim/types'
 import { SHIP_CLASSES } from './defs'
 import { getLang } from '../ui/i18n'
 
@@ -96,6 +96,12 @@ export function buildSkirmish(cfg: SkirmishConfig): Scenario {
         + 'Slož flotilu, zvol vzdálenost a znič protivníka. Ovládáš vlastní lodě '
         + '(doktríny eskadry funguje jako v kampani); nepřítel útočí sám.',
     seed: cfg.seed >>> 0,
+    rules: { crossingT: true, asteroidCover: true },
+    // pole stranou osy střetu: kdo k němu uhne, může se schovat
+    decor: [{
+      kind: 'asteroids', radius: Math.max(900_000, cfg.rangeKm * 0.22), count: 60, seed: (cfg.seed >>> 0) % 997,
+      center: { x: 0, y: (cfg.seed & 1 ? 1 : -1) * Math.max(1_800_000, cfg.rangeKm * 0.45) },
+    }],
     ships: [...playerShips, ...enemyShips],
     objectives: [{ id: 'win', text: en ? 'Destroy the enemy fleet' : 'Znič nepřátelskou flotilu', state: 'open' }],
     triggers: [
@@ -114,5 +120,100 @@ export function buildSkirmish(cfg: SkirmishConfig): Scenario {
       },
     ],
     ambient: '#12243a',
+  }
+}
+
+// ---------- denní bitva (E4) ----------
+
+/** bojová váha trupu (stavba denní bitvy, přesila, ukazatel převahy) */
+export const HODNOTA_TRUPU: Record<string, number> = {
+  LAC: 0.5, DD: 1, CL: 2, CA: 3.5, BC: 5, DN: 8, SD: 10, STN: 5,
+}
+
+export const hodnotaFlotily = (counts: Record<string, number>): number =>
+  Object.entries(counts).reduce((s, [id, n]) => s + n * (HODNOTA_TRUPU[SHIP_CLASSES[id]?.hullCode ?? ''] ?? 0), 0)
+
+/** meze denní bitvy: počet lodí na stranu a poměr síly nepřítele k hráči.
+ *  Poměr je pod paritou až lehká přesila: imperiální trupy nesou stejnou váhu
+ *  s širší salvou, takže 1 : 1 už je těžký boj. */
+export const DENNI_MAX_LODI = 8
+export const DENNI_POMER = { min: 0.8, max: 1.1 } as const
+
+export interface DenniBitva {
+  /** datum UTC „RRRR-MM-DD" */
+  datum: string
+  cfg: SkirmishConfig
+  /** povahy velitelů (dodá src/sim); dokud žádné nejsou, chybí */
+  povahy?: { nepritel: Personality }
+  /** pořadí výzvy dne (vybírá ui/mezimise/vyzvy) */
+  vyzvaCislo: number
+}
+
+export const datumUTC = (ted: Date): string => ted.toISOString().slice(0, 10)
+
+/** FNV-1a: z data udělá seed */
+export function seedZData(datum: string): number {
+  let h = 0x811c9dc5
+  for (let i = 0; i < datum.length; i++) h = Math.imul(h ^ datum.charCodeAt(i), 0x01000193)
+  return h >>> 0
+}
+
+/** mulberry32 — vlastní proud pro stavbu bitvy, simulace má svůj ze seedu */
+function proud(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = Math.imul(a ^ (a >>> 15), a | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+const hodnotaTridy = (id: string): number => hodnotaFlotily({ [id]: 1 })
+
+/** náhodně doplní flotilu k cílové váze; nepřestřelí `strop` */
+function sloz(
+  r: () => number, tridy: readonly string[], cil: number, strop: number,
+): Record<string, number> {
+  const out: Record<string, number> = {}
+  let soucet = 0
+  let lodi = 0
+  while (soucet < cil && lodi < DENNI_MAX_LODI) {
+    const zbyva = strop - soucet
+    const volne = tridy.filter(id => hodnotaTridy(id) <= zbyva
+      // nejvýš jeden dreadnought na stranu
+      && !(SHIP_CLASSES[id].hullCode === 'DN' && out[id]))
+    if (volne.length === 0) break
+    // ke konci už jen to, čím se do cíle dá dostat (jinak dojdou místa)
+    const nutne = (cil - soucet) / (DENNI_MAX_LODI - lodi)
+    const velke = volne.filter(id => hodnotaTridy(id) >= nutne)
+    const z = velke.length > 0 ? velke : volne
+    const id = z[Math.floor(r() * z.length)]
+    out[id] = (out[id] ?? 0) + 1
+    soucet += hodnotaTridy(id)
+    lodi++
+  }
+  return out
+}
+
+const POVAHY: readonly Personality[] = ['cautious', 'aggressive', 'spammer', 'cunning']
+
+/** bitva dne: čistá funkce data (stejná pro všechny) */
+export function denniBitva(datum: string, povahy: readonly Personality[] = POVAHY): DenniBitva {
+  const seed = seedZData(datum)
+  const r = proud(seed)
+  const player = sloz(r, SKIRMISH_CLASSES, 6 + Math.floor(r() * 9), 16)
+  const sila = hodnotaFlotily(player)
+  const strop = sila * DENNI_POMER.max
+  const enemy = sloz(r, SKIRMISH_CLASSES_ENEMY, sila * (0.85 + r() * 0.2), strop)
+  // pojistka spodní meze (torpédoborec má váhu 1)
+  while (hodnotaFlotily(enemy) < sila * DENNI_POMER.min) enemy['dd-cadiz'] = (enemy['dd-cadiz'] ?? 0) + 1
+  const rangeKm = RANGE_PRESETS[r() < 0.6 ? 0 : 1].km
+  const vyber = (): Personality => povahy[Math.floor(r() * povahy.length)]
+  const vyzvaCislo = Math.floor(r() * 1000)
+  return {
+    datum, vyzvaCislo,
+    cfg: { player, enemy, rangeKm, seed },
+    ...(povahy.length > 0 ? { povahy: { nepritel: vyber() } } : {}),
   }
 }

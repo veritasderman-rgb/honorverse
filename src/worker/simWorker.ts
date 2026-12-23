@@ -13,6 +13,11 @@ import type { Scenario, SimState, WorkerInMsg, WorkerOutMsg } from '../sim/types
 const TICK_MS = 50
 /** strop kroků na jeden interval (ochrana proti zamrznutí workeru) */
 const MAX_STEPS = 20_000
+/**
+ * strop času na jednu dávku (ms): ve velké bitvě při 1000× by dávka trvala
+ * vteřiny, mapa by stála a rozkazy by čekaly. Simulace pak jen běží pomaleji.
+ */
+const BUDGET_MS = 100
 
 /** Záložní scénář pro vývoj UI, než vznikne src/data/missions.ts. */
 const DEMO_SCENARIO: Scenario = {
@@ -113,6 +118,7 @@ setInterval(() => {
     stepAcc -= steps
     if (steps > MAX_STEPS) { steps = MAX_STEPS; stepAcc = 0 }
     let scanned = 0
+    const zacatek = performance.now()
     for (let i = 0; i < steps; i++) {
       sim.tick(state, SIM_DT)
       if (state.outcome !== 'running') break
@@ -122,6 +128,7 @@ setInterval(() => {
         if (state.events[scanned].slowdown) hasSlowdown = true
       }
       if (hasSlowdown) break
+      if (performance.now() - zacatek >= BUDGET_MS) break
     }
   }
   sendSnapshot()

@@ -3,14 +3,17 @@
  *
  * Záběr je odměna, ne přerušení: první salva hráče, která zasáhla, první zásah
  * do vlastní lodi, a pak už jen mimořádné salvy s dlouhým odstupem. Zničení lodi
- * a kapitulace mají před salvou přednost, i ony ale drží rozestup.
+ * a kapitulace mají před salvou přednost, i ony ale drží rozestup. Celkový záběr
+ * flotily běží jednou za bitvu při první velké salvě, skok do hyperprostoru až po
+ * vítězství; ani jeden se při opakování téže mise sám znovu nespustí.
  */
 import type { Side, SimEvent } from '../../sim/types'
+import type { SalvaEnergie } from './energie'
 import { kolik, type VysledekSalvy } from './salvy'
 import type { UdalostLodi } from './udalosti'
 
 export type Duvod = 'prvniSalva' | 'prvniZasahDoNas' | 'mimoradna'
-  | 'zniceni' | 'kapitulace' | 'tezkyZasah'
+  | 'zniceni' | 'kapitulace' | 'tezkyZasah' | 'plosiny' | 'energie' | 'flotila'
 
 /** třídy, které mají 3D model; další loď = řádek tady a stavba v tools/blender/lode.py */
 export const MODELY: Record<string, string> = {
@@ -63,9 +66,12 @@ export class Rezie {
     const odNas = v.strelec.id === vlastniId
     if (!odNas && v.cil.id !== vlastniId) return null
     const zasahu = kolik(v, 'zasah')
-    if (zasahu === 0) return null
     const klid = ted - this.posledni
-    if (klid < ROZESTUP_MS) return null
+    // plošiny jsou jednorázové: první taková salva má záběr, i když už salvu hráč viděl;
+    // naše dokonce i tehdy, když ji obrana celou vychytala
+    const plosiny = v.plosiny && !this.hrano.has('plosiny') && (odNas || zasahu > 0)
+    if ((zasahu === 0 && !plosiny) || klid < ROZESTUP_MS) return null
+    if (plosiny) return 'plosiny'
     const poprve: Duvod = odNas ? 'prvniSalva' : 'prvniZasahDoNas'
     if (!this.hrano.has(poprve)) return poprve
     return klid >= ROZESTUP_MIMORADNE_MS && (v.znicen || zasahu >= MIMORADNE_ZASAHU)
@@ -84,16 +90,33 @@ export class Rezie {
     return klid >= (poprve ? ROZESTUP_MS : dalsi) ? u.druh : null
   }
 
+  /** energetická palba zblízka: vlastní loď pálí, nebo to schytává */
+  zvazEnergii(e: SalvaEnergie, vlastniId: number | null, ted: number): Duvod | null {
+    if (vlastniId == null || !jeNaZaber(e.strelec.trida, e.cil.trida)) return null
+    if (e.strelec.id !== vlastniId && e.cil.id !== vlastniId) return null
+    const klid = ted - this.posledni
+    return klid >= (this.hrano.has('energie') ? ROZESTUP_MIMORADNE_MS : ROZESTUP_MS) ? 'energie' : null
+  }
+
+  /** celkový záběr velké bitvy: jednou, a jen když mu nic nepředcházelo příliš těsně */
+  zvazFlotilu(ted: number): Duvod | null {
+    return !this.hrano.has('flotila') && ted - this.posledni >= ROZESTUP_MS ? 'flotila' : null
+  }
+
   /** záběr opravdu začal (nespuštěný si „poprvé" nespotřebuje) */
   spusteno(d: Duvod, ted: number): void {
     this.hrano.add(d)
     this.posledni = ted
   }
+
+  /** záběr zanikl dřív, než ho hráč stihl vidět; rozestup po něm ale platí */
+  odvolano(d: Duvod): void { this.hrano.delete(d) }
 }
 
 /** událost, u které hráč musí vidět bojiště: komunikace, cíl mise, zpráva mise */
 export function utinaZaber(u: SimEvent): boolean {
-  return u.kind === 'comm' || u.kind === 'objective'
+  // klidná hláška (bez zpomalení času) záběr neruší, zůstane v komunikaci
+  return (u.kind === 'comm' && u.slowdown === true) || u.kind === 'objective'
     || (u.kind === 'message' && u.slowdown === true && !u.speaker)
 }
 
@@ -111,4 +134,24 @@ export const podlePrednosti = (u: readonly UdalostLodi[]): UdalostLodi[] =>
 /** uložená volba ('1'/'0'/nic) + omezený pohyb → je kamera zapnutá? Výslovná volba vyhrává. */
 export function jeZapnuto(ulozeno: string | null, omezenyPohyb: boolean): boolean {
   return ulozeno === '1' || (ulozeno !== '0' && !omezenyPohyb)
+}
+
+/** mise, jejichž jednorázové záběry (flotila, skok) už hráč viděl; '' = nic */
+const KLIC_VIDENO = 'wob-bojkamera-videno-v1'
+/** volná bitva je pokaždé jiná, ta se nepamatuje */
+const pamatovat = (mise: string): boolean => mise !== '' && mise !== 'skirmish'
+
+const ctiVidene = (): string[] => {
+  try {
+    const x: unknown = JSON.parse(localStorage.getItem(KLIC_VIDENO) ?? '[]')
+    return Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string') : []
+  } catch { return [] }
+}
+
+export const uzVidel = (co: 'flotila' | 'skok', mise: string): boolean =>
+  pamatovat(mise) && ctiVidene().includes(`${co}:${mise}`)
+
+export function zapamatujVidene(co: 'flotila' | 'skok', mise: string): void {
+  if (!pamatovat(mise) || uzVidel(co, mise)) return
+  try { localStorage.setItem(KLIC_VIDENO, JSON.stringify([...ctiVidene(), `${co}:${mise}`])) } catch { /* noop */ }
 }

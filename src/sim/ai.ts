@@ -9,6 +9,7 @@ import { add, angleDiff, angleOf, dist, norm, scale, sub, vec } from './vec'
 import { SHIP_CLASSES } from '../data/defs'
 import { voiceEnemyFleeing } from './voice'
 import { poweredEnvelope } from './weapons'
+import { applyPersonality } from './velitele'
 
 /** aproximace dostřelu poháněné obálky v režimu LO (mode 0), km */
 const SALVO_RANGE_LO = 6_000_000
@@ -238,10 +239,12 @@ export function collectAIOrders(state: SimState): Order[] {
         && hostileTo(ship.side, target.side)
     })
 
-    if (doctrine === 'runner') runnerOrders(state, ship, hostiles, orders)
-    else if (doctrine === 'pirate') pirateOrders(state, ship, hostiles, orders)
-    else if (doctrine === 'hunter') hunterOrders(state, ship, hostiles, orders)
-    else if (doctrine === 'escort') escortOrders(state, ship, hostiles, orders)
+    const own: Order[] = []
+    if (doctrine === 'runner') runnerOrders(state, ship, hostiles, own)
+    else if (doctrine === 'pirate') pirateOrders(state, ship, hostiles, own)
+    else if (doctrine === 'hunter') hunterOrders(state, ship, hostiles, own)
+    else if (doctrine === 'escort') escortOrders(state, ship, hostiles, own)
+    orders.push(...(ship.personality ? applyPersonality(state, ship, hostiles, own) : own))
   }
   return orders
 }
