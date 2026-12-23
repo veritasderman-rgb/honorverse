@@ -237,7 +237,7 @@ export function launchSalvo(
   // až na MISSILE_QUALITY_LOCK_CAP — rezerva proti ECM erozi za letu
   const autonomous = opts.autonomous === true
   const shipDef = SHIP_CLASSES[ship.classId]
-  const quality = shipDef?.missileQuality ?? 1
+  const quality = ship.missileQuality ?? shipDef?.missileQuality ?? 1
   const solution = target ? fireSolution(state, ship, target) : 1.0
   const lock0 = Math.min(solution * quality, MISSILE_QUALITY_LOCK_CAP)
     * (autonomous ? AUTONOMOUS_LOCK_FACTOR : 1) + lockBonus

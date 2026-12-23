@@ -28,8 +28,25 @@ function validShip(s: unknown): boolean {
     && typeof s.decoyActive === 'boolean' && typeof s.surrendered === 'boolean'
     && isNum(s.lastSurrenderDemandAt) && typeof s.doctrine === 'string'
     && validFireControl(s.fireControl) && validBuffs(s.buffs)
-    && Array.isArray(s.terminalTimes)
+    && Array.isArray(s.terminalTimes) && validShipExtras(s)
 }
+
+const optional = (x: unknown, ok: (v: unknown) => boolean): boolean => x === undefined || ok(x)
+
+/** volitelná pole scénářových mechanik (starší savy je nemají) */
+const validShipExtras = (s: Record<string, unknown>): boolean =>
+  optional(s.missileQuality, isNum) && optional(s.wedgeSpinUp, isNum)
+  && optional(s.echo, e => isObj(e) && typeof e.classId === 'string' && e.classId in SHIP_CLASSES)
+  && optional(s.mine, m => isObj(m) && isNum(m.range) && isNum(m.missiles))
+  && optional(s.inspect, i => isObj(i) && (i.reply === 'comply' || i.reply === 'run'))
+
+const validArrival = (a: unknown): boolean =>
+  isObj(a) && isNum(a.at) && Array.isArray(a.ships) && a.ships.every(s =>
+    isObj(s) && typeof s.classId === 'string' && s.classId in SHIP_CLASSES
+    && SIDES.includes(s.side as string) && isVec(s.pos) && isVec(s.vel))
+
+const validHold = (h: unknown): boolean =>
+  isObj(h) && isVec(h.center) && isNum(h.radius) && isNum(h.need) && isNum(h.elapsed) && isNum(h.lastT)
 
 const SUBSYS_KEYS = ['impellerFwd', 'impellerAft', 'sidewallPort', 'sidewallStbd',
   'tubesPort', 'tubesStbd', 'energyPort', 'energyStbd', 'pdlc', 'cm', 'sensors', 'ecm']
@@ -68,6 +85,8 @@ export function isValidSimState(state: unknown): boolean {
   const c = state.contacts
   if (!isObj(c) || !SIDES.every(k => Array.isArray(c[k]))) return false
   if (state.firedTriggers !== undefined && !Array.isArray(state.firedTriggers)) return false
+  if (!optional(state.pendingArrivals, a => Array.isArray(a) && a.every(validArrival))) return false
+  if (!optional(state.holds, h => isObj(h) && Object.values(h).every(validHold))) return false
   return true
 }
 
