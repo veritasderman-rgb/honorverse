@@ -30,11 +30,11 @@ SKRIN = [(.7, 1), (1, .62), (1, -.55), (.62, -1), (-.62, -1), (-1, -.55), (-1, .
 # ---------- levné díly ----------
 
 def plat(s, c, b, dx, dy, h, barva, uk=None, mat=TRUP):
-    """Pancéřový plát se zkosenými hranami a bez dna; b = báze (podél, kolem, ven)."""
+    """Pancéřový plát se zkosenými hranami; b = báze (podél, kolem, ven). Uzavřený: rub trupu kreslí hra jako žhavý vnitřek."""
     if not s.blizko: return
-    uk = min(h * 1.1, dx * .22, dy * .22) if uk is None else uk; bm = bmesh.new()
+    uk = min(h * 1.1, dx * .22, dy * .22) if uk is None else min(uk, dx * .3, dy * .3); bm = bmesh.new()
     V = [bm.verts.new(c + b @ Vector((i * (dx / 2 - u), j * (dy / 2 - u), z))) for u, z in ((0, -.03), (uk, h)) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-    for f in ((4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)): bm.faces.new([V[i] for i in f])
+    for f in ((3, 2, 1, 0), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)): bm.faces.new([V[i] for i in f])
     s.dej(bm, mat, barva, 0, max(dx, dy) > 2.2)
 
 
@@ -205,7 +205,7 @@ def delo(s, x, y, z, m, hlavni=2, smer=1, zdvih=.05, dl=3.0):
 def vez_patra(s, z, patra, y=0.0, krok=.19, detail=1.0):
     """Stupňovitá věž se seříznutými rohy. Patro = (x0, x1, šířka, výška, druh); druh 'o' = okna, 'p' = převislá plošina."""
     for x0, x1, w, h, druh in patra:
-        r = min(.55, w * .22); o = obrys(x0, x1, w, r, r * .6)
+        r = min(.55, w * .22); o = obrys(x0, x1, w, r, max(r * .6, min(.16, w * .24)))
         if druh == 'p' and not s.blizko: terasa(s, o, z, z + h, .05, B[0], 0, TRUP, y)
         elif druh == 'p': terasa(s, vsun(o, .18), z, z + h * .5, -.18, B[2], 0, TRUP, y); terasa(s, o, z + h * .5, z + h, .07, B[0], 0, TRUP, y)
         else:
@@ -271,10 +271,19 @@ def zmek(s, x, y, z, w, h, delka=1.0):
 
 def znak(s, p, n, m, barva=0xC3CCD2):
     """Znak Avalonu na trupu: trojúhelník a v něm šíp."""
-    if not s.blizko: return
-    b = baze(n); p = Vector(p) + b.col[2] * .11; T_ = [Vector((math.cos(a) * m, math.sin(a) * m * .82, 0)) for a in (0, 2.094, 4.189)]
-    for i in range(3): a, c = T_[i], T_[(i + 1) % 3]; d = (c - a).normalized(); w = Vector((-d.y, d.x, 0)); s.ploska(p + b @ ((a + c) / 2), b @ (c - a), b @ (w * .11 * m), TRUP); s.dily[-1] = (*s.dily[-1][:2], barva, 0, False)
-    for i in (-1, 1): d = Vector((-.8, i * .42, 0)); s.ploska(p + b @ (Vector((.36 * m, 0, 0)) + d * .4 * m), b @ (d * .8 * m), b @ (Vector((d.y, -d.x, 0)) * .13 * m), TRUP); s.dily[-1] = (*s.dily[-1][:2], barva, 0, False)
+    b = baze(n); p = Vector(p) + b.col[2] * .07; T_ = [Vector((math.cos(a) * m, math.sin(a) * m * .82, 0)) for a in (0, 2.094, 4.189)]
+    U = [(T_[i], T_[(i + 1) % 3], .11) for i in range(3)] + [(Vector((.42 * m, 0, 0)), Vector((-.3 * m, i * .33 * m, 0)), .13) for i in (-1, 1)]
+    for a, c, w in U:
+        d = (c - a).normalized(); plat(s, p + b @ ((a + c) / 2), b @ Matrix((d, Vector((-d.y, d.x, 0)), Vector((0, 0, 1)))).transposed(), (c - a).length, w * m, .05, barva, .008)
+
+
+def trubka(s, x, y, z, r, r2, delka, tl, barva, n=16):
+    """Uzavřená trubka od x směrem k zádi: vstupy motorů, ústí děla."""
+    if not s.blizko: n = 10
+    bm = bmesh.new(); K = [[bm.verts.new((xx, y + math.cos(i * 2 * math.pi / n) * q, z + math.sin(i * 2 * math.pi / n) * q)) for i in range(n)] for xx, q in ((x, r), (x - delka, r2), (x - delka, r2 - tl), (x, r - tl))]
+    for k in range(4):
+        for i in range(n): bm.faces.new((K[k][i], K[(k + 1) % 4][i], K[(k + 1) % 4][(i + 1) % n], K[k][(i + 1) % n]))
+    s.dej(bm, TRUP, barva, 0, False)
 
 
 def svetlomet(s, p, r): s.kvadr(p, r, POHON, BILA)
@@ -319,7 +328,7 @@ def vichr(s):
         dlazba(s, vsun(Q, .26), .7, 1.75, .92, (0, 0, 0, 1), .05, .8); dlazba(s, vsun(Q, .34), -.76, 1.9, .8, (1, 1, 2), .06, .75, smer=-1); obklad(s, Q, 0, .7, .18, 1.3, 1, (0, 1), .06, .9, lambda p: (p.x > .9 or p.x < -6.7) and abs(p.y) > W(p.x) - .4); obklad(s, Q, 0, -.76, .24, 1.3, 1, (1, 2), .06, .9, lambda p: (p.x > .9 or p.x < -6.7) and abs(p.y) > W(p.x) - .4)
         for i in range(3):
             x = -.4 - i * 2.35; y = W(x - .9) + .2; dvere(s, k, x - .1, y - .02, -.02, 1.4, 1.08)
-        paprsek(s, *naboku(st, NUZ, 2.6, -.62, k), .72, B); paprsek(s, *naboku(st, NUZ, -7.7, -.32, k), .72, B)
+        paprsek(s, *naboku(st, NUZ, 2.6, -.62, k), .72, B); paprsek(s, *naboku(st, NUZ, -5.6, -.5, k), .72, B)
         for x in (.9, -1.0): cm_blok(s, (x, k * (1.2 if x > 0 else 1.5), 1.0 if x > 0 else 1.02), (0, k * .5, 1), .7, B, k, 4, 2)
         pdlc(s, *naboku(st, NUZ, 7.0, .5, k), .7, B, k); pdlc(s, *naboku(st, NUZ, -7.9, .22, k), .8, B, k); pdlc(s, (-4.9, k * .95, 1.62), (0, k * .2, 1), .75, B, k)
         # rozeklaná záď a dvě vykloněné ocasní plochy
@@ -452,6 +461,7 @@ def praporec(s):
         # vnitřní strana hrotu: odkrytá strojovna a kolej k dělu
         strojovna(s, (8.6, k * (Y - 1.66), .3), (-1.0, k * (Y - 1.72), .3), (0, -k, 0), .62, B, .5); s.kvadr((3.8, k * (Y - 1.74), .78), (9.6, .16, .14), TRUP, B[0]); s.kvadr((3.8, k * (Y - 1.74), -.2), (9.6, .16, .14), TRUP, B[0])
         plachta(s, [(15.8, -.95), (11.6, -1.3), (12.6, -3.4), (13.5, -3.4)], k * Y, .5, B[1], .16, .03); svetlomet(s, (19.6, k * (Y + .3), .05), (.7, .1, .1)); svetlomet(s, (19.6, k * (Y - .3), .05), (.7, .1, .1)); znak(s, *naboku(st, BOK, 14.2, -.02, k, k * Y), .6)
+        s.kvadr((20.55, k * Y, -.02), (.26, .36, .74), TRUP, B[2], .04)
         # praporové ploutve na zádi
         plachta(s, [(-12.6, 1.6), (-17.0, 1.6), (-19.2, 5.4), (-17.4, 5.4)], k * 4.5, .42, B[1], .14, .03, naklon=k * .9); plachta(s, [(-14.6, 1.8), (-16.8, 1.8), (-18.0, 4.0), (-17.2, 4.0)], k * 4.55, .55, B[0], .24, .03, naklon=k * .55); plachta(s, [(-13.0, -1.7), (-16.4, -1.7), (-17.6, -3.8), (-16.6, -3.8)], k * 3.4, .4, B[1], .12, .03); s.kvadr((-18.3, k * 5.4, 5.35), (.3, .12, .12), SVETLA, CERVENA)
         for x0, y0, r in ((-17.6, 3.55, 1.12), (-17.6, 1.2, .82)): motor(s, x0, k * y0, 0, r, B, 14, 8)
@@ -463,7 +473,7 @@ def praporec(s):
     s.valec((-2.2, 0, 0), (1.0, 0, 0), 1.15, TRUP, B[1], 14, .85, .05); s.valec((.6, 0, 0), (12.2, 0, 0), .56, TRUP, B[2], 12, .48)
     for i in range(7): x = 1.7 + i * 1.42; r = 1.08 - i * .04; s.valec((x - .22, 0, 0), (x + .22, 0, 0), r, TRUP, B[i % 2], 12)
     for a in (.785, 2.356, 3.927, 5.498) if s.blizko else (): s.valec((.6, math.cos(a) * .82, math.sin(a) * .82), (11.6, math.cos(a) * .7, math.sin(a) * .7), .07, TMA, 0x5A646B, 5)
-    s.prstenec(13.4, 0, 0, 1.0, .72, 1.8, TRUP, B[0], 14); s.valec((12.3, 0, 0), (12.5, 0, 0), .62, POHON, BILA, 14)
+    trubka(s, 13.4, 0, 0, 1.0, .72, 1.8, .14, B[0], 14); s.valec((12.3, 0, 0), (12.5, 0, 0), .62, POHON, BILA, 14)
     for x in (3.85, 9.5) if s.blizko else ():
         for k in (-1, 1):
             for zz in (-.5, .5): s.valec((x, k * .55, zz * .6), (x - 1.0, k * 2.3, zz), .13, TRUP, B[1], 6)
@@ -530,6 +540,7 @@ def vladar(s):
 def kuryr(s):
     st = [(-5.6, 1.0, .85, .6), (-3.8, 1.3, 1.02, .75), (-.6, 1.32, 1.0, .8), (3.6, .86, .62, .62), (7.4, .42, .3, .36), (9.0, .16, .13, .18)]
     t = s.trup(st, NUZ, B[1], .8, .022, .026); pancir(s, t, 60, .06, lambda c, n: c.x < 8 and not (n.z > .5 and -2.2 < c.x < 2.8 and abs(c.y) < .6)); s.drobnosti(t, 40, B[:3], .13, lambda c, n: abs(n.z) > .3 and c.x < 6)
+    s.kvadr((9.0, 0, -.02), (.16, .34, .36), TRUP, B[2], .03)
     # dlouhá prosklená kabina s rámy
     K, R = zrc([(4.0, .3), (2.8, .56), (-1.4, .74), (-2.2, .55)]), zrc([(1.7, .16), (1.1, .3), (-1.4, .42), (-1.9, .34)]); n = len(K); z0, z1 = lambda x: .5 if x > 2 else .8, 1.62
     hrana(s, [(x, y, z0(x)) for x, y in K], [(x, y, z1) for x, y in R], TMA, SKLO, 0); terasa(s, vsun(R, -.05), z1 - .03, z1 + .07, .1, B[0]); G = vsun(K, -.09)
@@ -545,7 +556,7 @@ def kuryr(s):
         for i, q in enumerate((sm, sp)): t = trup2(s, q, SKRIN, B[1], .8, k * Y, .05, .024, .03); pancir(s, t, 22, .07)
         s.valec((-3.8, k * Y, .05), (-2.2, k * Y, .05), 1.02, TMA, B[2], 14); s.valec((-3.15, k * Y, .05), (-2.85, k * Y, .05), 1.16, TRUP, B[0], 14)
         for i in range(8 if s.blizko else 0): a = i * math.pi / 4 + .4; s.valec((-3.8, k * Y + math.cos(a) * 1.1, .05 + math.sin(a) * 1.1), (-2.2, k * Y + math.cos(a) * 1.1, .05 + math.sin(a) * 1.1), .07, TMA, 0x5A4C3C if i % 3 == 0 else B[1], 5)
-        s.prstenec(1.35, k * Y, .05, .98, 1.02, .5, TRUP, B[0], 16); s.valec((.85, k * Y, .05), (.95, k * Y, .05), .86, TMA, B[3], 16)
+        trubka(s, 1.35, k * Y, .05, .98, 1.02, .5, .13, B[0], 16); s.valec((.85, k * Y, .05), (.95, k * Y, .05), .86, TMA, B[3], 16)
         for i in range(-2, 3): s.kvadr((1.06, k * Y, .05 + i * .32), (.2, 1.9 * math.sqrt(1 - (i * .32) ** 2), .09), TRUP, B[2], 0, Matrix.Rotation(.45, 3, 'Y'))                  # žaluzie vtoku
         s.kvadr((1.12, k * Y, .05), (.16, .12, 1.8), TRUP, B[1])
         s.hranol((-5.0, -.5, 1.6, -.35), (-4.7, -1.0, 1.6, .42), TRUP, B[2], .03, k * 1.3); s.hranol((-4.3, -3.2, 1.5, .4), (-4.2, -3.4, 1.4, .72), TRUP, B[0], .03, k * 1.3); s.hranol((-1.9, -.9, 1.2, .3), (-1.8, -1.1, 1.0, .5), TRUP, B[0], .02, k * 1.5)
