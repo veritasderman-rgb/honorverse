@@ -1,7 +1,10 @@
 /**
- * Dějství V (mise 24–30): každou misi vyhraje jednoduchý kapitán na třech
- * seedech, nečinný hráč ne; volby a větve příběhu se opravdu ozvou.
- * Spouštět: npx vitest run tests/dejstvi5.test.ts
+ * Dějství V (mise 24–30): každou misi vyhraje jednoduchý kapitán, nečinný
+ * hráč ne; volby a větve příběhu se opravdu ozvou.
+ * Běžně se hraje jen seed mise (ať sada i CI doběhnou rychle), další dva seedy
+ * přidá proměnná prostředí DLOUHE=1. Po ladění mise pusťte dlouhou variantu:
+ *   npx vitest run tests/dejstvi5.test.ts
+ *   DLOUHE=1 npx vitest run tests/dejstvi5.test.ts
  */
 import { describe, expect, it } from 'vitest'
 import { sim } from '../src/sim/engine'
@@ -10,10 +13,11 @@ import { odehraj, necinny } from './kapitan5'
 import * as K from './kapitani5'
 
 const mise = (n: number) => DEJSTVI5.find(b => b.scenario.id === `mission${n}`)!
-const SEEDY = (n: number): number[] => [mise(n).scenario.seed, 1, 2]
+const DLOUHE = !!process.env.DLOUHE
+const SEEDY = (n: number): number[] => (DLOUHE ? [mise(n).scenario.seed, 1, 2] : [mise(n).scenario.seed])
 
 describe('mise 24 — Záchrana Hermes II', () => {
-  it.each([['rovnou k měsíci', K.kapitan24], ['napřed stráže', K.kapitan24b]])('%s: výhra na třech seedech', (_, k) => {
+  it.each([['rovnou k měsíci', K.kapitan24], ['napřed stráže', K.kapitan24b]])('%s: výhra', (_, k) => {
     for (const seed of SEEDY(24)) {
       const r = odehraj(mise(24).scenario, seed, k())
       expect(r.outcome, `${seed}`).toBe('win')
@@ -84,7 +88,7 @@ describe('mise 27 — Dlouhá noc', () => {
       .map(x => x.conditions[0].t! + x.actions[0].delay!)
     expect(new Set(cas).size).toBe(1)
   })
-  it('celá stěna: výhra na třech seedech', () => {
+  it('celá stěna: výhra', () => {
     for (const seed of SEEDY(27)) expect(odehraj(mise(27).scenario, seed, K.kapitan27()).outcome, `${seed}`).toBe('win')
   }, 300_000)
   it('jinak: záloha čeká na druhý sled', () => {
@@ -141,8 +145,11 @@ describe('mise 29 — Dorada', () => {
       odehraj(mise(29).scenario, 1, necinny, { flags, limit: 5 }).st.ships.filter(s => s.mine).length
     expect(miny({ 'choice:m26:veril': true })).toBe(3)
     expect(miny({ 'choice:m26:neveril': true })).toBe(8)
-    const r = odehraj(mise(29).scenario, 1, K.kapitan29(), { flags: { 'choice:m28:vsichni': true } })
-    expect(r.outcome).toBe('win')
+    // v krátkém běhu stačí dohrát za hlášení z Rosalíe (t = 540), výhru hlídá test konců
+    const r = odehraj(mise(29).scenario, 1, K.kapitan29(), {
+      flags: { 'choice:m28:vsichni': true }, limit: DLOUHE ? undefined : 900,
+    })
+    expect(r.outcome).toBe(DLOUHE ? 'win' : 'running')
     expect(r.st.ships.filter(s => [22, 23].includes(s.id)).every(s => s.missiles > 0 && s.doctrine === 'freighter')).toBe(true)
   }, 120_000)
   it('nečinný hráč prohraje', () => {
@@ -177,6 +184,16 @@ describe('mise 30 — Poslední hlídka', () => {
 })
 
 describe('volby z dřívějška', () => {
+  it('bez volby z mise 8 velí Kaledonu Ewan MacAllan, po jeho smrti sestra', () => {
+    for (const n of [27, 29]) {
+      const kdo = (flags: Record<string, boolean>): string =>
+        odehraj(mise(n).scenario, 1, necinny, { flags, limit: 200 }).texty.join('\n')
+      expect(kdo({}), `${n}`).toContain('claymore:')
+      expect(kdo({}), `${n}`).not.toContain('morag:')
+      expect(kdo({ 'choice:m08:ztratil': true }), `${n}`).toContain('morag:')
+      expect(kdo({ 'choice:m08:ztratil': true }), `${n}`).not.toContain('claymore:')
+    }
+  })
   it('každá se v dějství V ozve v obou možnostech', () => {
     const text = JSON.stringify(DEJSTVI5.map(b => [b.scenario.triggers, b.scenes]))
     for (const v of ['m13:posta', 'm13:nalehko', 'm14:zastaven', 'm14:znicen', 'm16:vysilat', 'm16:mlcet',

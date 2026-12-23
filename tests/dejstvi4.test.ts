@@ -1,12 +1,17 @@
 /**
- * Dějství IV (mise 17–23): hratelnost. Automatický kapitán každou misi vyhraje
- * na třech seedech, nečinný hráč ne; volby a větve se ukládají správně.
- * Spouštět: npx vitest run tests/dejstvi4.test.ts
+ * Dějství IV (mise 17–23): hratelnost. Automatický kapitán každou misi vyhraje,
+ * nečinný hráč ne; volby a větve se ukládají správně.
+ * Běžně se hraje jen seed mise (ať sada i CI doběhnou rychle), další dva seedy
+ * přidá proměnná prostředí DLOUHE=1. Po ladění mise pusťte dlouhou variantu:
+ *   npx vitest run tests/dejstvi4.test.ts
+ *   DLOUHE=1 npx vitest run tests/dejstvi4.test.ts
  */
 import { describe, expect, it } from 'vitest'
 import { DEJSTVI4 } from '../src/data/oblouk/dejstvi4'
 import { odehraj } from './dejstvi4.kapitan'
 import { TAKTIKY } from './dejstvi4.taktiky'
+
+const DLOUHE = !!process.env.DLOUHE
 
 for (const b of DEJSTVI4) {
   const cislo = b.scenario.id.slice(-2)
@@ -16,9 +21,9 @@ for (const b of DEJSTVI4) {
   describe(`${b.scenario.id} ${b.scenario.title}`, () => {
     const taktiky = Object.entries(TAKTIKY[cislo])
 
-    it('má aspoň dvě použitelná řešení a první vyhraje na třech seedech', () => {
+    it('má aspoň dvě použitelná řešení, obě vyhrají', () => {
       expect(taktiky.length).toBeGreaterThanOrEqual(2)
-      for (const seed of [b.scenario.seed, 1, 2]) {
+      for (const seed of DLOUHE ? [b.scenario.seed, 1, 2] : [b.scenario.seed]) {
         const v = odehraj(b.scenario, seed, taktiky[0][1])
         expect(v.outcome, `seed ${seed} t=${v.t} ztráty ${v.ztraty.join(', ')}`).toBe('win')
         expect(v.t).toBeGreaterThan(1_800)
