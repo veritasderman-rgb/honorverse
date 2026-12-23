@@ -124,7 +124,6 @@ export const mission07: Scenario = {
           text: 'IDS Centinela: „Máme pro tebe překvapení, avalonský pirátě."',
         },
         { kind: 'podSalvo', shipId: ESCORT_CL, targetId: PRAPOREC, count: 24 },
-        { kind: 'message', text: 'Taktický: „Odpaly! Mnohonásobné odpaly — to nejsou šachty křižníku, ti parchanti tahali PODY!"' },
       ],
     },
 
@@ -156,6 +155,118 @@ export const mission07: Scenario = {
       id: 'trg-player-destroyed', once: true,
       conditions: [{ kind: 'shipDestroyed', shipId: PRAPOREC }],
       actions: [{ kind: 'loseMission', text: 'ANS Praporec zůstala u konvoje navždy.' }],
+    },
+
+    // --- rozhovory posádky (calm: nezpomalí čas) ---
+    {
+      id: 'trg-talk-rings', once: true,
+      conditions: [{ kind: 'time', t: 15 }, { kind: 'flagNot', flag: 'crew:wounded:engineer' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm07-c3', speaker: 'engineer', calm: true,
+          text: 'Prstence jedou na devadesát čtyři. Změřil jsem to, šéfe, neslibuju.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-rings-nora', once: true,
+      conditions: [{ kind: 'time', t: 15 }, { kind: 'flag', flag: 'crew:wounded:engineer' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm07-c4', speaker: 'lindqvist', calm: true,
+          text: 'Prstence jsou v pořádku, kapitáne. Pan Havel volal z ošetřovny a chtěl je slyšet, tak jsem jim podržela sluchátko.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-plan', once: true,
+      conditions: [{ kind: 'time', t: 75 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm07-c5', speaker: 'xo', calm: true,
+          text: 'Udeřit, potopit tři, zmizet. Kořist si počítejte až doma, kapitáne.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-tubes', once: true,
+      conditions: [{ kind: 'time', t: 110 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm07-c6', speaker: 'tactical', calm: true,
+          text: 'Eskorta: čtrnáct šachet na bok dohromady. My deset.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-pods', once: true,
+      conditions: [{ kind: 'distanceBelow', shipA: PRAPOREC, shipB: ESCORT_CL, distance: 9000000 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm07-c7', speaker: 'tactical', calm: true,
+          text: 'Čtyřiadvacet raket. Křižník má šest šachet, zbytek táhl na plošinách.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-after-pods', once: true,
+      conditions: [{ kind: 'distanceBelow', shipA: PRAPOREC, shipB: ESCORT_CL, distance: 7000000 }, { kind: 'flagNot', flag: 'crew:wounded:engineer' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm07-c8', speaker: 'engineer', calm: true,
+          text: 'Loď drží. Víc vám k tomu neřeknu, dokud to nepřepočítám.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-after-pods-nora', once: true,
+      conditions: [{ kind: 'distanceBelow', shipA: PRAPOREC, shipB: ESCORT_CL, distance: 7000000 }, { kind: 'flag', flag: 'crew:wounded:engineer' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm07-c9', speaker: 'lindqvist', calm: true,
+          text: 'Štíty se zlobí, kapitáne, ale drží. Omluvila jsem se jim.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-convoy', once: true,
+      conditions: [{ kind: 'shipsDestroyedCount', side: 'enemy', count: 1 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm07-c10', speaker: 'comms', calm: true,
+          text: 'Volají o pomoc na otevřeném kanálu, pane. Nemám jim co říct, tak aspoň potvrzuju příjem.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-three', once: true,
+      conditions: [{ kind: 'flag', flag: 'merch-3' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm07-c11', speaker: 'xo', calm: true,
+          text: 'Tři. To stačí, kapitáne, k hyperlimitu.',
+        },
+      ],
+    },
+    {
+      id: 'trg-rival-late', once: true,
+      conditions: [{ kind: 'flag', flag: 'merch-3' }, { kind: 'distanceBelow', shipA: PRAPOREC, shipB: BUOY, distance: 45000000 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm07-c12', speaker: 'rival',
+          text: 'Kapitáne Rowane, tady Arriaga. Žádal jsem pro ten konvoj šest lodí a dostal jsem tři a kopii zamítnutí.',
+        },
+      ],
+    },
+    {
+      id: 'trg-rival-late-2', once: true,
+      conditions: [{ kind: 'flag', flag: 'merch-3' }, { kind: 'distanceBelow', shipA: PRAPOREC, shipB: BUOY, distance: 30000000 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm07-c13', speaker: 'comms', calm: true,
+          text: 'On nám to snad vyčítá, pane. Nebo se nám omlouvá, já u něj nepoznám rozdíl.',
+        },
+      ],
     },
   ],
 }

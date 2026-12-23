@@ -144,7 +144,7 @@ export const mission11: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm11-c1', speaker: 'xo',
-          text: 'První důstojník: „Simulace admirality běží, kapitáne. Plná stěna proti plné stěně — tohle si u Křižovatky nikdo nezkusil naostro. Doporučuju STĚNU pro jádro a nechat zástěnu pracovat."',
+          text: 'Simulace běží, admirále. Dívá se na vás osmnáct kadetů a já jim známkuji poznámky.',
         },
       ],
     },
@@ -166,7 +166,7 @@ export const mission11: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm11-c3', speaker: 'tactical',
-          text: 'Taktický: „Jejich stěna drží šedesát procent tahu — plné boční štíty. Jestli k nim popluje na sto procent, budeme mít boky z papíru; navrhuju šedesát a nechat je nabíhat na naše salvy."',
+          text: 'Jejich stěna: šedesát procent tahu, plné štíty. Na sto procent máme boky z papíru.',
         },
       ],
     },
@@ -232,6 +232,68 @@ export const mission11: Scenario = {
       id: 'trg-own-broken', once: true,
       conditions: [{ kind: 'shipsDestroyedCount', side: 'player', count: 14 }],
       actions: [{ kind: 'loseMission', text: 'Čtrnáct trupů pryč — avalonská stěna se zlomila. Simulace ukončena.' }],
+    },
+
+    // --- rozhovory posádky (calm: nezpomalí čas) ---
+    {
+      id: 'trg-talk-reactor', once: true,
+      conditions: [{ kind: 'time', t: 140 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm11-c4', speaker: 'engineer', calm: true,
+          text: 'Tenhle reaktor je namalovanej, šéfe. Stejně mu nevěřím.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-noise', once: true,
+      conditions: [{ kind: 'time', t: 200 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm11-c5', speaker: 'comms', calm: true,
+          text: 'Ten šum je moc čistý, pane. Doopravdy to šumí jinak, já jim to říkám každý rok.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-coffee', once: true,
+      conditions: [{ kind: 'time', t: 500 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm11-c6', speaker: 'engineer', calm: true,
+          text: 'Doopravdy bych teď držel ventil a klel. Takhle držím kafe.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-cadets', once: true,
+      conditions: [{ kind: 'time', t: 530 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm11-c7', speaker: 'comms', calm: true,
+          text: 'Kadeti se ptají, jestli to tak bylo, pane. Řekl jsem jim, že hlasitější.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-toledos', once: true,
+      conditions: [{ kind: 'flag', flag: 'dns-down' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm11-c8', speaker: 'tactical', calm: true,
+          text: 'Toleda pryč, všechna čtyři. Počítám dál.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-broken', once: true,
+      conditions: [{ kind: 'flag', flag: 'wall-broken' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm11-c9', speaker: 'xo', calm: true,
+          text: 'Stěna praskla. Nespěchejte, admirále, na tohle čekají hlavně oni.',
+        },
+      ],
     },
   ],
 }

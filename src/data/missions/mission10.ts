@@ -133,7 +133,7 @@ export const mission10: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm10-c1', speaker: 'xo',
-          text: 'První důstojník: „Rozestavění hlídek sedí na Auroryny mapy do posledního kilometru, pane. A konvoj, co jsme potopili u Keravu, tady pořád chybí — základna má poloviční šachty. Jen ten dreadnought u ní je nový. Tohle okno jsme si vykoupili sami."',
+          text: 'Hlídky stojí na metr tam, kde je Aurora našla. To se mi nelíbí, kapitáne, za rok by se posunul i nábytek.',
         },
       ],
     },
@@ -155,8 +155,8 @@ export const mission10: Scenario = {
         { kind: 'setDoctrine', shipId: PATROL[3], doctrine: 'hunter' },
         { kind: 'setDoctrine', shipId: GUARDIAN, doctrine: 'hunter' },
         {
-          kind: 'comm', vo: 'm10-c2', speaker: 'enemy-captain',
-          text: 'IDS Córdoba: „Avalonský svaze, tady hlídka soustavy Cádiz. Věděli jsme, že přijdete — předurčení Impéria zná i vaše souřadnice. Palba bez další výzvy."',
+          kind: 'comm', vo: 'm10-c2', speaker: 'rival',
+          text: 'Kapitáne Rowane, hlídka soustavy Cádiz, velí Arriaga. Loni jste mi proletěl pod nosem, letos jsem si spočítal kudy.',
         },
       ],
     },
@@ -171,7 +171,7 @@ export const mission10: Scenario = {
         { kind: 'message', text: 'Pole podů! Salva 32 raket!' },
         {
           kind: 'comm', vo: 'm10-c3', speaker: 'tactical',
-          text: 'Taktický: „Zaseli nám je přímo do osy útoku — věděli, kudy poletíme. Manévr a geometrie, kapitáne, municí tohle neustojíme!"',
+          text: 'Dvaatřicet raket z plošin, přesně na naší dráze. Spočítal si nás.',
         },
       ],
     },
@@ -215,8 +215,8 @@ export const mission10: Scenario = {
       ],
       actions: [
         {
-          kind: 'comm', vo: 'm10-c4', speaker: 'governor',
-          text: 'Guvernér: „Rozkaz Admirality: okamžitě přerušte útok a stáhněte se — diplomaté podepsali příměří. Opakuji: stáhněte se."',
+          kind: 'comm', vo: 'm10-c4', speaker: 'comms',
+          text: 'Rozkaz Admirality, pane: okamžitě přerušte útok a stáhněte se, příměří je podepsané. Pod tím je Wessexová.',
         },
         { kind: 'setFlag', flag: 'order-given' },
         { kind: 'addObjective', objectiveId: 'obj-retreat', text: 'Volba: stáhni se za hyperlimit — nebo dokonči útok' },
@@ -271,6 +271,62 @@ export const mission10: Scenario = {
       id: 'trg-flagship-destroyed', once: true,
       conditions: [{ kind: 'shipDestroyed', shipId: FLAGSHIP }],
       actions: [{ kind: 'loseMission', text: 'ANS Vladař zůstal v Cádizu navždy. Válka skončí bez tebe.' }],
+    },
+
+    // --- rozhovory posádky (calm: nezpomalí čas) ---
+    {
+      id: 'trg-talk-gap', once: true,
+      conditions: [{ kind: 'time', t: 40 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm10-c5', speaker: 'tactical', calm: true,
+          text: 'Nový je jen dreadnought. A na naší ose je čtyřicet milionů kilometrů prázdna, kde má něco být.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-notebook', once: true,
+      conditions: [{ kind: 'flag', flag: 'patrol-alert' }, { kind: 'flag', flag: 'choice:m06p:znicen' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm10-c6', speaker: 'rival',
+          text: 'Pollux vám nevyčítám, kapitáne. Ale v záchranném člunu je dlouhá noc a já měl papír a tužku.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-believe', once: true,
+      conditions: [{ kind: 'flag', flag: 'patrol-alert' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm10-c7', speaker: 'comms', calm: true,
+          text: 'Jemu konečně někdo uvěřil, pane. Škoda že zrovna teď.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-hold', once: true,
+      conditions: [{ kind: 'distanceBelow', shipA: FLAGSHIP, shipB: BASE, distance: 58000000 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm10-c8', speaker: 'engineer', calm: true,
+          text: 'Nevím, šéfe. Ptal jste se, jestli to vydrží, a já pořád nevím.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-order-xo', once: true,
+      conditions: [{ kind: 'flag', flag: 'order-given' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm10-c9', speaker: 'xo', calm: true,
+          text: 'Poslechnete, a oni ji dostaví. Neposlechnete, a postaví vás před soud, kapitáne.',
+        },
+        {
+          kind: 'comm', vo: 'm10-c10', speaker: 'engineer', calm: true,
+          text: 'Za rok stojí, šéfe. A poletěj sem ti, co dneska nosej kafe.',
+        },
+      ],
     },
   ],
 }

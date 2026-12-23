@@ -92,17 +92,12 @@ export const mission03: Scenario = {
           text: '„Vaše Království si myslí, že mu Pomezí patří. Historické právo říká něco jiného — a tohle je odpověď Impéria, Dauntless. Doufám, že jste si užili eskortní službu."',
         },
         {
-          // hráčova (automatická) výzva ke kapitulaci
           kind: 'comm', vo: 'm03-c3', speaker: 'comms',
-          text: 'Vysílám výzvu ke kapitulaci: „Mercatore, složte zbraně a vypněte klín." Odpovědí je odpal raket, kapitáne.',
+          text: 'Mercatore, složte zbraně a vypněte klín! No, tak odpověděli, pane, raketama.',
         },
         {
-          // LEKCE KONTROLY VZDÁLENOSTI: kiting proti těžší lodi
           kind: 'comm', vo: 'm03-c4', speaker: 'xo',
-          text: 'První důstojník: „OTEVŘÍT VZDÁLENOST, hned! Zblízka jsou salvy vražedné pro obě '
-            + 'strany — a on má víc šachet. Držte ho na dvou až dvou a půl milionech: jeho salvy '
-            + 'k nám poletí dost dlouho, aby obrana stihla dva pokusy na každou raketu. My jsme '
-            + 'rychlejší — vzdálenost si diktujeme MY. Až vystřílí zásobníky, přijde naše chvíle."',
+          text: 'Otevřete vzdálenost na dva a půl milionu, hned. Jsme rychlejší, kapitáne, tak ať střílí zdaleka, dokud má co.',
         },
       ],
     },
@@ -136,6 +131,78 @@ export const mission03: Scenario = {
       conditions: [{ kind: 'shipDestroyed', shipId: DAUNTLESS }],
       actions: [
         { kind: 'loseMission', text: 'ANS Dauntless byla zničena.' },
+      ],
+    },
+
+    // --- rozhovory posádky (calm: nezpomalí čas) ---
+    {
+      id: 'trg-talk-registry', once: true,
+      conditions: [{ kind: 'time', t: 60 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm03-c5', speaker: 'comms', calm: true,
+          text: 'Hledal jsem Mercatora v rejstříku, pane, a on tam není, teda ani jako vrak, ani jako dluh. Každá loď má přece aspoň dluh.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-argonaut-a', once: true,
+      conditions: [{ kind: 'time', t: 130 }, { kind: 'flag', flag: 'choice:m02:rekni' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm03-c6', speaker: 'engineer', calm: true,
+          text: 'Argonaut nám nechal v doku bednu pomerančů, šéfe. Prý za to, že jste jim neřekl, že to bude dobrý.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-argonaut-b', once: true,
+      conditions: [{ kind: 'time', t: 130 }, { kind: 'flag', flag: 'choice:m02:mlcet' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm03-c7', speaker: 'xo', calm: true,
+          text: 'Kapitán Argonautu si stěžoval Admiralitě, že jsme o pirátech věděli a mlčeli. Má pravdu, kapitáne.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-ring', once: true,
+      conditions: [{ kind: 'time', t: 400 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm03-c8', speaker: 'engineer', calm: true,
+          text: 'Že mu kulhá prstenec, šéfe? Já kulhavej prstenec poznám po hlase a tenhle si zpívá.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-mass', once: true,
+      conditions: [{ kind: 'time', t: 700 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm03-c9', speaker: 'tactical', calm: true,
+          text: 'Mercator: tři miliony tun. Obchodník té délky má mít čtyři.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-distance', once: true,
+      conditions: [{ kind: 'time', t: 1000 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm03-c10', speaker: 'xo', calm: true,
+          text: 'Držte odstup dva a půl milionu, kapitáne. Zdvořilost se dá projevit i na dálku.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-tubes', once: true,
+      conditions: [{ kind: 'flag', flag: 'qship-revealed' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm03-c11', speaker: 'tactical', calm: true,
+          text: 'Pět šachet na bok proti našim třem. Jeho zásobníky jsou mělčí.',
+        },
       ],
     },
   ],

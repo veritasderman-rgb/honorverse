@@ -160,8 +160,8 @@ export const mission09: Scenario = {
       conditions: [{ kind: 'time', t: 10 }],
       actions: [
         {
-          kind: 'comm', vo: 'm09-c1', speaker: 'governor',
-          text: 'Guvernér: „Kapitáne Rowane, hyperprostorové senzory hlásí translační stopy na limitu. Za vámi jsou tři obydlené světy a Křižovatka, ze které se platí všechno ostatní. Admiralita vám svěřila Vladaře. Očekává, že invaze skončí tady. Nic víc k tomu není."',
+          kind: 'comm', vo: 'm09-c1', speaker: 'admiral',
+          text: 'Kapitáne Rowane, tady Wessexová. Za vámi jsou tři obydlené světy a byli bychom rádi, kdyby jimi zůstaly.',
         },
       ],
     },
@@ -196,7 +196,7 @@ export const mission09: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm09-c3', speaker: 'xo',
-          text: 'První důstojník: „První sled je pryč, pane. I ten jejich dreadnought. Ale podívejte na geometrii — jsme daleko od stanice a všechna naše rychlost míří VEN. Jestli mají druhý sbor, přistane tam, kde nejsme."',
+          text: 'První sled je pryč. Podívejte se na geometrii, kapitáne: jsme daleko od stanice a letíme od ní.',
         },
       ],
     },
@@ -262,6 +262,98 @@ export const mission09: Scenario = {
       id: 'trg-losses', once: true,
       conditions: [{ kind: 'shipsDestroyedCount', side: 'player', count: 3 }],
       actions: [{ kind: 'loseMission', text: 'Tři lodě obrany zničeny — zbytek eskadry už invazi nezastaví.' }],
+    },
+
+    // --- rozhovory posádky (calm: nezpomalí čas) ---
+    {
+      id: 'trg-talk-flag', once: true,
+      conditions: [{ kind: 'time', t: 60 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm09-c5', speaker: 'engineer', calm: true,
+          text: 'Šest milionů tun, šéfe, a všechny na mě koukají. Naměřil jsem devadesát osm a víc ze mě nedostanete.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-kaledon-a', once: true,
+      conditions: [{ kind: 'time', t: 120 }, { kind: 'flag', flag: 'choice:m08:kryl' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm09-c6', speaker: 'claymore', calm: true,
+          text: 'Rowane, Kaledon hlídá vnější doky, o ty se nestarejte. Zpívat budeme, až bude po všem.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-kaledon-b', once: true,
+      conditions: [{ kind: 'time', t: 120 }, { kind: 'flag', flag: 'choice:m08:ztratil' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm09-c7', speaker: 'comms', calm: true,
+          text: 'Kaledon poslal lodě k vnějším dokům, pane. Místo jména velitele napsali jenom Claymore.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-toledo', once: true,
+      conditions: [{ kind: 'time', t: 330 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm09-c8', speaker: 'tactical', calm: true,
+          text: 'Toledo: šestnáct šachet na bok. Vladař: čtrnáct.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-answer', once: true,
+      conditions: [{ kind: 'time', t: 445 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm09-c9', speaker: 'comms', calm: true,
+          text: 'Chcete mu odpovědět, pane? Ne, to jsem si myslel.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-slow', once: true,
+      conditions: [{ kind: 'time', t: 700 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm09-c10', speaker: 'xo', calm: true,
+          text: 'Pomalu, kapitáne. Šedesát procent tahu a plné štíty, oni spěchají za nás.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-turn', once: true,
+      conditions: [{ kind: 'time', t: 5420 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm09-c11', speaker: 'xo', calm: true,
+          text: 'Otočte svaz, kapitáne. Hned a plným tahem.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-people', once: true,
+      conditions: [{ kind: 'time', t: 5440 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm09-c12', speaker: 'tactical', calm: true,
+          text: 'Na stanici tři tisíce lidí. Na jejich lodích zhruba stejně.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-rings', once: true,
+      conditions: [{ kind: 'time', t: 5460 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm09-c13', speaker: 'engineer', calm: true,
+          text: 'Plný tah má, šéfe. Jestli vydrží, to se ptejte jí.',
+        },
+      ],
     },
   ],
 }

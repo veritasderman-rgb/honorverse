@@ -148,7 +148,7 @@ export const mission04: Scenario = {
         { kind: 'setDoctrine', shipId: 4, doctrine: 'hunter' },
         {
           // imperiální rozkaz zastavit
-          kind: 'comm', vo: 'm04-c2', speaker: 'enemy-captain',
+          kind: 'comm', vo: 'm04-c2', speaker: 'rival',
           text: 'IDS Rigel na všech frekvencích: „Neznámá lodi, tady Doradské impérium. Jste v prostoru, který vám nepatří. Vypněte pohon a vzdejte se, nebo budete zničeni. Druhá výzva nebude."',
         },
       ],
@@ -172,6 +172,93 @@ export const mission04: Scenario = {
       conditions: [{ kind: 'shipDestroyed', shipId: AURORA }],
       actions: [
         { kind: 'loseMission', text: 'ANS Aurora byla zničena hluboko v nepřátelské soustavě.' },
+      ],
+    },
+
+    // --- rozhovory posádky (calm: nezpomalí čas) ---
+    {
+      id: 'trg-talk-quiet', once: true,
+      conditions: [{ kind: 'time', t: 20 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm04-c3', speaker: 'engineer', calm: true,
+          text: 'Reaktor jsem ztlumil, že si holka jenom pobrukuje. Kdo kýchne, šéfe, toho vysadím.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-thrusters', once: true,
+      conditions: [{ kind: 'time', t: 50 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm04-c4', speaker: 'xo', calm: true,
+          text: 'Na trysky máme pět gé. Kurz opravujte s hodinovým předstihem, kapitáne.',
+        },
+      ],
+    },
+    {
+      id: 'trg-rival-shadow', once: true,
+      conditions: [{ kind: 'time', t: 400 }, { kind: 'flagNot', flag: 'detected' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm04-c5', speaker: 'rival',
+          text: 'Řízení Cádiz, tady Rigel, kapitán Arriaga. Stín bez klínu, směr nula dva sedm, zapište čas.',
+        },
+      ],
+    },
+    {
+      id: 'trg-rival-shadow-2', once: true,
+      conditions: [{ kind: 'time', t: 425 }, { kind: 'flagNot', flag: 'detected' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm04-c6', speaker: 'comms', calm: true,
+          text: 'Řízení mu řeklo, že tam nic není, pane. A on, ať to tedy zapíšou jako nic, i s časem… to jsme my, ten stín?',
+        },
+      ],
+    },
+    {
+      id: 'trg-rival-shadow-3', once: true,
+      conditions: [{ kind: 'time', t: 440 }, { kind: 'flagNot', flag: 'detected' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm04-c7', speaker: 'tactical', calm: true,
+          text: 'My.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-base', once: true,
+      conditions: [{ kind: 'flag', flag: 'mapped' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm04-c8', speaker: 'tactical', calm: true,
+          text: 'Doky na čtyřicet trupů. Pro hlídku tří lodí.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-hermes-1', once: true,
+      conditions: [{ kind: 'flag', flag: 'mapped' }, { kind: 'time', t: 1 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm04-c9', speaker: 'xo', calm: true,
+          text: 'Rozkaz zní zmapovat a zmizet. Hermes v něm není, kapitáne, takže to bude vaše rozhodnutí a váš podpis.',
+        },
+        {
+          kind: 'comm', vo: 'm04-c10', speaker: 'comms', calm: true,
+          text: 'Čtrnáct lidí, pane. Oni mi tam řekli všech čtrnáct jmen, já to ani nechtěl vědět.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-rescued', once: true,
+      conditions: [{ kind: 'distanceBelow', shipA: 1, shipB: HERMES, distance: 500000 }],
+      actions: [
+        { kind: 'setFlag', flag: 'hermes-saved' },
+        {
+          kind: 'comm', vo: 'm04-c11', speaker: 'engineer', calm: true,
+          text: 'Čtrnáct hladovejch krků na palubě, šéfe. Ať na nic nesahají a hlavně ať nikdo netancuje.',
+        },
       ],
     },
   ],

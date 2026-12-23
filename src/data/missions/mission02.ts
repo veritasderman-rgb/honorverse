@@ -124,7 +124,7 @@ export const mission02: Scenario = {
         { kind: 'revealClass', shipId: 5 },
         {
           kind: 'comm', vo: 'm02-c1', speaker: 'comms',
-          text: 'Zachycený pirátský provoz: znají složení konvoje — půjdou po nákladních lodích, ne po nás.',
+          text: 'Tak je to jistý, pane, piráti si v éteru čtou náš manifest, i s pořadím beden. Půjdou po obchodnících, ne po nás.',
         },
       ],
     },
@@ -162,12 +162,8 @@ export const mission02: Scenario = {
         { kind: 'message', text: 'Další dva impelerové kontakty! Byla to návnada!' },
         { kind: 'setFlag', flag: 'ambush' },
         {
-          // LEKCE: proti přesile nechat nepřítele přijít + plošiny na dobití
           kind: 'comm', vo: 'm02-c4', speaker: 'tactical',
-          text: 'Tři na jednoho — ale ženou se k NÁM, a to je naše výhoda. Vraťte se ke konvoji, '
-            + 'nechte je zkrátit vzdálenost a pak je berte zblízka jednoho po druhém. Táhneme '
-            + 'i raketovou plošinu: šest raket v jedné vlně — až bude první pirát blízko, '
-            + 'odhoďte ji, jeho obrana tolik najednou nechytá.',
+          text: 'Tři cíle, dva vektory. Plošina má šest raket: na prvního, zblízka.',
         },
         {
           kind: 'spawnShip',
@@ -236,6 +232,62 @@ export const mission02: Scenario = {
       conditions: [{ kind: 'shipDestroyed', shipId: DAUNTLESS }],
       actions: [
         { kind: 'loseMission', text: 'ANS Dauntless byla zničena.' },
+      ],
+    },
+
+    // --- rozhovory posádky (calm: nezpomalí čas) ---
+    {
+      id: 'trg-talk-screen', once: true,
+      conditions: [{ kind: 'time', t: 60 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm02-c5', speaker: 'xo', calm: true,
+          text: 'Zůstaňte mezi nimi a konvojem, kapitáne. Kdo se nechá vytáhnout, přijde o náklad i o práci.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-merch', once: true,
+      conditions: [{ kind: 'time', t: 200 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm02-c6', speaker: 'engineer', calm: true,
+          text: 'Ty bárky táhnou jak líná telata, šéfe. Holka se vedle nich stydí, že umí běhat.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-bait', once: true,
+      conditions: [{ kind: 'distanceBelow', shipA: 1, shipB: 7, distance: 16000000 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm02-c7', speaker: 'tactical', calm: true,
+          text: 'Jeden kontakt. Na konvoj se čtyřmi loděmi a eskortou je to o dva míň, než dává smysl.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-ambush', once: true,
+      conditions: [{ kind: 'flag', flag: 'ambush' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm02-c8', speaker: 'xo', calm: true,
+          text: 'Zpět ke konvoji, kapitáne. Ať zkrátí vzdálenost oni.',
+        },
+        {
+          kind: 'comm', vo: 'm02-c9', speaker: 'engineer', calm: true,
+          text: 'Boční štíty jsou nahoře a holka má vztek. Teď ji nechte kousat, šéfe.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-told', once: true,
+      conditions: [{ kind: 'flag', flag: 'ambush' }, { kind: 'flag', flag: 'choice:m02:rekni' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm02-c10', speaker: 'comms', calm: true,
+          text: 'Argonaut hlásí, že to čekali, pane, drží se u sebe a ten jejich kapitán mi normálně poděkoval!',
+        },
       ],
     },
   ],

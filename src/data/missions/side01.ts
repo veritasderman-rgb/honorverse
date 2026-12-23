@@ -143,5 +143,75 @@ export const side01: Scenario = {
       conditions: [{ kind: 'shipDestroyed', shipId: PETREL }],
       actions: [{ kind: 'loseMission', text: 'ANS Petrel byla zničena.' }],
     },
+
+    // --- rozhovory posádky (calm: nezpomalí čas) ---
+    {
+      id: 'trg-talk-1', once: true,
+      conditions: [{ kind: 'time', t: 15 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's01-c2', speaker: 'comms', calm: true,
+          text: 'Wren volá, pane, je tam jenom kapitánka a dva kluci od pošty. Já jim řekl, že letíme, tak ať doopravdy letíme.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-2', once: true,
+      conditions: [{ kind: 'time', t: 35 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's01-c3', speaker: 'tactical', calm: true,
+          text: 'Dva pronásledovatelé. Třináct milionů kilometrů za kurýrem.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-3', once: true,
+      conditions: [{ kind: 'time', t: 55 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's01-c4', speaker: 'xo', calm: true,
+          text: 'Postavte se mezi ně, kapitáne. Honit je můžete potom.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-4', once: true,
+      conditions: [{ kind: 'time', t: 90 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's01-c5', speaker: 'engineer', calm: true,
+          text: 'Půjčená loď, šéfe. Cizí holka, studený ruce, ale běhat umí.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-5', once: true,
+      conditions: [{ kind: 'shipsDestroyedCount', side: 'enemy', count: 1 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's01-c6', speaker: 'tactical', calm: true,
+          text: 'Zbývá jeden.',
+        },
+        {
+          kind: 'comm', vo: 's01-c7', speaker: 'engineer', calm: true,
+          text: 'Slyšíte ji, šéfe? Ona se rozehřála.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-6', once: true,
+      conditions: [{ kind: 'distanceBelow', shipA: WREN, shipB: JUMP, distance: 15000000 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's01-c8', speaker: 'comms', calm: true,
+          text: 'Wren už vidí bóji, pane, a ti kluci tam křičí radostí, já je musel ztlumit.',
+        },
+        {
+          kind: 'comm', vo: 's01-c9', speaker: 'xo', calm: true,
+          text: 'Ještě neskočila. Dívejte se dozadu, kapitáne.',
+        },
+      ],
+    },
   ],
 }

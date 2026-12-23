@@ -73,9 +73,7 @@ export const mission00: Scenario = {
       conditions: [{ kind: 'time', t: 2 }],
       actions: [{
         kind: 'message',
-        text: 'Instruktorka Halvorsen: „Vítej na okruhu, kadete. Bez nervů — dnes '
-          + 'po tobě nikdo nestřílí. Nejdřív letecké základy: doleť k bóji Alfa. '
-          + 'Displej tě povede."',
+        text: 'Instruktorka Halvorsen: „Na okruhu po vás nikdo nestřílí, kadete, takže nemáte výmluvu. Doleťte k bóji Alfa, displej vás povede."',
       }],
     },
     {
@@ -85,9 +83,7 @@ export const mission00: Scenario = {
         { kind: 'objectiveComplete', objectiveId: 'obj-buoy' },
         {
           kind: 'message',
-          text: 'Instruktorka Halvorsen: „Čistý průlet, kadete. Teď ostrá část: '
-            + 'na okruhu stojí cvičný kýl Beta. Zapni aktivní senzory, '
-            + 'klasifikuj ho a pošli mu první ostrou salvu tvé kariéry."',
+          text: 'Instruktorka Halvorsen: „Průlet ujde. Teď cvičný kýl Beta: zapněte aktivní senzory, klasifikujte ho a pošlete mu první ostrou salvu."',
         },
       ],
     },
@@ -96,8 +92,7 @@ export const mission00: Scenario = {
       conditions: [{ kind: 'classified', shipId: 3, side: 'player' }],
       actions: [{
         kind: 'message',
-        text: 'Taktický: „Cíl klasifikován — vyřazený trup, žádná obrana. '
-          + 'Palebné řešení připraveno, kapitáne. Až řekneš."',
+        text: 'Taktický pult: cíl klasifikován, vyřazený trup bez obrany. Palebné řešení je připravené, kadete.',
       }],
     },
     {

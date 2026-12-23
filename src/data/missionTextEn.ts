@@ -60,8 +60,6 @@ export const MISSION_TEXT_EN: Record<string, string> = {
     'The depot guard has surrendered.',
   'Stráže vyřazeny — depot je bez krytí.':
     'Guards down — the depot is uncovered.',
-  'Taktický: „Odpaly! Mnohonásobné odpaly — to nejsou šachty křižníku, ti parchanti tahali PODY!"':
-    'Tactical: "Launches! Multiple launches — those are not cruiser tubes, the bastards were towing PODS!"',
   'Translace potvrzena — první sled invaze přistál na hyperlimitu a najíždí na Křižovatku! V čele dreadnought!':
     'Translation confirmed — the first invasion echelon has hit the hyper limit and is running in on the Junction! A dreadnought in the van!',
   'Volba je na tobě: rozbít vlastní plán a krýt ho, nebo ho nechat jeho pomstě.':
@@ -76,12 +74,12 @@ export const MISSION_TEXT_EN: Record<string, string> = {
     'The base screen is changing vector — they are coming for us. The breakthrough begins.',
 
   // ---------- mise 0 (akademie) ----------
-  'Instruktorka Halvorsen: „Vítej na okruhu, kadete. Bez nervů — dnes po tobě nikdo nestřílí. Nejdřív letecké základy: doleť k bóji Alfa. Displej tě povede."':
-    'Instructor Halvorsen: "Welcome to the circuit, cadet. Relax — nobody shoots back today. Flight basics first: fly to buoy Alfa. The display will guide you."',
-  'Instruktorka Halvorsen: „Čistý průlet, kadete. Teď ostrá část: na okruhu stojí cvičný kýl Beta. Zapni aktivní senzory, klasifikuj ho a pošli mu první ostrou salvu tvé kariéry."':
-    'Instructor Halvorsen: "Clean pass, cadet. Now the live part: training hulk Beta sits on the circuit. Light up your active sensors, classify her and send her the first live salvo of your career."',
-  'Taktický: „Cíl klasifikován — vyřazený trup, žádná obrana. Palebné řešení připraveno, kapitáne. Až řekneš."':
-    'Tactical: "Target classified — decommissioned hull, no defenses. Firing solution ready, captain. On your word."',
+  'Instruktorka Halvorsen: „Na okruhu po vás nikdo nestřílí, kadete, takže nemáte výmluvu. Doleťte k bóji Alfa, displej vás povede."':
+    'Instructor Halvorsen: "Nobody shoots at you on the circuit, cadet, so you have no excuse. Fly to buoy Alfa; the display will guide you."',
+  'Instruktorka Halvorsen: „Průlet ujde. Teď cvičný kýl Beta: zapněte aktivní senzory, klasifikujte ho a pošlete mu první ostrou salvu."':
+    'Instructor Halvorsen: "The pass will do. Now training hulk Beta: active sensors on, classify it and send it your first live salvo."',
+  'Taktický pult: cíl klasifikován, vyřazený trup bez obrany. Palebné řešení je připravené, kadete.':
+    'Tactical desk: target classified, a decommissioned hull with no defences. The firing solution is ready, cadet.',
   'První salva, první zásah. Akademie tě pouští do služby — celní hlídka u Křižovatky čeká.':
     'First salvo, first hit. The academy clears you for duty — the customs picket at the Watchgate is waiting.',
   'Navigační bóje cvičného okruhu akademie. Generace kadetů ji míjely na první hlídce — a pár jich do ní i narazilo.':
