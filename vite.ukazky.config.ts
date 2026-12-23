@@ -13,7 +13,9 @@ const modely: Plugin = {
   name: 'modely-do-ukazky',
   apply: 'build',
   configResolved(c) { vystup = resolve(c.root, c.build.outDir) },
-  closeBundle() { cpSync(resolve(koren, 'public/models'), resolve(vystup, 'models'), { recursive: true }) },
+  closeBundle() {
+    for (const s of ['models', 'img/povrch']) cpSync(resolve(koren, 'public', s), resolve(vystup, s), { recursive: true })
+  },
 }
 
 export default defineConfig(({ command }) => ({

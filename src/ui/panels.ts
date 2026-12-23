@@ -8,7 +8,7 @@
  * Panely jsou sbalitelné (▾/▸ v hlavičce, stav v localStorage);
  * detail třídy lodi (lore + parametry) se rozklikává v paměti UI.
  */
-import { popisKontaktu } from './kontakt'
+import { popisKontaktu, tridaKontaktu } from './kontakt'
 import { MISSILES, SHIP_CLASSES } from '../data/defs'
 import { shipClassLore, shipClassName } from '../data/shipsEn'
 import {
@@ -99,7 +99,7 @@ const SUBSYS: { key: keyof Subsystems; label: string }[] = [
 /** ilustrace tříd lodí (public/img/<hodnota>.png) — klíč je classId nebo hullCode */
 export const SHIP_IMAGES: Record<string, string> = {
   'dd-vichr': 'ship-dd', 'cl-sokol': 'ship-cl', 'ca-bastion': 'ship-ca',
-  'merch-freighter': 'ship-merch', 'merch-runner': 'ship-merch',
+  'merch-freighter': 'ship-merch', 'merch-runner': 'ship-runner',
   'merch-qship': 'ship-qship', 'disp-courier': 'ship-courier',
   'bc-praporec': 'ship-bc',
   'dd-cadiz': 'ship-imperial-dd', 'cl-sevilla': 'ship-imperial-cl',
@@ -909,10 +909,11 @@ export class Panels implements HudView {
         + `<b class="${estDamage >= 0.75 ? 'bad' : estDamage >= 0.25 ? 'amber' : 'ok'}">${label}</b></div>`
     }
 
-    const tDef = SHIP_CLASSES[c.classGuess]
+    const trida = tridaKontaktu(state, c)
+    const tDef = SHIP_CLASSES[trida]
     if (c.idQuality >= 1 && tDef) {
       // ilustrace třídy (public/img/ship-*.png; chybějící obrázek se skryje)
-      const img = SHIP_IMAGES[c.classGuess] ?? SHIP_IMAGES[tDef.hullCode]
+      const img = SHIP_IMAGES[trida] ?? SHIP_IMAGES[tDef.hullCode]
       if (img) {
         body += `<img class="target-img" src="img/${img}.png" alt="" onerror="this.remove()">`
       }
