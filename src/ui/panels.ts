@@ -834,6 +834,9 @@ export class Panels implements HudView {
 
     // neherní objekt z map (planeta, bóje, sonda…): bez bojových řádků
     const civil = tgtShip?.side === 'neutral' && tgtShip.doctrine === 'buoy'
+    // neprozrazená falešná odezva: vrak i živá loď mezi vraky musí vypadat stejně
+    const masked = !!tgtShip?.echo && c.echo !== 'revealed'
+    const wreck = !!tgtShip?.echo && c.echo === 'revealed' && tgtShip.side === 'neutral'
 
     // kvalita palebného řešení naší vybrané lodi na tento cíl (senzorový duel)
     if (tgtShip && !civil && !tgtShip.destroyed && !own.destroyed) {
@@ -857,7 +860,7 @@ export class Panels implements HudView {
 
     // odhad poškození: idQuality 1 → kvantování 25 %, idQuality 2 → 10 %
     let estDamage: number | null = null
-    if (c.idQuality >= 1 && tgtShip && !civil) {
+    if (c.idQuality >= 1 && tgtShip && !civil && !masked) {
       const realDef = SHIP_CLASSES[tgtShip.classId]
       const dmg = realDef ? 1 - Math.max(0, tgtShip.hull) / realDef.hullPoints : 0
       const step = c.idQuality >= 2 ? 0.1 : 0.25
@@ -885,7 +888,7 @@ export class Panels implements HudView {
 
     // popisek objektu ze scénáře (planety, stanice, sondy, bóje, civilní
     // provoz): neutrálům se ukazuje hned, ostatním od klasifikace
-    if (tgtShip?.desc !== undefined && (tgtShip.side === 'neutral' || c.idQuality >= 1)) {
+    if (!masked && tgtShip?.desc !== undefined && (tgtShip.side === 'neutral' || c.idQuality >= 1)) {
       const desc = getLang() === 'en' ? (MISSION_TEXT_EN[tgtShip.desc] ?? tgtShip.desc) : tgtShip.desc
       body += `<div class="cls-lore">${esc(desc)}</div>`
     }
@@ -947,11 +950,11 @@ export class Panels implements HudView {
     if (tgtShip?.inspect && tgtShip.side === 'neutral') {
       // výzva nahoru: dole by ji na PC překryla komunikace
       body = this.inspectControls(state, tgtShip) + body
-    } else if (!civil) body += this.surrenderControls(state, own, c, tgtShip, estDamage)
+    } else if (!civil && !masked && !wreck) body += this.surrenderControls(state, own, c, tgtShip, estDamage)
 
     // neutrální objekty (planety, stanice, sondy, civilní provoz) nejsou „cíl"
     return this.panel('target',
-      tf(tgtShip?.side === 'neutral' ? 'tg.objectTitle' : 'tg.targetTitle', { id: c.shipId }), body)
+      tf(tgtShip?.side === 'neutral' && !masked ? 'tg.objectTitle' : 'tg.targetTitle', { id: c.shipId }), body)
   }
 
   /** výzva k zastavení: tlačítko → čekání na odpověď → loď stojí */
