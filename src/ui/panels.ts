@@ -1077,7 +1077,7 @@ export class Panels implements HudView {
   /** Tlačítko klínu; u studeného klínu ukazuje, za jak dlouho naskočí. */
   private wedgeOrder(own: ShipState | null | undefined, enabled: boolean, xN: string): string {
     const cold = Math.ceil(own?.wedgeSpinUp ?? 0)
-    const full = cold > 0 ? tf('manevry.wedgeIn', { s: cold })
+    const full = cold > 0 ? tf('manevry.wedgeIn', { s: cold }).replace(/^./, c => c.toUpperCase())
       : `${t('order.wedge')} ${own?.wedgeOn ? t('state.on') : t('state.off')}`
     const short = cold > 0 ? `${t('order.wedge')} ${cold} s` : t('order.wedge')
     return `<button data-act="wedge" class="${own?.wedgeOn ? 'active' : ''}" title="${esc(t('tip.wedge'))}"${enabled ? '' : ' disabled'}>`
