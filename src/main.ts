@@ -865,7 +865,9 @@ function briefingMedia(id: string): HTMLElement | null {
   if (!img) return null
   const wrap = document.createElement('div')
   wrap.className = 'brief-scene'
-  wrap.append(img, makeAdmiral())
+  wrap.append(img)
+  // němý admirál bez namluveného briefingu by jen otvíral pusu
+  if (Number(id.slice(7)) < 12 || !id.startsWith('mission')) wrap.append(makeAdmiral())
   return wrap
 }
 
