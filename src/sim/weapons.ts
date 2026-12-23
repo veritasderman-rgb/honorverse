@@ -8,7 +8,7 @@ import { lockBonusAt } from './buffs'
 import { L } from './lang'
 import type { DriveMode, DriveModeOrder, MissileState, ShipState, Side, SimState, Vec2 } from './types'
 import {
-  AUTONOMOUS_LOCK_FACTOR, CONTROL_RANGE, ENERGY_COOLDOWN, ENERGY_DECISIVE_RANGE,
+  AUTONOMOUS_LOCK_FACTOR, CONTROL_RANGE, CROSSING_LOCK_BONUS, ENERGY_COOLDOWN, ENERGY_DECISIVE_RANGE,
   ENERGY_MAX_RANGE, G, JAMMER_MIN_SALVO, LINK_LOCK_DECAY, LOCK_LOST,
   MISSILE_MAX_FLIGHT, MISSILE_QUALITY_LOCK_CAP, PODS_PER_POD,
   REACQUIRE_RANGE, RETARGET_LOCK_PENALTY, ROLL_TIME,
@@ -20,6 +20,7 @@ import { add, angleOf, clampLen, dist, dot, len, norm, scale, sub } from './vec'
 import { applyBeamDamage, effectiveTubes } from './damage'
 import { attackAspect, erodeLock, resolveTerminal } from './defense'
 import { inVeeFormation } from './formation'
+import { coverFactors } from './teren'
 import { voiceIncomingSalvo } from './voice'
 
 const DEFAULT_MISSILE = 'std-shipkiller'
@@ -131,6 +132,7 @@ export function fireSolution(state: SimState, shooter: ShipState, target: ShipSt
   const def = SHIP_CLASSES[shooter.classId]
   const activeTrack = !!def && shooter.activeSensors
     && dist(shooter.pos, target.pos) < def.activeSensorRange
+      * coverFactors(state, shooter.pos, target.pos).active
   let q = activeTrack ? 1.0 : SOLUTION_PASSIVE
   if (target.activeSensors) q += SOLUTION_EMITTING_BONUS
   if (state.contacts[shooter.side]?.some(c => c.shipId === target.id && c.idQuality === 2)) {
@@ -241,6 +243,9 @@ export function launchSalvo(
   const solution = target ? fireSolution(state, ship, target) : 1.0
   const lock0 = Math.min(solution * quality, MISSILE_QUALITY_LOCK_CAP)
     * (autonomous ? AUTONOMOUS_LOCK_FACTOR : 1) + lockBonus
+    // křižování T (pravidlo mise): palba z kuželu hrdla cíle vede o kus líp
+    + (state.rules?.crossingT && target && attackAspect(target, ship.pos) === 'throat'
+      ? CROSSING_LOCK_BONUS : 0)
   const salvoId = state.nextId++
   // s rušičkou útočí n−1 raket (jedna letí jako jammer — nesimuluje se zvlášť,
   // útočné rakety nesou příznak jammerEscort pro PDLC vrstvu)
@@ -611,7 +616,7 @@ export function fireEnergy(state: SimState, shooter: ShipState, target: ShipStat
   shooter.energyCooldown = ENERGY_COOLDOWN
   state.events.push({
     t: state.t, kind: 'energyHit', shipId: target.id, side: target.side,
-    pos: { ...target.pos },
+    pos: { ...target.pos }, aspect,
     // zásah do lodi hráče je důležitá událost (UI auto-zpomalení)
     slowdown: target.side === 'player',
     text: `${shooter.name}: energetická salva na ${target.name} (${mounts}× mount, ${aspect})`,

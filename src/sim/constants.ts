@@ -293,3 +293,29 @@ export const ECHO_REVEAL_RANGE = 1_500_000
 /** mina: dosah detekce na pasivech a násobič s aktivními senzory */
 export const MINE_DETECT_RANGE = 1_500_000
 export const MINE_ACTIVE_DETECT_FACTOR = 3
+
+/** ---------- křižování T (pravidlo crossingT) ---------- */
+/** půlúhel kuželu hrdla (rad) — shodný s aspektem v obraně */
+export const THROAT_HALF_ANGLE = 0.5
+/** přídavek k zámku salvy odpálené z kuželu hrdla cíle */
+export const CROSSING_LOCK_BONUS = 0.05
+/** do této vzdálenosti se křižování hlásí (km) */
+export const CROSSING_CALL_RANGE = 7_300_000
+/** body za zásah do hrdla a jejich strop */
+export const CROSSING_POINTS = 20
+export const CROSSING_POINTS_CAP = 400
+
+/** ---------- asteroidové pole (pravidlo asteroidCover) ---------- */
+/** násobiče dosahu detekce: cíl v poli / cíl za polem */
+export const COVER_INSIDE_WEDGE = 0.05
+export const COVER_INSIDE_ACTIVE = 0.5
+export const COVER_BEHIND_WEDGE = 0.15
+export const COVER_BEHIND_ACTIVE = 0.7
+/** takhle zblízka už balvany nekryjí (km) */
+export const COVER_CLEAR_RANGE = 1_500_000
+/** bezpečný tah a rychlost v poli */
+export const ASTEROID_SAFE_THROTTLE = 0.6
+export const ASTEROID_SAFE_SPEED = 3_000
+/** šance zásahu balvanem za sekundu při plném tahu (1.0) */
+export const ASTEROID_HIT_RATE = 0.004
+export const ASTEROID_HIT_HULL = 5

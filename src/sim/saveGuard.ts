@@ -39,6 +39,7 @@ const validShipExtras = (s: Record<string, unknown>): boolean =>
   && optional(s.echo, e => isObj(e) && typeof e.classId === 'string' && e.classId in SHIP_CLASSES)
   && optional(s.mine, m => isObj(m) && isNum(m.range) && isNum(m.missiles))
   && optional(s.inspect, i => isObj(i) && (i.reply === 'comply' || i.reply === 'run'))
+  && optional(s.personality, p => ['cautious', 'aggressive', 'spammer', 'cunning'].includes(p as string))
 
 const validArrival = (a: unknown): boolean =>
   isObj(a) && isNum(a.at) && Array.isArray(a.ships) && a.ships.every(s =>
@@ -86,6 +87,9 @@ export function isValidSimState(state: unknown): boolean {
   if (!isObj(c) || !SIDES.every(k => Array.isArray(c[k]))) return false
   if (state.firedTriggers !== undefined && !Array.isArray(state.firedTriggers)) return false
   if (!optional(state.pendingArrivals, a => Array.isArray(a) && a.every(validArrival))) return false
+  if (!optional(state.rules, isObj)) return false
+  if (!optional(state.cover, c => Array.isArray(c)
+    && c.every(f => isObj(f) && isVec(f.center) && isNum(f.radius)))) return false
   if (!optional(state.holds, h => isObj(h) && Object.values(h).every(validHold))) return false
   return true
 }

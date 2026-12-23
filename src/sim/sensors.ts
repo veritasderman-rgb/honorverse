@@ -9,7 +9,8 @@
  * lodě s rostoucí nejistotou (plot kreslí kružnici age·|vel|).
  */
 import { L, classNameL } from './lang'
-import type { Contact, ShipState, SimState } from './types'
+import type { Contact, Cover, ShipState, SimState } from './types'
+import { coverFactors } from './teren'
 import {
   C, ECHO_DETECT_RANGE, ECHO_REVEAL_RANGE, MINE_ACTIVE_DETECT_FACTOR, MINE_DETECT_RANGE,
   SENSOR_UPDATE_INTERVAL,
@@ -61,6 +62,9 @@ export function updateSensors(state: SimState, dt: number): void {
       let wedgeDetected = false
       let quality: 0 | 1 | 2 = 0
       let seen = false
+      // asteroidy: stín platí, jen když cíl nikdo nevidí bez překážky
+      let clearView = false
+      let cover: Cover | null = null
 
       // ZAKRESLENO V MAPÁCH: neutrální statické objekty (planety, stanice,
       // navigační bóje, sondy — doctrine 'buoy') zná každý z navigačních
@@ -76,13 +80,14 @@ export function updateSensors(state: SimState, dt: number): void {
         const def = SHIP_CLASSES[obs.classId]
         if (!def) continue
         const d = dist(obs.pos, target.pos)
-        const seesWedge = target.wedgeOn && d < def.wedgeDetectionRange
-        let seesClose = d < def.activeSensorRange
+        const shade = coverFactors(state, obs.pos, target.pos)
+        const seesWedge = target.wedgeOn && d < def.wedgeDetectionRange * shade.wedge
+        let seesClose = d < def.activeSensorRange * shade.active
         // mina je malá a tichá; vrak vrací odezvu na velkou dálku
         if (target.mine) {
           const reach = (target.mine.detectRange ?? MINE_DETECT_RANGE)
             * (obs.activeSensors ? MINE_ACTIVE_DETECT_FACTOR : 1)
-          seesClose = def.activeSensorRange > 0 && d < reach
+          seesClose = def.activeSensorRange > 0 && d < reach * shade.active
         } else if (target.echo) {
           seesClose = def.activeSensorRange > 0 && d < (target.echo.detectRange ?? ECHO_DETECT_RANGE)
           const near = (target.echo.revealRange ?? ECHO_REVEAL_RANGE) * (obs.activeSensors ? 2 : 1)
@@ -92,11 +97,13 @@ export function updateSensors(state: SimState, dt: number): void {
         }
         if (!seesWedge && !seesClose) continue
         seen = true
+        if (shade.cover === null) clearView = true
+        else cover = shade.cover
         if (seesWedge) wedgeDetected = true
         if (d < bestDist) bestDist = d
         // kvalita identifikace: 2 = aktivní zaměření zblízka, 1 = blízko, 0 = jen klín
         let q: 0 | 1 | 2 = 0
-        if (seesClose && obs.activeSensors) q = 2
+        if (seesClose && obs.activeSensors && shade.cover === null) q = 2
         else if (d < 2 * def.activeSensorRange) q = 1
         if (q > quality) quality = q
       }
@@ -137,6 +144,7 @@ export function updateSensors(state: SimState, dt: number): void {
       if (target.mine) classGuess = target.classId
 
       next.push({
+        ...(cover && !clearView ? { cover } : {}),
         ...(echo ? { echo } : {}),
         ...(target.mine ? { mine: true } : {}),
         shipId: target.id,
