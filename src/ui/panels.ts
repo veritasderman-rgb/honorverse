@@ -1074,6 +1074,15 @@ export class Panels implements HudView {
       + `${esc(tf('sv.retarget', { t: tgtLabel }))}</button></div>`)
   }
 
+  /** výzva i v liště rozkazů: na telefonu je panel cíle schovaný v šuplíku */
+  private challengeOrder(state: SimState, targetId: number | null): string {
+    const tg = state.ships.find(s => s.id === targetId)
+    if (!tg?.inspect || tg.side !== 'neutral' || tg.destroyed || state.flags[`halted:${tg.id}`]) return ''
+    if (state.pendingComms.some(p => p.targetId === tg.id)) return ''
+    return `<button data-act="demandSurrender" class="active" title="${esc(t('manevry.challenge'))}">`
+      + `${lbl(esc(t('manevry.challenge')), esc(L('Výzva', 'Hail')))}</button>`
+  }
+
   private panelOrders(state: SimState, own: ShipState | null, ui: UiState): string {
     const hasTarget = ui.targetId != null
     const dis = (cond: boolean): string => (cond ? '' : ' disabled')
@@ -1190,6 +1199,7 @@ export class Panels implements HudView {
     return this.panel('orders', t('panel.orders'),
       `<div class="ob">`
       + `<span class="obg">`
+      + this.challengeOrder(state, ui.targetId)
       + `<button data-act="intercept" title="${esc(tip.intercept)}"${dis(canFire)}>${lbl(t('order.intercept'), t('order.interceptShort'))}${xN}</button>`
       + `<button data-act="course" title="${esc(tip.course)}" class="${ui.courseMode ? 'active' : ''}"${dis(!noShip)}>${ui.courseMode ? lbl(t('order.courseActive'), t('order.courseActiveShort')) : `${lbl(t('order.course'), t('order.courseShort'))}${xN}`}</button>`
       + throttleSeg
