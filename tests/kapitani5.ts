@@ -99,4 +99,47 @@ const kapitan26 = (trasa: [number, number][]): Velitel => {
 }
 export const kapitan26dira = (): Velitel => kapitan26([[-15, 2], [-40, 5]])
 export const kapitan26obchvat = (): Velitel => kapitan26([[-14, -13], [-37, 5]])
+
+/** 27: usadit stěnu, pálit pod 7 mil. km na jeden cíl (DN napřed), pak čelem ke druhému sledu */
+const DN27 = [26, 27, 28, 9301, 9302]
+export const kapitan27 = (zaloha: number[] = []): Velitel => {
+  let start = false, plosinyPryc = false, zalohaVen = false
+  const stenaIds = Array.from({ length: 25 }, (_, i) => i + 1).filter(i => !zaloha.includes(i))
+  return st => {
+    const ja = lod(st, 1)
+    if (!start) {
+      start = true
+      const vsichni = [...stenaIds, ...zaloha]
+      tah(st, vsichni, 0.6); opravy(st, vsichni, 'defense')
+      stena(st, 1, stenaIds.slice(1))
+      kurz(st, 1, 4_000_000, 0)
+      if (zaloha.length) { stena(st, zaloha[0], zaloha.slice(1)); kurz(st, zaloha[0], -6_000_000, 0) }
+    }
+    navnady(st)
+    const vyber = (k: typeof ja, dosah: number) =>
+      nejblizsi(st, k, dosah, e => DN27.includes(e.id)) ?? nejblizsi(st, k, dosah)
+    const cil = vyber(ja, 7_000_000)
+    if (cil) {
+      const prvni = stenaIds.map(i => lod(st, i)).find(x => !x.destroyed)!
+      const drzi = st.ships.find(x => x.id === prvni.fireControl.targetId && !x.destroyed && !x.surrendered)
+      if (!drzi || prvni.fireControl.mode !== 'auto') pal(st, stenaIds, cil.id)
+      if (!plosinyPryc) { plosinyPryc = true; stenaIds.forEach((id, i) => plosiny(st, [id], [26, 27, 28][i % 3])) }
+    } else if (nepratele(st).length) {
+      const dalsi = nejblizsi(st, ja)
+      if (dalsi && vzdal(dalsi, ja) < 60_000_000 && !nepratele(st).some(e => vzdal(e, ja) < 12_000_000)) {
+        sim.applyOrder(st, { kind: 'intercept', shipId: 1, targetId: dalsi.id })
+      }
+    }
+    if (zaloha.length) {
+      const z0 = zaloha.map(i => lod(st, i)).find(x => !x.destroyed)
+      if (z0) {
+        if (st.flags['druhy-sled'] && !zalohaVen) { zalohaVen = true }
+        const c = vyber(z0, 7_000_000)
+        if (c) { pal(st, zaloha, c.id); if (vzdal(z0, c) < 5_000_000) plosiny(st, zaloha, c.id) }
+      }
+    }
+  }
+}
+/** 27 jinak: čtyři bitevní křižníky, dva CA a tři CL čekají stranou na druhý sled */
+export const kapitan27zaloha = (): Velitel => kapitan27([5, 6, 7, 8, 12, 13, 16, 17, 18])
 void [moje, nepratele, nestrilej, stena, zije, sim]

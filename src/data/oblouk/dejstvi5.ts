@@ -2,6 +2,7 @@
 import { mise24 } from './mise24'
 import { mise25 } from './mise25'
 import { mise26 } from './mise26'
+import { mise27 } from './mise27'
 import type { BalikMise } from './typy'
 
-export const DEJSTVI5: BalikMise[] = [mise24, mise25, mise26]
+export const DEJSTVI5: BalikMise[] = [mise24, mise25, mise26, mise27]
