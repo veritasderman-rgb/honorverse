@@ -148,12 +148,12 @@ a statická systémová hlášení. Vygenerováno ručně z
 ### mission03 — Q-ship
 
 **`m03-c1` · comms**
-- CS: Mercator vysílá: „Díky, že jste tu, Dauntless. Přední prstenec sotva drží pohromadě — držte se blízko, prosím. Kdyby se něco utrhlo, ať to nikdo neschytá."
-- EN: Mercator transmitting: "Thank you for being here, Dauntless. The forward ring is barely holding together — stay close, please. If something tears loose, let no one catch it."
+- CS: Mercator: „Díky, že jste tu, Dauntless, přední prstenec sotva drží pohromadě. Zůstaňte prosím blízko, ať nás máte na dosah, kdyby se něco utrhlo."
+- EN: Mercator: "Thank you for coming, Dauntless, the forward ring is barely holding together. Please stay close, so you can reach us if something breaks loose."
 
 **`m03-c2` · enemy-captain**
-- CS: „Vaše Království si myslí, že mu Pomezí patří. Historické právo říká něco jiného — a tohle je odpověď Impéria, Dauntless. Doufám, že jste si užili eskortní službu."
-- EN: "Your Kingdom thinks the Marches belong to it. Historical right says otherwise — and this is the Empire's answer, Dauntless. I hope you enjoyed your escort duty."
+- CS: „Vaše Království si myslí, že mu Pomezí patří, a tohle je odpověď Impéria, Dauntless. Doufám, že jste si užili eskortní službu."
+- EN: "Your Kingdom thinks the Marches belong to it, and this is the answer of the Empire, Dauntless. I do hope you enjoyed escort duty."
 
 **`m03-c3` · comms**
 - CS: Mercatore, složte zbraně a vypněte klín! No, tak odpověděli, pane, raketama.
@@ -198,8 +198,8 @@ a statická systémová hlášení. Vygenerováno ručně z
 - EN: Intercepted distress call: "…this is courier Hermes, drive disabled, we're drifting… oxygen for two days… please, is anyone hearing us?"
 
 **`m04-c2` · rival**
-- CS: IDS Rigel na všech frekvencích: „Neznámá lodi, tady Doradské impérium. Jste v prostoru, který vám nepatří. Vypněte pohon a vzdejte se, nebo budete zničeni. Druhá výzva nebude."
-- EN: IDS Rigel on all frequencies: "Unknown vessel, this is the Dorado Empire. You are in space that does not belong to you. Shut down your drive and surrender, or you will be destroyed. There will be no second warning."
+- CS: IDS Rigel na všech frekvencích: „Neznámá lodi, jste v prostoru Doradského impéria, vypněte pohon a vzdejte se. Druhá výzva nebude."
+- EN: IDS Rigel on all frequencies: "Unknown ship, you are in space of the Dorado Empire, cut your drive and surrender. There will be no second call."
 
 **`m04-c3` · engineer**
 - CS: Reaktor jsem ztlumil, že si holka jenom pobrukuje. Kdo kýchne, šéfe, toho vysadím.
@@ -352,8 +352,8 @@ a statická systémová hlášení. Vygenerováno ručně z
 ### mission07 — Zlatá flotila
 
 **`m07-c1` · enemy-captain**
-- CS: IDS Centinela: „Avalonské plavidlo, tady eskorta zlaté flotily. Tento konvoj pluje pod ochranou caudilla a předurčení Impéria. Otočte se, dokud můžete — není bez zubů."
-- EN: IDS Centinela: "Avalonian vessel, this is the gold fleet escort. This convoy sails under the protection of the caudillo and the Empire's destiny. Turn back while you can — it is not toothless."
+- CS: IDS Centinela: „Avalonské plavidlo, zlatá flotila pluje pod ochranou caudilla a není bez zubů. Otočte se, dokud můžete."
+- EN: IDS Centinela: "Avalonian vessel, the treasure fleet sails under the protection of the caudillo and it is not without teeth. Turn back while you can."
 
 **`m07-c2` · enemy-captain**
 - CS: IDS Centinela: „Máme pro tebe překvapení, avalonský pirátě."
@@ -456,8 +456,8 @@ a statická systémová hlášení. Vygenerováno ručně z
 - EN: Captain Rowan, Wessex here. Behind you are three inhabited worlds, and we should be glad if they stayed that way.
 
 **`m09-c2` · enemy-captain**
-- CS: IDS Toledo: „Hvězdné království Avalon, historické právo Impéria dorazilo na váš práh — a váží šest a půl milionu tun. Caudillo Ferrante Salazar vám nabízí milost: vydejte Křižovatku a vaše světy zůstanou obyvatelné. Toto je jediná a poslední nabídka."
-- EN: IDS Toledo: "Star Kingdom of Avalon, the Empire's historical right has arrived on your doorstep — and it weighs six and a half million tons. Caudillo Ferrante Salazar offers you mercy: hand over the Junction, and your worlds stay habitable. This is the only offer, and the last."
+- CS: IDS Toledo: „Hvězdné království Avalon, historické právo Impéria dorazilo na váš práh a váží šest a půl milionu tun. Vydejte Křižovatku, dokud caudillo Salazar ještě nabízí milost."
+- EN: IDS Toledo: "Star Kingdom of Avalon, the historic right of the Empire has arrived on your doorstep and it weighs six and a half million tons. Surrender the Junction while caudillo Salazar still offers mercy."
 
 **`m09-c3` · xo**
 - CS: První sled je pryč. Podívejte se na geometrii, kapitáne: jsme daleko od stanice a letíme od ní.
@@ -552,8 +552,8 @@ a statická systémová hlášení. Vygenerováno ručně z
 - EN: The simulation is running, Admiral. Eighteen cadets are watching you and I am marking their notes.
 
 **`m11-c2` · enemy-captain**
-- CS: IDS Toledo: „Dvacet trupů, avalonský admirále. Historie učí, že stěna se neláme elegancí — láme se tonáží. Ukažte, co jste se u Cádizu naučili."
-- EN: IDS Toledo: "Twenty hulls, Avalonian admiral. History teaches that a wall is not broken by elegance — it is broken by tonnage. Show us what you learned at Cádiz."
+- CS: IDS Toledo: „Dvacet trupů, avalonský admirále, a stěna se neláme elegancí, láme se tonáží. Ukažte, co jste se u Cádizu naučili."
+- EN: IDS Toledo: "Twenty hulls, Avalonian admiral, and a wall is not broken by elegance, it is broken by tonnage. Show me what you learned at Cádiz."
 
 **`m11-c3` · tactical**
 - CS: Jejich stěna: šedesát procent tahu, plné štíty. Na sto procent máme boky z papíru.
@@ -695,171 +695,259 @@ a statická systémová hlášení. Vygenerováno ručně z
 
 ---
 
-## §2 Situační hlásky posádky (35 replik, `src/sim/voice.ts`)
+## §2 Situační hlásky posádky (`-v-` = sehraná posádka, `src/sim/voice.ts`)
 
 Hra vybírá variantu deterministicky — nahraj **všechny varianty** kategorie.
 
 ### První kontakt mise · comms
 
 **`crew-contact-1`**
-- CS: Impelerový kontakt, označuji Alfa-1. Kurz a emise zapisuji do taktické mapy.
-- EN: Impeller contact, designating Alpha One. Logging course and emissions to the tactical plot.
+- CS: Kontakt, pane, impelerový, máme ho na pasivech! Kdo to je, to ještě nevím, ale řeknu vám to první.
+- EN: Contact, sir, impeller, got it on passives! Don't know who yet, but you'll be the first to hear.
 
 **`crew-contact-2`**
-- CS: Kontakt! Pasivní pole zachytilo cizí podpis. Předávám taktickému.
-- EN: Contact! The passive array has picked up an unknown signature. Passing it to Tactical.
+- CS: Pane, něco tam je, teda někdo, cizí klín. Zapisuju čas a předávám Reyes.
+- EN: Sir, there's something out there, I mean somebody, an unknown wedge. Logging the time and passing it to Reyes.
 
 **`crew-contact-3`**
-- CS: Máme společnost — nový kontakt na scopech. Sledujeme a nahráváme.
-- EN: We have company — new contact on the scopes. Tracking and recording.
+- CS: Máme společnost, pane, a nepředstavila se, takže to asi nebude pošta.
+- EN: We've got company, sir, and they haven't introduced themselves, so it's probably not the mail.
 
 **`crew-contact-4`**
-- CS: Nový kontakt na pasivech, kapitáne. Identifikace až zblízka.
-- EN: New contact on passives, Captain. Identification only up close.
+- CS: Nový kontakt, pane! Zatím je to jenom tečka, ale tečka s klínem.
+- EN: New contact, sir! Only a dot so far, but a dot with a wedge.
+
+**`crew-contact-v-1`**
+- CS: Kontakt, pane. Mlčí.
+- EN: Contact, sir. Not talking.
+
+**`crew-contact-v-2`**
+- CS: Cizí klín, pane, a tentokrát vím čí.
+- EN: Unknown wedge, sir, and this time I know whose.
 
 ### Klasifikace válečné lodi · tactical — (VO obecná: titulek doplní třídu)
 
 **`crew-warship-1`**
-- CS: Potvrzeno: válečná loď. Přepočítávám palebné řešení.
-- EN: Confirmed: warship. Recomputing the firing solution.
+- CS: Válečná loď, <třída>. Přepočítávám řešení.
+- EN: Warship. Recomputing the solution.
 
 **`crew-warship-2`**
-- CS: Klasifikace hotová. To není obchodník, kapitáne.
-- EN: Classification complete. That's no merchantman, Captain.
+- CS: Klasifikace: <třída>. Obchodník: nula procent.
+- EN: Classified: warship. Merchantman: zero percent.
 
 **`crew-warship-3`**
-- CS: Senzory potvrzují válečnou loď. Doporučuji držet odstup, dokud nemáme řešení.
-- EN: Sensors confirm a warship. I recommend keeping our distance until we have a solution.
+- CS: Identifikace potvrzena, <třída>. Odstup je zatím levnější než protirakety.
+- EN: Identity confirmed, warship. Distance is cheaper than counter-missiles for now.
+
+**`crew-warship-v-1`**
+- CS: <třída>. Známe.
+- EN: Warship. We know the type.
+
+**`crew-warship-v-2`**
+- CS: <třída>. Řešení mám z minula.
+- EN: Warship. I have the solution from last time.
 
 ### První příchozí salva · tactical — (VO obecná: titulek doplní počet)
 
 **`crew-vampire-1`**
-- CS: Odpaly raket! Vampýr, vampýr — kurz na nás.
-- EN: Missile launches! Vampire, vampire — inbound on us.
+- CS: Odpal. Raket <počet>, na nás.
+- EN: Launch. Missiles inbound, on us.
 
 **`crew-vampire-2`**
-- CS: Raketové odpaly u nepřítele! Sledujeme vampýry na příchodu.
-- EN: Missile launches from the enemy! Tracking vampires inbound.
+- CS: Přilétá <počet>. Protirakety nabité.
+- EN: Vampires inbound. Counter-missiles loaded.
 
 **`crew-vampire-3`**
-- CS: Vampýr, vampýr! Salva raket ve vzduchu — obranné systémy připraveny.
-- EN: Vampire, vampire! A volley in the air — defensive systems standing by.
+- CS: Salva: <počet>. Počítám dolet.
+- EN: Salvo inbound. Computing time of flight.
 
 **`crew-vampire-4`**
-- CS: Nepřítel pálí! Rakety na scopech, protirakety v pohotovosti.
-- EN: The enemy is firing! Missiles on the scopes, counter-missiles at the ready.
+- CS: Raket na příletu: <počet>. Bodová obrana sleduje.
+- EN: Missiles on approach. Point defence tracking.
+
+**`crew-vampire-v-1`**
+- CS: <počet>. Čekala jsem víc.
+- EN: Inbound. I expected more.
+
+**`crew-vampire-v-2`**
+- CS: Přilétá <počet>. Postup znáte.
+- EN: Inbound. You know the drill.
 
 ### Těžký zásah vlastní lodi · xo
 
 **`crew-hitheavy-1`**
-- CS: Těžký zásah! Hlášení škod jdou ze tří palub najednou — týmy nasazuji, kde se dá.
-- EN: Heavy hit! Damage reports coming in from three decks at once — I'm committing the teams where I can.
+- CS: Těžký zásah, tři paluby. Na vás je kurz, kapitáne, o škody se postarám.
+- EN: Heavy hit, three decks. You see to the course, Captain; I will see to the damage.
 
 **`crew-hitheavy-2`**
-- CS: To šlo hluboko, kapitáne. Prosekli boční štít — škody se teprve sčítají.
-- EN: That one went deep, Captain. They cut through the sidewall — we're still adding up the damage.
+- CS: Prošlo to štítem i trupem. Přepážky drží.
+- EN: It went through sidewall and hull. The bulkheads are holding.
 
 **`crew-hitheavy-3`**
-- CS: Průnik trupem! Přetlakové přepážky drží… zatím.
-- EN: Hull breach! The pressure bulkheads are holding… for now.
+- CS: Zásah do hloubky. Další takový si nemůžeme dovolit, kapitáne.
+- EN: A deep hit. We cannot afford another like it, Captain.
+
+**`crew-hitheavy-v-1`**
+- CS: Těžký zásah. Lidé vědí, co mají dělat, a vy také, kapitáne.
+- EN: Heavy hit. The crew know what to do, and so do you, Captain.
+
+**`crew-hitheavy-v-2`**
+- CS: Tohle bolelo. Dál, kapitáne.
+- EN: That one hurt. Carry on, Captain.
 
 ### Lehký zásah vlastní lodi · engineer
 
 **`crew-hitlight-1`**
-- CS: Zásah do trupu — škody povrchové. Týmy oprav už běží.
-- EN: Hit on the hull — surface damage. Repair teams are already moving.
+- CS: Šlehla nás, potvora. Lak pryč, holka drží, šéfe.
+- EN: Bastard clipped us. Paint's gone, the old girl's fine, skipper.
 
 **`crew-hitlight-2`**
-- CS: Dostali jsme šlehanec. Nic, co by se nedalo zalátat za provozu.
-- EN: We took a graze. Nothing we can't patch underway.
+- CS: Díra jako dlaň, šéfe. Zalátám ji dřív, než to řeknete lodníkovi.
+- EN: Hole the size of my hand, skipper. I'll have it patched before you tell the bosun.
 
 **`crew-hitlight-3`**
-- CS: Lehký zásah, kapitáne. Boční štít pohltil většinu.
-- EN: Light hit, Captain. The sidewall soaked up most of it.
+- CS: Štít to sežral skoro celý. Dejte jí chvilku, šéfe, ať to stráví.
+- EN: Sidewall ate most of it. Give her a minute to digest.
+
+**`crew-hitlight-v-1`**
+- CS: Škrábnutí, šéfe. Já mám horší od kočky.
+- EN: A scratch, skipper. I've had worse off the cat.
+
+**`crew-hitlight-v-2`**
+- CS: Další do sbírky. Drží, změřil jsem to.
+- EN: One more for the collection. She's holding, I measured.
 
 ### Zásah nepřítele · tactical
 
 **`crew-enemyhit-1`**
-- CS: Zásah! Senzory hlásí únik atmosféry z cíle.
-- EN: A hit! Sensors report atmosphere venting from the target.
+- CS: Zásah. Cíl ztrácí atmosféru.
+- EN: Hit. Target is losing atmosphere.
 
 **`crew-enemyhit-2`**
-- CS: Přímý zásah — na scopech úlomky trupu a oblak par.
-- EN: Direct hit — hull fragments and a vapor cloud on the scopes.
+- CS: Zásah potvrzen. Úlomky na všech pásmech.
+- EN: Hit confirmed. Fragments on all bands.
 
 **`crew-enemyhit-3`**
-- CS: Dostal to. Impelerový podpis cíle kolísá.
-- EN: He felt that one. The target's impeller signature is wavering.
+- CS: Zásah. Klín cíle kolísá o dvanáct procent.
+- EN: Hit. Target wedge wavering by twelve percent.
+
+**`crew-enemyhit-v-1`**
+- CS: Zásah. Zapisuji.
+- EN: Hit. Logging it.
+
+**`crew-enemyhit-v-2`**
+- CS: Zásah. Tam, kam měl přijít.
+- EN: Hit. Where it was meant to go.
 
 ### Nepřítel prchá · tactical
 
 **`crew-fleeing-1`**
-- CS: Cíl se otáčí a prchá — vektor pryč od nás, plný výkon.
-- EN: The target is turning away and running — vector away from us, full power.
+- CS: Cíl se otáčí. Vektor od nás, plný výkon.
+- EN: Target is turning. Vector away from us, full power.
 
 **`crew-fleeing-2`**
-- CS: Nepřítel má dost! Otočil se a maže z boje.
-- EN: The enemy's had enough! He's turned tail and he's running from the fight.
+- CS: Utíká. Dohnat ho stojí čas, nechat ho stojí méně raket.
+- EN: He is running. Catching him costs time; letting him go costs fewer missiles.
 
 **`crew-fleeing-3`**
-- CS: Kontakt prchá, kapitáne. Můžeme ho nechat běžet — nebo dohnat.
-- EN: Contact is fleeing, Captain. We can let him run — or run him down.
+- CS: Kontakt opouští boj. Řešení držím ještě minutu.
+- EN: Contact is leaving the fight. I can hold the solution one more minute.
+
+**`crew-fleeing-v-1`**
+- CS: Utíká. Rozumný.
+- EN: He is running. Sensible.
+
+**`crew-fleeing-v-2`**
+- CS: Otočil se. Další na seznam živých.
+- EN: He has turned. One more for the list of the living.
 
 ### Trup pod 50 % · xo
 
 **`crew-hull50-1`**
-- CS: Kapitáne, loď to dlouho nevydrží. Jestli máme plán, teď je čas ho použít.
-- EN: Captain, the ship won't take this much longer. If we have a plan, now is the time to use it.
+- CS: Trup je pod polovinou, kapitáne. Jestli máte plán, chci ho slyšet teď.
+- EN: Hull is below half, Captain. If you have a plan, I want to hear it now.
 
 **`crew-hull50-2`**
-- CS: Trup pod polovinou, kapitáne. Ještě pár takových zásahů a rozpadneme se.
-- EN: Hull below half, Captain. A few more hits like that and we come apart.
+- CS: Polovina trupu je pryč. Rozhodněte, co z té druhé chcete zachránit.
+- EN: Half the hull is gone. Decide what you want to save of the other half.
 
 **`crew-hull50-3`**
-- CS: Hlášení škod se přestávají vejít na jednu obrazovku. Dlouho už to nevydržíme.
-- EN: The damage reports don't fit on one screen anymore. We can't take this much longer.
+- CS: Hlášení škod čtu už jen od nejhoršího, kapitáne.
+- EN: I am reading damage reports worst first, Captain.
+
+**`crew-hull50-v-1`**
+- CS: Pod polovinou. Věřím vám, kapitáne, ale pospěšte si.
+- EN: Below half. I trust you, Captain, but be quick.
+
+**`crew-hull50-v-2`**
+- CS: Půl lodi. Vrátili jsme se i s menším kusem.
+- EN: Half a ship. We have come home with less.
 
 ### Docházejí rakety · tactical
 
 **`crew-ammolow-1`**
-- CS: Zásobníky raket pod čtvrtinou. Každou další salvu dvakrát zvažte, kapitáne.
-- EN: Missile magazines below a quarter. Weigh every next volley twice, Captain.
+- CS: Rakety: pod čtvrtinou.
+- EN: Missiles: below a quarter.
 
 **`crew-ammolow-2`**
-- CS: Docházejí nám rakety — zbývá míň než čtvrtina zásobníků.
-- EN: We're running out of missiles — less than a quarter of the magazines left.
+- CS: Zásobník pod pětadvacet procent. Doporučuji poloviční salvy.
+- EN: Magazines under twenty-five percent. I recommend half salvos.
 
 **`crew-ammolow-3`**
-- CS: Munice na dně: pod 25 procent. Přecházím na úsporné salvy.
-- EN: Ammunition at the bottom: below twenty-five percent. Switching to economy volleys.
+- CS: Raket zbývá na pár salv. Vyberte cíle.
+- EN: Missiles left for a few salvos. Choose your targets.
+
+**`crew-ammolow-v-1`**
+- CS: Čtvrtina raket. Šetřím bez rozkazu.
+- EN: A quarter of the missiles. Economising without orders.
+
+**`crew-ammolow-v-2`**
+- CS: Rakety docházejí. Každou jsem si napsala.
+- EN: Missiles running out. I have written down every one.
 
 ### Docházejí protirakety · tactical
 
 **`crew-cmlow-1`**
-- CS: Protirakety pod čtvrtinou zásobníků. Obrana bude řídnout.
-- EN: Counter-missiles below a quarter of the magazines. The defense is going to thin out.
+- CS: Protirakety: pod čtvrtinou. Obrana řídne.
+- EN: Counter-missiles: below a quarter. The defence is thinning.
 
 **`crew-cmlow-2`**
-- CS: Zásobníky protiraket docházejí — pod 25 procent. Zbytek nechte na PDLC a klín.
-- EN: Counter-missile magazines running dry — below twenty-five percent. Leave the rest to the PDLC and the wedge.
+- CS: Protiraket zbývá málo. Zbytek je na bodové obraně a klínu.
+- EN: Few counter-missiles left. The rest is up to point defence and the wedge.
 
 **`crew-cmlow-3`**
-- CS: Málo protiraket, kapitáne. Šetřím je na salvy, které projdou nejblíž.
-- EN: Low on counter-missiles, Captain. I'm saving them for the volleys that get in closest.
+- CS: Obrana má poslední čtvrtinu. Pouštím ji jen na jisté zásahy.
+- EN: Defence is on its last quarter. I spend it only on certain hits.
+
+**`crew-cmlow-v-1`**
+- CS: Protirakety docházejí. Tohle už jsme přežili, dvakrát.
+- EN: Counter-missiles running out. We have survived this before, twice.
+
+**`crew-cmlow-v-2`**
+- CS: Čtvrtina protiraket. Vím, které pustit.
+- EN: A quarter of the counter-missiles. I know which ones to let through.
 
 ### Cíl v poháněné obálce · tactical
 
 **`crew-envelope-1`**
-- CS: Cíl vstoupil do naší poháněné obálky — čekám na rozkaz k palbě.
-- EN: Target has entered our powered envelope — awaiting the order to fire.
+- CS: Cíl v dosahu. Řešení připraveno.
+- EN: Target in range. Solution ready.
 
 **`crew-envelope-2`**
-- CS: Máme ho v obálce. Palebné řešení drží — stačí říct, kapitáne.
-- EN: We have him in the envelope. Firing solution holding — just say the word, Captain.
+- CS: Vzdálenost vyhovuje. Šachty nabité.
+- EN: Range is good. Tubes loaded.
 
 **`crew-envelope-3`**
-- CS: Cíl v dosahu poháněného letu. Šachty nabité, čekám na rozkaz.
-- EN: Target within powered flight range. Tubes loaded, awaiting your order.
+- CS: Dolet pod hranicí pohonu. Čekám na rozkaz.
+- EN: Flight time within drive range. Awaiting orders.
+
+**`crew-envelope-v-1`**
+- CS: V dosahu. Kdy chcete.
+- EN: In range. Whenever you like.
+
+**`crew-envelope-v-2`**
+- CS: Dosah. Už jsem začala počítat.
+- EN: Range. I have already started counting.
 
 ---
 
@@ -868,34 +956,34 @@ Hra vybírá variantu deterministicky — nahraj **všechny varianty** kategorie
 ### Nouzový výkon (`src/sim/engine.ts`, `src/sim/crew.ts`) · engineer
 
 **`eng-redline-warn`** — první přepnutí nad 100 %
-- CS: Rozkaz potvrzen — kompenzátor nad sto procent. Jedeme za červenou čarou; každá minuta navíc je ruleta s impelerovými prstenci!
-- EN: Order confirmed — compensator above one hundred percent. We're past the red line now; every extra minute is roulette with the impeller rings!
+- CS: Nad sto procent? Jak chcete, šéfe. Každá minuta navíc je ruleta a ta holka nemá náhradní prstence.
+- EN: Over a hundred percent? Suit yourself, skipper. Every extra minute is roulette and she's got no spare rings.
 
 **`eng-redline-1`** — poškození prstence — (VO obecná: titulek doplní subsystém a %)
-- CS: Kompenzátor jede za červenou — jestli to neubereme, přijdeme o prstenec!
-- EN: The compensator is past the red line — if we don't throttle down, we lose a ring!
+- CS: Kompenzátor je za červenou, šéfe. Uberte, nebo ta holka přijde o prstenec!
+- EN: Compensator's past the red, skipper. Ease off or the old girl loses a ring!
 
 **`eng-redline-2`**
-- CS: Přetížení! Alfa nody házejí harmoniky — sto dvacet procent dlouho nevydržíme!
-- EN: Overload! The alpha nodes are throwing harmonics — we can't hold one-twenty for long!
+- CS: Slyšíte, jak zpívá? To jsou alfa uzly a tahle písnička má krátký text!
+- EN: Hear her singing? That's the alpha nodes, and it's a song with very few verses!
 
 **`eng-redline-3`**
-- CS: Prstenec se přehřívá! Doporučuju okamžitě stáhnout výkon pod sto procent!
-- EN: The ring is overheating! I recommend pulling power below a hundred percent immediately!
+- CS: Prstenec se peče. Pod sto procent, šéfe, prosím vás, já ji znám!
+- EN: Ring's cooking. Below a hundred, skipper, please, I know her!
 
 ### Náhodné události posádky (`src/sim/crew.ts`)
 
 **`crew-event-lock`** · tactical
-- CS: Našel jsem mezeru v jejich obranném vzorci — zámek našich raket +20 % na 10 minut.
-- EN: I've found a gap in their defensive pattern — our missile lock is up twenty percent for the next ten minutes.
+- CS: Mezera v jejich obraně. Deset minut, zámek o dvacet procent lepší.
+- EN: Gap in their defence. Ten minutes, lock twenty percent better.
 
 **`crew-event-repair`** · engineer
-- CS: Přepojil jsem záložní okruhy — opravy pojedou 4× rychleji, vydrží to 5 minut.
-- EN: I've rerouted the backup circuits — repairs will run four times faster, for about five minutes.
+- CS: Přepojil jsem záložní okruhy, šéfe. Pět minut to půjde čtyřikrát rychlejc, pak se radši nedívejte.
+- EN: I've rerouted the backup circuits, skipper. Five minutes at four times the speed, and after that don't look.
 
 **`crew-event-sigint`** · comms — (varianta bez odhalení; s odhalením je dynamická → jen text)
-- CS: Zachycená nepřátelská komunikace — šifrovaná. Nahrávám pro rozvědku.
-- EN: Intercepted enemy communications — encrypted. Recording for Intelligence.
+- CS: Něco si tam šifrujou, pane, nahrávám to. Podle tónu se hádají.
+- EN: They're sending something encrypted, sir, I'm recording. By the tone of it they're arguing.
 
 ### Odpovědi na výzvu ke kapitulaci (`src/sim/surrender.ts`) — (VO obecná: titulek doplní jméno lodi)
 

@@ -43,7 +43,7 @@ export const sceny02: MissionScenes = {
         r('engineer', 'V těch vracích je munice, šéfe. Imperiální, letošní série, ještě v konzervačním tuku. Piráti nefasují nové věci. Piráti kradou staré.',
           'There\'s ordnance in those wrecks, skipper. Imperial, this year\'s run, still in preserving grease. Pirates don\'t get issued new kit. Pirates steal old kit.'),
         r('tactical', 'Náklad doručen: čtyři lodě ze čtyř.',
-          'Cargo delivered: four ships out of four.', { ownLossesMin: 0, notDestroyed: 2 }),
+          'Cargo delivered: four ships out of four.', { ownLossesMax: 0 }),
         r('tactical', 'Náklad doručen. Jedna loď chybí.',
           'Cargo delivered. One ship missing.', { ownLossesMin: 1 }),
         r('comms', 'A kapitán Argonautu mi potřásl rukou, pane! Teda přes rádio, ale řekl, že mi potřásá rukou.',

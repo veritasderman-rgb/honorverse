@@ -184,7 +184,7 @@ export const mission09: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm09-c2', speaker: 'enemy-captain',
-          text: 'IDS Toledo: „Hvězdné království Avalon, historické právo Impéria dorazilo na váš práh — a váží šest a půl milionu tun. Caudillo Ferrante Salazar vám nabízí milost: vydejte Křižovatku a vaše světy zůstanou obyvatelné. Toto je jediná a poslední nabídka."',
+          text: 'IDS Toledo: „Hvězdné království Avalon, historické právo Impéria dorazilo na váš práh a váží šest a půl milionu tun. Vydejte Křižovatku, dokud caudillo Salazar ještě nabízí milost."',
         },
       ],
     },

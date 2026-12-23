@@ -65,7 +65,7 @@ export const mission03: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm03-c1', speaker: 'comms',
-          text: 'Mercator vysílá: „Díky, že jste tu, Dauntless. Přední prstenec sotva drží pohromadě — držte se blízko, prosím. Kdyby se něco utrhlo, ať to nikdo neschytá."',
+          text: 'Mercator: „Díky, že jste tu, Dauntless, přední prstenec sotva drží pohromadě. Zůstaňte prosím blízko, ať nás máte na dosah, kdyby se něco utrhlo."',
         },
       ],
     },
@@ -89,7 +89,7 @@ export const mission03: Scenario = {
         {
           // výsměšná zpráva imperiálního kapitána
           kind: 'comm', vo: 'm03-c2', speaker: 'enemy-captain',
-          text: '„Vaše Království si myslí, že mu Pomezí patří. Historické právo říká něco jiného — a tohle je odpověď Impéria, Dauntless. Doufám, že jste si užili eskortní službu."',
+          text: '„Vaše Království si myslí, že mu Pomezí patří, a tohle je odpověď Impéria, Dauntless. Doufám, že jste si užili eskortní službu."',
         },
         {
           kind: 'comm', vo: 'm03-c3', speaker: 'comms',

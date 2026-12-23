@@ -100,7 +100,7 @@ describe('výkon pohonu 20–120 %', () => {
     sim.applyOrder(state, { kind: 'setThrottle', shipId: 1, throttle: 99 })
     expect(state.ships[0].throttle).toBe(EMERGENCY_THROTTLE_MAX)
     const warn = state.events.filter(e => e.kind === 'comm' && e.speaker === 'engineer'
-      && e.text.includes('červenou'))
+      && e.text.includes('ruleta'))
     expect(warn.length).toBe(1)
     // opakované přepnutí nad 100 % už znovu nevaruje (jednou za misi)
     sim.applyOrder(state, { kind: 'setThrottle', shipId: 1, throttle: 0.8 })

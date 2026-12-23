@@ -60,6 +60,9 @@ function pick(
   return { text: variants[i], voId: `${voPrefix}-${i + 1}` }
 }
 
+/** sehraná posádka (aspoň pět společných výher) mluví kratšími větami; flag nastavuje ui/posadka/vliv */
+const veterans = (state: SimState): boolean => state.flags['crew:veterans'] === true
+
 /** hláška posádky (kind 'message' + speaker; UI slowdown řeší jiné eventy) */
 function say(
   state: SimState, ship: ShipState, speaker: Speaker,
@@ -79,12 +82,17 @@ export function voiceFirstContact(state: SimState, target: ShipState): void {
   const own = playerShip(state)
   if (!own) return
   if (!once(state, 'said:first-contact:mission')) return
-  say(state, own, 'comms', pick(state, 'first-contact', 'crew-contact', [
-    'Impelerový kontakt, označuji Alfa-1. Kurz a emise zapisuji do taktické mapy.',
-    'Kontakt! Pasivní pole zachytilo cizí podpis. Předávám taktickému.',
-    'Máme společnost — nový kontakt na scopech. Sledujeme a nahráváme.',
-    'Nový kontakt na pasivech, kapitáne. Identifikace až zblízka.',
-  ]))
+  say(state, own, 'comms', veterans(state)
+    ? pick(state, 'first-contact', 'crew-contact-v', [
+      'Kontakt, pane. Mlčí.',
+      'Cizí klín, pane, a tentokrát vím čí.',
+    ])
+    : pick(state, 'first-contact', 'crew-contact', [
+      'Kontakt, pane, impelerový, máme ho na pasivech! Kdo to je, to ještě nevím, ale řeknu vám to první.',
+      'Pane, něco tam je, teda někdo, cizí klín. Zapisuju čas a předávám Reyes.',
+      'Máme společnost, pane, a nepředstavila se, takže to asi nebude pošta.',
+      'Nový kontakt, pane! Zatím je to jenom tečka, ale tečka s klínem.',
+    ]))
 }
 
 /** klasifikace VÁLEČNÉ lodi (tactical) — hook: sensors, jednou na loď */
@@ -95,11 +103,16 @@ export function voiceWarshipClassified(state: SimState, target: ShipState): void
   const own = playerShip(state)
   if (!own) return
   if (!once(state, `said:warship:${target.id}`)) return
-  say(state, own, 'tactical', pick(state, `warship:${target.id}`, 'crew-warship', [
-    `Potvrzeno: válečná loď, ${def.name}. Přepočítávám palebné řešení.`,
-    `Klasifikace hotová — ${def.name}. To není obchodník, kapitáne.`,
-    `Senzory potvrzují válečnou loď: ${def.name}. Doporučuji držet odstup, dokud nemáme řešení.`,
-  ]))
+  say(state, own, 'tactical', veterans(state)
+    ? pick(state, `warship:${target.id}`, 'crew-warship-v', [
+      `${def.name}. Známe.`,
+      `${def.name}. Řešení mám z minula.`,
+    ])
+    : pick(state, `warship:${target.id}`, 'crew-warship', [
+      `Válečná loď, ${def.name}. Přepočítávám řešení.`,
+      `Klasifikace: ${def.name}. Obchodník: nula procent.`,
+      `Identifikace potvrzena, ${def.name}. Odstup je zatím levnější než protirakety.`,
+    ]))
 }
 
 /** první příchozí salva mise (tactical) — hook: weapons.launchSalvo */
@@ -108,12 +121,17 @@ export function voiceIncomingSalvo(state: SimState, shooter: ShipState, target: 
   const own = playerShip(state)
   if (!own) return
   if (!once(state, 'said:first-vampire:mission')) return
-  say(state, own, 'tactical', pick(state, 'first-vampire', 'crew-vampire', [
-    `Odpaly raket! Vampýr, vampýr — počet ${count}, kurz na nás.`,
-    `Raketové odpaly u nepřítele! Sledujeme ${count} vampýrů na příchodu.`,
-    `Vampýr, vampýr! Salva ${count} raket ve vzduchu — obranné systémy připraveny.`,
-    `Nepřítel pálí! ${count} raket na scopech, protirakety v pohotovosti.`,
-  ]))
+  say(state, own, 'tactical', veterans(state)
+    ? pick(state, 'first-vampire', 'crew-vampire-v', [
+      `${count}. Čekala jsem víc.`,
+      `Přilétá ${count}. Postup znáte.`,
+    ])
+    : pick(state, 'first-vampire', 'crew-vampire', [
+      `Odpal. Raket ${count}, na nás.`,
+      `Přilétá ${count}. Protirakety nabité.`,
+      `Salva: ${count}. Počítám dolet.`,
+      `Raket na příletu: ${count}. Bodová obrana sleduje.`,
+    ]))
 }
 
 /** zásah vlastní lodi: lehký (engineer) / těžký (xo) — hook: damage.applyBeamDamage */
@@ -121,18 +139,28 @@ export function voiceOwnHit(state: SimState, ship: ShipState, hullDamage: number
   if (ship.doctrine !== 'player' || ship.destroyed) return
   if (hullDamage >= HEAVY_HIT_DAMAGE) {
     if (!once(state, `said:hit-heavy:${ship.id}`)) return
-    say(state, ship, 'xo', pick(state, `hit-heavy:${ship.id}`, 'crew-hitheavy', [
-      'Těžký zásah! Hlášení škod jdou ze tří palub najednou — týmy nasazuji, kde se dá.',
-      'To šlo hluboko, kapitáne. Prosekli boční štít — škody se teprve sčítají.',
-      'Průnik trupem! Přetlakové přepážky drží… zatím.',
-    ]))
+    say(state, ship, 'xo', veterans(state)
+      ? pick(state, `hit-heavy:${ship.id}`, 'crew-hitheavy-v', [
+        'Těžký zásah. Lidé vědí, co mají dělat, a vy také, kapitáne.',
+        'Tohle bolelo. Dál, kapitáne.',
+      ])
+      : pick(state, `hit-heavy:${ship.id}`, 'crew-hitheavy', [
+        'Těžký zásah, tři paluby. Na vás je kurz, kapitáne, o škody se postarám.',
+        'Prošlo to štítem i trupem. Přepážky drží.',
+        'Zásah do hloubky. Další takový si nemůžeme dovolit, kapitáne.',
+      ]))
   } else {
     if (!once(state, `said:hit-light:${ship.id}`)) return
-    say(state, ship, 'engineer', pick(state, `hit-light:${ship.id}`, 'crew-hitlight', [
-      'Zásah do trupu — škody povrchové. Týmy oprav už běží.',
-      'Dostali jsme šlehanec. Nic, co by se nedalo zalátat za provozu.',
-      'Lehký zásah, kapitáne. Boční štít pohltil většinu.',
-    ]))
+    say(state, ship, 'engineer', veterans(state)
+      ? pick(state, `hit-light:${ship.id}`, 'crew-hitlight-v', [
+        'Škrábnutí, šéfe. Já mám horší od kočky.',
+        'Další do sbírky. Drží, změřil jsem to.',
+      ])
+      : pick(state, `hit-light:${ship.id}`, 'crew-hitlight', [
+        'Šlehla nás, potvora. Lak pryč, holka drží, šéfe.',
+        'Díra jako dlaň, šéfe. Zalátám ji dřív, než to řeknete lodníkovi.',
+        'Štít to sežral skoro celý. Dejte jí chvilku, šéfe, ať to stráví.',
+      ]))
   }
 }
 
@@ -144,11 +172,16 @@ export function voiceEnemyHit(state: SimState, target: ShipState): void {
   // hlásíme jen zásah, který naše strana skutečně vidí (kontakt na cíl)
   if (!state.contacts.player.some(c => c.shipId === target.id)) return
   if (!once(state, `said:enemy-hit:${target.id}`)) return
-  say(state, own, 'tactical', pick(state, `enemy-hit:${target.id}`, 'crew-enemyhit', [
-    'Zásah! Senzory hlásí únik atmosféry z cíle.',
-    'Přímý zásah — na scopech úlomky trupu a oblak par.',
-    'Dostal to. Impelerový podpis cíle kolísá.',
-  ]))
+  say(state, own, 'tactical', veterans(state)
+    ? pick(state, `enemy-hit:${target.id}`, 'crew-enemyhit-v', [
+      'Zásah. Zapisuji.',
+      'Zásah. Tam, kam měl přijít.',
+    ])
+    : pick(state, `enemy-hit:${target.id}`, 'crew-enemyhit', [
+      'Zásah. Cíl ztrácí atmosféru.',
+      'Zásah potvrzen. Úlomky na všech pásmech.',
+      'Zásah. Klín cíle kolísá o dvanáct procent.',
+    ]))
 }
 
 /** nepřítel prchá (tactical) — hook: ai.ts při přechodu piráta do útěku */
@@ -159,11 +192,16 @@ export function voiceEnemyFleeing(state: SimState, enemy: ShipState): void {
   // hláška jen když hráčova strana loď vidí (kontakt drží)
   if (!state.contacts.player.some(c => c.shipId === enemy.id)) return
   if (!once(state, `said:enemy-fleeing:${enemy.id}`)) return
-  say(state, own, 'tactical', pick(state, `enemy-fleeing:${enemy.id}`, 'crew-fleeing', [
-    'Cíl se otáčí a prchá — vektor pryč od nás, plný výkon.',
-    'Nepřítel má dost! Otočil se a maže z boje.',
-    'Kontakt prchá, kapitáne. Můžeme ho nechat běžet — nebo dohnat.',
-  ]))
+  say(state, own, 'tactical', veterans(state)
+    ? pick(state, `enemy-fleeing:${enemy.id}`, 'crew-fleeing-v', [
+      'Utíká. Rozumný.',
+      'Otočil se. Další na seznam živých.',
+    ])
+    : pick(state, `enemy-fleeing:${enemy.id}`, 'crew-fleeing', [
+      'Cíl se otáčí. Vektor od nás, plný výkon.',
+      'Utíká. Dohnat ho stojí čas, nechat ho stojí méně raket.',
+      'Kontakt opouští boj. Řešení držím ještě minutu.',
+    ]))
 }
 
 // ---------- stavové kontroly (tick z updateCrew) ----------
@@ -173,11 +211,16 @@ function checkHull(state: SimState, ship: ShipState): void {
   const def = SHIP_CLASSES[ship.classId]
   if (!def || ship.hull >= 0.5 * def.hullPoints) return
   if (!once(state, `said:hull50:${ship.id}`)) return
-  say(state, ship, 'xo', pick(state, `hull50:${ship.id}`, 'crew-hull50', [
-    'Kapitáne, loď to dlouho nevydrží. Jestli máme plán, teď je čas ho použít.',
-    'Trup pod polovinou, kapitáne. Ještě pár takových zásahů a rozpadneme se.',
-    'Hlášení škod se přestávají vejít na jednu obrazovku. Dlouho už to nevydržíme.',
-  ]))
+  say(state, ship, 'xo', veterans(state)
+    ? pick(state, `hull50:${ship.id}`, 'crew-hull50-v', [
+      'Pod polovinou. Věřím vám, kapitáne, ale pospěšte si.',
+      'Půl lodi. Vrátili jsme se i s menším kusem.',
+    ])
+    : pick(state, `hull50:${ship.id}`, 'crew-hull50', [
+      'Trup je pod polovinou, kapitáne. Jestli máte plán, chci ho slyšet teď.',
+      'Polovina trupu je pryč. Rozhodněte, co z té druhé chcete zachránit.',
+      'Hlášení škod čtu už jen od nejhoršího, kapitáne.',
+    ]))
 }
 
 /** rakety pod 25 % zásobníku (tactical, jednou) */
@@ -186,11 +229,16 @@ function checkMissiles(state: SimState, ship: ShipState): void {
   if (!def || def.magazineMissiles <= 0) return
   if (ship.missiles >= LOW_AMMO_FRACTION * def.magazineMissiles) return
   if (!once(state, `said:ammo-low:${ship.id}`)) return
-  say(state, ship, 'tactical', pick(state, `ammo-low:${ship.id}`, 'crew-ammolow', [
-    'Zásobníky raket pod čtvrtinou. Každou další salvu dvakrát zvažte, kapitáne.',
-    'Docházejí nám rakety — zbývá míň než čtvrtina zásobníků.',
-    'Munice na dně: pod 25 procent. Přecházím na úsporné salvy.',
-  ]))
+  say(state, ship, 'tactical', veterans(state)
+    ? pick(state, `ammo-low:${ship.id}`, 'crew-ammolow-v', [
+      'Čtvrtina raket. Šetřím bez rozkazu.',
+      'Rakety docházejí. Každou jsem si napsala.',
+    ])
+    : pick(state, `ammo-low:${ship.id}`, 'crew-ammolow', [
+      'Rakety: pod čtvrtinou.',
+      'Zásobník pod pětadvacet procent. Doporučuji poloviční salvy.',
+      'Raket zbývá na pár salv. Vyberte cíle.',
+    ]))
 }
 
 /** protirakety pod 25 % zásobníku (tactical, jednou) */
@@ -199,11 +247,16 @@ function checkCMs(state: SimState, ship: ShipState): void {
   if (!def || def.magazineCMs <= 0) return
   if (ship.cms >= LOW_AMMO_FRACTION * def.magazineCMs) return
   if (!once(state, `said:cm-low:${ship.id}`)) return
-  say(state, ship, 'tactical', pick(state, `cm-low:${ship.id}`, 'crew-cmlow', [
-    'Protirakety pod čtvrtinou zásobníků. Obrana bude řídnout.',
-    'Zásobníky protiraket docházejí — pod 25 procent. Zbytek nechte na PDLC a klín.',
-    'Málo protiraket, kapitáne. Šetřím je na salvy, které projdou nejblíž.',
-  ]))
+  say(state, ship, 'tactical', veterans(state)
+    ? pick(state, `cm-low:${ship.id}`, 'crew-cmlow-v', [
+      'Protirakety docházejí. Tohle už jsme přežili, dvakrát.',
+      'Čtvrtina protiraket. Vím, které pustit.',
+    ])
+    : pick(state, `cm-low:${ship.id}`, 'crew-cmlow', [
+      'Protirakety: pod čtvrtinou. Obrana řídne.',
+      'Protiraket zbývá málo. Zbytek je na bodové obraně a klínu.',
+      'Obrana má poslední čtvrtinu. Pouštím ji jen na jisté zásahy.',
+    ]))
 }
 
 /**
@@ -213,11 +266,16 @@ function checkCMs(state: SimState, ship: ShipState): void {
 export function voiceTargetInEnvelope(state: SimState, ship: ShipState, target: ShipState): void {
   if (ship.doctrine !== 'player' || target.side !== 'enemy') return
   if (!once(state, `said:in-envelope:${target.id}`)) return
-  say(state, ship, 'tactical', pick(state, `in-envelope:${target.id}`, 'crew-envelope', [
-    'Cíl vstoupil do naší poháněné obálky — čekám na rozkaz k palbě.',
-    'Máme ho v obálce. Palebné řešení drží — stačí říct, kapitáne.',
-    'Cíl v dosahu poháněného letu. Šachty nabité, čekám na rozkaz.',
-  ]))
+  say(state, ship, 'tactical', veterans(state)
+    ? pick(state, `in-envelope:${target.id}`, 'crew-envelope-v', [
+      'V dosahu. Kdy chcete.',
+      'Dosah. Už jsem začala počítat.',
+    ])
+    : pick(state, `in-envelope:${target.id}`, 'crew-envelope', [
+      'Cíl v dosahu. Řešení připraveno.',
+      'Vzdálenost vyhovuje. Šachty nabité.',
+      'Dolet pod hranicí pohonu. Čekám na rozkaz.',
+    ]))
 }
 
 /** stavové kontroly jedné lodi hráče (volá updateCrew každý tick) */

@@ -107,7 +107,7 @@ export const mission07: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm07-c1', speaker: 'enemy-captain',
-          text: 'IDS Centinela: „Avalonské plavidlo, tady eskorta zlaté flotily. Tento konvoj pluje pod ochranou caudilla a předurčení Impéria. Otočte se, dokud můžete — není bez zubů."',
+          text: 'IDS Centinela: „Avalonské plavidlo, zlatá flotila pluje pod ochranou caudilla a není bez zubů. Otočte se, dokud můžete."',
         },
       ],
     },

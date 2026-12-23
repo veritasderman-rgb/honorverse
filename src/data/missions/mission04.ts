@@ -149,7 +149,7 @@ export const mission04: Scenario = {
         {
           // imperiální rozkaz zastavit
           kind: 'comm', vo: 'm04-c2', speaker: 'rival',
-          text: 'IDS Rigel na všech frekvencích: „Neznámá lodi, tady Doradské impérium. Jste v prostoru, který vám nepatří. Vypněte pohon a vzdejte se, nebo budete zničeni. Druhá výzva nebude."',
+          text: 'IDS Rigel na všech frekvencích: „Neznámá lodi, jste v prostoru Doradského impéria, vypněte pohon a vzdejte se. Druhá výzva nebude."',
         },
       ],
     },

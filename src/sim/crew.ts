@@ -79,9 +79,9 @@ function updateRepairs(state: SimState, ship: ShipState, dt: number): void {
 
 /** hlášky inženýra při poškození prstence nouzovým výkonem (výběr ze state.rng) */
 const EMERGENCY_MESSAGES = [
-  'Kompenzátor jede za červenou — jestli to neubereme, přijdeme o prstenec!',
-  'Přetížení! Alfa nody házejí harmoniky — sto dvacet procent dlouho nevydržíme!',
-  'Prstenec se přehřívá! Doporučuju okamžitě stáhnout výkon pod sto procent!',
+  'Kompenzátor je za červenou, šéfe. Uberte, nebo ta holka přijde o prstenec!',
+  'Slyšíte, jak zpívá? To jsou alfa uzly a tahle písnička má krátký text!',
+  'Prstenec se peče. Pod sto procent, šéfe, prosím vás, já ji znám!',
 ]
 
 /**
@@ -118,8 +118,7 @@ function maybeCrewEvent(state: SimState, ship: ShipState, dt: number): void {
     ship.buffs.lockUntil = state.t + LOCK_BUFF_TIME
     state.events.push({
       t: state.t, kind: 'comm', shipId: ship.id, side: ship.side, speaker: 'tactical', slowdown: false, voId: 'crew-event-lock',
-      text: `Našel jsem mezeru v jejich obranném vzorci — zámek našich raket +${Math.round(LOCK_BUFF * 100)} % `
-        + `na ${Math.round(LOCK_BUFF_TIME / 60)} minut.`,
+      text: 'Mezera v jejich obraně. Deset minut, zámek o dvacet procent lepší.',
     })
     return
   }
@@ -130,8 +129,7 @@ function maybeCrewEvent(state: SimState, ship: ShipState, dt: number): void {
     ship.buffs.repairUntil = state.t + REPAIR_BUFF_TIME
     state.events.push({
       t: state.t, kind: 'comm', shipId: ship.id, side: ship.side, speaker: 'engineer', slowdown: false, voId: 'crew-event-repair',
-      text: `Přepojil jsem záložní okruhy — opravy pojedou ${REPAIR_BUFF}× rychleji, `
-        + `vydrží to ${Math.round(REPAIR_BUFF_TIME / 60)} minut.`,
+      text: 'Přepojil jsem záložní okruhy, šéfe. Pět minut to půjde čtyřikrát rychlejc, pak se radši nedívejte.',
     })
     return
   }
@@ -156,12 +154,13 @@ function maybeCrewEvent(state: SimState, ship: ShipState, dt: number): void {
     const className = SHIP_CLASSES[target.classId]?.name ?? target.classId
     state.events.push({
       t: state.t, kind: 'comm', shipId: ship.id, side: ship.side, speaker: 'comms', slowdown: false,
-      text: `Zachytil jsem jejich komunikaci — kontakt #${target.id} je ${className}.`,
+      text: L(`Pane, ten kontakt #${target.id} se právě prokecl! Je to ${className}.`,
+        `Sir, contact #${target.id} just gave itself away! It's a ${className}.`),
     })
   } else {
     state.events.push({
       t: state.t, kind: 'comm', shipId: ship.id, side: ship.side, speaker: 'comms', slowdown: false, voId: 'crew-event-sigint',
-      text: 'Zachycená nepřátelská komunikace — šifrovaná. Nahrávám pro rozvědku.',
+      text: 'Něco si tam šifrujou, pane, nahrávám to. Podle tónu se hádají.',
     })
   }
 }

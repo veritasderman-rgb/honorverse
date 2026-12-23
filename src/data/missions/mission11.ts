@@ -155,7 +155,7 @@ export const mission11: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm11-c2', speaker: 'enemy-captain',
-          text: 'IDS Toledo: „Dvacet trupů, avalonský admirále. Historie učí, že stěna se neláme elegancí — láme se tonáží. Ukažte, co jste se u Cádizu naučili."',
+          text: 'IDS Toledo: „Dvacet trupů, avalonský admirále, a stěna se neláme elegancí, láme se tonáží. Ukažte, co jste se u Cádizu naučili."',
         },
       ],
     },
