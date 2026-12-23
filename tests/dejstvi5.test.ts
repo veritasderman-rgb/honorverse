@@ -118,3 +118,30 @@ describe('mise 28 — Spálená země', () => {
     expect(r.st.flags.pozde).toBe(true)
   }, 60_000)
 })
+
+describe('mise 29 — Dorada', () => {
+  it('konec „kapitulace": Invicto na výzvu vždycky přijme', () => {
+    for (const seed of SEEDY(29)) {
+      const r = odehraj(mise(29).scenario, seed, K.kapitan29())
+      expect(r.outcome, `${seed}`).toBe('win')
+      expect(r.st.flags['ending-kapitulace']).toBe(true)
+    }
+  }, 300_000)
+  it('konec „zničen"', () => {
+    const r = odehraj(mise(29).scenario, 1, K.kapitan29znicit())
+    expect(r.outcome).toBe('win')
+    expect(r.st.flags['ending-znicen']).toBe(true)
+  }, 120_000)
+  it('dřívější volby: míň min a lodě z Rosalíe nestřílejí', () => {
+    const miny = (flags: Record<string, boolean>): number =>
+      odehraj(mise(29).scenario, 1, necinny, { flags, limit: 5 }).st.ships.filter(s => s.mine).length
+    expect(miny({ 'choice:m26:veril': true })).toBe(3)
+    expect(miny({ 'choice:m26:neveril': true })).toBe(8)
+    const r = odehraj(mise(29).scenario, 1, K.kapitan29(), { flags: { 'choice:m28:vsichni': true } })
+    expect(r.outcome).toBe('win')
+    expect(r.st.ships.filter(s => [22, 23].includes(s.id)).every(s => s.missiles > 0 && s.doctrine === 'freighter')).toBe(true)
+  }, 120_000)
+  it('nečinný hráč prohraje', () => {
+    expect(odehraj(mise(29).scenario, 1, necinny).outcome).toBe('lose')
+  }, 120_000)
+})

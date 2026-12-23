@@ -187,4 +187,46 @@ export const kapitan28rozdelit = (): Velitel => {
     }
   }
 }
+
+/** 29: stěna, miny z dálky, pak nejbližší hrozba; nakonec rozhodnutí o Invictu */
+export const kapitan29 = (prijmout = true): Velitel => {
+  const svaz = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+  let start = false, vpred = false, cilId = 0
+  return st => {
+    const ja = lod(st, 1)
+    if (!start) {
+      start = true
+      senzory(st, svaz); tah(st, svaz, 0.6); opravy(st, svaz, 'defense'); stena(st, 1, svaz.slice(1))
+      kurz(st, 1, -17_500_000, 0)
+    }
+    navnady(st)
+    if (st.flags.nabidka) {
+      nestrilej(st, svaz)
+      const inv = lod(st, 9601)
+      if (ja.nav?.kind !== 'intercept') sim.applyOrder(st, { kind: 'intercept', shipId: 1, targetId: 9601 })
+      if (prijmout) sim.applyOrder(st, { kind: 'demandSurrender', shipId: 1, targetId: 9601 })
+      else if (vzdal(ja, inv) < 7_000_000) { cilId = 9601; pal(st, svaz, 9601) }
+      return
+    }
+    // miny v dosahu senzorů odstřeluje předsunutá lehká loď
+    const minaPred = st.contacts.player.map(c => lod(st, c.shipId)).filter(s => s.mine && !s.destroyed)
+      .sort((a, b) => vzdal(a, ja) - vzdal(b, ja))[0]
+    if (minaPred && vzdal(minaPred, ja) < 6_000_000) { pal(st, svaz, minaPred.id); cilId = 0; return }
+    if (!vpred && st.t > 1_500) { vpred = true; kurz(st, 1, -7_000_000, 0) }
+    const pevnosti = [12, 13].filter(id => zije(st, id))
+    const n = nejblizsi(st, ja, 8_000_000, e => ![12, 13].includes(e.id) && e.doctrine !== 'freighter')
+      ?? nejblizsi(st, ja, 8_000_000, e => [12, 13].includes(e.id))
+    if (n && !zije(st, cilId)) { cilId = n.id }
+    if (cilId && zije(st, cilId)) {
+      pal(st, svaz, cilId)
+      if (vzdal(ja, lod(st, cilId)) < 5_000_000 && cilId !== 12 && cilId !== 13) plosiny(st, svaz, cilId)
+    }
+    const lodeSteny = nepratele(st).filter(e => ![12, 13].includes(e.id) && e.doctrine !== 'freighter')
+    if (vpred && lodeSteny.length === 0) {
+      const dal = pevnosti[0] ?? [14, 15].find(id => zije(st, id)) ?? nepratele(st)[0]?.id
+      if (dal && !(ja.nav?.kind === 'intercept' && ja.nav.targetId === dal)) sim.applyOrder(st, { kind: 'intercept', shipId: 1, targetId: dal })
+    }
+  }
+}
+export const kapitan29znicit = (): Velitel => kapitan29(false)
 void [moje, nepratele, nestrilej, stena, zije, sim]
