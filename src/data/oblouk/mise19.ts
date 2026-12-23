@@ -99,7 +99,7 @@ const scenario: Scenario = {
       'Tři trupy na skluzu. Nám nedoletěly také tři.', 'Three hulls on the slips. We are three short as well.')),
     // Havel a Soames spolu mluví
     kdyz('trg-dopis-1', [cas(420), bezFlagu('poplach')], rec('soames',
-      'Brácha mi psal, že jste u Cádizu dva dny šeptali a jedli studené, pane Haveli.',
+      'Brácha mi psal, že jste u Cádizu dva dny šeptali a jedli studené, pane Havle.',
       'My brother wrote that you lot whispered for two days at Cádiz and ate everything cold, Mr Havel.')),
     kdyz('trg-dopis-2', [cas(445), bezFlagu('poplach')], rec('engineer',
       'Psal. A co psal o mně?', 'He wrote. And what did he write about me?')),
@@ -114,8 +114,8 @@ const scenario: Scenario = {
       'Viděla jsem ji. Letíme po ní, praporčíku, pokud admirál nevybere jih.',
       'I have seen it. We fly it, Ensign, unless the Admiral prefers the south.')),
     kdyz('trg-draha-okafor', 950, rec('comms',
-      'Ona ti ji neopravila, Viktore. Víš, že jsem na tohle čekal čtyři roky?',
-      'She didn\'t correct it, Viktor. Do you know I waited four years for that?')),
+      'Ona vám ji neopravila, Soamesi. Víte, že jsem na tohle čekal čtyři roky?',
+      'She didn\'t correct it, Soames. Do you know I waited four years for that?')),
 
     // poplach: zapnutý klín na dálku, blízký průlet, nebo zásah
     ...STRAZE.map(id => kdyz(`trg-klin-${id}`,
@@ -249,8 +249,8 @@ export const mise19: BalikMise = {
           r('soames', 'Vy jste to věděla, když jste řekla, že po ní letíme.', 'You knew that when you said we\'d fly it.'),
           r('xo', 'Věděla. Také jste tam měl pět minut rezervy a nikde napsáno proč.', 'I did. You had also put in five minutes of reserve and nowhere written down why.'),
           r('soames', 'Nebyl jsem si jistý, tak jsem přidal. Přišlo mi hloupé to psát.', 'I wasn\'t sure, so I added some. It felt stupid to write that down.'),
-          r('engineer', 'Tvůj brácha dával ke všemu palec navíc, Viktore. Taky se vždycky tvářil, že to tak vyšlo.',
-            'Your brother put an extra inch on everything, Viktor. He always made out it had just come out that way, too.'),
+          r('engineer', 'Váš brácha dával ke všemu palec navíc, pane Soamesi. Taky se vždycky tvářil, že to tak vyšlo.',
+            'Your brother put an extra inch on everything, Mr Soames. He always made out it had just come out that way, too.'),
         ],
       },
       {

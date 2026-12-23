@@ -252,7 +252,7 @@ export const mise18: BalikMise = {
           r('engineer', 'Na Sázavě nás čekali s guláškem, šéfe. Navařili pro šest posádek.',
             'They were waiting for us with goulash at Sázava, skipper. They\'d cooked for six crews.'),
           r('soames', 'A co se s tím dělá, když jich přiletí půlka?', 'And what do you do with it when half of them turn up?'),
-          r('engineer', 'Sní se to, Viktore. Sedneš si a sníš to.', 'You eat it, Viktor. You sit down and you eat it.'),
+          r('engineer', 'Sní se to, pane Soamesi. Sednete si a sníte to.', 'You eat it, Mr Soames. You sit down and you eat it.'),
           sami('xo', 'Reyes zase počítá. Tentokrát si všimněte, kdy skončí, admirále.',
             'Reyes is counting again. This time, take note of when she stops, Admiral.'),
         ],

@@ -71,6 +71,35 @@ function kaledon20(v: Velitel, setrit: boolean): void {
   if (cile.every(c => c.missiles === 0)) v.stihej(1, cil.id)
 }
 
+function ustup21(v: Velitel, voj: boolean): void {
+  svit(v)
+  v.jednou('opravy', () => {
+    v.rozkaz({ kind: 'setRepairFocus', shipId: 1, focus: 'drive' })
+    v.rozkaz({ kind: 'setRepairFocus', shipId: 3, focus: 'defense' })
+  })
+  v.palba(v.moje().map(s => s.id), 'nearest')
+  const samaritan = v.lod(5)!
+  // držet se těsně za lazaretem: protirakety ho kryjí
+  const vedle = (id: number, dx: number, y: number): void => {
+    if (!v.zije(id)) return
+    const napred = v.lod(id)!.pos.x - samaritan.pos.x - dx
+    const rychl = v.lod(id)!.vel.x - samaritan.vel.x
+    v.kurz(id, 7e7, y)
+    v.tah([id], napred + rychl * 300 > 0 ? 0.2 : 1)
+  }
+  vedle(1, -8e5, -3e5)
+  vedle(3, -1.4e6, -9e5)
+  const nesplneno = v.state.flags.rozkaz && !v.state.flags['voj-splnen'] && v.zije(6)
+  const l = v.lod(2)!
+  if (v.zije(2)) {
+    if (voj && nesplneno) { v.stihej(2, 6); v.tah([2], 0.6) } else vedle(2, -1.5e6, 9e5)
+    const c = v.cile(l)[0]
+    if (c && l.pods && d(c, l) < 6e6) v.rozkaz({ kind: 'launchPods', shipId: 2, targetId: c.id })
+  }
+  if (voj && v.state.flags.rozkaz && !v.state.flags.vyzvednuti && v.zije(2)) { v.stihej(4, 2); v.tah([4], 0.9) }
+  else vedle(4, -4e5, 1.4e6)
+}
+
 export const TAKTIKY: Record<string, Record<string, (v: Velitel) => void>> = {
   17: {
     // nejdřív plošiny, pak stěna u stanice; na druhý nájezd dvě lodě k trajektu
@@ -119,5 +148,11 @@ export const TAKTIKY: Record<string, Record<string, (v: Velitel) => void>> = {
     'dvě vlny': v => kaledon20(v, true),
     // všechny plošiny hned, pak dobíjet salvami
     'všechno hned': v => kaledon20(v, false),
+  },
+  21: {
+    // Stálice se otočí proti předvoji, Poštolka pro čluny, ostatní domů
+    'zadní voj': v => ustup21(v, true),
+    // rozkaz nesplnit: všichni pohromadě a bránit se za letu
+    'pohromadě': v => ustup21(v, false),
   },
 }

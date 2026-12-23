@@ -289,7 +289,7 @@ export const mise20: BalikMise = {
             'They attacked a quarter of an hour before it was sensible. I have logged it as Caledonian time.', { choice: 'm20:posvem' }),
           r('tactical', 'Ze sta jejich raket jich trefí osm. Poslali jich přes tisíc.', 'Of a hundred of their missiles, eight hit. They sent more than a thousand.'),
           r('soames', 'Děkuju, já ve službě nepiju.', 'Thank you, I don\'t drink on duty.'),
-          r('engineer', 'Služba skončila, Viktore, a začala diplomacie. Do dna.', 'Duty\'s over, Viktor, and diplomacy\'s begun. Drink up.'),
+          r('engineer', 'Služba skončila, pane Soamesi, a začala diplomacie. Do dna.', 'Duty\'s over, Mr Soames, and diplomacy\'s begun. Drink up.'),
           r('comms', 'Pane, volá Admiralita a chce mluvit jenom s vámi. Já… řekl bych, že radši hned.',
             'Sir, it\'s the Admiralty and they\'ll only talk to you. I… I\'d say now would be best.'),
         ],
