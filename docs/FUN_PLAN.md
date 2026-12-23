@@ -177,3 +177,26 @@ cesta k „mám zásadní vliv". Pak **E1 (sandbox)** pro životnost a **C1
 
 Každá funkce je samostatně nasaditelná a testovatelná; taktické páky by měly
 mít smoke/statistický test (jako `combat.test.ts`), aby balanc držel.
+
+---
+
+## Stav k 23. 12. 2026 (ověřeno čtením kódu)
+
+- **A1:** hotovo, rozkaz alfa-salvy pro eskadru je v simulaci i v liště rozkazů.
+- **A2:** částečně, návnada je aktivní tlačítko a salva umí eskortní rušičku, krátký ECM puls s cooldownem chybí.
+- **A3:** částečně, rozkaz Soustředit funguje, ale sbíhající se linie ani počet lodí mířících na cíl na mapě nejsou.
+- **A4:** částečně, křižování T a krytí v asteroidovém poli fungují, zvláštní dramatický odpočet útěku jsem v kódu nenašel.
+- **B1:** hotovo, výbavu před misí si hráč vybírá.
+- **B2:** hotovo, postoj flotily se volí v přípravě kampaňové mise (ve volné bitvě volič není).
+- **C1:** hotovo, lodě, ztráty a sestřely se mezi misemi ukládají.
+- **C2:** částečně, rozhodnutí mění epilogy, rozhovory a záznam na obrazovce Posádka, sestavu následující mise v zásadě ne (podrobně neprověřeno).
+- **C3:** hotovo, dok nabízí opravu, rakety, posily a volno posádky (v sólových misích bez doprovodu).
+- **D1:** hotovo, po misi se ukáže rozbor boje.
+- **D2:** hotovo, mapa ukazuje, co nepřítel dělá.
+- **D3:** hotovo, pruh převahy je v boji.
+- **D4:** částečně, efekty zásahů a značky salv jsou, barevné rozlišení LO, HI a salv z plošin chybí.
+- **E1:** hotovo, volná bitva se stavitelem stran.
+- **E2:** hotovo, čtyři volitelné výzvy s násobkem skóre.
+- **E3:** částečně, nepřátelští velitelé mají povahy, volitelný rys hráče není.
+- **E4:** hotovo na straně hry, sdílený žebříček jsem proti serveru neověřil.
+- **F:** částečně, na telefonu je kolo rozkazů a pauza mezerníkem i tlačítky, výukové kroky jsou jen pro mise 0 až 3 a potvrzení nevratných voleb jsem neověřil.
