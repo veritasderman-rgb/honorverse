@@ -202,7 +202,7 @@ export const mise18: BalikMise = {
     cs: {
       prolog:
         'Admirálové většinou neveleli dvěma torpédoborcům. Většinou jich ale také měli víc. '
-        + 'Stoupáš na můstek Dauntless poprvé po šesti letech a křeslo je níž, než si pamatuješ. '
+        + 'Stoupáš na můstek Dauntless poprvé po šesti letech a tvoje křeslo je níž, než si pamatuješ. '
         + 'Za oknem stojí šest nákladních lodí a na jejich palubách sto devadesát osm lidí, kteří '
         + 'dostali rozkazy na jedné stránce: držte se u sebe, nevysílejte, nečekejte na nikoho. '
         + 'Námořníci téhle trase říkají jménem, které v rozkazech není. Reyes si před odletem '

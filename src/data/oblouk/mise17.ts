@@ -187,7 +187,6 @@ export const mise17: BalikMise = {
       + 'counter-missiles cover you as well. Hold Otava and keep the flagship Hradba alive.',
     objectives: {
       'obj-otava': 'Hold Otava anchorage', 'obj-utok': 'Beat off the raid on the anchorage',
-      'obj-trajekt': '(Optional) The ferry Vesna reaches the station',
     },
   },
   pribeh: {
@@ -196,8 +195,8 @@ export const mise17: BalikMise = {
         'Caudillo je po smrti, v metropoli vládne junta a smlouva z Cádizu platí jen na papíře, '
         + 'který nikdo nevypověděl. Dostal jsi čtyři těžké křižníky a kotviště Otava, kde se dá '
         + 'v moři koupat a kde trajekt jezdí podle jízdního řádu. V sobotu večer jsi podepsal '
-        + 'vycházky, tři sta dvanáct kusů. V neděli dopoledne piješ na můstku Hradby druhou kávu, '
-        + 'prstence jsou studené a Viktor Soames se nudí u senzorů. Pak se nudit přestane.',
+        + 'vycházky, tři sta dvanáct kusů. V neděli dopoledne piješ na můstku druhou kávu, '
+        + 'tvoje Hradba má studené prstence a Viktor Soames se nudí u senzorů. Pak se nudit přestane.',
       epilog:
         'Vyhlášení války dorazilo dvě hodiny po první salvě, jako příloha k žádosti o vrácení '
         + 'nespotřebované munice. Podobné neděle měla ten den ještě čtyři další kotviště a dvě '

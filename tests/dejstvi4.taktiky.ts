@@ -26,6 +26,29 @@ function konvoj18(v: Velitel, spolu: boolean): void {
   for (const id of zive) if (cil && v.lod(id)!.pods && d(cil, v.lod(id)!) < 4e6) v.rozkaz({ kind: 'launchPods', shipId: id, targetId: cil.id })
 }
 
+function najezd19(v: Velitel, boje: number, nahlas: boolean): void {
+  const lod = v.lod(1)!
+  const doky = [2, 3, 4].filter(v.zije).sort((a, b) => d(v.lod(a)!, lod) - d(v.lod(b)!, lod))
+  const nejblizsi = doky.length ? d(v.lod(doky[0])!, lod) : Infinity
+  if (!lod.wedgeOn && (nahlas || v.state.flags.poplach || nejblizsi < 9e6)) {
+    v.rozkaz({ kind: 'setWedge', shipId: 1, on: true })
+    svit(v)
+  }
+  const b = v.lod(boje)!
+  if (doky.length > 1 || (doky.length === 1 && nejblizsi < 9e6 && !v.state.flags['reakce-tu'])) {
+    v.kurz(1, 0, -1.5e6)
+    v.tah([1], 0.6)
+    if (nejblizsi < 1e7) {
+      v.palba([1], doky[0])
+      if (lod.pods) v.rozkaz({ kind: 'launchPods', shipId: 1, targetId: doky[doky.length > 1 ? 1 : 0] })
+    }
+  } else {
+    v.tah([1], 1)
+    v.kurz(1, b.pos.x, b.pos.y)
+    v.palba([1], 'nearest')
+  }
+}
+
 export const TAKTIKY: Record<string, Record<string, (v: Velitel) => void>> = {
   17: {
     // nejdřív plošiny, pak stěna u stanice; na druhý nájezd dvě lodě k trajektu
@@ -61,5 +84,12 @@ export const TAKTIKY: Record<string, Record<string, (v: Velitel) => void>> = {
     'vyzvat': v => konvoj18(v, false),
     // oba spolu na nejbližší hrozbu, konvoj zůstává chvílemi sám
     'dvojice': v => konvoj18(v, true),
+  },
+  19: {
+    // dovnitř bez klínu, plošiny na první dok, salvy na další, ven severem
+    'tiše na sever': v => najezd19(v, 8, false),
+    'tiše na jih': v => najezd19(v, 9, false),
+    // hlasitě: klín hned, stráže vzhůru, ven jihem
+    'nahlas na jih': v => najezd19(v, 9, true),
   },
 }

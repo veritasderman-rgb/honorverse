@@ -1,6 +1,7 @@
 /** Dějství 4 nového oblouku: seznam balíků misí v pořadí. Podklad: docs/OBLOUK_12_30.md */
 import { mise17 } from './mise17'
 import { mise18 } from './mise18'
+import { mise19 } from './mise19'
 import type { BalikMise } from './typy'
 
-export const DEJSTVI4: BalikMise[] = [mise17, mise18]
+export const DEJSTVI4: BalikMise[] = [mise17, mise18, mise19]
