@@ -1140,7 +1140,7 @@ function showMissionPrep(id: string): void {
     const radek = el.querySelector<HTMLElement>('#prep-dok')!
     const co = shrnutiDoku(d)
     radek.innerHTML = co || dokNabizi(d)
-      ? `<div class="mz-radek"><span>${t('mezimise.dok.zDoku')}:</span> ${esc(co || '—')} `
+      ? `<div class="mz-radek"><span>${t('mezimise.dok.zDoku')}:</span> ${esc(co || '-')} `
         + `<button id="btn-dok">${t('mezimise.dok.tlacitko')}</button></div>` : ''
     onTap(radek.querySelector('#btn-dok'), () => ukazDok(uiDeps, dokRadek))
   }
