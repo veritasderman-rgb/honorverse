@@ -106,7 +106,8 @@ export function showTalk(ui: UiDeps, opts: TalkOpts): void {
     list.insertAdjacentHTML('beforeend', lines.slice(from, shown).map(lineHtml).join(''))
     if (shown >= lines.length) showEnd()
     // nová replika (nebo volby) do záběru; při odkrytí všeho začít od začátku
-    if (all) box.scrollTop = 0
+    // (s volbou ale musí být vidět možnosti, na telefonu by zůstaly pod okrajem)
+    if (all && !opts.choice) box.scrollTop = 0
     else (shown >= lines.length ? end : list.lastElementChild!).scrollIntoView({ block: 'nearest' })
   }
 
