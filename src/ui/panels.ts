@@ -15,6 +15,7 @@ import {
   ENERGY_MAX_RANGE, G, REPAIR_CAP_LIGHT, ROLL_TIME, SURRENDER_COOLDOWN, TUBE_COOLDOWN,
 } from '../sim/constants'
 import { effectiveTubes, sidewallPowerFactor } from '../sim/damage'
+import { holdRows } from '../sim/mechaniky'
 import { estimatePenetration } from '../sim/estimate'
 import { moraleFor, surrenderChance, weaponsOut } from '../sim/surrender'
 import { autoDriveMode, fireSolution, poweredEnvelope } from '../sim/weapons'
@@ -1211,7 +1212,10 @@ export class Panels implements HudView {
       // texty cílů se překládají dle (scenarioId, id) — fallback český text
       return `<div class="obj ${o.state}">${mark} ${esc(objectiveText(state.scenarioId, o.id, o.text))}</div>`
     }).join('')
-    return this.panel('objectives', t('panel.objectives'), rows || '<div class="dim">—</div>')
+    // průběh „drž pozici“ i mimo mapu
+    const holds = holdRows(state).map(h =>
+      `<div class="obj obj-hold${h.inside ? '' : ' dim'}">⏱ ${esc(h.text)}</div>`).join('')
+    return this.panel('objectives', t('panel.objectives'), rows + holds || '<div class="dim">—</div>')
   }
 
   /** komunikační log — poslední 2 hlášky s avatary (kind 'comm') */

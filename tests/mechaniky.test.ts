@@ -3,7 +3,8 @@ import { sim } from '../src/sim/engine'
 import { SIM_DT } from '../src/sim/constants'
 import { isValidSimState } from '../src/sim/saveGuard'
 import { SCENARIOS } from '../src/data/missions'
-import type { Scenario, SimEvent, SimState } from '../src/sim/types'
+import { holdRows, holdStatus, ZONE_ONLY } from '../src/sim/mechaniky'
+import type { HoldState, Scenario, SimEvent, SimState } from '../src/sim/types'
 
 type Spec = Scenario['ships'][number]
 const ship = (over: Partial<Spec> & Pick<Spec, 'side' | 'name'>): Spec => ({
@@ -185,5 +186,35 @@ describe('staré stavy', () => {
     for (const k of ['echo', 'mine', 'inspect', 'wedgeSpinUp', 'missileQuality']) {
       expect(st.ships.some(s => k in s)).toBe(false)
     }
+  })
+})
+
+describe('průběh „drž pozici“ slovy', () => {
+  const hold = (over: Partial<HoldState> = {}): HoldState => ({
+    shipId: null, center: { x: 0, y: 0 }, radius: 900_000, need: 240, elapsed: 0, inside: false, lastT: 0,
+    label: 'Kontrola', ...over,
+  })
+  const state = (holds: Record<string, HoldState>): SimState => ({
+    holds, contacts: { player: [{ shipId: 4, idQuality: 2 }], enemy: [] },
+    ships: [{ id: 4, name: 'Santa Rita', side: 'neutral', destroyed: false, pos: { x: 0, y: 0 } }],
+  }) as unknown as SimState
+
+  it('procenta a zbývající čas', () => {
+    expect(holdStatus(hold({ elapsed: 60 }))).toBe('25 % · zbývá 3:00')
+    expect(holdStatus(hold({ need: 45, elapsed: 18 }))).toBe('40 % · zbývá 27 s')
+  })
+  it('kruh bez odpočtu nic nepočítá', () => {
+    expect(holdStatus(hold({ need: 1 }))).toBe('')
+    expect(holdStatus(hold({ need: ZONE_ONLY }))).toBe('')
+  })
+  it('jediný kruh je v panelu i zvenku', () => {
+    expect(holdRows(state({ 'a:0': hold() }))).toEqual([{ text: 'Kontrola · 0 % · zbývá 4:00 · mimo kruh', inside: false }])
+  })
+  it('z víc stejných kruhů jen rozběhnutý, se jménem lodi', () => {
+    const rows = holdRows(state({
+      'a:0': hold({ elapsed: 120, inside: true }),
+      'b:0': hold({ center: { x: 9e6, y: 0 } }),
+    }))
+    expect(rows).toEqual([{ text: 'Kontrola Santa Rita · 50 % · zbývá 2:00', inside: true }])
   })
 })
