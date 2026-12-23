@@ -116,8 +116,8 @@ const scenario: Scenario = {
   ],
   triggers: [
     rec('trg-stul', [cas(15)],
-      ['engineer', 'Tak tady jsem začínal, šéfe, a holka mě poznala. Ten šroub v madle jsem utahoval ještě já.',
-        'This is where I started, skipper, and the old girl knows me. I tightened that screw in the handrail myself.'],
+      ['engineer', 'Slyšíte, jak vrže, šéfe? Ona nás poznala, a ten šroub v madle jsem utahoval ještě já.',
+        'Hear her creak, skipper? She knows us, and that screw in the handrail, I tightened it myself.'],
       ['lindqvist', 'Já ho loni vyměnila, šéfe. Promiňte.', 'I replaced it last year, Chief. Sorry.']),
     rec('trg-ctyri', [cas(50)],
       ['tactical', 'Čtyři lodě, dva torpédoborce. Nejrychlejší je u bóje za tři hodiny.', 'Four ships, two destroyers. The fastest reaches the buoy in three hours.']),
