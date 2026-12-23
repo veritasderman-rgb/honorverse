@@ -23,3 +23,24 @@ describe('mise 24 — Záchrana Hermes II', () => {
     expect(odehraj(mise(24).scenario, 1, necinny).outcome).toBe('lose')
   }, 60_000)
 })
+
+describe('mise 25 — Souboj admirálů', () => {
+  it('zblízka a do konce: Caudillo je vrak, ale Queipo ujde', () => {
+    for (const seed of SEEDY(25)) {
+      const r = odehraj(mise(25).scenario, seed, K.kapitan25())
+      expect(r.outcome, `${seed}`).toBe('win')
+      expect(r.st.flags.zlom).toBe(true)
+      expect(r.st.flags['caudillo-vrak']).toBe(true)
+    }
+  }, 120_000)
+  it('zdálky a nechat ho jít: Caudillo odletí', () => {
+    for (const seed of SEEDY(25)) {
+      const r = odehraj(mise(25).scenario, seed, K.kapitan25b())
+      expect(r.outcome, `${seed}`).toBe('win')
+      expect(r.st.flags['caudillo-ujel']).toBe(true)
+    }
+  }, 120_000)
+  it('nečinný hráč prohraje', () => {
+    expect(odehraj(mise(25).scenario, 1, necinny).outcome).toBe('lose')
+  }, 60_000)
+})

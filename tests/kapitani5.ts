@@ -54,4 +54,23 @@ export const kapitan24b = (): Velitel => {
     }
   }
 }
+
+/** 25: pomalu k němu, plné štíty, plošiny až zblízka, energie dodělá zbytek */
+export const kapitan25 = (o = { tah: 0.6, plosiny: 1_800_000, dobit: true }): Velitel => {
+  let start = false
+  return st => {
+    const v = lod(st, 1), c = lod(st, 2)
+    if (!start) {
+      start = true
+      senzory(st, [1]); opravy(st, [1], 'defense'); tah(st, [1], o.tah)
+      sim.applyOrder(st, { kind: 'intercept', shipId: 1, targetId: 2 })
+    }
+    navnady(st)
+    if (st.flags.zlom && !o.dobit) { nestrilej(st, [1]); return }
+    if (vzdal(v, c) < 8_500_000) pal(st, [1], 2)
+    if (vzdal(v, c) < o.plosiny) plosiny(st, [1], 2)
+  }
+}
+/** 25 jinak: jen zdálky, Caudillo nechat ujet */
+export const kapitan25b = (): Velitel => kapitan25({ tah: 0.4, plosiny: 4_000_000, dobit: false })
 void [moje, nepratele, nestrilej, stena, zije, sim]
