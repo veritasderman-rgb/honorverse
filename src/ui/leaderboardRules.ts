@@ -14,8 +14,24 @@ export const MAX_OBJECTIVES: Record<string, number> = {
   side01: 2, side02: 2, side03: 1,
 }
 
+/** nejvyšší násobič výzvy denní bitvy (ui/mezimise/vyzvy) */
+export const DENNI_NASOBIC_MAX = 1.4
+
+/** „daily-RRRR-MM-DD" se skutečným datem */
+export function jeDenniId(id: string): boolean {
+  const m = /^daily-(\d{4}-\d{2}-\d{2})$/.exec(id)
+  if (!m) return false
+  const d = new Date(`${m[1]}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(m[1])
+}
+
 /** strop skóre mise = bezchybný průběh podle scoreMission; null = neznámá mise */
 export function maxScore(missionId: string): number | null {
+  if (jeDenniId(missionId)) {
+    return Math.round(scoreMission({
+      missionId, outcome: 'win', t: 1, objectivesDone: 1, ownLosses: 0, launched: 1, hits: 1,
+    }).total * DENNI_NASOBIC_MAX)
+  }
   if (!Object.hasOwn(MAX_OBJECTIVES, missionId)) return null
   return scoreMission({
     missionId, outcome: 'win', t: 1, objectivesDone: MAX_OBJECTIVES[missionId],

@@ -216,3 +216,10 @@ export function markSeen(state: CrewState, entry: HistoryEntry): CrewState {
   else s.history.push(entry)
   return s
 }
+
+/** volno v doku: zraněný se uzdraví dřív */
+export function uzdrav(state: CrewState, id: CrewId): CrewState {
+  const s = structuredClone(state)
+  s.members[id].woundedFor = null
+  return s
+}
