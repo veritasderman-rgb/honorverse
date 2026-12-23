@@ -70,3 +70,19 @@ jen prozradí. Vlastní kontrolu zapiš jako `holdZone` se `shipA` a podmínkou 
 ## g) Spojenecká eskadra s horší elektronikou (mise 20)
 Lodě `side: 'player'` s doktrínou `'player'` hráč ovládá už dnes. Novinka je jen vlastní
 kvalita elektroniky: `missileQuality: 0.9`.
+
+## Pravidla mise: křižování T a asteroidy
+```ts
+rules: { crossingT: true, asteroidCover: true },
+decor: [{ kind: 'asteroids', center: { x, y }, radius: 16_000_000, seed: 3 }],
+```
+`crossingT`: salva odpálená z kuželu hrdla má zámek o 0,05 lepší a taktický křižování ohlásí.
+`asteroidCover`: pole z `decor` kryjí. Loď v poli je na klín vidět na 5 % běžného dosahu
+(aktivní senzory 50 %), loď za polem na 15 % (70 %), pod 1,5 M km nekryje nic. Nad 60 % tahu
+nebo 3 000 km/s v poli hrozí zásah balvanem. Trup pod 1 bod neklesne. Laditelné v `constants.ts`.
+
+## Povahy nepřátelských velitelů
+`personality: 'cautious' | 'aggressive' | 'spammer' | 'cunning'` u lodi s doktrínou
+`hunter`, `escort`, `pirate` nebo `runner`. Opatrný couvá pod 4 M km a má tah 60 %, útočný
+jede naplno s aktivními senzory, marnotratník pálí do 14 M km, lstivý šetří polovinu zásobníku,
+mlčí senzory do 4 M km, pouští rušičku a brzy návnady. Hráč povahu vidí po identifikaci.
