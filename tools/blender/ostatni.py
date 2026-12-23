@@ -117,7 +117,7 @@ def hadice(s, body, r, barva=0x2B2D30, n=6):
     for a, b in zip(body, body[1:]): s.valec(a, b, r, TMA, barva, n)
 
 
-def zabradli(s, body, h=.34, krok=.9, barva=0x9A9C98):
+def zabradli(s, body, h=.34, krok=.9, barva=0x5C605E):
     if not s.blizko: return
     for a, b in zip(body, body[1:]):
         a, b = Vector(a), Vector(b); n = max(1, round((b - a).length / krok)); v = Vector((0, 0, h))
@@ -177,7 +177,7 @@ def napis(s, text, p, k, v, barva):
 def raketa(s, p, d, L, r, spicka=CERVENY):
     """Bojová raketa: tělo, pás, ogiva, čtyři křidélka."""
     p, d = Vector(p), Vector(d).normalized(); q = lambda t: p + d * L * t
-    if not s.blizko: rotace(s, p, d, ((0, r), (L * .7, r), (L, .02)), 0xCFCBBE); return
+    if not s.blizko: rotace(s, p, d, ((0, r), (L * .7, r), (L, .02)), spicka); return
     rotace(s, p, d, ((0, r * .6), (.01, r), (L * .74, r)), 0xCFCBBE, 7); rotace(s, p, d, ((L * .74, r), (L * .86, r * .75), (L, .02)), spicka, 7)
     if s.blizko:
         u = d.cross(Vector((.3, .2, 1))).normalized()
@@ -207,7 +207,7 @@ def salupa(s):
     cd = lambda x, w, a, b: [Vector((x, y * w, b + (a - b) * v)) for y, v in ((1, 1), (.92, .4), (.55, 0), (-.55, 0), (-.92, .4), (-1, 1))]
     h = plast(s, [ch(*q) for q in H], SEDA[0], 1.5, .025, .02); d = plast(s, [cd(*q) for q in D], REZAVA[1], 1.5, .025, .02)
     zaplaty(s, h, 7, kde=lambda c, n: n.z > .7 or c.x < 3.2); stekance(s, h, 20); zaplaty(s, d, 9, kde=lambda c, n: n.z < .4); stekance(s, d, 8, 0x4A2A1C)
-    s.hranol((1.6, 5.2, 3.5, -1.5), (1.6, 6.4, 3.7, .1), TMA, 0x6A1C16)                    # hrdlo
+    s.hranol((1.6, 5.2, 3.5, -1.5), (1.6, 6.4, 3.7, .1), TRUP, 0x7A221A)                    # hrdlo
     s.valec((5.6, 0, -.62), (7.6, 0, -.62), .34, TMA, 0x24262A, 12); s.valec((7.4, 0, -.62), (7.9, 0, -.62), .44, TRUP, SEDA[2], 12); s.valec((7.85, 0, -.62), (7.93, 0, -.62), .3, TMA, 0x050505, 12)
     u = lambda T, x: next(tuple(p[i] + (q[i] - p[i]) * (x - p[0]) / (q[0] - p[0]) for i in range(4)) for p, q in zip(T, T[1:]) if p[0] <= x <= q[0])
     for k in (-1, 1):
@@ -216,7 +216,9 @@ def salupa(s):
             for a, b in zip(xs, xs[1:]):
                 p, q = u(T, a), u(T, b); f = lambda r, z: Vector((r[0], k * (r[1] - (.0 if z == 0 else .02) + .03), r[hr] + dol * z)); n = Vector((-(q[1] - p[1]) * k, (b - a) * k, .0)).normalized(); n = n if n.y * k > 0 else -n
                 nalepka(s, [f(p, 0), f(q, 0), f(q, .26), f(p, .26)], n, DASEN, .06)
-        for i in range(9):                                                                  # zuby: nahoře dlouhé, dole kratší a posunuté
+        if not s.blizko:                                                                    # z dálky méně zubů, zato velkých
+            for i in range(4): x = 3.4 + i * 1.75; w, d = u(H, x), u(D, x); s.valec((x, k * (w[1] - .13), w[3] + .1), (x + .1, k * (w[1] - .2), w[3] - 1.1), .4, TRUP, ZUB, 4, .02); s.valec((x + .85, k * (d[1] - .2), d[2] - .1), (x + .9, k * (d[1] - .25), d[2] + 1.0), .36, TRUP, ZUB, 4, .02)
+        for i in range(9 if s.blizko else 0):                                                                  # zuby: nahoře dlouhé, dole kratší a posunuté
             x = 3.0 + i * .84; w = u(H, x); v = (1.05, .7)[i % 2] * (1.12 - i * .05); y = k * (w[1] - .13)
             s.valec((x, y, w[3] + .06), (x + .1, y * .97, w[3] - v), .3 - i * .009, TRUP, ZUB, 4, .012)
             if i == 7: s.valec((10.4, k * 1.02, .5), (10.5, k * .98, -.05), .2, TRUP, ZUB, 4, .012)
@@ -225,8 +227,8 @@ def salupa(s):
         f = lambda x, v: (lambda r: Vector((x, k * r[1] * (1 - .06 * v / .72 if v < .72 else .94 - .32 * (v - .72) / .28), r[3] + (r[2] - r[3]) * v)))(u(H, x))
         n = (f(6.0, .5) - f(7.4, .5)).cross(f(6.6, .3) - f(6.6, .65)); n = n if n.y * k > 0 else -n; n.normalize()
         E = lambda b, o: [f(x, v) + n * o for x, v in b]
-        nalepka(s, E(((5.35, .42), (6.1, .24), (7.2, .28), (7.95, .46), (6.9, .6), (5.9, .63)), .03), n, ZUB, .05); nalepka(s, E(((6.5, .31), (6.95, .32), (7.08, .45), (6.95, .57), (6.5, .58), (6.36, .44)), .09), n, 0x15120F, .04)
-        nalepka(s, E(((5.0, .72), (5.3, .63), (6.9, .59), (8.15, .44), (8.25, .5), (6.9, .67)), .1), n, 0x2A2320, .07)
+        nalepka(s, E(((5.35, .42), (6.1, .24), (7.2, .28), (7.95, .46), (6.9, .6), (5.9, .63)), .03), n, ZUB, .05); nalepka(s, E(((6.4, .29), (6.95, .3), (7.12, .44), (6.95, .56), (6.4, .58), (6.25, .44)) if s.blizko else ((6.1, .28), (7.15, .3), (7.15, .56), (6.1, .58)), .09), n, 0x15120F, .04)
+        nalepka(s, E(((5.0, .77), (5.3, .69), (6.9, .64), (8.15, .5), (8.25, .56), (6.9, .73)), .1), n, 0x2A2320, .07)
         for i in range(3): nalepka(s, E(((3.5 + i * .42, .3), (3.66 + i * .42, .3), (3.5 + i * .42, .66), (3.34 + i * .42, .66)), .04), n, 0x2A2320, .05)       # žábry
         # hřbet ploutve prsní
         s.hranol((2.6, 4.4, .25, -1.7), (1.4, 2.4, .1, -3.3), TRUP, REZAVA[1], .04, k * 2.2)
@@ -288,7 +290,8 @@ def korzar(s):
     for x in (4.4, 6.0) if s.blizko else (5.2,): prihrada(s, (x, .4, -.2), (x - 1.6, PY + .9, PZ), .5, REZAVA[2], .6, .08)
     prihrada(s, (-12.6, .9, .2), (-14.0, PY + 1.6, PZ), .5, REZAVA[2], .6, .08)
     # příď ukradené lodi: zelené reflektory, kotva, zábradlí
-    for q in (-.42, .42): s.valec((13.7, LY + q, .1), (14.25, LY + q, .1), .42, TRUP, SEDA[2], 16); s.valec((14.2, LY + q, .1), (14.3, LY + q, .1), .33, TRUP, 0x58FFD2, 14); s.valec((14.28, LY + q, .1), (14.34, LY + q, .1), .15, TRUP, 0xD8FFF2, 10)
+    if not s.blizko: [s.kvadr((14.1, LY + q, .1), (.3, .7, 1.1), TRUP, 0x58FFD2) for q in (-.42, .42)]
+    for q in (-.42, .42) if s.blizko else (): s.valec((13.7, LY + q, .1), (14.25, LY + q, .1), .42, TRUP, SEDA[2], 16); s.valec((14.2, LY + q, .1), (14.3, LY + q, .1), .33, TRUP, 0x58FFD2, 14); s.valec((14.28, LY + q, .1), (14.34, LY + q, .1), .15, TRUP, 0xD8FFF2, 10)
     s.kvadr((13.3, LY, 1.98), (1.2, 1.9, .14), TRUP, REZAVA[1], .03); s.kvadr((11.8, LY + 1.52, .55), (.16, .16, 1.3), TMA, 0x33302C); s.kvadr((11.8, LY + 1.52, .0), (1.0, .18, .2), TMA, 0x33302C)
     for k in (-1, 1): zabradli(s, [(13.6, LY + k * .72, 1.95), (10.6, LY + k * 1.45, 1.82), (6.6, LY + k * 1.8, 1.66)])
     s.kvadr((10.6, LY, 1.9), (2.2, 1.3, .16), TRUP, REZAVA[2], .03, Matrix.Rotation(.04, 3, 'Y')); [s.valec((12.1, LY + q, 1.9), (12.1, LY + q, 2.35), .24, TRUP, SEDA[2], 12, .16) for q in (-.5, .5)]; [s.kvadr((5.3 + q, LY - .9, 1.78), (.6, .7, .26), TRUP, KREM[1], .03) for q in (0, .8)]
@@ -309,8 +312,8 @@ def korzar(s):
     # přistávací lyže pod kýlem
     for x in (7.4, .4, -7.2):
         P = [Vector((x - .7, LY + .5, -1.7)), Vector((x + .7, LY + .5, -1.7)), Vector((x + 1.1, LY + 1.5, -3.0)), Vector((x - .3, LY + 1.5, -3.0))]
-        for i in range(4): s.valec(P[i], P[(i + 1) % 4], .09, TMA, 0x8B877C, 6)
-        if s.blizko: s.valec(P[0].lerp(P[3], .55), P[1].lerp(P[2], .55), .06, TMA, 0x8B877C, 5); s.valec(P[3].lerp(P[2], .5), P[0].lerp(P[1], .5), .06, TMA, 0x8B877C, 5)
+        for i in range(4): s.valec(P[i], P[(i + 1) % 4], .09, TMA, 0x46443F, 6)
+        if s.blizko: s.valec(P[0].lerp(P[3], .55), P[1].lerp(P[2], .55), .06, TMA, 0x46443F, 5); s.valec(P[3].lerp(P[2], .5), P[0].lerp(P[1], .5), .06, TMA, 0x46443F, 5)
     # šachty: na každém trupu z jiné dílny
     for x, z, B in ((7.2, .1, SEDA), (4.6, .0, REZAVA), (-1.2, .1, KREM), (-6.6, .0, SEDA)): vrata(s, 1, x, LY + 2.12, z, 1.45, 1.6, B)
     for x, z, B in ((.2, .1, REZAVA), (-3.0, -.15, SEDA), (-6.2, .1, REZAVA), (-9.4, -.15, KREM)): vrata(s, -1, x, -PY + 1.9, PZ + z, 1.5, 1.6, B)
@@ -342,25 +345,25 @@ BARVY_KONT = [0xB4573A, 0x55799A, 0xA9ACA8, 0x5E8A6A, 0xC79A4A, 0x8F4A3A, 0x6E84
 
 
 def bedna(s, x, y, z, d, w, h, b):
-    """Přepravní kontejner: vlnitý plech mezi rohovými rámy."""
+    """Přepravní kontejner: vlnitý plech a dva pasy. Rohy skříně nesmí být zakryté, jinak je zapečený stín začerní."""
     s.kvadr((x, y, z), (d - .06, w - .08, h - .08), TRUP, b)
     if not s.blizko: return
     t = '%06x' % b; tm = sum(int(int(t[i:i + 2], 16) * .74) << (16 - i * 4) for i in (0, 2, 4))
-    for i in (-1, 1): s.kvadr((x + i * (d / 2 - .07), y, z), (.12, w, h), TRUP, tm)
-    for i in range(3): s.kvadr((x + (i - 1) * d * .23, y, z), (.1, w - .03, h - .03), TRUP, tm)
+    for i in (-1, 1): s.kvadr((x + i * (d / 2 - .2), y, z), (.12, w, h), TRUP, tm)
+    for i in range(3): s.kvadr((x + (i - 1) * d * .19, y, z), (.1, w - .03, h - .03), TRUP, tm)
 
 
 def vrata_vagonu(s, x, k, dolni, uhel, barva):
     """Půlka bočnice na pantech. Úhel 0 = zavřeno, jinak se vyklápí ven (dolní dolů, horní nahoru). Vrátí bod(podél, od pantu, ven)."""
     zh, v, o = (-2.35, 1.86, 1) if dolni else (1.12, 1.52, -1); c, q = math.cos(uhel), math.sin(uhel)
     ed = Vector((0, k * q, o * c)); en = Vector((0, k * c, -o * q)); b = Matrix((Vector((1, 0, 0)), ed, en)).transposed(); H = Vector((x, k * 3.32, zh)); bod = lambda a, d, n: H + b @ Vector((a, d, n))
-    deska_k(s, bod(0, v / 2 + .02, .06), (VAGON - .2, v, .14 if s.blizko else .22), TRUP, barva, b)
-    if s.blizko: plat(s, bod(0, v / 2 + .02, .17), (VAGON - .24, v - .04, .08), barva, b, .05)
+    deska_k(s, bod(0, v / 2 + .02, .06), (VAGON - .48, v, .14 if s.blizko else .22), TRUP, barva, b)
+    if s.blizko: plat(s, bod(0, v / 2 + .02, .17), (VAGON - .52, v - .04, .08), barva, b, .05)
     if s.blizko:
         s.valec(bod(-1.7, 0, .08), bod(1.7, 0, .08), .13, TRUP, STROJ[1], 7)
-        for i in (-1, 1): plat(s, bod(i * 1.93, v / 2, .24), (.14, v * .88, .07), LAK[0], b)
-        for i in (0,): plat(s, bod(i, v / 2, .23), (.08, v * .86, .05), LAK[1], b, .02)
-        plat(s, bod(1.3, v * .72, .23), (.5, .3, .06), STROJ[1], b); plat(s, bod(-1.4, v * .5, .23), (.3, .2, .05), STROJ[0], b)
+        for i in (-1, 1): plat(s, bod(i * 1.62, v / 2 + .02, .24), (.13, v * .78, .07), LAK[0], b)
+        for i in (0,): plat(s, bod(i, v / 2 + .02, .23), (.08, v * .78, .05), LAK[1], b, .02)
+        plat(s, bod(1.12, v * .7, .23), (.5, .3, .06), STROJ[1], b); plat(s, bod(-1.2, v * .5, .23), (.3, .2, .05), STROJ[0], b)
     return bod
 
 
@@ -399,7 +402,7 @@ def luzko(s, i, k):
     r = vrata_vagonu(s, x, k, False, uh, LAK[1])
     for a in (-1.95, 0, 1.95) if s.blizko else (): s.kvadr(r(a, .76, -.1), (.14, 1.45, .24), TRUP, ZLUTY if a else STROJ[2], 0, _baze(r))
     if s.blizko: deska_k(s, r(0, .76, -.06), (3.6, 1.1, .1), TRUP, STROJ[1], _baze(r))
-    for a in (-1.85, 1.85) if s.blizko else (): s.valec((x + a, k * 2.9, .7), r(a, .95, -.1), .07, TMA, 0xB9BDC0, 5); s.valec((x + a, k * 2.9, -1.9), q(a, 1.0, -.1), .07, TMA, 0xB9BDC0, 5)
+    for a in (-1.85, 1.85) if s.blizko else (): s.valec((x + a, k * 2.9, .7), r(a, .95, -.1), .07, TMA, 0xB9BDC0, 5)
 
 
 def _baze(q):
