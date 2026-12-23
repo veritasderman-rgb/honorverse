@@ -9,6 +9,9 @@ import {
   SKIRMISH_CLASSES, SKIRMISH_CLASSES_ENEMY,
 } from '../src/data/skirmish'
 import { sim } from '../src/sim/engine'
+import { SIM_DT } from '../src/sim/constants'
+import { isValidSimState } from '../src/sim/saveGuard'
+import type { SimState } from '../src/sim/types'
 import { isValidEntry, maxScore } from '../src/ui/leaderboardRules'
 import {
   applyDok, dokZeStavu, lzeVybrat, parseDok, POSILA, POSILA_ID, potvrdDok, prepni, pridel, zbyva,
@@ -89,6 +92,27 @@ describe('dok', () => {
     const prah = (sc: typeof out) => sc.triggers.flatMap(t => t.conditions)
       .find(c => c.kind === 'shipsDestroyedCount' && c.side === 'player')!.count!
     expect(prah(out)).toBe(prah(SCENARIOS.mission02) + 1)
+  })
+
+  it('po obnovení uložené mise platí práh porážky upravený posilou', () => {
+    const vstup = applyDok(SCENARIOS.mission02, dok({ vybrano: ['posila'] }))
+    const obnov = (s: SimState) => JSON.parse(JSON.stringify(s)) as SimState
+    const st = obnov(sim.create(vstup))
+    expect(isValidSimState(st)).toBe(true)
+    // dvě ztracené lodě: s posilou se ještě hraje dál
+    for (const x of st.ships.filter(x => x.side === 'player' && x.doctrine !== 'player').slice(0, 2)) x.destroyed = true
+    sim.tick(st, SIM_DT)
+    expect(st.outcome).toBe('running')
+  })
+
+  it('bez úprav se triggery do stavu neukládají a starý save jde dál hrát', () => {
+    const st = sim.create(SCENARIOS.mission02)
+    expect(st.triggers).toBeUndefined()
+    const stary = JSON.parse(JSON.stringify(st)) as SimState
+    expect(isValidSimState(stary)).toBe(true)
+    sim.tick(stary, SIM_DT)
+    expect(stary.outcome).toBe('running')
+    expect(isValidSimState({ ...stary, triggers: [null] })).toBe(false)
   })
 
   it('potvrzení smaže jizvy opravené lodi a uzdraví člena posádky', () => {
