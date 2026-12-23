@@ -420,7 +420,7 @@ describe('komunikační triggery (kind comm)', () => {
   it('mise 1–4 obsahují komunikaci a speakery jen z ART_PROMPTS sady', () => {
     const allowed = new Set([
       'captain', 'xo', 'engineer', 'tactical', 'comms',
-      'enemy-captain', 'pirate', 'station', 'governor',
+      'enemy-captain', 'pirate', 'station', 'governor', 'rival', 'skipper',
     ])
     for (const m of [mission01, mission02, mission03, mission04]) {
       const comms = m.triggers.flatMap(t => t.actions.filter(a => a.kind === 'comm'))

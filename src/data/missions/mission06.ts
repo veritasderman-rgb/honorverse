@@ -7,13 +7,13 @@
  * Viz docs/GAME_DESIGN.md kap. 7.
  *
  * Id lodí (pořadí pole ships, od 1):
- *   1 = ANS Resolute (hráč), 2–4 = pronásledovatelé, 5 = bóje „Hyperlimit".
+ *   1 = ANS Bastion (hráč), 2–4 = pronásledovatelé, 5 = bóje „Hyperlimit".
  * Zvratem spawnuté lodě mají pevná id: 9041 = ANS Vytrvalá, 9042 = ANS Naděje
  * (ve skutečnosti imperiální léčka — trigger je přepne na stranu enemy).
  */
 import type { Scenario } from '../../sim/types'
 
-const RESOLUTE = 1
+const BASTION = 1
 const PURSUERS = [2, 3, 4]
 const BUOY = 5
 const DECOY1 = 9041
@@ -23,7 +23,7 @@ export const mission06: Scenario = {
   id: 'mission06',
   title: 'Ústup od Tharsis',
   briefing:
-    'Střetnutí u Tharsis jsme prohráli. ANS Resolute ustupuje s vyřazeným '
+    'Střetnutí u Tharsis jsme prohráli. ANS Bastion ustupuje s vyřazeným '
     + 'zadním impelerovým prstencem, potrhaným pravým bočním štítem a polovinou '
     + 'levobokých šachet — a za zádí visí imperiální svaz, který je '
     + 'RYCHLEJŠÍ než ty. Jediná šance: udržet náskok do hyperlimitu, šetřit '
@@ -38,7 +38,7 @@ export const mission06: Scenario = {
   ships: [
     {
       // hráčův poškozený těžký křižník v plném úprku (8000 km/s po +x)
-      classId: 'ca-bastion', side: 'player', name: 'ANS Resolute',
+      classId: 'ca-bastion', side: 'player', name: 'ANS Bastion',
       pos: { x: 0, y: 0 }, vel: { x: 8_000, y: 0 }, doctrine: 'player',
       hull: 180, // z 300 — šrámy z prohraného střetnutí
       subsystems: {
@@ -70,12 +70,12 @@ export const mission06: Scenario = {
       classId: 'merch-freighter', side: 'neutral', name: 'Hyperlimit',
       pos: { x: 190_000_000, y: 0 }, vel: { x: 0, y: 0 },
       doctrine: 'buoy', wedgeOn: false, throttle: 0,
-      desc: 'Navigační bóje na hyperlimitu — pro Resolute čára života: za ní se dá skočit domů i s tím, co zbylo z eskadry… a se záznamy z Tharsis.',
+      desc: 'Navigační bóje na hyperlimitu — pro Bastion čára života: za ní se dá skočit domů i s tím, co zbylo z eskadry… a se záznamy z Tharsis.',
     },
   ],
 
   objectives: [
-    { id: 'obj-escape', text: 'Doveď poškozenou Resolute za hyperlimit (k bóji)', state: 'open' },
+    { id: 'obj-escape', text: 'Doveď poškozený Bastion za hyperlimit (k bóji)', state: 'open' },
   ],
 
   triggers: [
@@ -86,7 +86,62 @@ export const mission06: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm06-c1', speaker: 'engineer',
-          text: 'Inženýr: „Zadní prstenec drží na 35 %, víc z něj nedostanu. Jestli nás dohoní, s tímhle bočním štítem druhé kolo nepřežijeme."',
+          text: 'Zadní prstenec kulhá a víc mi holka nedá. Nedivím se jí, šéfe, dneska už toho odnesla dost.',
+        },
+      ],
+    },
+    {
+      // Reyes: stav honičky
+      id: 'trg-talk-count', once: true,
+      conditions: [{ kind: 'time', t: 40 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm06-c5', speaker: 'tactical', calm: true,
+          text: 'Tři lodě za zádí, 35 milionů kilometrů. Přibližují se o tisíc za sekundu.',
+        },
+      ],
+    },
+    {
+      // Sarnow: čím se dá bránit
+      id: 'trg-talk-roll', once: true,
+      conditions: [{ kind: 'time', t: 75 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm06-c6', speaker: 'xo', calm: true,
+          text: 'Pravý boční štít druhou salvu neunese. Rolujte k nim klínem, kapitáne, ten unese všechno.',
+        },
+      ],
+    },
+    {
+      // Okafor hledá živé (sází naději před léčku)
+      id: 'trg-talk-silence', once: true,
+      conditions: [{ kind: 'time', t: 600 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm06-c7', speaker: 'comms', calm: true,
+          text: 'Volám eskadru dokola, pane, Vytrvalou, Naději, kohokoli. Na tom kanálu slyším jenom sebe.',
+        },
+      ],
+    },
+    {
+      // Reyes počítá i lodě
+      id: 'trg-talk-squadron', once: true,
+      conditions: [{ kind: 'time', t: 620 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm06-c8', speaker: 'tactical', calm: true,
+          text: 'Eskadra měla sedm lodí. Počítám jednu.',
+        },
+      ],
+    },
+    {
+      // Havel osloví mrtvou; nikdo to nekomentuje
+      id: 'trg-talk-habit', once: true,
+      conditions: [{ kind: 'time', t: 1100 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm06-c9', speaker: 'engineer', calm: true,
+          text: 'Vokounová, podej mi ten… Nic. Prstenec drží.',
         },
       ],
     },
@@ -115,21 +170,20 @@ export const mission06: Scenario = {
           },
         },
         {
-          // detail v senzorových datech — jediné varování, které dostaneš
           kind: 'comm', vo: 'm06-c2', speaker: 'comms',
-          text: 'Spojař: „Záchranná eskadra Vytrvalá a Naděje vysílá správné kódy… ale signál je o 40 ms mimo protokol. Možná jen rozladěný vysílač. Možná ne."',
+          text: 'Vytrvalá a Naděje, kódy sedí, pane, oni žijí! Jenom ten signál je 40 ms mimo protokol, a Vytrvalá nikdy nebyla mimo ani o jednu.',
         },
       ],
     },
     {
       // ZVRAT (2. dějství): přiblížení k „záchraně" sklapne past
       id: 'trg-trap-close-1', once: true,
-      conditions: [{ kind: 'distanceBelow', shipA: RESOLUTE, shipB: DECOY1, distance: 12_000_000 }],
+      conditions: [{ kind: 'distanceBelow', shipA: BASTION, shipB: DECOY1, distance: 12_000_000 }],
       actions: [{ kind: 'setFlag', flag: 'trap-sprung' }],
     },
     {
       id: 'trg-trap-close-2', once: true,
-      conditions: [{ kind: 'distanceBelow', shipA: RESOLUTE, shipB: DECOY2, distance: 12_000_000 }],
+      conditions: [{ kind: 'distanceBelow', shipA: BASTION, shipB: DECOY2, distance: 12_000_000 }],
       actions: [{ kind: 'setFlag', flag: 'trap-sprung' }],
     },
     {
@@ -142,8 +196,76 @@ export const mission06: Scenario = {
         { kind: 'setDoctrine', shipId: DECOY1, doctrine: 'hunter' },
         { kind: 'setDoctrine', shipId: DECOY2, doctrine: 'hunter' },
         {
-          kind: 'comm', vo: 'm06-c3', speaker: 'enemy-captain',
-          text: 'IDS Pollux (alias „Vytrvalá"): „Výborně, Resolute, přesně podle plánu. Kladivo za vámi, kovadlina před vámi. Vypněte klín."',
+          kind: 'comm', vo: 'm06-c3', speaker: 'rival',
+          text: 'Kapitán Arriaga, IDS Pollux. Jméno Vytrvalá jsem si jen půjčil, kapitáne Rowane, její posádka už ho nepotřebuje.',
+        },
+        {
+          kind: 'comm', vo: 'm06-c4', speaker: 'comms', calm: true,
+          text: 'Já to slyšel, pane. Slyšel jsem to a řekl jsem to moc potichu.',
+        },
+      ],
+    },
+    {
+      // hádka o záchranu: Havel chce věřit (a mýlí se)
+      id: 'trg-talk-want', once: true,
+      conditions: [{ kind: 'time', t: 1820 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm06-c10', speaker: 'engineer', calm: true,
+          text: 'Rozladěný vysílač má po takovém dni každý. Oni mají doktora, šéfe, a já dole pět lidí, co ho potřebujou.',
+        },
+      ],
+    },
+    {
+      // Reyes: druhá stopa, bez výkladu
+      id: 'trg-talk-clean', once: true,
+      conditions: [{ kind: 'time', t: 1840 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm06-c11', speaker: 'tactical', calm: true,
+          text: 'Dva lehké křižníky, klíny čisté. Poškození po Tharsis: nula.',
+        },
+      ],
+    },
+    {
+      // Sarnow nerozhodne za hráče
+      id: 'trg-talk-decide', once: true,
+      conditions: [{ kind: 'time', t: 1860 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm06-c12', speaker: 'xo', calm: true,
+          text: 'Strojovna jim věřit chce, spojař nemůže. Rozhodnout musíte vy, kapitáne.',
+        },
+      ],
+    },
+    {
+      // prokouknutá léčka: Arriaga se představí stejně
+      id: 'trg-trap-avoided', once: true,
+      conditions: [
+        // léčka zůstala za zádí (x > 90 mil. km) a nesklapla
+        { kind: 'flagNot', flag: 'trap-sprung' },
+        { kind: 'distanceBelow', shipA: BASTION, shipB: BUOY, distance: 100_000_000 },
+      ],
+      actions: [
+        { kind: 'setFlag', flag: 'trap-avoided' },
+        {
+          kind: 'comm', vo: 'm06-c13', speaker: 'rival',
+          text: 'Kapitán Arriaga, IDS Pollux. Čtyřicet milisekund, kapitáne Rowane, zapíšu si, že u vás někdo poslouchá.',
+        },
+        {
+          kind: 'comm', vo: 'm06-c14', speaker: 'comms', calm: true,
+          text: 'On o té chybě věděl, pane. Věděl o ní a stejně ho tak poslali, tak… kdo koho tam vlastně neposlouchá?',
+        },
+      ],
+    },
+    {
+      // Havel mluví s lodí
+      id: 'trg-talk-home', once: true,
+      conditions: [{ kind: 'distanceBelow', shipA: BASTION, shipB: BUOY, distance: 40_000_000 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm06-c15', speaker: 'engineer', calm: true,
+          text: 'Ještě kousek, holka. Doma ti vyměním, co si řekneš, i kdybych to měl ukrást Admiralitě ze dveří.',
         },
       ],
     },
@@ -151,17 +273,17 @@ export const mission06: Scenario = {
       // výhra: poškozená loď za hyperlimitem (u bóje)
       id: 'trg-escape', once: true,
       // velkorysý poloměr: hráč po vyhýbacím oblouku nemusí trefit přesný bod
-      conditions: [{ kind: 'distanceBelow', shipA: RESOLUTE, shipB: BUOY, distance: 15_000_000 }],
+      conditions: [{ kind: 'distanceBelow', shipA: BASTION, shipB: BUOY, distance: 15_000_000 }],
       actions: [
         { kind: 'objectiveComplete', objectiveId: 'obj-escape' },
-        { kind: 'winMission', text: 'ANS Resolute přešla hyperlimit a zmizela v hyperprostoru. Tharsis si necháme na jindy.' },
+        { kind: 'winMission', text: 'ANS Bastion přešla hyperlimit a zmizela v hyperprostoru. Tharsis si necháme na jindy.' },
       ],
     },
     {
       // prohra: zničení hráče
       id: 'trg-player-destroyed', once: true,
-      conditions: [{ kind: 'shipDestroyed', shipId: RESOLUTE }],
-      actions: [{ kind: 'loseMission', text: 'ANS Resolute se nedostala k hyperlimitu.' }],
+      conditions: [{ kind: 'shipDestroyed', shipId: BASTION }],
+      actions: [{ kind: 'loseMission', text: 'ANS Bastion se nedostala k hyperlimitu.' }],
     },
   ],
 }

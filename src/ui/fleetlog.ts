@@ -24,6 +24,33 @@ export interface FleetLog {
   kills: number
 }
 
+/** těžké křižníky sloučené do domovské lodi Bastion (prosinec 2026) */
+const MERGED_INTO_BASTION = ['ANS Resolute', 'ANS Vanguard']
+const HOME_CRUISER = 'ANS Bastion'
+
+/**
+ * Staré uložené hry: mise 6 a 8 se dřív létaly na Resolute a Vanguardu.
+ * Jejich bitvy patří Bastionu — posádka je táž. Vanguard z vedlejší mise 3
+ * je jiná loď (bitevní křižník), proto rozhoduje i třída.
+ */
+export function migrateFleet(log: FleetLog): FleetLog {
+  const ships = { ...log.ships }
+  let battles = 0
+  for (const name of MERGED_INTO_BASTION) {
+    if (ships[name]?.classId !== 'ca-bastion') continue
+    battles += ships[name].battles
+    delete ships[name]
+  }
+  if (battles > 0) {
+    const home = ships[HOME_CRUISER] ?? { classId: 'ca-bastion', battles: 0 }
+    ships[HOME_CRUISER] = { ...home, battles: home.battles + battles }
+  }
+  // domovská loď se do památníku nepřevádí: v dalších misích létá dál
+  const lost = log.lost.filter(l =>
+    !(MERGED_INTO_BASTION.includes(l.name) && l.classId === 'ca-bastion'))
+  return { ...log, ships, lost }
+}
+
 const empty = (): FleetLog => ({ ships: {}, lost: [], kills: 0 })
 
 export function loadFleet(): FleetLog {
@@ -31,7 +58,7 @@ export function loadFleet(): FleetLog {
     const raw = localStorage.getItem(KEY)
     if (!raw) return empty()
     const p = JSON.parse(raw) as Partial<FleetLog>
-    return { ships: p.ships ?? {}, lost: p.lost ?? [], kills: p.kills ?? 0 }
+    return migrateFleet({ ships: p.ships ?? {}, lost: p.lost ?? [], kills: p.kills ?? 0 })
   } catch { return empty() }
 }
 

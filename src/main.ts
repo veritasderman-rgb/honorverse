@@ -45,6 +45,7 @@ import {
 import { checkNickname, isValidEmail } from './ui/leaderboardRules'
 import { leaderTable } from './ui/leaderboardView'
 import type { Scenario, SimEvent, SimState } from './sim/types'
+import { VO_SILENT } from './data/voSilent'
 import { localizeEventText } from './data/localizeEvent'
 
 // Initialize Vercel Web Analytics
@@ -885,7 +886,7 @@ const MISSION_SCENES: Record<string, string> = {
   mission03: 'scene-qship',          // obchodník odhaluje skrytý arzenál (Mercator!)
   mission04: 'scene-imperial-ca',    // imperiální křižník zblízka (co Aurora fotí)
   mission05: 'scene-missile-storm',  // královský křižník v raketové bouři (saturace)
-  mission06: 'scene-royal-ca',       // Resolute běží domů
+  mission06: 'scene-royal-ca',       // Bastion běží domů
   mission07: 'scene-bc-pods',        // bitevní křižník vypouští plošiny (nájezd)
   mission08: 'scene-crossfire',      // křižná palba do otevřeného hrdla (stěna)
   mission09: 'scene-dn-alpha',       // superdreadnought vypouští roje modulů
@@ -1003,6 +1004,7 @@ function voPlayer(name: string): HTMLElement {
   const wrap = document.createElement('div')
   wrap.className = 'vo-row'
   wrap.style.display = 'none'
+  if (VO_SILENT.has(name)) return wrap // text se změnil, nahrávka ještě ne
   // <audio> s více <source> — prohlížeč si vybere první přehratelný formát
   // (mp3 preferovaný; m4a/wav pro pohodlí při nahrávání)
   const audio = document.createElement('audio')

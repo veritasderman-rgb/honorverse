@@ -118,8 +118,8 @@ export const MISSION_TEXT_EN: Record<string, string> = {
     'A navigation point on the Cádiz hyper limit. Past this line Aurora can jump into hyperspace — the only way home with the records.',
   'Navigační bóje na hyperlimitu soustavy — hranici, za kterou gravitační studna hvězdy dovolí přechod do hyperprostoru. Kdo ji protne, je pryč.':
     'A navigation buoy on the system\'s hyper limit — the line beyond which the star\'s gravity well permits translation into hyperspace. Whoever crosses it is gone.',
-  'Navigační bóje na hyperlimitu — pro Resolute čára života: za ní se dá skočit domů i s tím, co zbylo z eskadry… a se záznamy z Tharsis.':
-    'A navigation buoy on the hyper limit — Resolute\'s lifeline: beyond it she can jump home with what is left of the squadron… and the Tharsis records.',
+  'Navigační bóje na hyperlimitu — pro Bastion čára života: za ní se dá skočit domů i s tím, co zbylo z eskadry… a se záznamy z Tharsis.':
+    'A navigation buoy on the hyper limit — Bastion\'s lifeline: beyond it she can jump home with what is left of the squadron… and the Tharsis records.',
   'Navigační bóje zásobovací trasy — bod předání konvoje eskortě pohraniční stanice. Doveď sem obchodníky a služba je splněna.':
     'A supply-route navigation buoy — the convoy hand-off point to the border station\'s escort. Bring the merchantmen here and the duty is done.',
   'Nákladní loď na lince Křižovatky — civilní provoz s platným tranzitem a manifestem, který výjimečně sedí.':

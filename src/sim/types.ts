@@ -98,6 +98,8 @@ export type DriveModeOrder = DriveMode | 'auto'
 export type Speaker =
   | 'captain' | 'xo' | 'engineer' | 'tactical' | 'comms'
   | 'enemy-captain' | 'pirate' | 'station' | 'governor'
+  // pojmenované postavy mimo posádku: stálý protivník a kapitán Cygnusu
+  | 'rival' | 'skipper'
 
 /**
  * Řízení palby lodi. Režimy:
@@ -403,6 +405,8 @@ export interface SimEvent {
   count?: number
   /** UI: událost, u které má komprese času spadnout na 1× */
   slowdown?: boolean
+  /** kind 'comm': rozhovor posádky — toast ano, zpomalení času ne */
+  calm?: boolean
   /**
    * Světová pozice události (km) — pro vizuální efekty plotu (jiskry CM,
    * paprsky PDLC, detonace, exploze, vraky). Deterministická (pozice
@@ -466,6 +470,8 @@ export interface TriggerAction {
   speaker?: Speaker
   /** kind 'comm': id namluvené repliky (docs/VO_LINES.md) */
   vo?: string
+  /** kind 'comm': rozhovor posádky, který nemá zpomalit čas ani přebít hlášení */
+  calm?: boolean
   /** kind 'setSide': nová strana lodi (převlečené lodě — zvraty misí) */
   side?: Side
   /** kind 'podSalvo': cíl a počet raket salvy z raketových podů */

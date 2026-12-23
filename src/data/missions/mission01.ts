@@ -128,23 +128,23 @@ export const mission01: Scenario = {
     {
       // vzdorovitá odpověď Cygnusu
       id: 'trg-comm-cygnus-reply', once: true,
-      conditions: [{ kind: 'time', t: 25 }],
+      conditions: [{ kind: 'time', t: 16 }],
       actions: [
         {
-          kind: 'comm', vo: 'm01-c2', speaker: 'enemy-captain',
+          kind: 'comm', vo: 'm01-c2', speaker: 'skipper',
           text: 'Cygnus: „Kontrolo, vezeme zemědělské stroje a máme skluz. Tohle si vyřídíme s vaším guvernérem — nezdržujte nás."',
         },
       ],
     },
     {
-      // předzvěst: spojař zachytí detail, který k „uhlířské bárce" nesedí
+      // předzvěst: spojař zachytí detail, který k „zemědělským strojům" nesedí
       // (foreshadowing zvratu — přichází PŘED útěkem, hráč dostane šanci zbystřit)
       id: 'trg-comm-foreshadow', once: true,
-      conditions: [{ kind: 'time', t: 15 }],
+      conditions: [{ kind: 'time', t: 25 }],
       actions: [
         {
           kind: 'comm', vo: 'm01-c3', speaker: 'comms',
-          text: 'Kapitáne… zachytávám provoz Cygnusu s Bránou. Obsah sedí, ale to šifrování ne — civilní bárky jedou na komerčním kódu, tohle je vojenská třída D. Buď si koupili pancéřovanou vysílačku… nebo nevezou zemědělské stroje.',
+          text: 'Pane, ten Cygnus mluví slušně, ale šifruje to vojenskou třídou D, a tu si traktorista nepořídí, teda leda že by ty traktory střílely. Můžu se plést, ale já se fakt nepletu.',
         },
       ],
     },
@@ -159,25 +159,19 @@ export const mission01: Scenario = {
         { kind: 'setFlag', flag: 'runner-fleeing' },
         { kind: 'revealClass', shipId: CYGNUS },
         {
-          // callback na předzvěst + automatická výzva ke kapitulaci
           kind: 'comm', vo: 'm01-c4', speaker: 'comms',
-          text: 'Říkal jsem, že ta vysílačka smrdí! Vysílám výzvu: „Cygnusi, zastavte a vypněte klín, nebo zahájíme palbu." …Neodpovídají, kapitáne.',
+          text: 'Cygnusi, zastavte a vypněte klín! A nic, pane, vůbec nic, oni mi normálně zavěsili, takhle se přece traktory nevozí.',
         },
       ],
     },
     {
-      // ŠKOLA AKCELERACE: klín dává zrychlení, ne rychlost — rychlost se
-      // střádá a náskok roste kvadraticky (proto se honičky vyhrávají hned)
+      // ŠKOLA AKCELERACE: klín dává zrychlení, ne rychlost; propočet viz hlavička
       id: 'trg-tut-accel', once: true,
       conditions: [{ kind: 'flag', flag: 'runner-fleeing' }, { kind: 'time', t: 70 }],
       actions: [
         {
           kind: 'comm', vo: 'm01-c5', speaker: 'tactical',
-          text: 'ŠKOLA MANÉVRU: impelerový klín nedává rychlost, dává ZRYCHLENÍ — rychlost se '
-            + 'STŘÁDÁ. Na plný výkon nabíráme přes tři sta kilometrů za sekundu KAŽDOU MINUTU '
-            + 'a on taky; kdo zrychlí dřív a víc, jeho náskok neroste lineárně, ale kvadraticky. '
-            + 'Honičky se vyhrávají v prvních minutách, ne na konci — každá vteřina zaváhání teď '
-            + 'znamená stovky tisíc kilometrů u hyperlimitu.',
+          text: 'Plný tah: my přibereme 306 kilometrů za sekundu každou minutu, on 247. Minuta čekání teď, statisíce kilometrů u hyperlimitu.',
         },
       ],
     },
@@ -192,12 +186,7 @@ export const mission01: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm01-c6', speaker: 'xo',
-          text: 'První důstojník: „Doháníme ho s velkým převýšením rychlosti — a NEBRZDÍME. '
-            + 'Cílem není se s ním potkat, ale PROLÉTNOUT kolem: brzdění by trvalo stejně dlouho '
-            + 'jako celý rozjezd a vyrovnat rychlosti znamená bít se za jeho podmínek. Naše salvy '
-            + 'náš vektor ZDĚDÍ — odpal po směru letu doletí dál, dorazí rychleji a jeho obraně '
-            + 'nedá skoro žádný čas. Vyšší rychlost a správný směr JSOU zbraň: rychlejší loď si '
-            + 'vybírá, kdy a kde se bojuje — a jestli vůbec."',
+          text: 'Nebrzděte, kapitáne. Proletíme kolem něj, salva zdědí naši rychlost a jeho obraně nezbude čas.',
         },
       ],
     },
@@ -208,7 +197,62 @@ export const mission01: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm01-c7', speaker: 'xo',
-          text: 'První důstojník: „Táhne přes čtyři sta g — na standardních osmdesáti procentech ho NEdoženeme. Doporučuju plný výkon; a jestli jsme zaváhali, zbývá jedině nouzových sto dvacet. Boční štíty to položí na kolena, ale on stejně skoro nemá čím střílet."',
+          text: 'Na osmdesát procent bychom ho nedohonili, kapitáne. Plný tah oslabí boční štíty, ale on skoro nemá čím střílet.',
+        },
+      ],
+    },
+    {
+      // Reyes: druhý kus důkazu, čistě v číslech
+      id: 'trg-talk-mass', once: true,
+      conditions: [{ kind: 'time', t: 32 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm01-c10', speaker: 'tactical', calm: true,
+          text: 'Hmotnost Cygnusu sedí na dvě procenta. Kompenzátor je o dvě třídy silnější, než ten trup potřebuje.',
+        },
+      ],
+    },
+    {
+      // Sarnow se představuje: známkuje i spojaře
+      id: 'trg-talk-first-grade', once: true,
+      conditions: [{ kind: 'flag', flag: 'runner-fleeing' }, { kind: 'time', t: 55 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm01-c11', speaker: 'xo', calm: true,
+          text: 'To byla první užitečná věta, kterou od vás dnes slyším, praporčíku Okafore. Kapitáne, čekám na kurz.',
+        },
+      ],
+    },
+    {
+      // Havel: loď je živá; varování před nouzovým výkonem
+      id: 'trg-talk-chief', once: true,
+      conditions: [{ kind: 'flag', flag: 'runner-fleeing' }, { kind: 'time', t: 140 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm01-c12', speaker: 'engineer', calm: true,
+          text: 'Štíty holce klidně odložte, stejně ji škrtí v ramenou. Jen mi ji nežeňte přes stovku, šéfe, to pak prstence zpívají a není to veselá písnička.',
+        },
+      ],
+    },
+    {
+      // mezihra dlouhé honičky: posádka mluví mezi sebou
+      id: 'trg-talk-intercom-1', once: true,
+      conditions: [{ kind: 'flag', flag: 'runner-fleeing' }, { kind: 'time', t: 600 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm01-c13', speaker: 'engineer', calm: true,
+          text: 'Julesi, ta nová první důstojnice mi přeměřila vůli u ventilů. Seděla na mikron a ona se tvářila, že jsem ji zklamal.',
+        },
+      ],
+    },
+    {
+      // … a Sarnow to slyší
+      id: 'trg-talk-intercom-2', once: true,
+      conditions: [{ kind: 'flag', flag: 'runner-fleeing' }, { kind: 'time', t: 620 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm01-c14', speaker: 'xo', calm: true,
+          text: 'Máte otevřený interkom, šéfinženýre. Zklamal mě až ten hrnek na reaktoru.',
         },
       ],
     },
@@ -222,12 +266,8 @@ export const mission01: Scenario = {
       actions: [
         { kind: 'objectiveComplete', objectiveId: 'obj-inspect' },
         {
-          // LEKCE RAKETOVÉHO BOJE: zblízka je salva poprava — tady to hráč
-          // poprvé uvidí naživo (runner nemá skoro žádnou obranu)
           kind: 'comm', vo: 'm01-c8', speaker: 'tactical',
-          text: 'Jsme na milion kilometrů — a tohle je vzdálenost, na které rakety ZABÍJEJÍ. '
-            + 'Krátký let znamená, že obrana cíle skoro nestihne reagovat. Doporučuji plnou '
-            + 'salvu; kdyby běžel dál, AUTO palba to dokončí za nás.',
+          text: 'Milion kilometrů. Obrana cíle stihne jeden pokus, my tři rakety na bok.',
         },
       ],
     },

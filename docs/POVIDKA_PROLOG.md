@@ -22,7 +22,7 @@ proti plné stěně. Parametry z Cádizu, čtyři Toleda v centru sestavy."
 
 Postavil se na velitelský ochoz a díval se, jak se v projekci rozsvěcí
 čtyřicet impelerových klínů, každý z nich hvězda o síle malého slunce,
-každá z nich sto tisíc tun oceli, lidí a matematiky. Za sedm let od konce
+každá z nich sto tisíc tun oceli, lidí a matematiky. Za pět let od konce
 války odvelel v tomhle sále tři sta simulovaných bitev a pořád, pokaždé,
 mu na okamžik vyschlo v ústech.
 
@@ -46,9 +46,10 @@ Celní hlídka u Strážné brány byla přidělení, kterým Královské námo�
 trestalo ambice.
 
 Poručík Alex Rowan, dočasně velící torpédoborci ANS Dauntless, to věděl
-naprosto přesně, protože mu to jeho ročníkový důstojník řekl do očí:
-*„Rok budete počítat obchodníky, Rowane. Naučí vás to pokoře, nebo vás to
-zabije nudou. Admiralita je spokojená s oběma výsledky."*
+naprosto přesně, protože mu to na Akademii řekla do očí instruktorka Elin
+Sarnow, nejpřísnější ze všech: *„Rok budete počítat obchodníky, Rowane.
+Naučí vás to pokoře, nebo vás to zabije nudou. Admiralita je spokojená s
+oběma výsledky."*
 
 Deset měsíců počítal obchodníky. Křižovatka jich chrlila tisíce: jediný
 známý svazek stabilních červích děr v sektoru, mýtná brána mezi jádrem
@@ -58,26 +59,30 @@ mýto a mysleli si, že jsou první, koho to napadlo.
 
 Jedenáctý měsíc přiletěl Cygnus.
 
-„Kontrola Brány hlásí podezřelý manifest, pane," řekla spojařka, praporčík
-Iris Vellová. „Nákladní loď Cygnus, registrace neutrální, deklarovaný
-náklad zemědělské stroje pro Pomezí. Hmotnostní profil sedí… skoro."
+Téhož rána nastoupila na Dauntless nová první důstojnice. Nadporučík Elin
+Sarnow přišla s jedním kufrem a rozkazem, o který si sama požádala. Proč,
+to neřekla.
+
+„Pane, Kontrola Brány hlásí podezřelý manifest," vyhrkl spojař, praporčík
+Jules Okafor. „Nákladní loď Cygnus, registrace neutrální, deklarovaný
+náklad zemědělské stroje pro Pomezí, a hmotnostní profil sedí, teda…
+skoro sedí, pane."
 
 „Skoro," opakoval Rowan.
 
-„Kompenzátorová signatura je o dvě třídy silnější, než by odpovídalo
-trupu, pane," řekl taktický důstojník, poručík Deven Hale, aniž zvedl oči
-od displeje. „Buď vezou zemědělské stroje z osmia, nebo má ten obchodník
-pod palubou vojenský kompenzátor."
+„Kompenzátorová signatura o dvě třídy silnější, než odpovídá trupu,"
+řekla taktická důstojnice, poručík Dana Reyes, aniž zvedla oči od displeje.
+„Buď zemědělské stroje z osmia, nebo vojenský kompenzátor pod palubou."
 
 Rowan se podíval na plot. Cygnus stál pětadvacet milionů kilometrů od
 terminálu, klín na volnoběh, vzorný občan. Hyperlimit soustavy ležel
 dalších dvě stě dvacet pět milionů kilometrů za ním — jantarová čára na
 displeji, hranice, za kterou se dá skočit do hyperprostoru a zmizet.
 
-„Vellová, spojte mi Kontrolu Brány. Hale — spočítejte mi dostih. Kdyby se
+„Okafore, spojte mi Kontrolu Brány. Reyes — spočítejte mi dostih. Kdyby se
 ten vzorný občan rozhodl běžet."
 
-Ta čísla si pamatoval ještě po sedmi letech. Dauntless, třída Vichr:
+Ta čísla si pamatoval ještě po šesti letech. Dauntless, třída Vichr:
 pět set dvacet gé na plném vojenském výkonu. Přestavěný obchodník
 s vojenským kompenzátorem: řekněme čtyři sta dvacet. Na plný výkon ho
 doženou dřív, než protne hyperlimit — s rezervou. Na standardních
@@ -94,20 +99,21 @@ a připravte se na celní kontrolu. Dauntless je na cestě k vám."
 „Kontrolo, vezeme zemědělské stroje a máme skluz," odpověděl Cygnus
 hlasem uraženého živnostníka. „Tohle si vyřídíme s vaším guvernérem."
 
-„Kapitáne," řekla Vellová pomalu, „zachytávám jejich provoz s Bránou.
-Obsah sedí. Ale to šifrování ne — civilní bárky jedou na komerčním kódu.
-Tohle je vojenská třída D. Buď si koupili pancéřovanou vysílačku…"
+„Pane, zachytávám jejich provoz s Bránou," spustil Okafor. „Obsah sedí,
+ten je v pořádku, ale to šifrování ne — civilní bárky jedou na komerčním
+kódu a tohle je vojenská třída D, teda buď si koupili pancéřovanou
+vysílačku…"
 
-„…nebo nevezou zemědělské stroje," dokončil Hale.
+„…nebo nevezou zemědělské stroje," dokončila Reyes.
 
 Čtyřicet sekund nato Cygnus odhodil masku a rozběhl se k hyperlimitu na
 výkon, jaký žádný obchodník mít neměl, a Rowan strávil následující tři
-hodiny nejpoučnější honičkou svého života. Naučila ho, že standardní
-výkon je prohra, plný výkon je matematika a nouzových sto dvacet procent
-je ruleta, ve které inženýr vyhrožuje výpovědí. Naučila ho, že rakety
-odpálené na deset milionů kilometrů jsou drahý ohňostroj — a že tatáž
-salva z milionu kilometrů je poprava, protože obrana cíle prostě nestihne
-zareagovat.
+hodiny nejpoučnější honičkou svého života. Naučila ho, že standardní výkon
+je prohra, plný výkon je matematika a nouzových sto dvacet procent je
+ruleta, ve které šéfinženýr Tomáš „Chief" Havel vyhrožuje výpovědí. Naučila
+ho, že rakety odpálené na deset milionů kilometrů jsou drahý ohňostroj — a
+že tatáž salva z milionu kilometrů je poprava, protože obrana cíle prostě
+nestihne zareagovat.
 
 A když se Cygnus konečně vzdal, s vyřazeným zadním prstencem a výsadkovou
 četou v přechodové komoře, naučila ho ještě jednu věc.
@@ -246,12 +252,11 @@ bylo udělat z Pomezí důvod k anexi.
 Dauntless eskortovala čtyři obchodníky s municí a náhradními díly pro
 pohraniční stanice a Rowan měl od vyplutí nepříjemný pocit mezi lopatkami.
 
-„Kontakt," ohlásil Hale. „Impelerový klín, konstantní směřování, klasifikace
-šalupa. Jde přímo po konvoji. Drzý jak činže."
+„Kontakt," ohlásila Reyes. „Impelerový klín, stálý kurz, šalupa. Jde přímo
+po konvoji."
 
-„Jeden pirát na konvoj se čtyřmi loděmi a eskortou?" První důstojnice,
-nadporučík Tessa Marchová, se zamračila na plot. „To není drzost, pane.
-To je návnada."
+„Jeden pirát na čtyři lodě a eskortu?" Sarnow se zamračila na plot.
+„Návnada, kapitáne."
 
 Bylo. Rowan nechal Karakala — tak se šalupa ohlašovala, vulgární
 sebevědomí na otevřeném kanálu — přijít, držel Dauntless mezi hrozbou
@@ -266,12 +271,13 @@ vzdala, Šakal utekl s hořícím zadním prstencem.
 
 Zajímavé přišlo potom.
 
-„Pane," řekla Marchová nad hlášením výsadkové čety, „munice z vraku
-Hyeny. Imperiální výroba — a ne stará kořist. Aktuální výrobní série,
-konzervační tuk ještě z továrny. Tihle piráti fasují."
+„Kapitáne, munice z vraku Hyeny," řekla Sarnow nad hlášením výsadkové čety.
+„Imperiální výroba. Aktuální série, konzervační tuk z továrny. Tihle piráti
+fasují."
 
-Rowan se díval na sériová čísla a slyšel ročníkového důstojníka: *rok
-budete počítat obchodníky.* Počítal. Impelerové komponenty v Cygnusu.
+Rowan se díval na sériová čísla a slyšel instruktorku Sarnow z Akademie,
+ačkoli ta stála dva kroky od něj a mlčela: *rok budete počítat
+obchodníky.* Počítal. Impelerové komponenty v Cygnusu.
 Čerstvá munice v pirátských zásobnících. Někdo destabilizoval Pomezí
 systematicky, s logistikou a rozpočtovou položkou, a ten někdo seděl
 v paláci na Doradě.
@@ -295,21 +301,20 @@ drží pohromadě — držte se blízko, prosím. Kdyby se něco utrhlo, ať to
 nikdo neschytá."
 
 Třicet minut pluli bok po boku, dva a půl milionu kilometrů od sebe,
-a Rowan four hodin předtím udělal jedinou věc, která mu později zachránila
+a Rowan čtyři hodiny předtím udělal jedinou věc, která mu později zachránila
 loď: rozhodl se tomu dojemnému příběhu nevěřit celý.
 
-„Marchová. Kdyby ta loď nebyla to, co tvrdí — co by byla?"
+„Sarnow. Kdyby ta loď nebyla to, co tvrdí — co by byla?"
 
-„Q-ship, pane. Pomocný křižník s raketovými lůžky pod kontejnery.
-Imperiální program přestavby, přesně ten, na který jsme našli komponenty
-v Cygnusu." Marchová to řekla klidně, jako by četla předpověď počasí.
-„V tom případě bych nerada byla blíž než dva miliony kilometrů. Salva
-zblízka nedá obraně čas ani na jeden protiraketový odpal."
+„Q-ship, kapitáne. Pomocný křižník, raketová lůžka pod kontejnery.
+Imperiální program přestavby. Komponenty z Cygnusu." Sarnow to řekla klidně,
+jako by četla předpověď počasí. „Pak nechci být blíž než dva miliony
+kilometrů. Zblízka obrana nestihne ani jeden protiraketový odpal."
 
 „A on to ví taky."
 
-„A on to ví taky, pane. Proto si počká, až přijdeme blíž sami. Poškozená
-loď, dojemné prosby…" Pokrčila rameny. „Já bych to tak udělala."
+„Ví, kapitáne. Proto počká, až přijdeme sami. Poškozená loď, dojemné
+prosby." Pokrčila rameny. „Udělala bych to stejně."
 
 Když Mercator konečně odhodil kontejnery — půl hodiny plavby od Sázavy,
 v bodě, kde by se každá normální eskorta už dávno přiblížila — odhalil
@@ -322,8 +327,8 @@ kapitán, který se přestal vydávat za obchodníka s uraženou důstojností
 člověka, kterému nevyšel podvod. „Historické právo říká něco jiného —
 a tohle je odpověď Impéria, Dauntless."
 
-„Odpověď Impéria má o šest šachet na bok víc než my," poznamenal Hale.
-„Rád bych oficiálně pochválil vzdálenost, na které se nacházíme."
+„Odpověď Impéria má o šest šachet na bok víc než my," oznámila Reyes.
+„Vzdálenost dva a půl milionu kilometrů. Zatím stačí."
 
 Byl to první skutečný souboj Rowanova života a vyhrála ho geometrie.
 Dauntless byla rychlejší; vzdálenost si diktovala ona. Mercator sypal
@@ -357,9 +362,9 @@ manévrovacími tryskami, pět ubohých gé, korekce plánované s hodinovým
 předstihem. Loď se zapnutým impelerovým klínem je vidět gravitačně napříč
 soustavou, okamžitě, rychleji než světlo. Loď bez klínu je díra ve tmě.
 
-„Hlídka Antares na pasivech," šeptla Vellová. Na palubě lodi, kterou nikdo
+„Hlídka Antares na pasivech, pane," šeptal Okafor. Na palubě lodi, kterou nikdo
 nemůže slyšet, se stejně šeptalo; lidská víra v EMCON je starší než
-fyzika. „Emisní profil zaznamenán. Tři z tří, pane."
+fyzika. „Emisní profil mám, teda všechny tři profily, tři ze tří."
 
 Tři hlídkové křižníky. Kotviště. A uprostřed soustavy věc, kvůli které
 admiralita poslala svůj nejlepší průzkumný trup čtyři sta světelných let
@@ -369,15 +374,16 @@ místo nebylo nástupiště.
 
 Nástupiště pro úder na Křižovatku.
 
-„Zachytávám nouzový signál," řekla Vellová najednou. „Kurýr Hermes, pohon
-vyřazen, drift… kyslík na dva dny. Je hluboko v soustavě, pane."
+„Pane, nouzový signál," ozval se najednou Okafor. „Kurýr Hermes, vyřazený
+pohon, driftují, kyslík mají na dva dny a jsou hluboko v soustavě, pane,
+hodně hluboko."
 
 Můstek ztichl. Záchrana znamenala korekci dráhy, hodiny navíc, riziko.
 Aurora nesla v záznamech budoucnost celé války; Hermes nesl čtrnáct lidí.
 
 „Spočítejte korekci," řekl Rowan.
 
-Marchová se na něj podívala. „Pane, rozkazy říkají—"
+Sarnow se na něj podívala. „Kapitáne. Rozkazy říkají—"
 
 „Rozkazy říkají zmapovat a vrátit se. Neříkají, kdy." Rowan se opřel
 v křesle. „A já nehodlám velet lodi, která poslouchá umírající lidi
@@ -399,22 +405,23 @@ Avalon teď věděl, odkud přijde první úder. Nevěděl jen kdy.
 Toho podzimu Impérium přestalo šetřit.
 
 „Pirátská" flotila, která udeřila na stanici Zeta, neměla s piráty
-společného nic než absenci vlajky: vojenské trupy, vojenská munice,
-vojenské formace. Rowan — toho měsíce na můstku těžkého křižníku ANS
-Bastion, protože admiralita rotovala své nejlepší lidi rychleji, než
-stačili vybalit — odrážel tři vlny útoku a hospodařil s municí jako
-lichvář, protože zásobníky nejsou bezedné a mezi vlnami se nedoplňují.
+společného nic než absenci vlajky: vojenské trupy, vojenská munice, vojenské
+formace. Rowan — od toho měsíce na můstku těžkého křižníku ANS Bastion,
+domovské lodi, kterou mu admiralita nechala, ačkoli jinak rotovala své
+nejlepší lidi rychleji, než stačili vybalit — odrážel tři vlny útoku a
+hospodařil s municí jako lichvář, protože zásobníky nejsou bezedné a mezi
+vlnami se nedoplňují.
 
 V poslední vlně letěla mezi útočníky nákladní loď Meridian. Unesená.
 S dvěma sty civilisty na palubě, kurzem přímo na stanici — a s transpondérem
 vyřazeným tak akorát, aby si každý senzorový operátor v sektoru přečetl
 z trosek titulek: AVALONSKÉ NÁMOŘNICTVO STŘÍLÍ DO CIVILISTŮ.
 
-„Třetí vlna, sedm kontaktů," hlásil Hale. „Šest bojových profilů…
+„Třetí vlna, sedm kontaktů," hlásila Reyes. „Šest bojových profilů…
 a jeden nákladní trup. Letí uprostřed jejich sestavy. Transpondér mrtvý."
 
-„Nákladní loď v útočné sestavě?" Marchová se naklonila nad plot. „Buď je
-to nejhůř maskovaný zásobovací trup v dějinách, nebo—"
+„Nákladní loď v útočné sestavě." Sarnow se naklonila nad plot. „Buď nejhůř
+maskovaný zásobovací trup v dějinách, nebo—"
 
 „Nebo nás někdo potřebuje dostat na titulní stranu," řekl Rowan. Vzorec
 manévrů to potvrzoval: nákladní loď letěla příliš ukázněně, přesně v ose,
@@ -442,7 +449,7 @@ zbývalo jen zjistit, kdo to řekne nahlas první.
 
 ## KAPITOLA OSMÁ: THARSIS
 
-**ANS Resolute, ústup od Tharsis — 15. ledna 422 p. D.**
+**ANS Bastion, ústup od Tharsis — 15. ledna 422 p. D.**
 
 Bitvu u Tharsis Avalon prohrál za jedenáct minut.
 
@@ -451,40 +458,46 @@ hyperlimitu přistála imperiální úderná skupina a otevřela palbu bez
 výzvy, bez vyhlášení, bez pardonu. York padl s vlajkovou lodí v první
 salvě. Zbytek eskadry se rozpadl na hořící jednotlivce.
 
-Těžký křižník ANS Resolute vyvázl s vyřazeným předním prstencem, třetinou
+Velitele tří lodí z Yorkovy eskadry podepsala na Akademii Sarnow a o místo
+na Dauntless si kdysi požádala proto, že chtěla jednou vidět, co se stane
+potom.
+
+Těžký křižník ANS Bastion vyvázl s vyřazeným zadním prstencem, třetinou
 šachet a jedním nákladem, který měl větší cenu než celá eskadra:
 senzorovými záznamy prvních jedenácti minut. Záznamy dokazujícími, kdo
 vystřelil první.
 
-Rowan je vezl domů zadním aspektem napřed.
+Rowan je vezl domů s nepřítelem za zádí.
 
-Byl to nejošklivější druh boje, jaký existuje: running fight poškozené
-lodi před rychlejším pronásledovatelem. Tři imperiální křižníky za zádí,
-geometrie zúžená na jediné pravidlo — drž jim záď, kilt klínu je
-nejtvrdší pancíř, jaký máš — a mikrořízení umírajících systémů: tenhle
+Byl to nejošklivější druh boje, jaký existuje: ústup poškozené lodi
+před rychlejším pronásledovatelem. Tři imperiální křižníky v patách,
+geometrie zúžená na jediné pravidlo — rolovat a nastavovat salvám klín,
+protože boční štít už druhou neunese — a mikrořízení umírajících systémů: tenhle
 generátor ještě čtvrt hodiny, tahle šachta už ne, návnady šetři, protirakety
 šetři, všechno šetři.
+
+„Šéfe, stará drží, ale v oddíle zadního prstence jsem nechal čtyři lidi,"
+ohlásil Havel. „Brandt, Ilić, Soames, Vokounová."
 
 V polovině cesty k hyperlimitu je našla „záchranná eskadra". ANS Vytrvalá
 a ANS Naděje, správné siluety, správné kódy, správná slova.
 
-„Pane," řekla Vellová pomalu, „ten ověřovací kód je správný. Ale je to
-kód z lednové knihy."
+„Pane, Vytrvalá potvrzuje setkání, kódy sedí, posílají kurz,
+jenže ten signál je o čtyřicet milisekund mimo protokol," sypal ze sebe
+Okafor. „Mohl by to být rozladěný vysílač, teda mohl, jenomže skutečnou
+Vytrvalou jsem ztratil v rušení uprostřed věty a tahle mluví, jako by se nic
+nestalo."
 
-„A?"
-
-„Admiralita vydala únorovou knihu před šesti dny, nouzovým oběžníkem, po
-Tharsis. Každá skutečná avalonská loď v sektoru už jede na únoru. Tihle…"
-Zvedla hlavu. „Tihle mají kódy z lodí zajatých u Tharsis, pane."
-
-Léčka. Poslední Salazarův pokus zachytit záznamy dřív, než doletí domů.
-Resolute prošla kolem „zachránců" na vzdálenost, ze které se nedalo
-střílet, a Rowan jim popřál šťastnou cestu hlasem, o kterém mu Marchová
+Léčka. Vymyslel ji a z paluby IDS Pollux, která se vydávala za Vytrvalou,
+řídil imperiální kapitán Tadeo Arriaga, zdvořilý a přesný důstojník, který
+si všechno zapisoval. Byl to poslední Salazarův pokus zachytit záznamy dřív,
+než doletí domů. Bastion prošel kolem „zachránců" na vzdálenost, ze které se
+nedalo střílet, a Rowan jim popřál šťastnou cestu hlasem, o kterém mu Sarnow
 později řekla, že by se jím dal řezat pancíř.
 
 Záznamy dorazily.
 
-Resolute vplula do doků Křižovatky s trupem, který se odmítal držet
+Bastion vplul do doků Křižovatky s trupem, který se odmítal držet
 pohromadě jinak než ze zdvořilosti, a Rowan předal admiralitě jedenáct
 minut senzorové telemetrie. Wessexová je nechala přehrát Parlamentu
 v plénu, bez komentáře, na hlavním sále — jedenáct minut, během kterých
@@ -520,14 +533,15 @@ matematika, kterou neporazí ani nejlepší elektronika v sektoru.
 
 Mohl ale podříznout pokladnu.
 
-„Zlatý konvoj, čtrnáct obchodníků, kurz Cádiz," hlásil Hale — nyní
-korvetní kapitán Hale, protože válka povyšuje rychle. „Eskorta: dva
-torpédoborce, jeden lehký křižník. Izotopy za půl roční splátky
-imperiálního dvora, pane."
+„Zlatý konvoj, čtrnáct obchodníků, kurz Cádiz," hlásila Reyes — nyní
+korvetní kapitánka Reyes, protože válka povyšuje rychle. „Eskorta: dva
+torpédoborce, jeden lehký křižník. Izotopy za půlroční splátku
+imperiálního dvora."
 
-Bitevní křižník ANS Praporec byl první loď, na které Rowan cítil, že
-convá útočné roli: deset šachet na bok, špičkové ECM a rychlost, jakou
-většima lodí chyběla. Doktrína byla kaperská, povýšená na průmysl:
+Bitevní křižník ANS Praporec, kterému Rowan velel jen po dobu, co Bastion po
+Tharsis stál v doku, byl první loď, na které cítil, že je stvořená pro
+útočnou roli: deset šachet na bok, špičkové ECM a rychlost, jakou
+většině lodí chyběla. Doktrína byla kaperská, povýšená na průmysl:
 udeřit, rozbít, zmizet dřív, než dorazí reakce.
 
 Eskorta se postavila. Musela; na Doradě se za ztracené konvoje střílelo.
@@ -556,19 +570,19 @@ neviděl nikdy předtím:
 
 ## KAPITOLA DESÁTÁ: CLAYMORE
 
-**ANS Vanguard, společná hlídka s Kaledonským paktem — 30. května 422 p. D.**
+**ANS Bastion, společná hlídka s Kaledonským paktem — 30. května 422 p. D.**
 
 Kaledonci byli chudí, hrdí a nábožensky přísní a jejich kapitáni chápali
 rozkazy jako doporučení, které lze v dobré víře vylepšit.
 
-„Vanguarde, tady Claymore." Kapitán Ewan McAllan měl hlas jako kázání
+„Bastione, tady Claymore." Kapitán Ewan MacAllan měl hlas jako kázání
 před bitvou. „Vidím na plotu tři imperiální lodě a slyším, jak se rouhají
 samou existencí. Navrhuji je poslat před soud, který je jim souzen."
 
 „Claymore, držte sestavu," řekl Rowan. „Půjdeme na ně spolu, v úhlu,
 který jim rozloží obranu. Deset minut."
 
-„Deset minut je dlouhá doba v očích Páně, Vanguarde."
+„Deset minut je dlouhá doba v očích Páně, Bastione."
 
 „V očích Páně možná. V poháněné obálce jejich raket je to přesně ta doba,
 o kterou nechci přijít zbytečně."
@@ -578,14 +592,14 @@ nabíhala přesně podle příručky, a přesně podle příručky si Rowan
 připravil past z geometrie: spojený úhel palby, rozdělené cíle,
 kaledonská tonáž tam, kde jeho elektronika udělá nejvíc práce.
 
-V polovině manévru se McAllan utrhl.
+V polovině manévru se MacAllan utrhl.
 
 Claymore vyrazil na imperiální stěnu čelně, sám, s klínem rozžhaveným na
 sto procent a s žalmem na otevřeném kanálu, a Rowanovi zbyly tři vteřiny
-na rozhodnutí, které pak učil na Akademii dvacet let: nechat spojence
+na rozhodnutí, které pak na Akademii učil rok co rok: nechat spojence
 zemřít podle plánu, nebo rozbít plán a krýt ho.
 
-Rozbil plán. Vanguard se vrhl do úhlu, který nikdy necvičil, vyžral
+Rozbil plán. Bastion se vrhl do úhlu, který nikdy necvičil, vyžral
 salvu určenou Claymoru do vlastních bočních štítů a položil svou palbu
 tak, aby imperiální velitel musel volit mezi dvěma cíli — a imperiální
 velitelé, vycvičení bát se komisařů víc než nepřítele, volili vždycky
@@ -593,7 +607,7 @@ pozdě.
 
 Stěna se zlomila. Claymore vyvázl s polovinou šachet a celou posádkou.
 
-„Vanguarde," ozval se McAllan, když dohořely poslední hlavice, „Kaledon
+„Bastione," ozval se MacAllan, když dohořely poslední hlavice, „Kaledon
 nezapomíná. Byl jste dnes nástrojem prozřetelnosti."
 
 „Claymore," odpověděl Rowan unaveně, „prozřetelnost příště poletí
@@ -625,17 +639,16 @@ Od té doby psal Medina memoranda jen sám sobě.
 Toleda bez ohlášení, protože nechat se ohlašovat znamenalo připustit,
 že tu velí někdo jiný. „Caudillo očekává termín."
 
-„Caudillo očekává zázrak," řekl Medina klidně. „Termín mu mohu dát.
-Kotviště mělo být dostavěné v květnu. Není — protože izotopy, které je
-měly dostavět, sebrali avalonští kapeři v dubnu, spolu s půlroční
-splátkou dvora. Moje eskadry cvičí boční salvy na simulátorech, protože
-munice na ostré střelby se schovává na den M. A zpravodajství mi tvrdí,
-že Avalon o tomhle kotvišti neví, přestože jsem osobně četl hlášení
-o neidentifikovaném balistickém kontaktu, který nám před rokem proletěl
-soustavou jako duch." Ukázal na plot, na řady kotvících trupů. „Ptáte se
-na stav, komisaři. Stav je: máme větší flotilu, než jakou kdy sektor
-viděl, a já s ní mám porazit námořnictvo, které je lepší v každé
-disciplíně kromě počtu."
+„Caudillo očekává zázrak," řekl Medina klidně. „Termín mu mohu dát. Kotviště
+mělo být dostavěné v květnu. Není — protože izotopy, které je měly dostavět,
+sebrali avalonští kapeři v dubnu, spolu s půlroční splátkou dvora. Moje
+eskadry cvičí boční salvy na simulátorech, protože munice na ostré střelby
+se schovává na den M. A zpravodajství mi tvrdí, že Avalon o tomhle kotvišti
+neví, přestože jsem osobně četl hlášení kapitána Arriagy o neidentifikovaném
+balistickém kontaktu, který nám před rokem proletěl soustavou jako duch."
+Ukázal na plot, na řady kotvících trupů. „Ptáte se na stav, komisaři. Stav
+je: máme větší flotilu, než jakou kdy sektor viděl, a já s ní mám porazit
+námořnictvo, které je lepší v každé disciplíně kromě počtu."
 
 „Počet je disciplína, done Luisi. Historické právo—"
 
@@ -684,7 +697,7 @@ Obránce může jen — čekat, počítat a rozhodnout se, kde zemře.
 
 V čele imperiálního prvního sledu plul dreadnought třídy Toledo.
 
-„Šestnáct šachet na bok," řekl Hale tiše. „Hlubší zásobníky než my.
+„Šestnáct šachet na bok," řekla Reyes tiše. „Hlubší zásobníky než my.
 Horší elektronika. Bude to o tom, čí matematika je lepší."
 
 Nebylo. Bylo to o tom, čí matematika je lepší, *a pak* z hyperu vystoupil
@@ -696,12 +709,12 @@ rychle.
 Rowan stěnu nerozdělil.
 
 Poslal na druhý sled všechno, co nebylo stěna — torpédoborce, kaperské
-letky, McAllanovy Kaledonce, kteří na ten rozkaz čekali jako na rozhřešení —
+letky, MacAllanovy Kaledonce, kteří na ten rozkaz čekali jako na rozhřešení —
 a vlastní stěnu položil mezi první sled a Křižovatku jako zeď. Pomalu.
 Tah šedesát procent, boční štíty na sto dvaceti, plný rozpočet reaktoru
 do obrany. Stěna, která spěchá, hoří. Stěna, která stojí, mele.
 
-Melouce se srazili. Salvy o stovkách raket, saturace, návnady, protiraketové
+Stěny se srazily. Salvy o stovkách raket, saturace, návnady, protiraketové
 deštníky spojené napříč eskadrou; Toledo v centru imperiální sestavy
 sypalo boční salvy s trpělivostí hory a Vladař mu odpovídal přesností
 hodináře. Jedenáct hodin od přistání na hyperlimitu do zlomu.
@@ -727,12 +740,15 @@ pracovala od chvíle, kdy se Velká armáda pohnula: odpověď.
 Kruh se uzavíral.
 
 Úderný svaz vplul do Cádizu koridorem, který Aurora zmapovala před rokem:
-Vladař pod Rowanovou vlajkou, Praporec, Vanguard — a Aurora sama, tatáž
+Vladař pod Rowanovou vlajkou, Praporec, Bastion — a Aurora sama, tatáž
 loď, tíž lidé, tentokrát s klínem rozsvíceným naplno, protože dnes nebylo
 proč se skrývat. Základna Velké armády stála pořád jen napůl dostavěná;
 zlatá flotila, která ji měla dokrmit, hořela půl roku stará v Pomezí.
 
 Teď, nebo nikdy.
+
+Hlídce v Cádizu velel z paluby IDS Córdoba kapitán Arriaga a pole raketových
+plošin, které na svaz čekalo, zaseli podle jeho propočtu dráhy toho ducha.
 
 Prorazili zástěnu — dva těžké a dva lehké křižníky na předvídané ose
 útoku — a pak přišlo všechno, co si obránce připravil: pole raketových
@@ -753,10 +769,10 @@ PŘÍMĚŘÍ PODEPSÁNO STOP VEŠKERÉ ÚTOČNÉ OPERACE OKAMŽITĚ PŘERUŠIT S
 
 Můstek Vladaře ztichl.
 
-„Pane," řekla Marchová velmi opatrně, „ta základna bude za rok dostavěná.
-A my už tu podruhé nebudeme."
+„Kapitáne," řekla Sarnow velmi opatrně, „za rok ji dostaví. Podruhé tu
+nebudeme."
 
-„A rozkaz je rozkaz," řekl Hale. „Litera je jasná."
+„Litera rozkazu: všechny útočné operace přerušit okamžitě," řekla Reyes.
 
 „Litera," opakoval Rowan.
 

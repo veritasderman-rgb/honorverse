@@ -12,7 +12,7 @@ afterEach(() => setLang('cs'))
 /** mluvčí používaní scénáři (SPEAKERS v ui/panels.ts) */
 const SPEAKER_IDS = [
   'captain', 'xo', 'engineer', 'tactical', 'comms',
-  'enemy-captain', 'pirate', 'station', 'governor',
+  'enemy-captain', 'pirate', 'station', 'governor', 'rival', 'skipper',
 ]
 
 describe('postavy (intro karty)', () => {

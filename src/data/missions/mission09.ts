@@ -10,7 +10,7 @@
  *
  * Id lodí (pořadí pole ships, od 1):
  *   1 = ANS Vladař (DN, vlajková, hráč), 2 = ANS Praporec (BC),
- *   3 = ANS Hradba (CA), 4 = ANS Vichr (DD), 5 = ANS Bouře (DD),
+ *   3 = ANS Bastion (CA), 4 = ANS Vichr (DD), 5 = ANS Bouře (DD),
  *   6 = stanice Křižovatka.
  * Lodě spawnuté triggery mají PEVNÁ id (nextId za běhu roste o id raket):
  *   sled 1: 9101–9104 (DN Toledo + 2× CA + CL),
@@ -93,7 +93,7 @@ export const mission09: Scenario = {
     + 'Admiralita odpovídá tím nejcennějším, co má — velíš eskadře pěti '
     + 'lodí s vlajkovým dreadnoughtem ANS Vladař: technologická převaha '
     + 'avalonské elektroniky proti imperiální tonáži. Bitevní křižník '
-    + 'ANS Praporec, těžký křižník ANS Hradba a torpédoborce ANS Vichr '
+    + 'ANS Praporec, těžký křižník ANS Bastion a torpédoborce ANS Vichr '
     + 'a ANS Bouře doplňují stěnu — a za zády máš stanici Křižovatka '
     + 'u domovské planety. Útočník musí „přistát" na hyperlimitu a hodiny '
     + 'se dopravovat dovnitř: postav interceptní geometrii, drž eskadru '
@@ -121,7 +121,7 @@ export const mission09: Scenario = {
       pos: { x: 2_000_000, y: 800_000 }, vel: { x: 0, y: 0 }, doctrine: 'player',
     },
     {
-      classId: 'ca-bastion', side: 'player', name: 'ANS Hradba',
+      classId: 'ca-bastion', side: 'player', name: 'ANS Bastion',
       pos: { x: 2_000_000, y: -800_000 }, vel: { x: 0, y: 0 }, doctrine: 'player',
     },
     {

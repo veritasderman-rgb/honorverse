@@ -10,7 +10,7 @@
  *
  * Id lodí (pořadí pole ships, od 1):
  *   1 = ANS Vladař (DN, vlajková, hráč), 2 = ANS Praporec (BC),
- *   3 = ANS Vanguard (CA), 4 = ANS Aurora (CL — táž loď, která Cádiz
+ *   3 = ANS Bastion (CA), 4 = ANS Aurora (CL — táž loď, která Cádiz
  *   zmapovala v misi 4), 5 = základna Cádiz, 6–7 = hlídkové CA,
  *   8–9 = hlídkové CL, 10 = DN Sevilla (strážce základny),
  *   11 = ústupová bóje na hyperlimitu.
@@ -41,7 +41,7 @@ export const mission10: Scenario = {
     'Finále: útok na soustavu Cádiz. Mapy z průzkumu Aurory znáš nazpaměť '
     + 'a díky potopené zlaté flotile je základna pořád jen napůl dostavěná — '
     + 'teď, nebo nikdy. Vedeš úderný svaz: vlajkový dreadnought ANS Vladař, '
-    + 'bitevní křižník ANS Praporec, těžký křižník ANS Vanguard a lehký '
+    + 'bitevní křižník ANS Praporec, těžký křižník ANS Bastion a lehký '
     + 'křižník ANS Aurora. Od hyperlimitu k základně je hluboko — nejdřív '
     + 'prorazíš zástěnu dvou těžkých a dvou lehkých křižníků, pak přijde '
     + 'všechno, co si obránce na předvídané ose útoku připravil — a u '
@@ -64,7 +64,7 @@ export const mission10: Scenario = {
       pos: { x: 141_000_000, y: 2_000_000 }, vel: { x: -3_000, y: 0 }, doctrine: 'player',
     },
     {
-      classId: 'ca-bastion', side: 'player', name: 'ANS Vanguard',
+      classId: 'ca-bastion', side: 'player', name: 'ANS Bastion',
       pos: { x: 141_000_000, y: 1_000_000 }, vel: { x: -3_000, y: 0 }, doctrine: 'player',
     },
     {

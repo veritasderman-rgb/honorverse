@@ -244,7 +244,7 @@ describe('mise 6 — Ústup od Tharsis', () => {
     expect(decoy1.side).toBe('enemy')
     expect(shipById(state, 9042)?.side).toBe('enemy')
     expect(decoy1.doctrine).toBe('hunter')
-    expect(state.events.some(e => e.kind === 'comm' && e.speaker === 'enemy-captain')).toBe(true)
+    expect(state.events.some(e => e.kind === 'comm' && e.speaker === 'rival')).toBe(true)
 
     // AUTO zámek pronásledovatele na (teď vlastní) loď je vyčištěný
     expect(pursuer.fireControl.targetId).toBeNull()
@@ -268,7 +268,7 @@ describe('mise 6 — Ústup od Tharsis', () => {
   })
 
   /**
-   * DŮKAZ HRATELNOSTI: poškozená Resolute deterministicky doletí za
+   * DŮKAZ HRATELNOSTI: poškozený Bastion deterministicky doletí za
    * hyperlimit — obloukem přes +y se vyhne léčce (clearance > 12 mil. km),
    * záď kryje rolováním. Pronásledovatelé se drží hráče (sticky hunter),
    * ale polní opravy zadního prstence náskok udrží.
@@ -300,7 +300,7 @@ describe('mise 6 — Ústup od Tharsis', () => {
     expect(state.outcome).toBe('win')
     expect(objState(state, 'obj-escape')).toBe('done')
     expect(state.ships[0].destroyed).toBe(false)
-    // pronásledovatelé skutečně doháněli (34 M km: poškozený Resolute si
+    // pronásledovatelé skutečně doháněli (34 M km: poškozený Bastion si
     // nově polními opravami dolaďuje impelery nad 70 % a ujíždí o chlup líp)
     expect(minGap).toBeLessThan(34_000_000)
   })
