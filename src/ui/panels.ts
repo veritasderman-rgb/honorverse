@@ -893,7 +893,7 @@ export class Panels implements HudView {
       body += `<div class="cls-lore">${esc(desc)}</div>`
     }
 
-    if (c.idQuality >= 2 && tDef && !civil) {
+    if (c.idQuality >= 2 && tDef && !civil && !wreck) {
       // výzbroj + porovnání raketových obálek (dle aktuální geometrie)
       body += `<div class="row"><span>${t('tg.armament')}</span>`
         + `<span>${tf('tg.armamentVal', { t: tDef.tubesPerBroadside, e: tDef.energyMountsPerBroadside })}</span></div>`
@@ -943,7 +943,7 @@ export class Panels implements HudView {
             + `<div class="row dim" title="${esc(tip)}"><span>${esc(line)}</span></div>`
         }
       }
-    } else if (c.idQuality < 2) {
+    } else if (c.idQuality < 2 && !wreck) {
       body += `<div class="row dim"><span>${t('tg.armUnknown')}</span></div>`
     }
 
