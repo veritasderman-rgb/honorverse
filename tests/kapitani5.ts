@@ -142,4 +142,49 @@ export const kapitan27 = (zaloha: number[] = []): Velitel => {
 }
 /** 27 jinak: čtyři bitevní křižníky, dva CA a tři CL čekají stranou na druhý sled */
 export const kapitan27zaloha = (): Velitel => kapitan27([5, 6, 7, 8, 12, 13, 16, 17, 18])
+
+/** 28: celá eskadra po řadě (Rosalía, Toro, Minas), Sokol cestou kryje Esperanzu */
+export const kapitan28 = (esperanza = true): Velitel => {
+  let start = false
+  const kam = new Map<number, number>()
+  const jdi = (st: SimState, id: number, cil: number): void => {
+    if (kam.get(id) === cil || !zije(st, id)) return
+    kam.set(id, cil); sim.applyOrder(st, { kind: 'intercept', shipId: id, targetId: cil })
+  }
+  return st => {
+    if (!start) { start = true; tah(st, [1, 2, 3], 0.9); tah(st, [4, 5], 1) }
+    navnady(st)
+    const cile = [9, 10, 11].filter(id => zije(st, id))
+    const lovec = st.ships.some(x => x.id === 9402) && zije(st, 9402)
+    for (const id of [1, 2, 3, 4, 5]) {
+      if (!zije(st, id)) continue
+      const cil = esperanza && (id === 5 || id === 3) && lovec ? 9402 : cile[0]
+      if (cil) jdi(st, id, cil)
+      const n = nejblizsi(st, lod(st, id), 7_000_000)
+      if (n) { pal(st, [id], n.id); if (vzdal(n, lod(st, id)) < 3_000_000) plosiny(st, [id], n.id) }
+    }
+  }
+}
+/** 28 zčásti: celá eskadra jen za bombardéry, jedna kolonie se nestihne */
+export const kapitan28bez = (): Velitel => kapitan28(false)
+/** 28 jinak: rozdělit se hned a stáhnout bombardéry na sebe */
+export const kapitan28rozdelit = (): Velitel => {
+  let start = false
+  const skupiny: [number[], number][] = [[[1, 4], 9], [[2, 5], 10], [[3], 9]]
+  return st => {
+    if (!start) { start = true; tah(st, [1, 2, 3, 4, 5], 0.9) }
+    navnady(st)
+    const lovec = st.ships.some(x => x.id === 9402) && zije(st, 9402)
+    for (const [ids, prvni] of skupiny) {
+      const cil = ids[0] === 3 && lovec ? 9402 : [prvni, 9, 10, 11].find(b => zije(st, b))
+      for (const id of ids) {
+        if (!zije(st, id)) continue
+        const nav = lod(st, id).nav
+        if (cil && !(nav?.kind === 'intercept' && nav.targetId === cil)) sim.applyOrder(st, { kind: 'intercept', shipId: id, targetId: cil })
+        const n = nejblizsi(st, lod(st, id), 7_000_000)
+        if (n) { pal(st, [id], n.id); if (vzdal(n, lod(st, id)) < 3_000_000) plosiny(st, [id], n.id) }
+      }
+    }
+  }
+}
 void [moje, nepratele, nestrilej, stena, zije, sim]

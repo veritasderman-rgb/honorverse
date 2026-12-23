@@ -97,3 +97,24 @@ describe('mise 27 — Dlouhá noc', () => {
     expect(odehraj(mise(27).scenario, 1, necinny).outcome).toBe('lose')
   }, 120_000)
 })
+
+describe('mise 28 — Spálená země', () => {
+  it.each([['po řadě', () => K.kapitan28()], ['rozdělit eskadru', K.kapitan28rozdelit]])('%s: všechny kolonie i Esperanza', (_, k) => {
+    for (const seed of SEEDY(28)) {
+      const r = odehraj(mise(28).scenario, seed, k())
+      expect(r.outcome, `${seed}`).toBe('win')
+      expect(r.st.flags.vsichni, `${seed}`).toBe(true)
+    }
+  }, 180_000)
+  it('kdo se zdrží, vyhraje jen zčásti', () => {
+    const r = odehraj(mise(28).scenario, 1, K.kapitan28bez())
+    expect(r.outcome).toBe('win')
+    expect(r.st.flags.ztrata).toBe(true)
+    expect(r.st.flags.vsichni).toBeUndefined()
+  }, 60_000)
+  it('nečinný hráč přijde o dvě kolonie a prohraje', () => {
+    const r = odehraj(mise(28).scenario, 1, necinny)
+    expect(r.outcome).toBe('lose')
+    expect(r.st.flags.pozde).toBe(true)
+  }, 60_000)
+})
