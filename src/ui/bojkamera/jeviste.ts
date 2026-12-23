@@ -12,7 +12,7 @@ import { STROP_LODI } from './flotila'
 import { postavKulisu, type Kulisa } from './kulisy'
 import { STUPNE } from './kvalita'
 import {
-  klinCas, nactiSablonu, nastavStav, postavLod, zrusLod, zrusSablonu, type Lod3D, type Sablona,
+  klinCas, nactiSablonu, nastavStav, postavLod, vzhledModelu, zrusLod, zrusSablonu, type Lod3D, type Sablona,
 } from './lode'
 import { nahoda, Povrchy, type Vzhled } from './materialy'
 import { BEZ_POSKOZENI, type Poskozeni } from './poskozeni'
@@ -113,7 +113,7 @@ export class Jeviste {
     this.r.shadowMap.enabled = !o.telefon
     this.r.shadowMap.autoUpdate = false
     this.scena.background = new T.Color(0x020306)
-    this.povrchy = new Povrchy(o.telefon)
+    this.povrchy = new Povrchy(o.telefon, o.zaklad)
 
     const cilRt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: o.telefon ? 2 : 4 })
     this.skladac = new EffectComposer(this.r, cilRt)
@@ -164,7 +164,8 @@ export class Jeviste {
   async pripravFlotilu(modely: readonly string[]): Promise<void> {
     await this.priprav([])
     await Promise.all([...new Set(modely)].filter(m => !this.male.has(m)).map(async m => {
-      this.male.set(m, await nactiSablonu(m, this.o.zaklad, true))
+      const [s] = await Promise.all([nactiSablonu(m, this.o.zaklad, true), this.povrchy.priprav(vzhledModelu(m).styl)])
+      this.male.set(m, s)
     }))
     if (this.zahrato || modely.length === 0) return
     // skrytý kus drží přeložené shadery instancí: první snímek bitvy pak necukne
@@ -187,6 +188,7 @@ export class Jeviste {
 
   /** kulisa ze souboru models/<jmeno>.glb; telefon dostane zjednodušenou */
   async kulisa(jmeno: string, max: number, vzhled?: Vzhled, zar: Zar = 'civil', stin = !this.o.telefon): Promise<Kulisa> {
+    await this.povrchy.priprav((vzhled ?? vzhledModelu(jmeno)).styl)
     let s = this.male.get(jmeno)
     if (!s) this.male.set(jmeno, s = await nactiSablonu(jmeno, this.o.zaklad, this.o.telefon))
     return postavKulisu(s, max, zar, this.povrchy, stin, vzhled)
@@ -196,7 +198,8 @@ export class Jeviste {
     if (this.sablony.has(m)) return Promise.resolve()
     let p = this.stahuje.get(m)
     if (!p) {
-      p = nactiSablonu(m, this.o.zaklad, this.o.telefon).then(s => { this.sablony.set(m, s) })
+      p = Promise.all([nactiSablonu(m, this.o.zaklad, this.o.telefon), this.povrchy.priprav(vzhledModelu(m).styl)])
+        .then(([s]) => { this.sablony.set(m, s) })
         .finally(() => { this.stahuje.delete(m) })
       this.stahuje.set(m, p)
     }
@@ -310,7 +313,9 @@ export class Jeviste {
     const odraz = new T.Color(m.odraz ?? m.planeta?.vzduch ?? m.mlha[0])
     const hsl = { h: 0, s: 0, l: 0 }
     odraz.getHSL(hsl)
-    this.protisvetlo.color.setHSL(hsl.h, Math.min(0.75, hsl.s), 0.62)
+    this.protisvetlo.color.setHSL(hsl.h, Math.min(0.42, hsl.s), 0.62)
+    // hrany lodi chytají světlo místa: trup se nesmí ztratit ani proti černé obloze
+    this.povrchy.obrys.value.setHSL(hsl.h, Math.min(0.35, hsl.s), 0.6)
     this.obloha.groundColor.setHSL(hsl.h, Math.min(0.5, hsl.s), 0.25)
     // vzdálené kulisy se noří do barvy mlhoviny, loď před nimi vyniká
     const zavoj = new T.Color(m.mlha[0]).multiplyScalar(0.05).add(new T.Color(0.004, 0.006, 0.01))

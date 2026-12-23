@@ -53,7 +53,8 @@ export function odrazy(r: T.WebGLRenderer, scena: T.Scene, hvezda = '#ffe2bd', z
     o.add(m)
   }
   svitidlo(hvezda, 7, 6, 8, 7, 2.2)
-  svitidlo(zdola, 2.4, 0, -12, -7, 7)
+  // světlo od planety kov jen zabarví, neutopí ho v modré
+  svitidlo(new T.Color(zdola).lerp(new T.Color(0x8b98a6), 0.45), 2.4, 0, -12, -7, 7)
   svitidlo(0x9fc4e6, 3, -9, 4, 6, 1.6)
   const pm = new T.PMREMGenerator(r)
   scena.environment?.dispose()
