@@ -127,6 +127,7 @@ export function noteFireOn(state: SimState, target: ShipState): void {
 
 /** rakety hráče ve vzduchu mířící na neutrály s `inspect` */
 function watchNeutralFire(state: SimState): void {
+  if (!state.ships.some(s => s.inspect && s.side === 'neutral')) return
   for (const m of state.missiles) {
     if (m.side !== 'player') continue
     const target = state.ships.find(s => s.id === m.targetId)

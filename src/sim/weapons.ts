@@ -16,9 +16,9 @@ import {
   VEE_SOLUTION_BONUS,
 } from './constants'
 import { MISSILES, SHIP_CLASSES } from '../data/defs'
-import { add, angleOf, clampLen, dist, dot, len, norm, scale, sub } from './vec'
+import { add, angleOf, clampLen, dist, dot, len, norm, scale, sub, within } from './vec'
 import { applyBeamDamage, effectiveTubes } from './damage'
-import { attackAspect, erodeLock, resolveTerminal } from './defense'
+import { attackAspect, erodeLock, resolveTerminal, shipMap } from './defense'
 import { inVeeFormation } from './formation'
 import { coverFactors } from './teren'
 import { voiceIncomingSalvo } from './voice'
@@ -471,11 +471,12 @@ function nearestHostileShip(
 
 /** Let raket: navádění, boost/balistika, přechod do terminální fáze. */
 export function updateMissiles(state: SimState, dt: number): void {
+  const ships = shipMap(state)
   for (const m of state.missiles) {
     if (m.phase === 'dead') continue
     const def = MISSILES[m.def]
 
-    let target = state.ships.find(s => s.id === m.targetId)
+    let target = ships.get(m.targetId)
     if (!target || target.destroyed) {
       // cíl zničen/pryč: dokud raketa HOŘÍ (fáze boost = má pohon, a tedy
       // manévrovací prostor), stoč se na nejbližšího nepřítele v dosahu (postih
@@ -539,19 +540,20 @@ export function updateMissiles(state: SimState, dt: number): void {
         m.phase = 'ballistic' // pohon vyhořel — letí setrvačností
       }
     } else {
-      erodeLock(state, m, BALLISTIC_LOCK_DECAY * dt) // bez pohonu zámek pomalu eroduje
+      erodeLock(state, m, BALLISTIC_LOCK_DECAY * dt, ships) // bez pohonu zámek pomalu eroduje
     }
 
     // řídicí spoj řízené salvy: střelec žije, salva v dosahu řízení a jeho
     // strana drží senzorový kontakt na cíl — jinak zámek eroduje.
     // Autonomní salvy (fire-and-forget) spoj nepotřebují.
     if (m.shooterId !== undefined && m.autonomous !== true) {
-      const shooter = state.ships.find(s => s.id === m.shooterId && !s.destroyed)
+      const s = ships.get(m.shooterId)
+      const shooter = s && !s.destroyed ? s : undefined
       // paměťový pin (memory) spoj nedrží — je to jen zákres, ne živý track
       const linked = !!shooter
-        && dist(shooter.pos, m.pos) < CONTROL_RANGE
+        && within(shooter.pos, m.pos, CONTROL_RANGE)
         && state.contacts[m.side].some(c => c.shipId === m.targetId && c.memory !== true)
-      if (!linked) erodeLock(state, m, LINK_LOCK_DECAY * dt)
+      if (!linked) erodeLock(state, m, LINK_LOCK_DECAY * dt, ships)
     }
 
     m.vel = clampLen(m.vel, def.maxSpeed)
@@ -568,7 +570,7 @@ export function updateMissiles(state: SimState, dt: number): void {
     }
 
     // dosažení standoff vzdálenosti → terminální vyhodnocení
-    if (dist(m.pos, target.pos) < def.standoffRange + len(m.vel) * dt) {
+    if (within(m.pos, target.pos, def.standoffRange + len(m.vel) * dt)) {
       m.phase = 'terminal'
       resolveTerminal(state, m, target)
     }

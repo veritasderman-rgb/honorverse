@@ -52,8 +52,8 @@ export const priletne = (ship: Lod): TriggerAction => ({ kind: 'spawnShip', ship
 
 /** Arriaga zahynul v misi 10; chybějící volba (stará hra) znamená, že žije */
 export const MRTEV = 'choice:m10a:mrtev'
-/** MacAllan přežil misi 8, jinak velí jeho sestra Morag */
-export const EWAN = 'choice:m08:kryl'
+/** MacAllan v misi 8 padl a velí jeho sestra Morag; chybějící volba (stará hra) znamená, že žije (jako mise 20) */
+export const PADL_EWAN = 'choice:m08:ztratil'
 
 /** nehybný objekt mapy */
 export const bod = (classId: string, name: string, x: number, y: number, desc: string, side: Lod['side'] = 'neutral'): Lod => ({

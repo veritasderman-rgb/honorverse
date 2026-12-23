@@ -110,7 +110,7 @@ const scenario: Scenario = {
       'Two privateer sloops, this year with Imperial cipher keys. They are targeting the freighters.')),
 
     // Stella Maris
-    kdyz('trg-stella', 700, volani('skipper',
+    kdyz('trg-stella', 700, volani('merchant',
       'Stella Maris: „Konvoji, vezeme mouku a jsme tu sami. Nevadilo by, kdybychom se přidali?“',
       'Stella Maris: "Convoy, we\'re hauling flour and we\'re all alone out here. Would you mind if we tagged along?"')),
     kdyz('trg-stella-xo', [cas(730), bezFlagu(`running:${STELLA}`)], rec('xo',
