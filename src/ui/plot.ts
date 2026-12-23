@@ -856,7 +856,9 @@ export class TacticalPlot {
       const row = stacked.get(at) ?? 0
       stacked.set(at, row + 1)
       const status = holdStatus(h)
-      ctx.fillText([h.label ?? t('manevry.hold'), status].filter(Boolean).join(' '), p.x, p.y + r + 14 + row * 14)
+      // na telefonu nad kruhem: pod ním jsou rozkazy a hlášky
+      const y = document.body.classList.contains('phone') ? p.y - r - 8 - row * 14 : p.y + r + 14 + row * 14
+      ctx.fillText([h.label ?? t('manevry.hold'), status].filter(Boolean).join(' '), p.x, y)
       ctx.restore()
     }
   }
