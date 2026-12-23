@@ -16,7 +16,7 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
   'manevry.wedgeIn': { cs: 'klín za {s} s', en: 'wedge in {s} s' },
   'manevry.arrival': { cs: 'HYPERSTOPA za {s} s', en: 'HYPER FOOTPRINT in {s} s' },
   'manevry.hold': { cs: 'Drž pozici', en: 'Hold position' },
-  'manevry.postoj.title': { cs: 'Postoj flotily', en: 'Fleet stance' },
+  'manevry.postoj.title': { cs: 'POSTOJ FLOTILY', en: 'FLEET STANCE' },
   'manevry.postoj.vychozi': { cs: 'Výchozí', en: 'Standard' },
   'manevry.postoj.vychozi.popis': { cs: 'Lodě nastoupí tak, jak je postavila mise.', en: 'Ships start as the mission sets them.' },
   'manevry.postoj.utocny': { cs: 'Útočný', en: 'Aggressive' },

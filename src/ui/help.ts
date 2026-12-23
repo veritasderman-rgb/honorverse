@@ -112,6 +112,13 @@ const CS = `<h2>NÁPOVĚDA</h2>
     <b>Výzvy</b><span>u volné a denní bitvy: beze ztrát ×1,25, do času ×1,2, jen pasivní senzory ×1,4, v přesile ×1,3 (jen volná). Nesplněná výzva nic nebere.</span>
     <b>Převaha</b><span>pruh nahoře porovnává tvoje lodě s protivníkem, o kterém víš. Neidentifikované kontakty nepočítá, jen je hlásí jako +N?.</span>
   </div>
+  <h4>Manévry a velitelé</h4>
+  <div class="help-grid">
+    <b>Křížení T</b><span>kdo střílí nepříteli do přídě, obchází jeho boční štít. Mapa ukáže kužel vybraného nepřítele, když ho křižuješ, i když on křižuje tebe.</span>
+    <b>Asteroidové pole</b><span>v některých bitvách se v poli a za ním dá schovat před senzory. Plný tah v kamení ale loď ničí.</span>
+    <b>Postoj flotily</b><span>volba před misí: útočný (plný tah, palba hned), obranný (silné boční štíty, návnada venku), skrytý (klín dole, senzory ticho).</span>
+    <b>Povaha velitele</b><span>u rozpoznané nepřátelské lodi mapa napíše, komu čelíš: opatrný drží odstup, útočný jde blízko, marnotratný plýtvá raketami, lstivý šetří a klame.</span>
+  </div>
   <h4>Bojová statistika</h4>
   <div class="help-grid">
     <b>Panel nad logem</b><span>NAŠE PALBA: odpáleno / sestřeleno / zásahy / úspěšnost; PŘÍCHOZÍ: odpáleno na nás / pobráno obranou / zásahy do nás</span>
@@ -225,6 +232,13 @@ const EN = `<h2>HELP</h2>
     <b>Daily battle</b><span>one battle a day, the same for everyone (UTC date). You get one counted attempt, spent when you start, and as many practice runs as you like.</span>
     <b>Challenges</b><span>in skirmish and daily battles: no losses ×1.25, against the clock ×1.2, passive sensors only ×1.4, outnumbered ×1.3 (skirmish only). A failed challenge costs nothing.</span>
     <b>Balance bar</b><span>the bar at the top compares your ships with the enemy you know about. Unidentified contacts are not counted, only shown as +N?.</span>
+  </div>
+  <h4>Manoeuvres and commanders</h4>
+  <div class="help-grid">
+    <b>Crossing the T</b><span>shots into the enemy's bow bypass the sidewall. The plot shows the cone of the selected enemy when you cross him, and when he crosses you.</span>
+    <b>Asteroid field</b><span>in some battles you can hide from sensors inside or behind the field. Full throttle among the rocks damages the ship.</span>
+    <b>Fleet stance</b><span>chosen before the mission: aggressive (full throttle, fire at once), defensive (strong sidewalls, decoy out), silent (wedge down, sensors quiet).</span>
+    <b>Commander's temper</b><span>for an identified enemy the plot tells you who you face: a cautious one keeps his distance, an aggressive one closes in, a spendthrift wastes missiles, a cunning one saves and deceives.</span>
   </div>
   <h4>Combat statistics</h4>
   <div class="help-grid">
