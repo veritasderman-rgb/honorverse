@@ -966,10 +966,12 @@ function showMissionPrep(id: string): void {
       `<button class="${p === postoj ? 'active' : ''}" data-postoj="${p}">${t(postojKlic(p).nazev)}</button>`).join('') + `</div>`
     + `<div id="postoj-popis" class="dim">${t(postojKlic(postoj).popis)}</div>`
     + `<div id="prep-dok"></div>`
-    + `<div style="margin-top:12px"><button id="btn-start">${t('prep.start')}</button> `
+    // lišta drží u spodního okraje; rozehraná mise je první, „start" ji maže
+    + `<div class="prep-akce">`
     + (loadMissionSave()?.missionId === id
       ? `<button id="btn-resume" class="active">${t('prep.resume')} (${fmtTime(loadMissionSave()!.t)})</button> `
       : '')
+    + `<button id="btn-start">${t('prep.start')}</button> `
     + `<button id="btn-prep-back">${t('prep.back')}</button></div>`,
   )
   // co letí z doku; nevyužitý přídel jde ještě utratit
