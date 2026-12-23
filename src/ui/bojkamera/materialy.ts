@@ -216,8 +216,8 @@ export interface Vzhled {
 
 /** základ stylu: odstín a světlost, kterou se násobí barvy z modelu; k tomu lesk a síla obrysu */
 const ZAKLAD: Record<Styl, { barva: number; jas: number; kov: number; drsnost: number; obrys: number }> = {
-  avalon: { barva: 0x9fb2c8, jas: 1.02, kov: 0.8, drsnost: 1, obrys: 0.55 },
-  imperium: { barva: 0xbcc2cc, jas: 1.25, kov: 0.85, drsnost: 0.95, obrys: 0.75 },
+  avalon: { barva: 0x9fb2c8, jas: 1.12, kov: 0.8, drsnost: 1, obrys: 0.55 },
+  imperium: { barva: 0xbcc2cc, jas: 1.25, kov: 0.85, drsnost: 0.95, obrys: 1 },
   civil: { barva: 0xd6d4ce, jas: 1.05, kov: 0.7, drsnost: 1, obrys: 0.4 },
 }
 
@@ -259,7 +259,7 @@ export function materialyLodi(v: Vzhled, zar: Zar, povrchy: Povrchy, u: Uniformy
     new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k) })
   const s = SVETLA[zar]
   // avalonský trup v rukou protivníka: tentýž plech, jen zašlý
-  const zakladni = v.styl === 'avalon' && zar !== 'avalon' ? 0xb0a596 : zs.barva
+  const zakladni = v.styl === 'avalon' && zar === 'imperium' ? 0xb0a596 : zs.barva
   const obrys = { rez: v.rez ?? 0, obrys: zs.obrys }
   return {
     trup: sPovrchem(sPoskozenim(new T.MeshStandardMaterial({

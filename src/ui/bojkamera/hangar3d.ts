@@ -79,10 +79,12 @@ export class Hangar3D {
     const { kamera } = this.j
     const l = this.lod
     if (!l) return
-    const r = 35 * this.k * Math.max(1, 1.75 / this.j.pomer)
+    // vysoká věž se stožárem se musí vejít celá, i když je loď krátká
+    const stred = (l.obal.max.y + l.obal.min.y) / 2
+    const r = Math.max(35 * this.k * Math.max(1, 1.75 / this.j.pomer), (l.obal.max.y - l.obal.min.y) * 2.35)
     const c = Math.cos(this.vyska)
     kamera.position.set(Math.cos(this.uhel) * c, Math.sin(this.vyska), -Math.sin(this.uhel) * c).multiplyScalar(r)
-    kamera.lookAt(V(0.3 * this.k, 1.1 * this.k, 0))
+    kamera.lookAt(V(0.3 * this.k, stred, 0))
     // světlo jde s kamerou, ať je loď čitelná z každé strany
     this.j.nasvit(V(), V(Math.cos(this.uhel + 0.6), 0.85, -Math.sin(this.uhel + 0.6)), this.k)
     this.j.vykresli(t, () => {
