@@ -11,6 +11,7 @@ const CS = `<h2>NÁPOVĚDA</h2>
     <b>mezerník</b><span>pauza / pokračovat</span>
     <b>+ / −</b><span>komprese času (1× až 10 000×)</span>
     <b>A</b><span>AUTO palba na vybraný cíl</span>
+    <b>R</b><span>rolovat: klínem k cíli a zpět</span>
     <b>1–9</b><span>přepnutí aktivní lodi flotily (panel FLOTILA)</span>
     <b>H nebo ?</b><span>tato nápověda</span>
     <b>kolečko</b><span>zoom plotu, tažení = posun kamery</span>
@@ -32,6 +33,7 @@ const CS = `<h2>NÁPOVĚDA</h2>
     <b>Energie</b><span>lasery/grasery — drtivé pod 100 tis. km, max. 500 tis. km</span>
     <b>Návnada</b><span>tažená návnada: příchozí raketa na ni může přeskočit (šance dle kvality ECM lodi, víc při slabém zámku) a návnadu ZNIČÍ — jedna návnada ≈ jedna raketa, další lze vypustit hned; omezená zásoba</span>
     <b>+rušička</b><span>salva obětuje 1 raketu jako eskortní rušičku — zbytek má proti bodové obraně cíle Pk ×0,75 (min. 3 rakety)</span>
+    <b>Rolovat ⟳</b><span>loď se odvalí klínem k cíli (bez cíle k nejbližšímu nepříteli): rakety z toho směru klín většinou zastaví, ale loď nemanévruje, nepálí a bodová obrana slábne; druhým stiskem se vrátí</span>
     <b>Klín VYP</b><span>EMCON: skoro neviditelná, ale bez akcelerace a bočních štítů</span>
     <b>Akt. senzory</b><span>plná identifikace zblízka + lepší zámek našich raket; pozor — vyzařování zlepšuje řešení nepříteli o 15 %</span>
   </div>
@@ -116,6 +118,7 @@ const EN = `<h2>HELP</h2>
     <b>space</b><span>pause / resume</span>
     <b>+ / −</b><span>time compression (1× to 10,000×)</span>
     <b>A</b><span>AUTO fire at the selected target</span>
+    <b>R</b><span>roll: wedge to the target and back</span>
     <b>1–9</b><span>switch the active fleet ship (FLEET panel)</span>
     <b>H or ?</b><span>this help</span>
     <b>wheel</b><span>plot zoom, dragging = camera pan</span>
@@ -137,6 +140,7 @@ const EN = `<h2>HELP</h2>
     <b>Energy</b><span>lasers/grasers — crushing under 100k km, max 500k km</span>
     <b>Decoy</b><span>a towed decoy: an incoming missile may jump to it (chance per the ship's ECM quality, higher against a weak lock) and DESTROYS it — one decoy ≈ one missile, the next can go out immediately; limited stock</span>
     <b>+jammer</b><span>the volley sacrifices 1 missile as an escort jammer — the rest takes Pk ×0.75 against the target's point defense (min. 3 missiles)</span>
+    <b>Roll ⟳</b><span>the ship turns wedge-on to the target (or the nearest enemy): the wedge stops most missiles from that side, but she cannot manoeuvre or fire and point defense weakens; press again to roll back</span>
     <b>Wedge OFF</b><span>EMCON: nearly invisible, but no acceleration and no sidewalls</span>
     <b>Act. sensors</b><span>full identification up close + better lock for our missiles; careful — radiating improves the enemy's solution by 15 %</span>
   </div>
