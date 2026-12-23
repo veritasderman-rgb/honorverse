@@ -121,7 +121,7 @@ export const mise27: BalikMise = {
         hlas('tactical', 'Vidím patnáct klínů. Zápisník jich uvádí pětadvacet.', 'I can see fifteen wedges. The notebook says twenty-five.')),
       kdyz('r-queipo', [cas(60)],
         hlas('queipo', '„Vojáci Impéria, generál-komodor Queipo stojí dnes v noci po vašem boku. Tělem v Doradě, jinak všude.“',
-          '“Soldiers of the Empire, tonight General-Commodore Queipo stands at your side. His body is in Dorado, the rest of him is everywhere.”')),
+          '“Soldiers of the Empire, tonight General-Commodore Queipo stands at your side. His body is in Dorada, the rest of him is everywhere.”')),
       kdyz('r-ewan', [cas(120), flag(EWAN)],
         rekni('claymore', 'Rowane, Kaledon drží levé křídlo. Ptal jsem se Pána, proč zrovna levé, a řekl, ať se zeptám vás.',
           'Rowan, Caledon holds the left wing. I asked the Lord why the left, and He told me to ask you.')),
@@ -210,7 +210,7 @@ export const mise27: BalikMise = {
   en: {
     title: 'The Long Night',
     briefing:
-      'The Vigilia system, a brown dwarf that gives no light, and the only way through to Dorado. The junta has pulled its last '
+      'The Vigilia system, a brown dwarf that gives no light, and the only way through to Dorada. The junta has pulled its last '
       + 'twenty-five ships of the wall back here. You have twenty of your own and five Caledonians, and you command them all. '
       + 'Fifteen of the enemy are in sight. The other ten will drop out wherever it hurts you most, so break the first echelon '
       + 'quickly, or keep some ships aside to delay the second. Knock out eighteen ships of the twenty-five and both dreadnoughts '
@@ -229,7 +229,7 @@ export const mise27: BalikMise = {
         'K ránu lodního času napočítala Reyes klíny, které ještě svítily, a předala ti je na lístku, protože to číslo nechtěla '
         + 'říct nahlas. Kaledonci zpívali, dokud nebylo spojení tak dobré, že je mohl někdo okřiknout, a pak ještě chvíli. '
         + 'Junta přišla o stěnu, ne o rádio. Druhý den vyšel z Dorady rozkaz pro všechny ustupující jednotky: nenechat Avalonu nic, co '
-        + 'stojí. Pod Rosalíí jsou tři kolonie, sedmapadesát tisíc lidí, a všechny patří Impériu.',
+        + 'stojí. U Rosalíe jsou tři kolonie, sedmapadesát tisíc lidí, a všechny patří Impériu.',
       epilogLose:
         'Zbytek stěny se vrátil ke Křižovatce a dva dny se tam lodě hlásily opožděně, jedna po druhé, až přestaly. Junta vyhlásila '
         + 'svátek. Cesta na Doradu je zavřená.',
@@ -240,17 +240,17 @@ export const mise27: BalikMise = {
         + 'the place Night before they ever got here. Twenty Avalonian ships and five Caledonian stand in line with yours in the '
         + 'middle. At noon ship\'s time a dispatch came from the Admiralty to say that this is probably the last time. There had been '
         + 'a similar one that morning, only without the word probably. Havel used it to level the table in the engine room, which '
-        + 'had a wobble. The junta has pulled back to Vigilia everything that still flies. Whoever gets through will have Dorado in '
+        + 'had a wobble. The junta has pulled back to Vigilia everything that still flies. Whoever gets through will have Dorada in '
         + 'the window in a fortnight.',
       epilog:
         'Towards morning, ship\'s time, Reyes counted the wedges that were still lit and handed you the figure on a slip of paper, '
         + 'because she did not want to say it aloud. The Caledonians sang until the circuits were good enough for somebody to tell '
         + 'them to stop, and then for a while longer. The junta had lost its wall but not its radio. The next day an order went out '
-        + 'from Dorado to all retreating units: leave Avalon nothing standing. In the Rosalía system there are three colonies, '
+        + 'from Dorada to all retreating units: leave Avalon nothing standing. In the Rosalía system there are three colonies, '
         + 'fifty-seven thousand people, and every one of them belongs to the Empire.',
       epilogLose:
         'What was left of the wall came back to the Junction, and for two days ships reported in late, one after another, until they '
-        + 'stopped. The junta declared a public holiday. The road to Dorado is shut.',
+        + 'stopped. The junta declared a public holiday. The road to Dorada is shut.',
     },
   },
   texty: s.texty,

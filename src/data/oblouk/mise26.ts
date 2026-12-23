@@ -220,7 +220,7 @@ export const mise26: BalikMise = {
         + 'Aurora is waiting on the spot an hour early with her lights off. Between her and the way home somebody has laid mines. '
         + 'To judge by the tidy spacing, they mattered to someone who checks his own work.',
       epilog:
-        'The notebook holds the defences of Dorado page by page: mines, fortresses, the rota of the pickets, and in the margins '
+        'The notebook holds the defences of Dorada page by page: mines, fortresses, the rota of the pickets, and in the margins '
         + 'the names of the people to whom the writer reported these figures and who never answered. It also has one sentence '
         + 'underlined twice. The junta is pulling every ship that still flies back to the Vigilia system, the only narrow way '
         + 'between you and the capital. There are twenty-five of them. Avalon has as many, if you count Caledon and nobody falls ill.',
@@ -237,7 +237,7 @@ export const mise26: BalikMise = {
         place: t('Aurora, velitelská kajuta. Na stole leží zápisník.', 'Aurora, the captain\'s cabin. There is a notebook on the table.'),
         lines: [
           r('rival', 'Strany jedna až sto dvanáct jsou stížnosti na zásobování, ty přeskočte. Dorada začíná na sto třináctce.',
-            'Pages one to a hundred and twelve are complaints about supplies; skip those. Dorado begins on a hundred and thirteen.'),
+            'Pages one to a hundred and twelve are complaints about supplies; skip those. Dorada begins on a hundred and thirteen.'),
           r('tactical', 'Miny, pevnosti, střídání hlídek. S naším průzkumem to sedí na tři desetinná místa.',
             'Mines, fortresses, picket rota. It agrees with our own survey to three decimal places.'),
           r('rival', 'Na čtvrtém jste měli chybu vy. Připsal jsem vám ji na okraj.', 'The fourth was your mistake. I noted it in the margin for you.'),
@@ -258,7 +258,7 @@ export const mise26: BalikMise = {
         lines: [
           r('ortizova', 'Četla jsem ho kvůli chybám. Našla jsem jich devět a všechny byly moje.',
             'I read it to find his mistakes. I found nine, and all of them were mine.'),
-          r('tactical', 'Miny, pevnosti, střídání hlídek Dorady. Poslední strana je Cádiz.', 'Mines, fortresses, the picket rota at Dorado. The last page is Cádiz.'),
+          r('tactical', 'Miny, pevnosti, střídání hlídek Dorady. Poslední strana je Cádiz.', 'Mines, fortresses, the picket rota at Dorada. The last page is Cádiz.'),
           r('comms', 'Tu znám. Vysílal ji až do konce a já ji tehdy zapsal taky.', 'I know that one. He was sending it right to the end, and I took it down as well.'),
           r('soames', 'Proč jste s tím neodletěla dřív?', 'Why didn\'t you leave with it sooner?'),
           r('ortizova', 'Protože mi trvalo sedm let, než jsem ho dočetla bez tužky v ruce.', 'Because it took me seven years to get through it without a pencil in my hand.'),
@@ -266,7 +266,7 @@ export const mise26: BalikMise = {
             'You flew through the gap he found. He would have thanked you; I have not got the hang of it yet.', { flag: 'veril' }),
           r('ortizova', 'Obletěli jste nás. Na vašem místě bych si taky nevěřila a napsala bych o tom zprávu.',
             'You went round us. In your place I would not have trusted me either, and I would have written a report about it.', { notFlag: 'veril' }),
-          r('xo', 'Kajuta vedle je volná, slečno Ortizová. Klíč je zevnitř.', 'The cabin next door is free, Miss Ortiz. The key is on the inside.'),
+          r('xo', 'Kajuta vedle je volná, paní Ortizová. Klíč je zevnitř.', 'The cabin next door is free, Ms Ortiz. The key is on the inside.'),
         ],
       },
       {

@@ -106,8 +106,8 @@ export const mise25: BalikMise = {
             { id: 9103, classId: 'ca-burgos', side: 'enemy', name: 'IDS Deber', pos: { x: 45_000_000, y: -1_000_000 }, vel: { x: -1_000, y: 0 }, doctrine: 'escort' },
           ],
         },
-        hlas('xo', 'Utíká s prázdným bokem. Máte patnáct minut na rozmyšlenou, jestli mu stačila ostuda, admirále.',
-          'He is running with his flank open. You have fifteen minutes to decide whether the disgrace was enough, Admiral.'),
+        hlas('xo', 'Utíká a nekryje si záda. Máte patnáct minut na to rozhodnout, jestli mu stačila ostuda, admirále.',
+          'He is running and not covering his back. You have fifteen minutes to decide whether the disgrace was enough, Admiral.'),
         s.novyCil('obj-caudillo', '(Volitelné) Vyřaď Caudillo, než mu přiletí krytí',
           '(Optional) Knock Caudillo out before her covering force arrives')),
 
@@ -162,7 +162,7 @@ export const mise25: BalikMise = {
       prolog:
         'The challenge took up a whole page and the photograph of General-Commodore Queipo took up three quarters of that. '
         + 'According to the text the Empire never wanted a war, only satisfaction. Dame Alice Wessex sent you the cutting without '
-        + 'a covering letter but with an Accepted stamp on it. While every lens in Dorado is pointed at Talavera, forty transports '
+        + 'a covering letter but with an Accepted stamp on it. While every lens in Dorada is pointed at Talavera, forty transports '
         + 'of reinforcements will slip through the Marches. It is a sensible bargain and your ship is the part that has been paid. '
         + 'Vladař sailed at night. Halvorsen put the rules of the duel in her pocket, although Queipo had written them himself.',
       epilog:

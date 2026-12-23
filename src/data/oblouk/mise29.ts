@@ -40,7 +40,7 @@ const pevnost = (name: string, y: number, desc: string): Lod => ({
   fireControl: { mode: 'nearest', targetId: null, salvoSize: 6, driveMode: 0, engaged: false },
 })
 const minaPopis = z('Mina na přístupu k Doradě. Osmnáct raket na jeden povel a žádná obsluha.',
-  'A mine on the approach to Dorado. Eighteen missiles on a single command and nobody at the switch.')
+  'A mine on the approach to Dorada. Eighteen missiles on a single command and nobody at the switch.')
 const mina = (i: number, x: number, y: number): Lod => ({
   id: 9500 + i, classId: 'probe', side: 'enemy', name: `Mina ${i}`, pos: { x: x * 1e6, y: y * 1e6 }, vel: { x: 0, y: 0 },
   doctrine: 'mine', throttle: 0, mine: { range: 2_000_000, missiles: 18 }, desc: minaPopis,
@@ -75,7 +75,7 @@ export const mise29: BalikMise = {
       { ...ans('ca-bastion', 'KNS Bannock', -24, 2.2), missileQuality: 0.9 },
       bod('planet', 'Dorada', 16_000_000, 0, z(
         'Dorada. Dvě miliardy lidí, caudillův palác, dnes tiskové středisko, a na noční straně poprvé za osm let rozsvícená okna.',
-        'Dorado. Two billion people, the caudillo\'s palace, now a press centre, and on the night side, for the first time in eight years, lighted windows.')),
+        'Dorada. Two billion people, the caudillo\'s palace, now a press centre, and on the night side, for the first time in eight years, lighted windows.')),
       pevnost('Alcázar', 3_200_000, z('Pevnost Alcázar, severní brána hlavního města. Zásobníky má plné z poloviny a posádku z třetiny.',
         'Fortress Alcázar, the northern gate of the capital. Her magazines are half full and her crew a third.')),
       pevnost('Giralda', -3_200_000, z('Pevnost Giralda, jižní brána. Velitel si vyžádal rozkazy písemně a od té doby na ně čeká.',
@@ -100,10 +100,10 @@ export const mise29: BalikMise = {
       kdyz('miny-navic', [cas(1), bez('choice:m26:veril')], ...MINY_NAVIC.map(priletne)),
       kdyz('uvod', [cas(12)],
         hlas('queipo', '„Občané Dorady, nepřítel stojí na prahu a generál-komodor Queipo je mezi vámi. Otevřete okna, bude na co se dívat.“',
-          '“Citizens of Dorado, the enemy is on the threshold and General-Commodore Queipo is among you. Open your windows; there will be something to see.”')),
+          '“Citizens of Dorada, the enemy is on the threshold and General-Commodore Queipo is among you. Open your windows; there will be something to see.”')),
       kdyz('r-mapa', [cas(60)],
         rekni('xo', 'Dorada. Dvanáct ročníků jsem na téhle mapě zkoušela a vždycky končila otázkou, co potom.',
-          'Dorado. I examined twelve classes on this map, and the last question was always what comes next.')),
+          'Dorada. I examined twelve classes on this map, and the last question was always what comes next.')),
       kdyz('r-miny-arriaga', [cas(110), flag('choice:m26:veril'), bez(MRTEV)],
         hlas('rival', 'Pět z osmi min poslouchá moje heslo, právě jsem je uspal. Zbylé tři kladl někdo, kdo mě neměl rád.',
           'Five of the eight mines answer to my password; I have just put them to sleep. The other three were laid by someone who did not care for me.')),
@@ -145,7 +145,12 @@ export const mise29: BalikMise = {
       kdyz('r-lindqvist', [trupPod(VLADAR, 0.8)],
         rekni('lindqvist', 'Štíty vás prosí o trochu míň tahu, admirále. A já taky, jenom ne tak zdvořile.',
           'The sidewalls would like a little less thrust, please, Admiral. So would I, only less politely.')),
-      kdyz('r-hudba', [flag('poplach'), ztraty('enemy', 3)],
+      // Ortizová, kterou v misi 23 vypnuli za přečtené varování (jen když žije Arriaga; jinak letí s námi)
+      kdyz('r-hudba-ortizova', [flag('poplach'), ztraty('enemy', 3), flag('choice:m23:varovat'), bez(MRTEV)],
+        rekni('comms', 'Kanál komisařky Ortizové ožil, pane! Pouští do celého města taneční hudbu a na dotazy tvrdí, že je to porucha.',
+          'Commissar Ortiz\'s channel is alive again, sir! She\'s playing dance music to the whole city and telling anyone who asks that it\'s a fault.'),
+        dej('hudba')),
+      kdyz('r-hudba', [flag('poplach'), ztraty('enemy', 3), bez('hudba')],
         rekni('comms', 'Hlavní město přestalo vysílat zprávy, pane. Hraje tam taneční hudba a nikdo se nehlásí k tomu, že ji pustil.',
           'The capital\'s stopped broadcasting the news, sir. It\'s playing dance music and nobody will own up to putting it on.')),
 
@@ -192,7 +197,8 @@ export const mise29: BalikMise = {
         ],
       },
       kdyz('r-soames-konec', [flag('nabidka'), bliz(VLADAR, INVICTO, 18_000_000)],
-        rekni('soames', 'Proč by měl zrovna on odejít po svých?', 'Why should he of all people get to walk away?')),
+        rekni('soames', 'U Vesperu nechal naše čluny být, pane admirále. Seděl jsem v jednom z nich a stejně nevím.',
+          'At Vesper he left our boats alone, Admiral, sir. I was sitting in one of them, and I still don\'t know.')),
 
       kdyz('konec-kapitulace', [vzdala(INVICTO)],
         dej('ending-kapitulace'), splneno('obj-konec'),
@@ -205,12 +211,12 @@ export const mise29: BalikMise = {
       kdyz('prohra', [znicena(VLADAR)],
         s.prohra('Vladař je pryč. V hlavním městě někdo zase zavřel okna.', 'Vladař is gone. In the capital somebody has closed the windows again.')),
       kdyz('prohra-svaz', [ztraty('player', 8)],
-        s.prohra('Z invazní flotily zbyly dvě lodě. Dorada vydržela a sama neví proč.', 'Two ships are left of the invasion fleet. Dorado has held, and does not know why.')),
+        s.prohra('Z invazní flotily zbyly dvě lodě. Dorada vydržela a sama neví proč.', 'Two ships are left of the invasion fleet. Dorada has held, and does not know why.')),
     ],
   },
   uzel: { x: 400, y: 545, requires: 'mission28' },
   en: {
-    title: 'Dorado',
+    title: 'Dorada',
     briefing:
       'The capital. There are mines on the approach, behind them the fortresses Alcázar and Giralda, and behind the fortresses the '
       + 'last wall the junta has. Mines show up only on active sensors and can be shot from a distance; do not come within three '
@@ -236,7 +242,7 @@ export const mise29: BalikMise = {
         'ending-kapitulace':
           'Generál-komodor Queipo opustil Doradu téhož odpoledne s jedním kufrem a s tvým podpisem. V podpalubí Invicta mezitím '
           + 'stála fronta na jediný telefon a posádka si do ní losovala čísla. Do hlavního města vešla správa, která se představila '
-          + 'jménem, a nikdo při tom nevystřelil. O Queipovi budeš číst ještě jednou, za pár let, malým písmem na ekonomické straně: '
+          + 'jménem, a nikdo při tom nevystřelil. O Queipovi budeš číst ještě jednou, v zimě, malým písmem na ekonomické straně: '
           + 'obchodní banka oznamuje nového člena rady. Teď je ale srpen, lodě se vracejí po dvou po třech domů a u Strážné brány se '
           + 'zase vybírá clo. Někdo tu celní hlídku musí sloužit.',
         'ending-znicen':
@@ -252,7 +258,7 @@ export const mise29: BalikMise = {
     },
     en: {
       prolog:
-        'For eight years you looked on Dorado as the edge of the map. Now you have it in the window and it looks like any other '
+        'For eight years you looked on Dorada as the edge of the map. Now you have it in the window and it looks like any other '
         + 'planet with people living on it: blue, rather cloudy, small lights on the night side. Your fleet is ten ships, every one of them '
         + 'patched, and on Vladař somebody has chalked the number of days till home beside the engine room door, rubbed it out '
         + 'and written it up again. In your cabin lies an order from Dame Alice Wessex. It runs to two pages, and where the signature '
@@ -262,9 +268,9 @@ export const mise29: BalikMise = {
         + 'did not have their radios switched on.',
       epilogByFlag: {
         'ending-kapitulace':
-          'General-Commodore Queipo left Dorado that same afternoon with one suitcase and your signature. Below decks on Invicto they '
+          'General-Commodore Queipo left Dorada that same afternoon with one suitcase and your signature. Below decks on Invicto they '
           + 'were queueing for the only telephone and drawing lots for places. The administration that walked into the capital introduced '
-          + 'itself by name, and not a shot was fired. You will read about Queipo once more, a few years from now, in small print on '
+          + 'itself by name, and not a shot was fired. You will read about Queipo once more, in the winter, in small print on '
           + 'the business page: a merchant bank announces a new member of its board. But now it is August, the ships are going home in '
           + 'twos and threes, and at the Watchgate they are collecting customs again. Somebody has to stand that picket.',
         'ending-znicen':
@@ -275,7 +281,7 @@ export const mise29: BalikMise = {
           + 'twos and threes, and at the Watchgate they are collecting customs again. Somebody has to stand that picket.',
       },
       epilogLose:
-        'What was left of the fleet went back to Vigilia. On Dorado there were celebrations by order, and on Thursday the bread queue '
+        'What was left of the fleet went back to Vigilia. On Dorada there were celebrations by order, and on Thursday the bread queue '
         + 'was back. The war will go on until somebody manages to stop waging it.',
     },
   },
@@ -288,19 +294,19 @@ export const mise29: BalikMise = {
         r('admiral', 'Admirále Rowane. Rozkaz, který držíte, jsem nepodepsala a Trůnní radě jsem ho neukázala.',
           'Admiral Rowan. The order you are holding I have not signed, and I have not shown it to the Council.'),
         r('admiral', 'Jestli vám u Dorady někdo nabídne konec, rozhodnete sám. Do protokolu jsem dala, že jsem vám odmítla poradit.',
-          'If someone at Dorado offers you an end to this, you will decide alone. I have put it on record that I declined to advise you.'),
+          'If someone at Dorada offers you an end to this, you will decide alone. I have put it on record that I declined to advise you.'),
         r('admiral', 'Podepisuji tuhle válku osm let. Radila bych vám jako někdo, kdo ji chce mít z krku, a to vám nemohu udělat.',
           'I have been signing this war for eight years. I would advise you as someone who wants to be rid of it, and I cannot do that to you.'),
         r('comms', 'To je konec záznamu, pane. Pak je tam ještě chvíli slyšet, jak si nalévá čaj.', 'That\'s the end of the recording, sir. After that you can hear her pouring tea for a while.'),
         r('xo', 'Mně přišel taky dopis. Admiralita mi nabízí Akademii, celou, od podzimu.', 'I have had a letter as well. The Admiralty is offering me the Academy, the whole of it, from the autumn.'),
-        r('soames', 'A vezmete ji?', 'And will you take it?'),
+        r('soames', 'A vezmete ji, madam?', 'And will you take it, ma\'am?'),
         r('xo', 'Zeptejte se mě, až bude mít odpověď smysl, praporčíku.', 'Ask me when the answer will mean something, Ensign.'),
       ],
     },
     after: [
       {
         id: 'm29-kapitulace', when: { outcome: 'win', flag: 'ending-kapitulace' },
-        place: t('Oběžná dráha Dorady. Nikdo nestřílí.', 'Dorado orbit. Nobody is shooting.'),
+        place: t('Oběžná dráha Dorady. Nikdo nestřílí.', 'Dorada orbit. Nobody is shooting.'),
         lines: [
           r('tactical', 'Invicto: osm set dvanáct lidí. Vystoupilo osm set dvanáct.', 'Invicto: eight hundred and twelve people. Eight hundred and twelve have disembarked.'),
           r('comms', 'Arriaga převzal hlavní město bez výstřelu, pane. Napřed se prý zapsal na vrátnici, i s časem.',
@@ -312,13 +318,13 @@ export const mise29: BalikMise = {
             'Come and listen to this, lad. Eight hundred fellows ringing home to say they\'ll be late for supper.'),
           r('admiral', 'Podepsala jsem to, admirále. Dala jsem tam včerejší datum, ať v tom nejste sám.',
             'I have signed it, Admiral. I put yesterday\'s date on it, so that you are not alone in this.'),
-          sami('xo', 'Já bych to přijala taky a pak bych si umyla ruce. Tu Akademii vezmu, vy tam nepatříte, vy jste zkoušku právě složil.',
-            'I would have accepted as well, and then washed my hands. I shall take the Academy; you have no business there, you have just passed the examination.'),
+          sami('xo', 'Já bych to přijala taky a pak bych si dlouho myla ruce. Tu Akademii vezmu, admirále, ale napřed si musím ještě něco přeměřit.',
+            'I would have accepted as well, and then spent a long time washing my hands. I shall take the Academy, Admiral, but there is something I have to measure first.'),
         ],
       },
       {
         id: 'm29-znicen', when: { outcome: 'win' },
-        place: t('Oběžná dráha Dorady. Kde bylo Invicto, je mračno a pomalu řídne.', 'Dorado orbit. Where Invicto was there is a cloud, thinning slowly.'),
+        place: t('Oběžná dráha Dorady. Kde bylo Invicto, je mračno a pomalu řídne.', 'Dorada orbit. Where Invicto was there is a cloud, thinning slowly.'),
         lines: [
           r('comms', 'Tu ruční vysílačku jsem poslouchal až do konce, pane. Zrovna se ptala, jestli mají rozsvítit.',
             'I listened to that hand set right to the end, sir. It was just asking if they should turn the lights on.'),
@@ -339,7 +345,7 @@ export const mise29: BalikMise = {
         id: 'm29-prohra', when: { outcome: 'lose' },
         place: t('Ticho', 'Silence'),
         lines: [
-          r('comms', 'Na Doradě zvoní zvony, pane. Všechny začaly ve stejnou vteřinu.', 'The bells are ringing on Dorado, sir. They all started in the same second.'),
+          r('comms', 'Na Doradě zvoní zvony, pane. Všechny začaly ve stejnou vteřinu.', 'The bells are ringing on Dorada, sir. They all started in the same second.'),
           r('xo', 'Znovu, admirále. Od začátku.', 'Again, Admiral. From the top.'),
         ],
       },

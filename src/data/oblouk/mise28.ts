@@ -207,8 +207,8 @@ export const mise28: BalikMise = {
           'Praporec is gone. There is so much light over Rosalía that the beacons cannot be seen.')),
       kdyz('vyhra-vsichni', [flag('hotovo-0'), flag('hotovo-1'), flag('hotovo-2'), flag('esperanza-hotovo'), bez('ztrata')],
         dej('vsichni'),
-        s.vyhra('Všechny tři kolonie svítí a Esperanza taky. Reyes má na papíře číslo a poprvé ho nikomu neukáže, jen se na něj dívá.',
-          'All three colonies have their lights on, and so does Esperanza. Reyes has a number on a piece of paper and for once shows it to nobody, she just looks at it.')),
+        s.vyhra('Všechny tři kolonie svítí a Esperanza taky. Okafor zase povolil mluvit, ale chvíli trvá, než toho někdo využije.',
+          'All three colonies have their lights on, and so does Esperanza. Okafor has lifted the silence, but it is a while before anybody makes use of it.')),
       kdyz('vyhra-castecne', [flag('hotovo-0'), flag('hotovo-1'), flag('hotovo-2'), flag('esperanza-hotovo'), flag('ztrata'), bez('pozde')],
         s.vyhra('Bombardéry mlčí. Majáky, které zbyly, vysílají dál a Okafor je nechává.',
           'The bombers are silent. The beacons that are left go on transmitting, and Okafor lets them.')),
@@ -247,7 +247,7 @@ export const mise28: BalikMise = {
     },
     en: {
       prolog:
-        'The order from Dorado is one sentence long and has no signature: leave Avalon nothing standing. It does not mean barracks '
+        'The order from Dorada is one sentence long and has no signature: leave Avalon nothing standing. It does not mean barracks '
         + 'or docks, the junta has none left. It means houses. For two days behind the front you have been flying past places that '
         + 'are on the chart and nowhere else. Now your squadron has come out at Rosalía with an hour in hand, and what glows on the '
         + 'horizon still looks like lights in windows and not like fire. Okafor took off his headphones, wiped them on his sleeve '
@@ -256,7 +256,7 @@ export const mise28: BalikMise = {
         'The people of Rosalía came out of the shelters the next morning and the first thing they did was make breakfast. They gave '
         + 'some to your landing parties, who until then had not known what to do with their hands. In the afternoon the mayor stopped '
         + 'by the command tent and wanted to know to whom he should be paying his taxes now. In the evening a dispatch came from the '
-        + 'Admiralty: Dorado. Vigilia is open, the junta\'s wall lies beside it, and the capital is defended by two fortresses, the '
+        + 'Admiralty: Dorada. Vigilia is open, the junta\'s wall lies beside it, and the capital is defended by two fortresses, the '
         + 'remains of a fleet and General-Commodore Queipo, who has finally run out of places to fly to.',
       epilogLose:
         'The beacons of Rosalía could be heard for four more days. The Doradan news called them Avalonian propaganda, and by the '

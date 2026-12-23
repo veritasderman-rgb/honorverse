@@ -26,7 +26,7 @@ export const mise24: BalikMise = {
     id: 'mission24',
     title: 'Záchrana Hermes II',
     briefing:
-      'Zajatecký tábor na měsíci San Lázaro: podle rozvědky šedesát lidí, mezi nimi posádka '
+      'Zajatecký tábor na měsíci San Lázaro: podle účtů za jídlo šedesát lidí, snad i posádka '
       + 'kurýra Hermes II. Doveď ANS Aurora k měsíci a DRŽ ji v kruhu, dokud výsadek neotevře bránu. '
       + 'Tábor si přivolá pomoc ve chvíli, kdy tě uvidí; reakční eskadra tu bude za osmdesát '
       + 'minut a na tu nestačíš. Tři strážní lodě můžeš rozbít cestou, nebo je Praporcem a Bouří '
@@ -92,8 +92,8 @@ export const mise24: BalikMise = {
         actions: [
           dej('tabor'),
           splneno('obj-tabor'),
-          hlas('soames', 'Brána je dole, pane admirále. Hlášení mluvilo o šedesáti lidech a mně jich tu stojí čtyři sta dvanáct.',
-            'The gate is down, Admiral, sir. The report said sixty people and I have four hundred and twelve standing in front of me.'),
+          hlas('soames', 'Brána je dole, pane admirále. Účet byl za šedesát lidí a mně jich tu stojí čtyři sta dvanáct.',
+            'The gate is down, Admiral, sir. The bill was for sixty people and I have four hundred and twelve standing in front of me.'),
           rekni('tactical', 'Aurora uveze dvě stě. Zbytek Praporec, když přiletí až k měsíci.',
             'Aurora can take two hundred. Praporec the rest, if she comes right in to the moon.'),
           hlas('xo', 'Nenechám nikoho vybírat, kdo poletí. Praporec dolů, admirále.',
@@ -170,7 +170,7 @@ export const mise24: BalikMise = {
   en: {
     title: 'Rescuing Hermes II',
     briefing:
-      'A prison camp on the moon San Lázaro: intelligence says sixty people, the crew of the courier Hermes II among them. '
+      'A prison camp on the moon San Lázaro: going by the food bills, sixty people, perhaps with the crew of the courier Hermes II among them. '
       + 'Take ANS Aurora to the moon and HOLD her inside the circle until the landing party opens the gate. '
       + 'The camp will call for help the moment it sees you; the reaction squadron will be here in eighty minutes and '
       + 'you cannot beat it. The three guard ships can be broken on the way in, or drawn off by Praporec and Bouře. '
@@ -183,9 +183,9 @@ export const mise24: BalikMise = {
   pribeh: {
     cs: {
       prolog:
-        'Rok 429, leden. Kurýr Hermes II zmizel na podzim i s devíti lidmi a doradské noviny o něm nenapsaly ani řádek. '
-        + 'Pak rozvědka koupila od bývalého skladníka účet za brambory. Zařízení, které brambory odebíralo, na žádné mapě '
-        + 'není, ale platilo za šedesát porcí denně. Tvoje rychlá skupina má tři lodě: Praporec, který už jednou ušel '
+        'Rok 429, leden. Seznam ze Sevilly má čtyři sta jmen a měsíc, který na žádné mapě nemá jméno. Kurýr Hermes II je na něm '
+        + 'taky, i se všemi devíti lidmi. Rozvědka mezitím koupila od bývalého skladníka účet za brambory: zařízení, které je '
+        + 'odebírá, platí za šedesát porcí denně. Čtyři sta jmen, šedesát porcí. Nikdo na poradě ten rozdíl nahlas neodečetl. Tvoje rychlá skupina má tři lodě: Praporec, který už jednou ušel '
         + 'silnějším, starou Auroru a torpédoborec Bouře. Halvorsen položila účet na stůl a dlouho hledala, kam se na '
         + 'takový papír píše rozkaz.',
       epilog:
@@ -199,9 +199,10 @@ export const mise24: BalikMise = {
     },
     en: {
       prolog:
-        'January 429. The courier Hermes II disappeared in the autumn with nine people aboard and the Doradan papers never '
-        + 'printed a line about it. Then intelligence bought a potato bill from a former storeman. The facility that took the '
-        + 'potatoes is on no chart, but it was paying for sixty portions a day. Your fast group is three ships: Praporec, who '
+        'January 429. The list from Sevilla has four hundred names on it and a moon that is nameless on every chart. The courier '
+        + 'Hermes II is there too, with all nine of her people. Meanwhile intelligence has bought a potato bill from a former '
+        + 'storeman: the facility that takes the potatoes pays for sixty portions a day. Four hundred names, sixty portions. Nobody '
+        + 'at the briefing did that subtraction aloud. Your fast group is three ships: Praporec, who '
         + 'has walked away from stronger company before, old Aurora, and the destroyer Bouře. Halvorsen laid the bill on the '
         + 'table and spent a long time looking for the place on it where one writes an order.',
       epilog:
@@ -227,7 +228,7 @@ export const mise24: BalikMise = {
           { who: 'comms', when: { choice: 'm04:zachranil' }, text: { cs: 'Ten radista mě objal, pane, a pak se omlouval, že smrdí. Holce už je čtrnáct a Auroru prý kreslí bez komína.', en: 'That radioman hugged me, sir, and then apologised for the smell. His girl\'s fourteen now and draws Aurora without the chimney, he says.' } },
           { who: 'comms', when: { notChoice: 'm04:zachranil' }, text: { cs: 'Na zdi bylo vyškrábaných čtrnáct jmen, pane, z té první Hermes. Soames mi je četl do vysílačky a já mu je od třetího říkal napřed.', en: 'There were fourteen names scratched into the wall, sir, from the first Hermes. Soames read them to me over the radio, and from the third one on I was saying them before he did.' } },
           { who: 'xo', when: { notChoice: 'm04:zachranil' }, text: { cs: 'Nechala jsem ten kus zdi vyříznout. Váží devadesát kilo a pojede s námi.', en: 'I had that piece of wall cut out. It weighs ninety kilos and it is coming with us.' } },
-          { who: 'xo', text: { cs: 'Hermes II přišla o loď a zachránila posádku. Opačně by se to Admiralitě účtovalo snáz.', en: 'Hermes II lost the ship and kept the crew. The Admiralty would find the reverse easier to enter in the books.' } },
+          { who: 'xo', text: { cs: 'Hermes II přišla o loď a zachránila posádku. Admiralita má kolonku jenom na opačný případ.', en: 'Hermes II lost the ship and kept the crew. The Admiralty only has a form for the reverse.' } },
         ],
       },
       {

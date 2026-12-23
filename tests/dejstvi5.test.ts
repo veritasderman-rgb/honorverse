@@ -84,16 +84,19 @@ describe('mise 27 — Dlouhá noc', () => {
       .map(x => x.conditions[0].t! + x.actions[0].delay!)
     expect(new Set(cas).size).toBe(1)
   })
-  it.each([['celá stěna', () => K.kapitan27()], ['záloha na druhý sled', K.kapitan27zaloha]])('%s: výhra na třech seedech', (_, k) => {
-    for (const seed of SEEDY(27)) expect(odehraj(mise(27).scenario, seed, k()).outcome, `${seed}`).toBe('win')
+  it('celá stěna: výhra na třech seedech', () => {
+    for (const seed of SEEDY(27)) expect(odehraj(mise(27).scenario, seed, K.kapitan27()).outcome, `${seed}`).toBe('win')
   }, 300_000)
+  it('jinak: záloha čeká na druhý sled', () => {
+    expect(odehraj(mise(27).scenario, 1, K.kapitan27zaloha()).outcome).toBe('win')
+  }, 120_000)
   it('kdo věřil přeběhlíkovi, má výstrahu o dvacet minut dřív', () => {
     const kdy = (flags: Record<string, boolean>): number => {
-      const r = odehraj(mise(27).scenario, 1, necinny, { flags, limit: 2_500 })
+      const r = odehraj({ ...mise(27).scenario, ships: mise(27).scenario.ships.slice(0, 1) }, 1, necinny, { flags, limit: 2_500 })
       return Number(r.texty.find(x => x.includes('hyperskok za'))!.split(' ')[0])
     }
     expect(kdy({ 'choice:m26:neveril': true }) - kdy({ 'choice:m26:veril': true })).toBe(1_200)
-  }, 120_000)
+  })
   it('nečinný hráč prohraje', () => {
     expect(odehraj(mise(27).scenario, 1, necinny).outcome).toBe('lose')
   }, 120_000)

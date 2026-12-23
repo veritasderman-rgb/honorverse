@@ -141,8 +141,8 @@ export const mise30: BalikMise = {
         rekni('tactical', 'Příjemce skla: Santa Rosalía, Nueva Toro, Las Minas. Všichni tři podepsali.',
           'Consignees for the glass: Santa Rosalía, Nueva Toro, Las Minas. All three have signed.')),
       kdyz('r-kolonie-castecne', [flag('k-powys'), flag('choice:m28:castecne')],
-        rekni('tactical', 'Jeden příjemce skla už neexistuje. Kapitán ho tam veze stejně, prý se tam zase staví.',
-          'One consignee for the glass no longer exists. The master is taking it there regardless; he says they are building again.')),
+        rekni('tactical', 'Na jedné bedně chybí jméno příjemce. Kapitán ji tam veze stejně, prý se někdo najde.',
+          'One crate no longer has a name on it. The master is taking it there regardless; he says somebody will turn up.')),
 
       kdyz('r-divny-kurz', [cas(660), bez('k-cygnus')],
         rekni('tactical', 'Cygnus II: jedenáct stupňů vedle kurzu. Teď devět na druhou stranu.', 'Cygnus II: eleven degrees off course. Now nine the other way.'),
@@ -153,13 +153,14 @@ export const mise30: BalikMise = {
       kontrola('kontrola-cygnus', CYGNUS, 'Kontrola Cygnusu II', 'Inspecting Cygnus II',
         dej('k-cygnus'), splneno('obj-cygnus'),
         hlas('engineer', 'Šéfe, tohle je pluh. Vážně, tady má radlici a tady cenovku.', 'Skipper, this is a plough. Honestly, here\'s the blade and here\'s the price tag.'),
-        hlas('soames', 'Zemědělské stroje. Zapisuji zemědělské stroje.', 'Farm machinery. I am writing down farm machinery.')),
+        hlas('soames', 'Zapisuji zemědělské stroje. U kormidla je slečna, dvanáct let, a kurz jí opravovat nebudu.',
+          'I am writing down farm machinery. There\'s a young lady at the helm, aged twelve, and I\'m not going to correct her course.')),
 
       // ještě chvíli zůstat u poslední lodi, ať dozní, co se na ní našlo
       {
         id: 'vyhra', once: true,
         conditions: [flag('k-carmarthen'), flag('k-powys'), flag('k-cygnus'), {
-          kind: 'holdZone', shipId: DAUNTLESS, center: { x: 0, y: 0 }, distance: 1e12, t: 40, label: { cs: 'Zápis do deníku', en: 'Writing up the log' },
+          kind: 'holdZone', shipId: DAUNTLESS, shipA: DAUNTLESS, distance: 800_000, t: 40, label: { cs: 'Zápis do deníku', en: 'Writing up the log' },
         }],
         actions: [
         s.vyhra('Tři lodě zkontrolovány, závady žádné. Cygnus II odlétá k hyperlimitu a kurz drží skoro rovně.',
