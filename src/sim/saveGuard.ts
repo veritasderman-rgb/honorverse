@@ -86,6 +86,8 @@ export function isValidSimState(state: unknown): boolean {
   const c = state.contacts
   if (!isObj(c) || !SIDES.every(k => Array.isArray(c[k]))) return false
   if (state.firedTriggers !== undefined && !Array.isArray(state.firedTriggers)) return false
+  if (!optional(state.triggers, a => Array.isArray(a) && a.every(t =>
+    isObj(t) && typeof t.id === 'string' && Array.isArray(t.conditions) && Array.isArray(t.actions)))) return false
   if (!optional(state.pendingArrivals, a => Array.isArray(a) && a.every(validArrival))) return false
   if (!optional(state.rules, isObj)) return false
   if (!optional(state.cover, c => Array.isArray(c)

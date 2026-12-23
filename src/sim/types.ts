@@ -652,6 +652,8 @@ export interface SimState {
    *  engine), tohle je perzistentní stopa pro save/restore rozehrané mise.
    *  Volitelné kvůli ručně stavěným stavům v testech; engine si ho doplní. */
   firedTriggers?: string[]
+  /** triggery scénáře, jen když je vstup mise upravil (liší se od registru) */
+  triggers?: Trigger[]
   /** posily na cestě (hyperArrival) */
   pendingArrivals?: PendingArrival[]
   /** průběh podmínek holdZone, klíč „idTriggeru:index“ */

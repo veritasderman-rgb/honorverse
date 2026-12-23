@@ -10,6 +10,10 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
   'mezimise.dok.dily': { cs: 'DÍLY', en: 'PARTS' },
   'mezimise.dok.ztraty': { cs: 'ztráty: posila je levnější', en: 'losses: reinforcement is cheaper' },
   'mezimise.dok.pristi': { cs: 'Příští mise: {m}', en: 'Next mission: {m}' },
+  'mezimise.dok.solo': {
+    cs: 'Do téhle mise letíš bez doprovodu: posila ani plošiny navíc s tebou nevyrazí.',
+    en: 'You fly this mission without escort: no reinforcement and no extra pods go with you.',
+  },
   'mezimise.dok.cena': { cs: 'dny {dny} · díly {dily}', en: 'days {dny} · parts {dily}' },
   'mezimise.dok.trup': { cs: 'trup {p} %', en: 'hull {p} %' },
   'mezimise.dok.oprava': { cs: 'Oprava: {lod}', en: 'Overhaul: {lod}' },

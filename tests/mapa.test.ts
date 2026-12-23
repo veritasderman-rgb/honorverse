@@ -22,6 +22,16 @@ const model = (uzly: CampaignNode[], splneno: string[]) => {
 const prvnich = (n: number): string[] => Array.from({ length: n }, (_, i) => id(i))
 
 describe('model mapy', () => {
+  it('stará hra bez akademie: po misi 11 je na řadě mise 12, akademie zůstává dostupná', () => {
+    const m = model(VSE, prvnich(12).slice(1))
+    expect(m.ted?.id).toBe('mission12')
+    expect(m.soustavy.find(s => s.id === 'mission00')?.stav).toBe('otevrene')
+  })
+
+  it('díra nad nejdál splněnou misí se nepřeskakuje do prázdna', () => {
+    expect(model(VSE, ['mission00', 'mission01', 'mission02']).ted?.id).toBe('mission03')
+  })
+
   it('každá mise kampaně má dějství a texty dějství i stran existují', () => {
     const m = model(VSE, [])
     expect(m.soustavy).toHaveLength(34)

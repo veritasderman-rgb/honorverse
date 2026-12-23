@@ -80,5 +80,11 @@ export interface MissionScenes {
  */
 export interface MissionOutcomeChoice {
   id: string
-  options: { id: string; when: When; trust?: Partial<Record<CrewId, number>> }[]
+  options: {
+    id: string
+    /** co si o tom posádka pamatuje (obrazovka Posádka), jednou větou */
+    text?: Text
+    when: When
+    trust?: Partial<Record<CrewId, number>>
+  }[]
 }

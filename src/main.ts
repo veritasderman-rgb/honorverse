@@ -970,21 +970,23 @@ function showMissionPrep(id: string): void {
       `<button class="${p === postoj ? 'active' : ''}" data-postoj="${p}">${t(postojKlic(p).nazev)}</button>`).join('') + `</div>`
     + `<div id="postoj-popis" class="dim">${t(postojKlic(postoj).popis)}</div>`
     + `<div id="prep-dok"></div>`
-    + `<div style="margin-top:12px"><button id="btn-start">${t('prep.start')}</button> `
+    // lišta drží u spodního okraje; rozehraná mise je první, „start" ji maže
+    + `<div class="prep-akce">`
     + (loadMissionSave()?.missionId === id
       ? `<button id="btn-resume" class="active">${t('prep.resume')} (${fmtTime(loadMissionSave()!.t)})</button> `
       : '')
+    + `<button id="btn-start">${t('prep.start')}</button> `
     + `<button id="btn-prep-back">${t('prep.back')}</button></div>`,
   )
   // co letí z doku; nevyužitý přídel jde ještě utratit
   const dokRadek = (): void => {
     const d = nactiDok()
     const radek = el.querySelector<HTMLElement>('#prep-dok')!
-    const co = shrnutiDoku(d)
-    radek.innerHTML = co || dokNabizi(d)
+    const co = shrnutiDoku(d, id)
+    radek.innerHTML = co || dokNabizi(d, id)
       ? `<div class="mz-radek"><span>${t('mezimise.dok.zDoku')}:</span> ${esc(co || '-')} `
         + `<button id="btn-dok">${t('mezimise.dok.tlacitko')}</button></div>` : ''
-    onTap(radek.querySelector('#btn-dok'), () => ukazDok(uiDeps, dokRadek))
+    onTap(radek.querySelector('#btn-dok'), () => ukazDok(uiDeps, dokRadek, id))
   }
   dokRadek()
   el.addEventListener('click', e => {

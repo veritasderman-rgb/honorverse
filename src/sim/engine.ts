@@ -44,7 +44,8 @@ function scenarioFor(state: SimState): Scenario | null {
   if (cached) return cached
   const src = SCENARIOS[state.scenarioId]
   if (!src) return null
-  const copy = copyScenario(src)
+  // triggery upravené vstupem (posila z doku) si nese stav, registr je nezná
+  const copy = copyScenario(state.triggers ? { ...src, triggers: state.triggers } : src)
   const fired = new Set(state.firedTriggers ?? [])
   for (const t of copy.triggers) if (fired.has(t.id)) t.fired = true
   scenarioCopies.set(state, copy)
@@ -276,6 +277,12 @@ export const sim: SimApi = {
     if (scenario.rules?.asteroidCover) {
       const fields = (scenario.decor ?? []).filter(f => f.kind === 'asteroids')
       if (fields.length > 0) state.cover = fields.map(f => ({ ...f, center: { ...f.center } }))
+    }
+    // vstup mise smí triggery upravit (posila mění práh porážky) — po obnově
+    // uložené mise je zná jen stav; beze změny se neukládají
+    const zRegistru = SCENARIOS[scenario.id]
+    if (zRegistru && JSON.stringify(zRegistru.triggers) !== JSON.stringify(scenario.triggers)) {
+      state.triggers = structuredClone(scenario.triggers)
     }
     // lodě v pořadí pole — id od 1 (triggery na to spoléhají)
     for (const spec of scenario.ships) spawnShip(state, spec)
