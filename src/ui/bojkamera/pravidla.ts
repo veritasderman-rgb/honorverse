@@ -108,6 +108,9 @@ export class Rezie {
     this.hrano.add(d)
     this.posledni = ted
   }
+
+  /** záběr zanikl dřív, než ho hráč stihl vidět; rozestup po něm ale platí */
+  odvolano(d: Duvod): void { this.hrano.delete(d) }
 }
 
 /** událost, u které hráč musí vidět bojiště: komunikace, cíl mise, zpráva mise */

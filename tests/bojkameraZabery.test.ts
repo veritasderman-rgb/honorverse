@@ -106,6 +106,10 @@ describe('režie nových záběrů', () => {
     expect(r.zvazFlotilu(ROZESTUP_MS)).toBe('flotila')
     r.spusteno('flotila', ROZESTUP_MS)
     expect(r.zvazFlotilu(1e9)).toBeNull()
+    // uťatý na začátku dostane druhou šanci, ale zase až po rozestupu
+    r.odvolano('flotila')
+    expect(r.zvazFlotilu(ROZESTUP_MS * 2 - 1)).toBeNull()
+    expect(r.zvazFlotilu(ROZESTUP_MS * 2)).toBe('flotila')
   })
 
   describe('při opakování téže mise', () => {

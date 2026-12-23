@@ -102,6 +102,7 @@ export class Jeviste {
   private stahuje = new Map<string, Promise<void>>()
   private obsazeni: (Lod3D | null)[] = new Array<Lod3D | null>(MAX_LODI).fill(null)
   private prelozeno = false
+  private zahrato = false
   /** zjednodušené modely (flotila) a kulisy: drží se do konce hry, je jich pár a jsou malé */
   private male = new Map<string, Sablona>()
 
@@ -165,6 +166,14 @@ export class Jeviste {
     await Promise.all([...new Set(modely)].filter(m => !this.male.has(m)).map(async m => {
       this.male.set(m, await nactiSablonu(m, this.o.zaklad, true))
     }))
+    if (this.zahrato || modely.length === 0) return
+    // skrytý kus drží přeložené shadery instancí: první snímek bitvy pak necukne
+    this.zahrato = true
+    const k = this.lodeFlotily(modely[0], 1, 'avalon')
+    k.kolik(1)
+    this.scena.add(k.skupina)
+    await this.r.compileAsync(this.scena, this.kamera).catch(() => { /* přeloží se při kreslení */ })
+    k.skupina.visible = false
   }
   maFlotilu(modely: readonly string[]): boolean { return modely.every(m => this.male.has(m)) }
   lodeFlotily(model: string, max: number, zar: Zar): Kulisa {

@@ -38,6 +38,8 @@ const VYSLEDEK_OD = {
 } as const
 const vysledekOd = (k: Kandidat): number =>
   VYSLEDEK_OD[k.typ === 'udalost' ? k.udalost.druh : k.typ === 'salva' && k.salva.plosiny ? 'plosiny' : k.typ]
+/** kolik celkového záběru musí proběhnout, aby platil za viděný (s) */
+const FLOTILA_VIDENO = 1.5
 /** jak dlouho asi trvá hláška posádky (s): záběr pod ní ztichne */
 const delkaHlasky = (text: string): number => Math.min(9, 1.2 + text.length * 0.062)
 
@@ -177,10 +179,7 @@ export class BojovaKamera {
       return true
     }
     for (const udalost of nove) if (zkus({ typ: 'udalost', udalost }, this.rezie.zvazUdalost(udalost, ui.ownShipId, ted))) return
-    if (bitva && !uzVidel('flotila', this.mise) && zkus({ typ: 'flotila', flotila: bitva }, this.rezie.zvazFlotilu(ted))) {
-      zapamatujVidene('flotila', this.mise)
-      return
-    }
+    if (bitva && !uzVidel('flotila', this.mise) && zkus({ typ: 'flotila', flotila: bitva }, this.rezie.zvazFlotilu(ted))) return
     for (const energie of paprsky) if (zkus({ typ: 'energie', energie }, this.rezie.zvazEnergii(energie, ui.ownShipId, ted))) return
     for (const salva of hotove) if (zkus({ typ: 'salva', salva }, this.rezie.zvaz(salva, ui.ownShipId, ted))) return
   }
@@ -411,7 +410,8 @@ export class BojovaKamera {
     let minule = performance.now()
     const krok = (ted: number): void => {
       if (this.bezi !== k || !this.zaber) return
-      const dt = ted - minule
+      // první snímek nese čas ještě před vykreslením úvodního obrazu
+      const dt = Math.max(0, ted - minule)
       minule = ted
       this.t += Math.min(0.12, dt / 1000)
       this.zvuk?.krok(this.t)
@@ -444,6 +444,11 @@ export class BojovaKamera {
   /** `vratit` = obnovit kompresi času; po důležité události zůstává 1× */
   private konec(vratit: boolean): void {
     if (!this.bezi) return
+    if (this.bezi.typ === 'flotila') {
+      // uťatý hned na začátku se nepočítá: při další velké salvě dostane druhou šanci
+      if (vratit || this.t >= FLOTILA_VIDENO) zapamatujVidene('flotila', this.mise)
+      else this.rezie.odvolano('flotila')
+    }
     this.bezi = null
     this.obal?.classList.remove('on', 'prehravka')
     if (this.zvuk) {
