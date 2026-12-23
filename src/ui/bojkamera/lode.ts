@@ -2,15 +2,15 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { materialyLodi, type Povrchy, type Vzhled } from './materialy'
-import {
-  BEZ_POSKOZENI, MAX_RAN, MAX_RAN_TELEFON, rozmistiKratery, zivaMista,
-  type Bod, type MistaLodi, type Poskozeni, type Rana,
-} from './poskozeni'
+import { BEZ_POSKOZENI, type Poskozeni } from './poskozeni'
 import type { Zar } from './pravidla'
 import {
   nastavRany, noveUniformy, STAV_ENERGIE_L, STAV_ENERGIE_P, STAV_SACHTY_L, STAV_SACHTY_P, STAV_UZLY,
   type Uniformy,
 } from './povrch'
+import {
+  MAX_RAN, MAX_RAN_TELEFON, rozmistiKratery, zivaMista, type Bod, type MistaLodi, type Rana,
+} from './rany'
 
 export interface Uchyty {
   'sachty-l': T.Vector3[]; 'sachty-p': T.Vector3[]

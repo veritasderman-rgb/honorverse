@@ -12,13 +12,11 @@ import type { ShipState, SimEvent, SimState, Subsystems } from '../src/sim/types
 import { jizvyLodi, ulozJizvy } from '../src/ui/bojkamera/jizvy'
 import { lodMise, stavZeScenare, stranaTridy } from '../src/ui/bojkamera/lodMise'
 import { titulekUdalosti } from '../src/ui/bojkamera/popis'
-import {
-  BEZ_POSKOZENI, horsi, jePoskozena, MAX_RAN_TELEFON, poskozeniZeStavu, rozmistiKratery, zivaMista,
-  type MistaLodi,
-} from '../src/ui/bojkamera/poskozeni'
+import { BEZ_POSKOZENI, horsi, jePoskozena, poskozeniZeStavu } from '../src/ui/bojkamera/poskozeni'
 import {
   hlasiKapitulaci, MODELY, podlePrednosti, Rezie, ROZESTUP_MS, ROZESTUP_UDALOSTI_MS, zarStrany,
 } from '../src/ui/bojkamera/pravidla'
+import { MAX_RAN_TELEFON, rozmistiKratery, zivaMista, type MistaLodi } from '../src/ui/bojkamera/rany'
 import { sila, silnejsi, type Kandidat } from '../src/ui/bojkamera/rozhodujici'
 import { portret, type VysledekSalvy } from '../src/ui/bojkamera/salvy'
 import { SberacUdalosti, type UdalostLodi } from '../src/ui/bojkamera/udalosti'

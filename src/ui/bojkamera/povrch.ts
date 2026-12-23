@@ -4,7 +4,7 @@
  * a okraj nechá žhnout. Geometrie zůstává jedna pro všechny lodě téže třídy.
  */
 import * as T from 'three'
-import type { Rana } from './poskozeni'
+import type { Rana } from './rany'
 
 /** pořadí v poli `stavy`: šachty L, šachty P, uzly, energetické zbraně L a P */
 export const STAV_SACHTY_L = 0
@@ -88,8 +88,10 @@ if(!gl_FrontFacing)diffuseColor.rgb=vec3(.012,.01,.01);`
           : `vec3 bu=floor(vL/vec3(1.7,.95,3.));float ho=fract(sin(dot(bu,vec3(12.99,78.23,37.72)))*43758.5);
 float sv=smoothstep(ho-.015,ho+.015,okna*1.02-.01);if(okna<.97&&abs(okna-ho)<.09)sv*=.35+.65*step(.45,fract(sin(floor(cas*11.+ho*9.))*91.7));
 diffuseColor.rgb*=mix(.012,1.,sv)*(1.-po.x);`
+    // živá šachta nebo uzel svítí i uprostřed ožehu: počet světel musí sedět na stav lodi
+    const rana = druh === 'stav' ? 'vec4 po=vec4(0.);if(vJ<.5)po=poskod();' : 'vec4 po=poskod();'
     s.fragmentShader = fsHlava(max) + s.fragmentShader
-      .replace('#include <color_fragment>', `#include <color_fragment>\nvec4 po=poskod();${barva}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${rana}${barva}`)
     if (druh === 'pevny') {
       s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
