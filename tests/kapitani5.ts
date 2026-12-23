@@ -229,4 +229,15 @@ export const kapitan29 = (prijmout = true): Velitel => {
   }
 }
 export const kapitan29znicit = (): Velitel => kapitan29(false)
-void [moje, nepratele, nestrilej, stena, zije, sim]
+
+/** 30: objet lodě po řadě; `vyzvat` = napřed je zastavit výzvou */
+export const kapitan30 = (vyzvat = true): Velitel => {
+  let cil = 0
+  return st => {
+    const dalsi = [2, 3, 4].find((_, i) => !st.flags[['k-carmarthen', 'k-powys', 'k-cygnus'][i]])
+    if (!dalsi) return
+    if (dalsi !== cil) { cil = dalsi; sim.applyOrder(st, { kind: 'intercept', shipId: 1, targetId: dalsi }) }
+    if (vyzvat && !st.flags[`halted:${dalsi}`]) sim.applyOrder(st, { kind: 'demandSurrender', shipId: 1, targetId: dalsi })
+  }
+}
+export const kapitan30bezVyzvy = (): Velitel => kapitan30(false)

@@ -4,6 +4,7 @@
  * Spouštět: npx vitest run tests/dejstvi5.test.ts
  */
 import { describe, expect, it } from 'vitest'
+import { sim } from '../src/sim/engine'
 import { DEJSTVI5 } from '../src/data/oblouk/dejstvi5'
 import { odehraj, necinny } from './kapitan5'
 import * as K from './kapitani5'
@@ -144,4 +145,48 @@ describe('mise 29 — Dorada', () => {
   it('nečinný hráč prohraje', () => {
     expect(odehraj(mise(29).scenario, 1, necinny).outcome).toBe('lose')
   }, 120_000)
+})
+
+describe('mise 30 — Poslední hlídka', () => {
+  it.each([['s výzvou', () => K.kapitan30()], ['bez výzvy', K.kapitan30bezVyzvy]])('%s: tři kontroly, žádný výstřel', (_, k) => {
+    for (const seed of SEEDY(30)) {
+      const r = odehraj(mise(30).scenario, seed, k())
+      expect(r.outcome, `${seed}`).toBe('win')
+      expect(r.st.ships.find(s => s.id === 1)!.missiles).toBe(180)
+    }
+  }, 120_000)
+  it('výstřel je porážka', () => {
+    const r = odehraj(mise(30).scenario, 1, st => {
+      sim.applyOrder(st, { kind: 'launchSalvo', shipId: 1, targetId: 4, count: 1, mode: 'auto' })
+    }, { limit: 60 })
+    expect(r.outcome).toBe('lose')
+  })
+  it('nečinný hráč nevyhraje', () => {
+    expect(odehraj(mise(30).scenario, 1, necinny).outcome).not.toBe('win')
+  }, 60_000)
+  it('poslední replika kampaně patří Halvorsen a zní ve všech větvích', () => {
+    const vyhra = mise(30).scenes.after[0]
+    const posledni = vyhra.lines.at(-1)!
+    expect(posledni.who).toBe('xo')
+    expect(posledni.when).toBeUndefined()
+    expect(posledni.text.cs.endsWith('Výborně.')).toBe(true)
+  })
+})
+
+describe('volby z dřívějška', () => {
+  it('každá se v dějství V ozve v obou možnostech', () => {
+    const text = JSON.stringify(DEJSTVI5.map(b => [b.scenario.triggers, b.scenes]))
+    for (const v of ['m13:posta', 'm13:nalehko', 'm14:zastaven', 'm14:znicen', 'm16:vysilat', 'm16:mlcet',
+      'm18:udrzen', 'm18:rozbit', 'm20:avalonsky', 'm20:posvem', 'm23:varovat', 'm23:bezvarovani',
+      'm26:veril', 'm28:vsichni', 'm28:castecne', 'm29:kapitulace', 'm29:znicen']) expect(text, v).toContain(v)
+  })
+  it('Arriaga a Ortizová mají v boji stejně prostoru', () => {
+    const kdo = DEJSTVI5.flatMap(b => b.scenario.triggers).flatMap(x => x.actions).map(a => a.speaker)
+    expect(kdo.filter(k => k === 'ortizova').length).toBe(kdo.filter(k => k === 'rival').length)
+  })
+  it('bez uložených voleb nikdo nemluví za mrtvého Arriagu', () => {
+    const r = odehraj(mise(26).scenario, 1, necinny, { limit: 200 })
+    expect(r.texty.some(x => x.includes('rival:'))).toBe(true)
+    expect(r.texty.some(x => x.includes('ortizova:'))).toBe(false)
+  })
 })
