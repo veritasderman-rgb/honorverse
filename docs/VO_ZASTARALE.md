@@ -3,9 +3,9 @@
 Vygenerováno: `npx tsx scripts/vo-zastarale.mts`. Hra tyhle nahrávky nepouští
 (`src/data/voSilent.ts`), text se zobrazuje dál.
 
-K namluvení je 206 hlášek a 9 příběhových textů: 18063 znaků česky,
-20516 anglicky, dohromady 38579. Cena v kreditech závisí na modelu; při sazbě
-1 kredit za znak je to 38579 kreditů za jeden pokus.
+K namluvení je 206 hlášek a 69 příběhových textů: 37337 znaků česky,
+43316 anglicky, dohromady 80653. Cena v kreditech závisí na modelu; při sazbě
+1 kredit za znak je to 80653 kreditů za jeden pokus.
 
 | Nahrávka | Důvod | Znaků cs | Znaků en |
 | --- | --- | --- | --- |
@@ -224,3 +224,63 @@ K namluvení je 206 hlášek a 9 příběhových textů: 18063 znaků česky,
 | `mission09-epilog` | text se změnil | 375 | 443 |
 | `mission10-prolog` | text se změnil | 560 | 603 |
 | `mission11-prolog` | text se změnil | 549 | 559 |
+| `mission12-prolog` | nová replika | 418 | 467 |
+| `mission12-epilog` | nová replika | 374 | 419 |
+| `mission12-epiloglose` | nová replika | 167 | 196 |
+| `mission13-prolog` | nová replika | 375 | 441 |
+| `mission13-epilog` | nová replika | 305 | 351 |
+| `mission13-epiloglose` | nová replika | 156 | 179 |
+| `mission14-prolog` | nová replika | 400 | 455 |
+| `mission14-epilog` | nová replika | 314 | 394 |
+| `mission14-epiloglose` | nová replika | 141 | 167 |
+| `mission15-prolog` | nová replika | 329 | 362 |
+| `mission15-epilog` | nová replika | 346 | 441 |
+| `mission15-epiloglose` | nová replika | 163 | 188 |
+| `mission16-prolog` | nová replika | 355 | 439 |
+| `mission16-epilog` | nová replika | 344 | 407 |
+| `mission16-epiloglose` | nová replika | 142 | 170 |
+| `mission17-prolog` | nová replika | 425 | 492 |
+| `mission17-epilog` | nová replika | 382 | 474 |
+| `mission17-epiloglose` | nová replika | 152 | 173 |
+| `mission18-prolog` | nová replika | 501 | 548 |
+| `mission18-epilog` | nová replika | 333 | 426 |
+| `mission18-epiloglose` | nová replika | 146 | 213 |
+| `mission19-prolog` | nová replika | 397 | 470 |
+| `mission19-epilog` | nová replika | 390 | 503 |
+| `mission19-epiloglose` | nová replika | 111 | 126 |
+| `mission20-prolog` | nová replika | 407 | 448 |
+| `mission20-epilog` | nová replika | 415 | 506 |
+| `mission20-epiloglose` | nová replika | 122 | 154 |
+| `mission21-prolog` | nová replika | 486 | 569 |
+| `mission21-epilog` | nová replika | 399 | 470 |
+| `mission21-epiloglose` | nová replika | 125 | 132 |
+| `mission21-epilog-klid` | nová replika | 402 | 490 |
+| `mission22-prolog` | nová replika | 402 | 470 |
+| `mission22-epilog` | nová replika | 406 | 472 |
+| `mission22-epiloglose` | nová replika | 122 | 150 |
+| `mission23-prolog` | nová replika | 425 | 506 |
+| `mission23-epilog` | nová replika | 341 | 423 |
+| `mission23-epiloglose` | nová replika | 119 | 149 |
+| `mission24-prolog` | nová replika | 546 | 642 |
+| `mission24-epilog` | nová replika | 483 | 538 |
+| `mission24-epiloglose` | nová replika | 103 | 116 |
+| `mission25-prolog` | nová replika | 507 | 589 |
+| `mission25-epilog` | nová replika | 400 | 458 |
+| `mission25-epiloglose` | nová replika | 117 | 137 |
+| `mission26-prolog` | nová replika | 482 | 549 |
+| `mission26-epilog` | nová replika | 405 | 471 |
+| `mission26-epiloglose` | nová replika | 134 | 164 |
+| `mission27-prolog` | nová replika | 509 | 625 |
+| `mission27-epilog` | nová replika | 438 | 551 |
+| `mission27-epiloglose` | nová replika | 157 | 197 |
+| `mission28-prolog` | nová replika | 393 | 503 |
+| `mission28-epilog` | nová replika | 426 | 581 |
+| `mission28-epiloglose` | nová replika | 153 | 174 |
+| `mission29-prolog` | nová replika | 428 | 520 |
+| `mission29-epilog` | nová replika | 151 | 165 |
+| `mission29-epiloglose` | nová replika | 172 | 195 |
+| `mission29-epilog-ending-kapitulace` | nová replika | 524 | 590 |
+| `mission29-epilog-ending-znicen` | nová replika | 501 | 594 |
+| `mission30-prolog` | nová replika | 589 | 663 |
+| `mission30-epilog` | nová replika | 205 | 212 |
+| `mission30-epiloglose` | nová replika | 114 | 126 |

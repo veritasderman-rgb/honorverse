@@ -478,6 +478,7 @@ const DICT: Record<string, { cs: string; en: string }> = {
   'speaker.rival': { cs: 'Kapitán Velké armády', en: 'Captain, Grand Army' },
   'speaker.lindqvist': { cs: 'Zástupkyně šéfinženýra', en: 'Deputy Chief Engineer' },
   'speaker.admiral': { cs: 'První námořní lordka', en: 'First Naval Lord' },
+  'speaker.merchant': { cs: 'Kapitán nákladní lodi', en: 'Freighter Captain' },
   'speaker.soames': { cs: 'Kormidlo a senzory', en: 'Helm and Sensors' },
   'speaker.morag': { cs: 'Kapitánka KNS Claymore II', en: 'Captain, KNS Claymore II' },
   'speaker.queipo': { cs: 'Generál-komodor junty', en: 'General-Commodore of the Junta' },

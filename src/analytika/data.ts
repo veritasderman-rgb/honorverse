@@ -47,7 +47,8 @@ export interface SegmentRow {
 export const MISSION_ORDER = [
   'mission00', 'mission01', 'mission02', 'mission03', 'side01', 'mission04', 'mission05',
   'side02', 'mission06', 'mission07', 'mission08', 'side03', 'mission09',
-  'mission10', 'mission11', 'skirmish',
+  'mission10', 'mission11',
+  ...Array.from({ length: 19 }, (_, i) => `mission${12 + i}`), 'skirmish',
 ]
 
 /** seřadí funnel dle kampaňové linie; neznámá id na konec (dle jména) */

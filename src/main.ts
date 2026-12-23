@@ -2,6 +2,7 @@
  * Bootstrap UI vrstvy: bridge → plot → panely → controller,
  * briefing overlay na start (pauza), win/lose overlay dle outcome.
  */
+import { zapisSkore } from './ui/mapa/skore'
 import { inject } from '@vercel/analytics'
 import { SimBridge } from './worker/bridge'
 import { TacticalPlot } from './ui/plot'
@@ -1123,6 +1124,7 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
   // výzva volné/denní bitvy: násobič a zápis pokusu (kampaně se netýká)
   const bitva = jeVolnaBitva(currentMissionId) ? bitvaSkoncila(state, score.total) : null
   if (bitva) score.total = bitva.skore
+  if (win && !jeVolnaBitva(currentMissionId)) zapisSkore(currentMissionId, score.total)
   // analytika: výsledek mise (anonymně — viz docs/ANALYTICS.md)
   track('mission_end', {
     win,

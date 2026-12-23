@@ -98,7 +98,7 @@ export function resolveChallenge(state: SimState, target: ShipState): void {
       ? L('Zastavujeme. Můžete přiletět na kontrolu.', 'Heaving to. Come and inspect us.')
       : L('Žádná kontrola. Uhněte.', 'No inspection. Stand clear.')
   state.events.push({
-    t: state.t, kind: 'comm', speaker: comply ? 'skipper' : 'enemy-captain',
+    t: state.t, kind: 'comm', speaker: comply ? 'merchant' : 'enemy-captain',
     shipId: target.id, side: target.side, slowdown: true,
     text: `${target.name}: ${L(`„${reply}“`, `“${reply}”`)}`,
   })

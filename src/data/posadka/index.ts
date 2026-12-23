@@ -46,6 +46,14 @@ export const OUTCOME_CHOICES: Record<string, MissionOutcomeChoice[]> = {
       { id: 'ztratil', when: {}, trust: { comms: -1 } },
     ],
   }],
+  // přežil Bastion obranu Křižovatky? (mise 15)
+  mission09: [{
+    id: 'm09b',
+    options: [
+      { id: 'padl', when: { destroyed: 3 } },
+      { id: 'zije', when: {} },
+    ],
+  }],
   mission10: [{
     id: 'm10',
     options: [

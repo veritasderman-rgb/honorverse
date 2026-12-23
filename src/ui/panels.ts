@@ -123,6 +123,7 @@ const SPEAKERS: Record<string, { name: string; initials: string; img?: string | 
   'lindqvist': { name: 'speaker.lindqvist', initials: 'LIN', img: null },
   'admiral': { name: 'speaker.admiral', initials: 'ADM', img: null },
   'claymore': { name: 'speaker.claymore', initials: 'KNS', img: null },
+  'merchant': { name: 'speaker.merchant', initials: 'OBCH', img: null },
   'soames': { name: 'speaker.soames', initials: 'SOA', img: null },
   'morag': { name: 'speaker.morag', initials: 'KNS', img: null },
   'queipo': { name: 'speaker.queipo', initials: 'QUE', img: null },

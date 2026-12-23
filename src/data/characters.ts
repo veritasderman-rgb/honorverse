@@ -162,6 +162,15 @@ export const CHARACTERS: Record<string, CharacterDef> = {
         + 'the worst things in the calmest voice.',
     },
   },
+  merchant: {
+    name: 'kapitán nákladní lodi',
+    nameEn: 'freighter captain',
+    roleKey: 'speaker.merchant',
+    bio: {
+      cs: 'Civilista s termínem dodání a s papíry, které nechce ukazovat dvakrát.',
+      en: 'A civilian with a delivery date and papers he would rather not show twice.',
+    },
+  },
   soames: {
     name: 'Viktor Soames',
     signed: true,

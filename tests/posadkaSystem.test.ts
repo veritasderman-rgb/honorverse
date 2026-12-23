@@ -186,7 +186,8 @@ describe('volby a důvěra', () => {
 describe('zkušenost, zranění a zástup', () => {
   it('příští mise jde po hlavní linii; po boční operaci první nevyčištěná', () => {
     expect(nextMission('mission06')).toBe('mission07')
-    expect(nextMission('mission11')).toBeNull()
+    expect(nextMission('mission11')).toBe('mission12')
+    expect(nextMission('mission30')).toBeNull()
     expect(nextMission('side01', ['mission00', 'mission01'])).toBe('mission02')
   })
 

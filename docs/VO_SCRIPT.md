@@ -116,6 +116,126 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 | `side03-epilog-en.mp3` | side03 — epilog (výhra) (EN) _(volitelné)_ | ~21 s |
 | `side03-epiloglose-cs.mp3` | side03 — epilog (porážka) (CS) _(volitelné)_ | ~11 s |
 | `side03-epiloglose-en.mp3` | side03 — epilog (porážka) (EN) _(volitelné)_ | ~15 s |
+| `mission12-prolog-cs.mp3` | mission12 — prolog (CS) | ~30 s |
+| `mission12-prolog-en.mp3` | mission12 — prolog (EN) | ~36 s |
+| `mission12-epilog-cs.mp3` | mission12 — epilog (výhra) (CS) _(volitelné)_ | ~25 s |
+| `mission12-epilog-en.mp3` | mission12 — epilog (výhra) (EN) _(volitelné)_ | ~32 s |
+| `mission12-epiloglose-cs.mp3` | mission12 — epilog (porážka) (CS) _(volitelné)_ | ~12 s |
+| `mission12-epiloglose-en.mp3` | mission12 — epilog (porážka) (EN) _(volitelné)_ | ~16 s |
+| `mission13-prolog-cs.mp3` | mission13 — prolog (CS) | ~29 s |
+| `mission13-prolog-en.mp3` | mission13 — prolog (EN) | ~34 s |
+| `mission13-epilog-cs.mp3` | mission13 — epilog (výhra) (CS) _(volitelné)_ | ~21 s |
+| `mission13-epilog-en.mp3` | mission13 — epilog (výhra) (EN) _(volitelné)_ | ~27 s |
+| `mission13-epiloglose-cs.mp3` | mission13 — epilog (porážka) (CS) _(volitelné)_ | ~11 s |
+| `mission13-epiloglose-en.mp3` | mission13 — epilog (porážka) (EN) _(volitelné)_ | ~12 s |
+| `mission14-prolog-cs.mp3` | mission14 — prolog (CS) | ~28 s |
+| `mission14-prolog-en.mp3` | mission14 — prolog (EN) | ~35 s |
+| `mission14-epilog-cs.mp3` | mission14 — epilog (výhra) (CS) _(volitelné)_ | ~24 s |
+| `mission14-epilog-en.mp3` | mission14 — epilog (výhra) (EN) _(volitelné)_ | ~32 s |
+| `mission14-epiloglose-cs.mp3` | mission14 — epilog (porážka) (CS) _(volitelné)_ | ~11 s |
+| `mission14-epiloglose-en.mp3` | mission14 — epilog (porážka) (EN) _(volitelné)_ | ~13 s |
+| `mission15-prolog-cs.mp3` | mission15 — prolog (CS) | ~25 s |
+| `mission15-prolog-en.mp3` | mission15 — prolog (EN) | ~29 s |
+| `mission15-epilog-cs.mp3` | mission15 — epilog (výhra) (CS) _(volitelné)_ | ~25 s |
+| `mission15-epilog-en.mp3` | mission15 — epilog (výhra) (EN) _(volitelné)_ | ~34 s |
+| `mission15-epiloglose-cs.mp3` | mission15 — epilog (porážka) (CS) _(volitelné)_ | ~13 s |
+| `mission15-epiloglose-en.mp3` | mission15 — epilog (porážka) (EN) _(volitelné)_ | ~15 s |
+| `mission16-prolog-cs.mp3` | mission16 — prolog (CS) | ~25 s |
+| `mission16-prolog-en.mp3` | mission16 — prolog (EN) | ~33 s |
+| `mission16-epilog-cs.mp3` | mission16 — epilog (výhra) (CS) _(volitelné)_ | ~26 s |
+| `mission16-epilog-en.mp3` | mission16 — epilog (výhra) (EN) _(volitelné)_ | ~33 s |
+| `mission16-epiloglose-cs.mp3` | mission16 — epilog (porážka) (CS) _(volitelné)_ | ~10 s |
+| `mission16-epiloglose-en.mp3` | mission16 — epilog (porážka) (EN) _(volitelné)_ | ~12 s |
+| `mission17-prolog-cs.mp3` | mission17 — prolog (CS) | ~32 s |
+| `mission17-prolog-en.mp3` | mission17 — prolog (EN) | ~38 s |
+| `mission17-epilog-cs.mp3` | mission17 — epilog (výhra) (CS) _(volitelné)_ | ~28 s |
+| `mission17-epilog-en.mp3` | mission17 — epilog (výhra) (EN) _(volitelné)_ | ~37 s |
+| `mission17-epiloglose-cs.mp3` | mission17 — epilog (porážka) (CS) _(volitelné)_ | ~10 s |
+| `mission17-epiloglose-en.mp3` | mission17 — epilog (porážka) (EN) _(volitelné)_ | ~12 s |
+| `mission18-prolog-cs.mp3` | mission18 — prolog (CS) | ~34 s |
+| `mission18-prolog-en.mp3` | mission18 — prolog (EN) | ~45 s |
+| `mission18-epilog-cs.mp3` | mission18 — epilog (výhra) (CS) _(volitelné)_ | ~26 s |
+| `mission18-epilog-en.mp3` | mission18 — epilog (výhra) (EN) _(volitelné)_ | ~33 s |
+| `mission18-epiloglose-cs.mp3` | mission18 — epilog (porážka) (CS) _(volitelné)_ | ~10 s |
+| `mission18-epiloglose-en.mp3` | mission18 — epilog (porážka) (EN) _(volitelné)_ | ~16 s |
+| `mission19-prolog-cs.mp3` | mission19 — prolog (CS) | ~30 s |
+| `mission19-prolog-en.mp3` | mission19 — prolog (EN) | ~37 s |
+| `mission19-epilog-cs.mp3` | mission19 — epilog (výhra) (CS) _(volitelné)_ | ~26 s |
+| `mission19-epilog-en.mp3` | mission19 — epilog (výhra) (EN) _(volitelné)_ | ~38 s |
+| `mission19-epiloglose-cs.mp3` | mission19 — epilog (porážka) (CS) _(volitelné)_ | ~10 s |
+| `mission19-epiloglose-en.mp3` | mission19 — epilog (porážka) (EN) _(volitelné)_ | ~10 s |
+| `mission20-prolog-cs.mp3` | mission20 — prolog (CS) | ~30 s |
+| `mission20-prolog-en.mp3` | mission20 — prolog (EN) | ~36 s |
+| `mission20-epilog-cs.mp3` | mission20 — epilog (výhra) (CS) _(volitelné)_ | ~30 s |
+| `mission20-epilog-en.mp3` | mission20 — epilog (výhra) (EN) _(volitelné)_ | ~41 s |
+| `mission20-epiloglose-cs.mp3` | mission20 — epilog (porážka) (CS) _(volitelné)_ | ~10 s |
+| `mission20-epiloglose-en.mp3` | mission20 — epilog (porážka) (EN) _(volitelné)_ | ~13 s |
+| `mission21-prolog-cs.mp3` | mission21 — prolog (CS) | ~35 s |
+| `mission21-prolog-en.mp3` | mission21 — prolog (EN) | ~45 s |
+| `mission21-epilog-cs.mp3` | mission21 — epilog (výhra) (CS) _(volitelné)_ | ~30 s |
+| `mission21-epilog-en.mp3` | mission21 — epilog (výhra) (EN) _(volitelné)_ | ~36 s |
+| `mission21-epiloglose-cs.mp3` | mission21 — epilog (porážka) (CS) _(volitelné)_ | ~10 s |
+| `mission21-epiloglose-en.mp3` | mission21 — epilog (porážka) (EN) _(volitelné)_ | ~10 s |
+| `mission21-epilog-klid-cs.mp3` | mission21 — konec „klid" (CS) _(volitelné)_ | ~31 s |
+| `mission21-epilog-klid-en.mp3` | mission21 — konec „klid" (EN) _(volitelné)_ | ~38 s |
+| `mission22-prolog-cs.mp3` | mission22 — prolog (CS) | ~30 s |
+| `mission22-prolog-en.mp3` | mission22 — prolog (EN) | ~37 s |
+| `mission22-epilog-cs.mp3` | mission22 — epilog (výhra) (CS) _(volitelné)_ | ~27 s |
+| `mission22-epilog-en.mp3` | mission22 — epilog (výhra) (EN) _(volitelné)_ | ~35 s |
+| `mission22-epiloglose-cs.mp3` | mission22 — epilog (porážka) (CS) _(volitelné)_ | ~10 s |
+| `mission22-epiloglose-en.mp3` | mission22 — epilog (porážka) (EN) _(volitelné)_ | ~11 s |
+| `mission23-prolog-cs.mp3` | mission23 — prolog (CS) | ~30 s |
+| `mission23-prolog-en.mp3` | mission23 — prolog (EN) | ~40 s |
+| `mission23-epilog-cs.mp3` | mission23 — epilog (výhra) (CS) _(volitelné)_ | ~26 s |
+| `mission23-epilog-en.mp3` | mission23 — epilog (výhra) (EN) _(volitelné)_ | ~35 s |
+| `mission23-epiloglose-cs.mp3` | mission23 — epilog (porážka) (CS) _(volitelné)_ | ~10 s |
+| `mission23-epiloglose-en.mp3` | mission23 — epilog (porážka) (EN) _(volitelné)_ | ~11 s |
+| `mission24-prolog-cs.mp3` | mission24 — prolog (CS) | ~39 s |
+| `mission24-prolog-en.mp3` | mission24 — prolog (EN) | ~49 s |
+| `mission24-epilog-cs.mp3` | mission24 — epilog (výhra) (CS) _(volitelné)_ | ~33 s |
+| `mission24-epilog-en.mp3` | mission24 — epilog (výhra) (EN) _(volitelné)_ | ~39 s |
+| `mission24-epiloglose-cs.mp3` | mission24 — epilog (porážka) (CS) _(volitelné)_ | ~10 s |
+| `mission24-epiloglose-en.mp3` | mission24 — epilog (porážka) (EN) _(volitelné)_ | ~10 s |
+| `mission25-prolog-cs.mp3` | mission25 — prolog (CS) | ~34 s |
+| `mission25-prolog-en.mp3` | mission25 — prolog (EN) | ~44 s |
+| `mission25-epilog-cs.mp3` | mission25 — epilog (výhra) (CS) _(volitelné)_ | ~29 s |
+| `mission25-epilog-en.mp3` | mission25 — epilog (výhra) (EN) _(volitelné)_ | ~37 s |
+| `mission25-epiloglose-cs.mp3` | mission25 — epilog (porážka) (CS) _(volitelné)_ | ~10 s |
+| `mission25-epiloglose-en.mp3` | mission25 — epilog (porážka) (EN) _(volitelné)_ | ~10 s |
+| `mission26-prolog-cs.mp3` | mission26 — prolog (CS) | ~36 s |
+| `mission26-prolog-en.mp3` | mission26 — prolog (EN) | ~45 s |
+| `mission26-epilog-cs.mp3` | mission26 — epilog (výhra) (CS) _(volitelné)_ | ~28 s |
+| `mission26-epilog-en.mp3` | mission26 — epilog (výhra) (EN) _(volitelné)_ | ~36 s |
+| `mission26-epiloglose-cs.mp3` | mission26 — epilog (porážka) (CS) _(volitelné)_ | ~10 s |
+| `mission26-epiloglose-en.mp3` | mission26 — epilog (porážka) (EN) _(volitelné)_ | ~13 s |
+| `mission27-prolog-cs.mp3` | mission27 — prolog (CS) | ~37 s |
+| `mission27-prolog-en.mp3` | mission27 — prolog (EN) | ~50 s |
+| `mission27-epilog-cs.mp3` | mission27 — epilog (výhra) (CS) _(volitelné)_ | ~31 s |
+| `mission27-epilog-en.mp3` | mission27 — epilog (výhra) (EN) _(volitelné)_ | ~43 s |
+| `mission27-epiloglose-cs.mp3` | mission27 — epilog (porážka) (CS) _(volitelné)_ | ~12 s |
+| `mission27-epiloglose-en.mp3` | mission27 — epilog (porážka) (EN) _(volitelné)_ | ~16 s |
+| `mission28-prolog-cs.mp3` | mission28 — prolog (CS) | ~32 s |
+| `mission28-prolog-en.mp3` | mission28 — prolog (EN) | ~41 s |
+| `mission28-epilog-cs.mp3` | mission28 — epilog (výhra) (CS) _(volitelné)_ | ~30 s |
+| `mission28-epilog-en.mp3` | mission28 — epilog (výhra) (EN) _(volitelné)_ | ~46 s |
+| `mission28-epiloglose-cs.mp3` | mission28 — epilog (porážka) (CS) _(volitelné)_ | ~12 s |
+| `mission28-epiloglose-en.mp3` | mission28 — epilog (porážka) (EN) _(volitelné)_ | ~13 s |
+| `mission29-prolog-cs.mp3` | mission29 — prolog (CS) | ~33 s |
+| `mission29-prolog-en.mp3` | mission29 — prolog (EN) | ~44 s |
+| `mission29-epilog-cs.mp3` | mission29 — epilog (výhra) (CS) _(volitelné)_ | ~10 s |
+| `mission29-epilog-en.mp3` | mission29 — epilog (výhra) (EN) _(volitelné)_ | ~13 s |
+| `mission29-epiloglose-cs.mp3` | mission29 — epilog (porážka) (CS) _(volitelné)_ | ~13 s |
+| `mission29-epiloglose-en.mp3` | mission29 — epilog (porážka) (EN) _(volitelné)_ | ~16 s |
+| `mission29-epilog-ending-kapitulace-cs.mp3` | mission29 — konec „ending-kapitulace" (CS) _(volitelné)_ | ~38 s |
+| `mission29-epilog-ending-kapitulace-en.mp3` | mission29 — konec „ending-kapitulace" (EN) _(volitelné)_ | ~44 s |
+| `mission29-epilog-ending-znicen-cs.mp3` | mission29 — konec „ending-znicen" (CS) _(volitelné)_ | ~37 s |
+| `mission29-epilog-ending-znicen-en.mp3` | mission29 — konec „ending-znicen" (EN) _(volitelné)_ | ~46 s |
+| `mission30-prolog-cs.mp3` | mission30 — prolog (CS) | ~42 s |
+| `mission30-prolog-en.mp3` | mission30 — prolog (EN) | ~52 s |
+| `mission30-epilog-cs.mp3` | mission30 — epilog (výhra) (CS) _(volitelné)_ | ~15 s |
+| `mission30-epilog-en.mp3` | mission30 — epilog (výhra) (EN) _(volitelné)_ | ~17 s |
+| `mission30-epiloglose-cs.mp3` | mission30 — epilog (porážka) (CS) _(volitelné)_ | ~10 s |
+| `mission30-epiloglose-en.mp3` | mission30 — epilog (porážka) (EN) _(volitelné)_ | ~10 s |
 | `defeat-generic-cs.mp3` | Obecná porážka (mise bez vlastního epilogu) (CS) _(volitelné)_ | ~10 s |
 | `defeat-generic-en.mp3` | Obecná porážka (mise bez vlastního epilogu) (EN) _(volitelné)_ | ~11 s |
 
@@ -618,6 +738,606 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 ### `side03-epiloglose-en.mp3`
 
 > One of the pickets got its warning out before it went dark — and Cádiz now knows you are coming. The price of forward work gone wrong: an enemy who is waiting for you.
+
+## mission12 — prolog
+
+### `mission12-prolog-cs.mp3`
+
+> Ráno po simulaci. V sále Královny Eleanor ještě uklízejí chlebíčky a tvoje jméno už visí na rozkazu, o který nikdo jiný nestál: celní hlídka v demarkačním pásmu. Mírová smlouva tam nepustí nic většího než křižník, a tak si bereš Auroru. Je o pět let starší než u Cádizu. To ty taky. V pásmu se za poslední čtvrtletí ztratilo jedenáct nákladních lodí a pojišťovny tomu říkají nepřízeň počasí. Piráti tomu říkají Kraken.
+
+### `mission12-prolog-en.mp3`
+
+> The morning after the simulation. They are still clearing sandwiches out of the Queen Eleanor Hall and your name is already on an order nobody else wanted: customs picket in the demarcation zone. The peace treaty allows nothing larger than a cruiser there, so you take Aurora. She is five years older than she was at Cádiz. So are you. Eleven freighters have gone missing in the zone this past quarter and the insurers call it bad weather. The pirates call it Kraken.
+
+## mission12 — epilog (výhra) _(volitelné)_
+
+### `mission12-epilog-cs.mp3`
+
+> Kraken skončil a s ním jedna pohodlná výmluva. Imperiální rakety letošní výroby mu někdo dodával po bednách, pravidelně a s dodacím listem. V jeho deníku stojí u každé dodávky stejná adresa: Almadén, hornická osada v pásmu, kterou Impérium před měsícem uzavřelo kvůli cvičení. Rádio odtamtud mlčí. Admiralita potřebuje, aby se tam někdo podíval, a odmítá to napsat na papír.
+
+### `mission12-epilog-en.mp3`
+
+> Kraken is finished, and so is a comfortable excuse. Somebody was delivering this year's Imperial missiles to him by the crate, on schedule, with a delivery note. Every entry in his log carries the same address: Almadén, a mining settlement in the zone which the Empire closed a month ago for an exercise. Its radio has been silent since. The Admiralty needs somebody to go and look, and declines to put that in writing.
+
+## mission12 — epilog (porážka) _(volitelné)_
+
+### `mission12-epiloglose-cs.mp3`
+
+> Kraken loví dál. Pojišťovny zvedly sazby a v kapitánských hospodách se vypráví, jak na něj námořnictvo políčilo plechovkami od čoček. Směje se u toho čím dál míň lidí.
+
+### `mission12-epiloglose-en.mp3`
+
+> Kraken goes on hunting. The insurers have raised their rates, and in the captains' bars they tell the story of how the Navy tried to trap him with lentil tins. Fewer people laugh at it every week.
+
+## mission13 — prolog
+
+### `mission13-prolog-cs.mp3`
+
+> Almadén leží v pásmu, kde má mír svoje vlastní nařízení. Těží se tam rtuť, žijí tam tři tisíce lidí a před měsícem kolem nich Impérium vyhlásilo cvičení. Od té doby osada mlčí. Admiralita by ráda věděla proč a ještě raději by se neptala nahlas. Tvoje loď na příštích pár dní je kurýr Vlaštovka: dvacet tisíc tun motoru a šest lidí, kteří si musí vybrat, kdo bude zrovna stát.
+
+### `mission13-prolog-en.mp3`
+
+> Almadén lies in the zone where peace comes with its own regulations. They mine mercury there, three thousand people live there, and a month ago the Empire declared an exercise around them. The settlement has been silent since. The Admiralty would like to know why and would prefer not to ask out loud. For the next few days your ship is the courier Vlaštovka: twenty thousand tons of engine and six people who have to take turns standing up.
+
+## mission13 — epilog (výhra) _(volitelné)_
+
+### `mission13-epilog-cs.mp3`
+
+> Předák z Almadénu vyblikal baterkou čtyři jména. Čtyři nákladní lodě, které v uzavřené osadě překládají bedny, o nichž nikdo neví, a pak mizí v Pomezí. Cvičení slouží jako plot, aby se na to nikdo nedíval. Admiralita vyhlásila na trase karanténu a řekla tomu hygienické opatření. Zastavovat lodě budeš ty.
+
+### `mission13-epilog-en.mp3`
+
+> With a torch, the foreman of Almadén flashed out four names. Four freighters that tranship crates nobody admits to in the closed settlement, then vanish into the Marches. The exercise is a fence, put up so that no one looks. The Admiralty has declared a quarantine on the route and called it a sanitary measure. The one stopping the ships will be you.
+
+## mission13 — epilog (porážka) _(volitelné)_
+
+### `mission13-epiloglose-cs.mp3`
+
+> Almadén mlčí dál a za oknem s baterkou nikdo není. Cvičení generál-komodora Queipa pokračuje podle plánu, o kterém se dá číst v každých doradských novinách.
+
+### `mission13-epiloglose-en.mp3`
+
+> Almadén stays silent, and there is nobody at the window with the torch. General-Commodore Queipo's exercise proceeds according to plan, as you can read in every Doradan newspaper.
+
+## mission14 — prolog
+
+### `mission14-prolog-cs.mp3`
+
+> Admiralita vyhlásila na trase z Almadénu karanténu a jako důvod uvedla spalničky. Dostal jsi na ni dva torpédoborce. Na jednom z nich pořád visí v umývárně cedulka, kterou jsi tam kdysi přišrouboval: Dauntless, tvoje první loď. Čtyři jména z baterky se blíží jedno po druhém. Tři patří lidem, kteří jen vezou, co se naloží. Jedno patří někomu, kdo má pod plachtou raketové šachty a výborné vychování.
+
+### `mission14-prolog-en.mp3`
+
+> The Admiralty has declared a quarantine on the Almadén route and given measles as the reason. You have been handed two destroyers for it. In the washroom of one of them there is still a little sign you once screwed to the wall: Dauntless, your first ship. The four names from the torch are coming in one by one. Three belong to people who simply carry whatever is loaded. One belongs to somebody with missile tubes under a tarpaulin and excellent manners.
+
+## mission14 — epilog (výhra) _(volitelné)_
+
+### `mission14-epilog-cs.mp3`
+
+> V bedně mimo manifest leží anténní díly tak jemné, že je Havel nechtěl vzít do holé ruky. Poslouchá se s nimi celá hranice najednou. Na víku stojí místo určení, vytištěné úředním písmem, jako by to bylo nádraží: Tharsis. Pět let tam nikdo nelétal, protože tam není nic než vraky. Na tom místě jsi přišel o eskadru.
+
+### `mission14-epilog-en.mp3`
+
+> In the crate that was not on the manifest lie antenna parts so fine that Havel would not touch them with bare hands. With those you can listen to the whole border at once. The destination is printed on the lid in official type, as if it were a railway station: Tharsis. Nobody has flown there for five years, because there is nothing there but wrecks. It is the place where you lost a squadron.
+
+## mission14 — epilog (porážka) _(volitelné)_
+
+### `mission14-epiloglose-cs.mp3`
+
+> Karanténa skončila dřív než spalničky, kvůli kterým se vyhlásila. Lodě z Almadénu teď létají v noci a v páru a bedny navíc už nikdo nepočítá.
+
+### `mission14-epiloglose-en.mp3`
+
+> The quarantine was over sooner than the measles it was declared for. The ships from Almadén now fly at night and in pairs, and nobody counts the extra crates any more.
+
+## mission15 — prolog
+
+### `mission15-prolog-cs.mp3`
+
+> K Tharsis se nelétá. Na mapách je kolem něj přerušovaná čára a slovo pietní, které tam napsal někdo z kanceláře. Ty víš přesně, kde co leží, protože jsi odtamtud odlétal poslední. Teď se vracíš s Hradbou, sesterskou lodí Bastionu, a tvoje posádka je tišší než obvykle. Havel si dnes ráno vzal kravatu. Nikdo se ho na ni nezeptal.
+
+### `mission15-prolog-en.mp3`
+
+> Nobody flies to Tharsis. On the charts there is a dashed line around it and the word memorial, put there by somebody in an office. You know exactly where everything lies, because you were the last to leave. Now you are going back with Hradba, Bastion's sister ship, and your crew is quieter than usual. Havel put on a tie this morning. Nobody asked him about it.
+
+## mission15 — epilog (výhra) _(volitelné)_
+
+### `mission15-epilog-cs.mp3`
+
+> V paměti stanice je pět let cizích hovorů a jeden rozkaz, starý tři dny. Cvičení u Almadénu skončí ostrou částí: eskadra překročí demarkační čáru a bude čekat, až někdo z Avalonu vystřelí první. Kamery jsou objednané. Datum je pozítří. Admiralita ti dává bitevní křižník, který podle smlouvy v pásmu nesmí být, a prosí tě, abys s ním nic nedělal.
+
+### `mission15-epilog-en.mp3`
+
+> The station's memory holds five years of other people's conversations and one order, three days old. The exercise at Almadén will end with a live phase: a squadron will cross the demarcation line and wait for somebody from Avalon to fire first. The cameras have been booked. The date is the day after tomorrow. The Admiralty is giving you a battlecruiser that the treaty does not allow in the zone, and asks you kindly to do nothing with it.
+
+## mission15 — epilog (porážka) _(volitelné)_
+
+### `mission15-epiloglose-cs.mp3`
+
+> Mezi vraky u Tharsis je o jednu loď víc, nebo o jedno tajemství míň. V Paláci si pouštějí nahrávky z avalonských můstků a u Almadénu se staví tribuna pro novináře.
+
+### `mission15-epiloglose-en.mp3`
+
+> There is one more ship among the wrecks at Tharsis, or one secret fewer. In the Palace they are playing recordings from Avalonian bridges, and at Almadén a stand for the press is going up.
+
+## mission16 — prolog
+
+### `mission16-prolog-cs.mp3`
+
+> U Almadénu postavili tribunu. Přijelo devět kamer, dvě minerálky pro každého hosta a eskadra, která podle programu dopoledne překročí hranici. Tvoje loď je Praporec, bitevní křižník, který v pásmu nesmí být, stejně jako ten jejich. Wessexová ti k němu přibalila jediný rozkaz a ten rozkaz je zákaz. Osada za tvými zády má tři tisíce lidí a mizerný výhled.
+
+### `mission16-prolog-en.mp3`
+
+> They have put up a stand at Almadén. Nine cameras have arrived, two bottles of table water for every guest, and a squadron which according to the programme will cross the border before noon. Your ship is Praporec, a battlecruiser that is not allowed in the zone, just like theirs. Wessex has sent a single order along with her, and that order is a prohibition. The settlement behind your back has three thousand people and a wretched view.
+
+## mission16 — epilog (výhra) _(volitelné)_
+
+### `mission16-epilog-cs.mp3`
+
+> Caudillo Salazar zemřel v pět ráno ve své posteli, což se v jeho rodině ještě nikomu nepodařilo. Moc převzala junta a její tvář už znáš z přenosu. Mír trval pět let a skončil v jedenáct dvacet, s časovým razítkem. Admiralita stahuje lodě na kotviště, aby je přezbrojila. V neděli jich tam bude stát celá eskadra, bok po boku, se zhaslými klíny.
+
+### `mission16-epilog-en.mp3`
+
+> Caudillo Salazar died at five in the morning in his own bed, something nobody in his family had managed before. A junta has taken power, and you know its face from the broadcast. The peace lasted five years and ended at eleven twenty, with a time stamp. The Admiralty is pulling its ships back to the anchorage to rearm them. On Sunday a whole squadron will be lying there side by side with its wedges cold.
+
+## mission16 — epilog (porážka) _(volitelné)_
+
+### `mission16-epiloglose-cs.mp3`
+
+> Večerní vydání doradských novin mělo fotografii přes celou stranu a titulek hotový od středy. Almadén na ní není vidět. Nikdo si toho nevšiml.
+
+### `mission16-epiloglose-en.mp3`
+
+> The evening edition of the Doradan papers carried a full-page photograph and a headline that had been ready since Wednesday. You cannot see Almadén in it. Nobody noticed.
+
+## mission17 — prolog
+
+### `mission17-prolog-cs.mp3`
+
+> Caudillo je po smrti, v metropoli vládne junta a smlouva z Cádizu platí jen na papíře, který nikdo nevypověděl. Dostal jsi čtyři těžké křižníky a kotviště Otava, kde se dá v moři koupat a kde trajekt jezdí podle jízdního řádu. V sobotu večer jsi podepsal vycházky, tři sta dvanáct kusů. V neděli dopoledne piješ na můstku druhou kávu, tvoje Hradba má studené prstence a Viktor Soames se nudí u senzorů. Pak se nudit přestane.
+
+### `mission17-prolog-en.mp3`
+
+> The caudillo is dead, a junta rules the capital, and the Cádiz treaty survives only on paper that nobody has bothered to denounce. You have been given four heavy cruisers and Otava anchorage, where the sea is warm and the ferry runs to a timetable. On Saturday evening you signed the liberty passes, three hundred and twelve of them. On Sunday morning you are on Hradba's bridge with your second coffee, the rings are cold and Viktor Soames is bored at the sensors. Then he stops being bored.
+
+## mission17 — epilog (výhra) _(volitelné)_
+
+### `mission17-epilog-cs.mp3`
+
+> Vyhlášení války dorazilo dvě hodiny po první salvě, jako příloha k žádosti o vrácení nespotřebované munice. Podobné neděle měla ten den ještě čtyři další kotviště a dvě z nich už se neozvala. Flotila se stahuje k vnitřním soustavám a stanice na Pomezí zůstaly bez paliva a bez léků. Někdo jim je musí dovézt. Dostaneš na to šest obchodníků a dva torpédoborce, protože víc jich není.
+
+### `mission17-epilog-en.mp3`
+
+> The declaration of war arrived two hours after the first salvo, attached to a request for the return of unexpended ordnance. Four other anchorages had the same kind of Sunday, and two of them have not been heard from since. The fleet is pulling back to the inner systems, and the stations in the Marches have been left without fuel or medicine. Somebody has to bring it to them. You are given six freighters and two destroyers for the job, because there are no more to give.
+
+## mission17 — epilog (porážka) _(volitelné)_
+
+### `mission17-epiloglose-cs.mp3`
+
+> Kotviště Otava padlo dřív, než prstence stačily vychladnout podruhé. V hlášení junty stojí, že generál-komodor předešel útoku. O neděli se v něm nepíše.
+
+### `mission17-epiloglose-en.mp3`
+
+> Otava anchorage fell before the rings had time to go cold a second time. The junta's communiqué says the General-Commodore forestalled an attack. It does not mention Sunday.
+
+## mission18 — prolog
+
+### `mission18-prolog-cs.mp3`
+
+> Admirálové většinou neveleli dvěma torpédoborcům. Většinou jich ale také měli víc. Stoupáš na můstek Dauntless poprvé po šesti letech a tvoje křeslo je níž, než si pamatuješ. Za oknem stojí šest nákladních lodí a na jejich palubách sto devadesát osm lidí, kteří dostali rozkazy na jedné stránce: držte se u sebe, nevysílejte, nečekejte na nikoho. Námořníci téhle trase říkají jménem, které v rozkazech není. Reyes si před odletem opsala seznamy posádek a na dotaz odpověděla, že je to kvůli hmotnosti.
+
+### `mission18-prolog-en.mp3`
+
+> Admirals do not as a rule command two destroyers. As a rule they also have more of them. You step onto Dauntless's bridge for the first time in six years and the chair is lower than you remember. Outside the window lie six freighters with a hundred and ninety-eight people aboard, who have been given their orders on a single page: stay together, do not transmit, wait for no one. The sailors have a name for this route that is not in the orders. Before departure Reyes copied out the crew lists, and when asked she said it was to do with the mass.
+
+## mission18 — epilog (výhra) _(volitelné)_
+
+### `mission18-epilog-cs.mp3`
+
+> Stanice na Pomezí svítí a na třech z nich už se nestojí fronta na vodu. Admiralita si z tvého hlášení vypsala jediné číslo a poslala další konvoj. A pak ještě něco: obálku s fotografiemi loděnice Santa Brígida, kde stojí v řadě tři rozestavěné trupy a tedy i příští rok nájezdů. Půjčují ti Praporec. Rozkaz má tři slova: udeř a zmiz.
+
+### `mission18-epilog-en.mp3`
+
+> The stations in the Marches have their lights on, and at three of them people no longer queue for water. The Admiralty copied a single number out of your report and sent the next convoy. Then it sent something else: an envelope of photographs of the Santa Brígida yard, where three unfinished hulls stand in a row, and with them next year's raids. You are being lent Praporec. The order is three words long: strike and vanish.
+
+## mission18 — epilog (porážka) _(volitelné)_
+
+### `mission18-epiloglose-cs.mp3`
+
+> Konvoj nedoletěl. Na stanicích Pomezí zhasnou nejdřív reklamy, potom chodby a nakonec nemocnice. Další konvoj vypluje za tři týdny, bude-li s čím.
+
+### `mission18-epiloglose-en.mp3`
+
+> The convoy did not arrive. On the stations in the Marches the advertisements will go dark first, then the corridors and finally the hospitals. The next convoy sails in three weeks, if there is anything to sail in.
+
+## mission19 — prolog
+
+### `mission19-prolog-cs.mp3`
+
+> Praporec si tě pamatuje. Kdysi jsi s ním u Keravu přepadl zlatou flotilu a v tvojí kajutě pořád nejde dovřít skříň. Teď letíš vedle deseti tisíc kamenů, které v téhle soustavě padají jednou za jedenáct let, a snažíš se být desetitisící první. Klín je vypnutý, světla také. Dole ve strojovně sedí Havel s Viktorem Soamesem u jedné termosky, a i když si nemají moc co říct, ani jeden zatím neodešel.
+
+### `mission19-prolog-en.mp3`
+
+> Praporec remembers you. You once took her to Kerav to ambush the treasure fleet, and the locker in your cabin still will not close. Now you are flying beside ten thousand rocks that fall through this system once every eleven years, doing your best to be the ten thousand and first. The wedge is off and so are the lights. Down in engineering Havel and Viktor Soames are sharing a thermos, and although they have little to say to each other, neither of them has left yet.
+
+## mission19 — epilog (výhra) _(volitelné)_
+
+### `mission19-epilog-cs.mp3`
+
+> Snímky z loděnice dorazily na Admiralitu dřív než ty. Junta oznámila, že Santa Brígidu zasáhl meteorický roj, a je to poprvé, co jsi s jejím hlášením skoro souhlasil. Na jihu mezitím Impérium zkouší, jestli Kaledon vydrží sám, a Kaledon o pomoc nepožádal. Poslal jen pozvánku na bohoslužbu, s přiloženým seznamem lodí, které nemají velitele. Admiralita usoudila, že pozvánka je určena tobě.
+
+### `mission19-epilog-en.mp3`
+
+> The pictures from the yard reached the Admiralty before you did. The junta announced that Santa Brígida had been struck by a meteor swarm, and for the first time you very nearly agreed with one of its communiqués. In the south, meanwhile, the Empire is testing whether Caledon can stand alone, and Caledon has not asked for help. It has merely sent an invitation to a church service, with a list attached of ships that have no commander. The Admiralty has concluded that the invitation is meant for you.
+
+## mission19 — epilog (porážka) _(volitelné)_
+
+### `mission19-epiloglose-cs.mp3`
+
+> Santa Brígida spustila tři lodě podle plánu a jednu z nich pokřtila Meteoro. V Doradě se tomu smáli celý týden.
+
+### `mission19-epiloglose-en.mp3`
+
+> Santa Brígida launched three ships on schedule and christened one of them Meteoro. They laughed about it in Dorada for a week.
+
+## mission20 — prolog
+
+### `mission20-prolog-cs.mp3`
+
+> Bohoslužba trvala dvě hodiny a tvoje jméno v ní zaznělo jednou, mezi modlitbou za déšť a modlitbou za neposlušné syny. Potom tě odvedli do loděnice. Šest kaledonských lodí má boky zalátané ručně, plošiny uvázané po dvou a na každém můstku kříž, který si posádka vyrobila z prvního zásahu. Mají horší zaměřovače než Avalon a říkají to nahlas, aby to neřekl někdo jiný. Za tři hodiny tu bude imperiální stěna.
+
+### `mission20-prolog-en.mp3`
+
+> The service lasted two hours, and your name was spoken in it once, between a prayer for rain and a prayer for disobedient sons. Then they took you to the yard. The six Caledonian ships have hand-patched flanks, pods lashed together in pairs, and on every bridge a cross that the crew made out of their first hit. Their fire control is worse than Avalon's, and they say so aloud before anybody else can. In three hours an Imperial wall will be here.
+
+## mission20 — epilog (výhra) _(volitelné)_
+
+### `mission20-epilog-cs.mp3`
+
+> Kaledon drží a jeho zvony bylo slyšet i na imperiálních frekvencích. Mezitím ale Impérium udeřilo tam, kde se nezvoní. U Vesperu ztratila Avalonská stěna za jedno odpoledne pět velkých lodí. Vladař mezi nimi není, zato je tam sám, prostřílený a s konvojem raněných, který neumí letět rychleji. Voláš o hodinu později. Odpoví ti hlas, který neznáš, a prosí, abys přijel velet, protože už tam není nikdo, kdo by směl.
+
+### `mission20-epilog-en.mp3`
+
+> Caledon is holding, and its bells could be heard on the Imperial frequencies as well. In the meantime, though, the Empire has struck where there are no bells. At Vesper the Avalonian wall lost five capital ships in one afternoon. Vladař is not among them, but she is out there alone, shot full of holes, with a convoy of wounded that cannot fly any faster. You call an hour later. A voice you do not know answers and asks you to come and take command, because there is nobody left there who is entitled to.
+
+## mission20 — epilog (porážka) _(volitelné)_
+
+### `mission20-epiloglose-cs.mp3`
+
+> Kaledon si své mrtvé pohřbil sám a na pohřeb Avalon nepozval. Spojenectví tím nekončí. Jen o něm od té doby nikdo nezpívá.
+
+### `mission20-epiloglose-en.mp3`
+
+> Caledon buried its own dead and did not invite Avalon to the funeral. The alliance does not end with that. It is only that nobody sings about it any more.
+
+## mission21 — prolog
+
+### `mission21-prolog-cs.mp3`
+
+> Kurýr tě přesadil na Vladaře za letu, protože nebyl čas zastavit. Na vlajkovém můstku chybí strop a tvoje křeslo má na opěradle ruku někoho, kdo se ho držel moc pevně. Bitvu u Vesperu prohrál admirál, jehož jméno se dozvíš až z hlášení. Tobě z ní zbyly čtyři lodě, jeden lazaret a šedesát milionů kilometrů. Halvorsen si prošla seznamy posádek dvakrát. U křižníku Stálice se zastavila a do deníku si k němu zapsala: velitel, zástupce velitele, navigátor. A za každé jméno udělala tečku.
+
+### `mission21-prolog-en.mp3`
+
+> The courier transferred you to Vladař in flight, because there was no time to stop. The flag bridge is missing its ceiling, and on the back of your chair is the handprint of someone who held on to it too hard. The battle of Vesper was lost by an admiral whose name you will only learn from the report. What it left you is four ships, one hospital and sixty million kilometres. Halvorsen has been through the crew lists twice. At the cruiser Stálice she stopped, and wrote beside it in the log: captain, deputy captain, navigator. After each of them she put a full stop.
+
+## mission21 — epilog (výhra) _(volitelné)_
+
+### `mission21-epilog-cs.mp3`
+
+> Generál-komodor Queipo vydal o Vesperu zprávu na šest stran a vítězství v ní popsal střízlivě, což je na tom nejhorší. Naši četli jen seznam lodí, které se vrátily. Vladař zůstane v doku dva měsíce a Impérium to ví. Jeho bitevní křižníky teď loví po dvojicích na trasách, které nemá kdo hlídat, a všiml si toho jen jeden člověk. Leží na ošetřovně, píše levou rukou a svůj nápad nazval Past na lovce.
+
+### `mission21-epilog-en.mp3`
+
+> General-Commodore Queipo issued a six-page communiqué on Vesper and described his victory soberly, which is the worst thing about it. Our people read only the list of ships that came back. Vladař will be in dock for two months, and the Empire knows it. Its battlecruisers are now hunting in pairs along routes that nobody is left to guard, and only one person has noticed. He is lying in sickbay, writing with his left hand, and he has called his idea the Hunter's Trap.
+
+## mission21 — epilog (porážka) _(volitelné)_
+
+### `mission21-epiloglose-cs.mp3`
+
+> Od Vesperu se nevrátil nikdo, kdo by mohl vyprávět, jak to bylo. Generál-komodor to vyprávěl za ně a mluvil o nich s uznáním.
+
+### `mission21-epiloglose-en.mp3`
+
+> Nobody came back from Vesper who could tell how it had been. The General-Commodore told it for them, and spoke of them with respect.
+
+## mission21 — konec „klid" _(volitelné)_
+
+### `mission21-epilog-klid-cs.mp3`
+
+> Generál-komodor Queipo vydal o Vesperu zprávu na šest stran a o čtyřech minutách ticha v ní není ani slovo. Napsal je Okafor do tvého hlášení, s časem začátku a konce. Vladař zůstane v doku dva měsíce a Impérium to ví. Jeho bitevní křižníky teď loví po dvojicích na trasách, které nemá kdo hlídat, a všiml si toho jen jeden člověk. Leží na ošetřovně, píše levou rukou a svůj nápad nazval Past na lovce.
+
+### `mission21-epilog-klid-en.mp3`
+
+> General-Commodore Queipo issued a six-page communiqué on Vesper, and it does not contain a word about four minutes of silence. Okafor put them in your report, with the time they began and the time they ended. Vladař will be in dock for two months, and the Empire knows it. Its battlecruisers are now hunting in pairs along routes that nobody is left to guard, and only one person has noticed. He is lying in sickbay, writing with his left hand, and he has called his idea the Hunter's Trap.
+
+## mission22 — prolog
+
+### `mission22-prolog-cs.mp3`
+
+> Plán má jedenáct stran a je psaný levou rukou. Na první je nakreslená past na myši, na poslední seznam zeleniny. Admiralita ho schválila za dvacet minut, protože nic jiného neměla. Tvoje Aurora je po osmi letech zase celá šedá a v nákladovém prostoru Kapusty tuhne stavební pěna. Praporčík Soames nesmí z ošetřovny. Nechal si tam natáhnout interkom a sestra tvrdí, že od té doby má lepší tlak on i ona.
+
+### `mission22-prolog-en.mp3`
+
+> The plan is eleven pages long and written with the left hand. The first page has a drawing of a mousetrap, the last a list of vegetables. The Admiralty approved it in twenty minutes, having nothing else. After eight years your Aurora is grey all over again, and building foam is setting in Kapusta's hold. Ensign Soames is not allowed out of sickbay. He had an intercom run in there, and the nurse claims that his blood pressure has improved since then, and so has hers.
+
+## mission22 — epilog (výhra) _(volitelné)_
+
+### `mission22-epilog-cs.mp3`
+
+> Impérium přestalo lovit ve dvojicích a začalo hledat zeleninu. Tři týdny nepřepadlo jediný konvoj, protože každý vypadal podezřele. Ty tři týdny stačily: Admiralita sehnala dva dreadnoughty, plošiny z celého Avalonu a mapu soustavy, kterou nikdo z tvých lidí nemá rád. V Seville stojí pevnost, která drží celou frontu. Vedle ní jsou civilní doky. A ty budeš muset rozhodnout, jestli se před útokem zaklepe.
+
+### `mission22-epilog-en.mp3`
+
+> The Empire stopped hunting in pairs and started looking for vegetables. For three weeks it did not attack a single convoy, because every one of them looked suspicious. Those three weeks were enough: the Admiralty scraped together two dreadnoughts, pods from all over Avalon and a map of a system none of your people like. At Sevilla stands a fortress that holds the whole front. Beside it are civilian docks. And you will have to decide whether to knock before you attack.
+
+## mission22 — epilog (porážka) _(volitelné)_
+
+### `mission22-epiloglose-cs.mp3`
+
+> Past sklapla naprázdno. Imperiální rozhlas četl manifest Kapusty v pořadu pro zahrádkáře a tentokrát se smáli i v Avalonu.
+
+### `mission22-epiloglose-en.mp3`
+
+> The trap snapped shut on nothing. Imperial radio read Kapusta's manifest out on its gardening programme, and this time they laughed in Avalon as well.
+
+## mission23 — prolog
+
+### `mission23-prolog-cs.mp3`
+
+> Dva dreadnoughty, jeden bitevní křižník a plošiny, které Admiralita posbírala po celém Avalonu, včetně dvou z muzea. Tak velkou stěnu jsi nevedl od Cádizu. Na tvojí mapě je Sevilla kolečko s číslem čtyřicet, to jsou roky. Postavil ji muž, který předtím stavěl katedrály, a Lindqvistová má jeho výkresy rozložené po celé strojovně. Hned vedle pevnosti je druhé kolečko, menší, a u něj nikdo nenapsal nic. To jsou civilní doky.
+
+### `mission23-prolog-en.mp3`
+
+> Two dreadnoughts, one battlecruiser, and pods the Admiralty has gathered from all over Avalon, two of them out of a museum. You have not led a wall this size since Cádiz. On your map Sevilla is a circle with the number forty in it, which is years. It was built by a man who had built cathedrals before that, and Lindqvist has his drawings spread out all over engineering. Right beside the fortress is a second circle, a smaller one, and nobody has written anything next to it. Those are the civilian docks.
+
+## mission23 — epilog (výhra) _(volitelné)_
+
+### `mission23-epilog-cs.mp3`
+
+> Za Sevillou už je vidět vnitřní Impérium a cesta na Doradu má poprvé délku, která se dá říct nahlas. V archivu pevnosti našla Reyes seznam převozů: vězni, čtyři sta jmen, cíl měsíc bez jména. Jedna z lodí na seznamu se jmenuje Hermes. Okafor si ten řádek přečetl dvakrát, sundal si sluchátka a šel za tebou, a cestou neřekl nikomu ani slovo.
+
+### `mission23-epilog-en.mp3`
+
+> Beyond Sevilla you can already see the inner Empire, and for the first time the road to Dorada has a length that can be said out loud. In the fortress archive Reyes found a list of transports: prisoners, four hundred names, destination a moon without one. One of the ships on the list is called Hermes. Okafor read that line twice, took off his headset and went to find you, and on the way he did not say a word to anybody.
+
+## mission23 — epilog (porážka) _(volitelné)_
+
+### `mission23-epiloglose-cs.mp3`
+
+> Sevilla stojí jedenačtyřicátý rok. Dva dreadnoughty Admiralita odepsala a plošiny z muzea zapsala jako ztrátu kulturní.
+
+### `mission23-epiloglose-en.mp3`
+
+> Sevilla is standing for its forty-first year. The Admiralty has written off two dreadnoughts and entered the pods from the museum as a cultural loss.
+
+## mission24 — prolog
+
+### `mission24-prolog-cs.mp3`
+
+> Rok 429, leden. Seznam ze Sevilly má čtyři sta jmen a měsíc, který na žádné mapě nemá jméno. Kurýr Hermes II je na něm taky, i se všemi devíti lidmi. Rozvědka mezitím koupila od bývalého skladníka účet za brambory: zařízení, které je odebírá, platí za šedesát porcí denně. Čtyři sta jmen, šedesát porcí. Nikdo na poradě ten rozdíl nahlas neodečetl. Tvoje rychlá skupina má tři lodě: Praporec, který už jednou ušel silnějším, starou Auroru a torpédoborec Bouře. Halvorsen položila účet na stůl a dlouho hledala, kam se na takový papír píše rozkaz.
+
+### `mission24-prolog-en.mp3`
+
+> January 429. The list from Sevilla has four hundred names on it and a moon that is nameless on every chart. The courier Hermes II is there too, with all nine of her people. Meanwhile intelligence has bought a potato bill from a former storeman: the facility that takes the potatoes pays for sixty portions a day. Four hundred names, sixty portions. Nobody at the briefing did that subtraction aloud. Your fast group is three ships: Praporec, who has walked away from stronger company before, old Aurora, and the destroyer Bouře. Halvorsen laid the bill on the table and spent a long time looking for the place on it where one writes an order.
+
+## mission24 — epilog (výhra) _(volitelné)_
+
+### `mission24-epilog-cs.mp3`
+
+> V doku u Křižovatky vystupovalo z Aurory a Praporce čtyři sta dvanáct lidí skoro dvě hodiny, protože se pořád zastavovali a pouštěli jeden druhého. Kuchař z Rekreačního zařízení 6 vařil sedmkrát víc, než kolik účtoval, a za brambory navíc platil ze svého; toho muže teď hledá Impérium i Admiralita, každý kvůli něčemu jinému. O dva dny později vyšla v doradských novinách celostránková výzva. Generál-komodor Queipo zve admirála Rowana na souboj. Jedna loď proti jedné, s fotografem.
+
+### `mission24-epilog-en.mp3`
+
+> At the Junction dock it took four hundred and twelve people nearly two hours to come off Aurora and Praporec, because they kept stopping to let each other go first. The cook at Recreational Facility 6 had been making seven times what he billed for and paying for the extra potatoes himself; the Empire and the Admiralty are both looking for him now, for different reasons. Two days later the Doradan papers carried a full-page challenge. General-Commodore Queipo invites Admiral Rowan to a duel. One ship against one, with a photographer.
+
+## mission24 — epilog (porážka) _(volitelné)_
+
+### `mission24-epiloglose-cs.mp3`
+
+> Tábor na San Lázaru druhý den odebral šedesát porcí jako obvykle. Hermes II se dál vede jako nezvěstná.
+
+### `mission24-epiloglose-en.mp3`
+
+> The next day the camp on San Lázaro took delivery of its usual sixty portions. Hermes II is still listed as missing.
+
+## mission25 — prolog
+
+### `mission25-prolog-cs.mp3`
+
+> Výzva zabrala celou stranu a fotografie generála-komodora Queipa tři čtvrtiny z ní. Podle textu Impérium nikdy nechtělo válku, jen satisfakci. Dame Alice Wessexová ti ten výstřižek poslala bez průvodního dopisu, zato s razítkem Přijato. Dokud se všechny doradské objektivy budou dívat k Talaveře, proklouzne Pomezím čtyřicet transportů s posilami. Je to rozumný obchod a tvoje loď je v něm ta zaplacená položka. Vladař vyplul v noci. Halvorsen si do kapsy dala pravidla souboje, i když je Queipo napsal sám.
+
+### `mission25-prolog-en.mp3`
+
+> The challenge took up a whole page and the photograph of General-Commodore Queipo took up three quarters of that. According to the text the Empire never wanted a war, only satisfaction. Dame Alice Wessex sent you the cutting without a covering letter but with an Accepted stamp on it. While every lens in Dorada is pointed at Talavera, forty transports of reinforcements will slip through the Marches. It is a sensible bargain and your ship is the part that has been paid. Vladař sailed at night. Halvorsen put the rules of the duel in her pocket, although Queipo had written them himself.
+
+## mission25 — epilog (výhra) _(volitelné)_
+
+### `mission25-epilog-cs.mp3`
+
+> Doradské večerní zprávy ukázaly Queipa s rukou v šátku. Žádná ze čtyřiceti transportních lodí se do zpráv nedostala, a všechny dorazily. Týden nato ležela na stole tvé kajuty obálka, kterou nikdo neposlal. Byla v ní jediná stránka vytržená ze zápisníku: drobné písmo, čísla z Cádizu hodinu po hodině, a u jednoho z nich poznámka, že tudy letěl stín bez klínu. Na rubu jinou tužkou souřadnice a datum.
+
+### `mission25-epilog-en.mp3`
+
+> The Doradan evening news showed Queipo with his arm in a sling. None of the forty transports made the bulletin, and all of them arrived. A week later there was an envelope on the desk in your cabin that nobody had sent. It held a single page torn from a notebook: small handwriting, figures from Cádiz hour by hour, and beside one of them a remark that a shadow without a wedge had passed this way. On the back, in a different pencil, coordinates and a date.
+
+## mission25 — epilog (porážka) _(volitelné)_
+
+### `mission25-epiloglose-cs.mp3`
+
+> Souboj trval přesně tak dlouho, aby se vešel do večerních zpráv. Transporty se otočily a posily do Pomezí nedorazily.
+
+### `mission25-epiloglose-en.mp3`
+
+> The duel lasted exactly long enough to fit the evening news. The transports turned back and the reinforcements never reached the Marches.
+
+## mission26 — prolog
+
+### `mission26-prolog-cs.mp3`
+
+> Rukopis poznal Okafor. Četl ho po Cádizu ve spisech tak dlouho, až se mu to drobné písmo začalo zdát. Stránka ze zápisníku kapitána Arriagy, souřadnice, datum. Rozvědka tvrdí, že je to past, a uvádí tři důvody. Halvorsen tvrdí, že je to pravda, a uvádí jeden: v pasti by rozvědka nic nenašla. Tvoje Aurora čeká na místě o hodinu dřív a s vypnutými světly. Mezi ní a cestou domů někdo rozložil miny. Podle úhledných rozestupů na nich záleželo někomu, kdo si práci po sobě kontroluje.
+
+### `mission26-prolog-en.mp3`
+
+> It was Okafor who knew the handwriting. After Cádiz he had read it in the files for so long that he began to dream in it. A page from the notebook of Captain Arriaga, coordinates, a date. Intelligence says it is a trap and offers three reasons. Halvorsen says it is genuine and offers one: if it were a trap, intelligence would not have noticed. Your Aurora is waiting on the spot an hour early with her lights off. Between her and the way home somebody has laid mines. To judge by the tidy spacing, they mattered to someone who checks his own work.
+
+## mission26 — epilog (výhra) _(volitelné)_
+
+### `mission26-epilog-cs.mp3`
+
+> V zápisníku je obrana Dorady stránku po stránce: miny, pevnosti, střídání hlídek a na okraji poznámky, komu ta čísla pisatel hlásil a kdo mu neodpověděl. Taky je tam jedna věta podtržená dvakrát. Junta stahuje všechny lodě, které ještě létají, k soustavě Vigilia, na jediný úzký průchod mezi tebou a hlavním městem. Je jich pětadvacet. Tolik jich má i Avalon, když se připočítá Kaledon a nikdo neonemocní.
+
+### `mission26-epilog-en.mp3`
+
+> The notebook holds the defences of Dorada page by page: mines, fortresses, the rota of the pickets, and in the margins the names of the people to whom the writer reported these figures and who never answered. It also has one sentence underlined twice. The junta is pulling every ship that still flies back to the Vigilia system, the only narrow way between you and the capital. There are twenty-five of them. Avalon has as many, if you count Caledon and nobody falls ill.
+
+## mission26 — epilog (porážka) _(volitelné)_
+
+### `mission26-epiloglose-cs.mp3`
+
+> Doradské noviny přinesly krátkou zprávu o zrádci, který neuposlechl výzvu. O zápisníku v ní nebylo nic, takže ho nejspíš hledají taky.
+
+### `mission26-epiloglose-en.mp3`
+
+> The Doradan papers carried a short item about a traitor who failed to answer a challenge. It said nothing about a notebook, so they are probably looking for it too.
+
+## mission27 — prolog
+
+### `mission27-prolog-cs.mp3`
+
+> U Vigilie se nesvítí. Hnědý trpaslík dává tolik tepla co lepší kamna a posádky tomu místu začaly říkat Noc, ještě než sem dorazily. Dvacet avalonských lodí a pět kaledonských stojí v řadě a tvoje je uprostřed. V poledne lodního času přišla z Admirality depeše, že je to nejspíš naposledy. Dopoledne přišla podobná, jenom bez slova nejspíš. Havel ji použil na podložení stolu ve strojovně, protože se kýval. Junta stáhla k Vigilii všechno, co ještě letí. Kdo tudy projde, bude mít za čtrnáct dní Doradu v okně.
+
+### `mission27-prolog-en.mp3`
+
+> There is no light at Vigilia. The brown dwarf gives off about as much heat as a good stove, and the crews were calling the place Night before they ever got here. Twenty Avalonian ships and five Caledonian stand in line with yours in the middle. At noon ship's time a dispatch came from the Admiralty to say that this is probably the last time. There had been a similar one that morning, only without the word probably. Havel used it to level the table in the engine room, which had a wobble. The junta has pulled back to Vigilia everything that still flies. Whoever gets through will have Dorada in the window in a fortnight.
+
+## mission27 — epilog (výhra) _(volitelné)_
+
+### `mission27-epilog-cs.mp3`
+
+> K ránu lodního času napočítala Reyes klíny, které ještě svítily, a předala ti je na lístku, protože to číslo nechtěla říct nahlas. Kaledonci zpívali, dokud nebylo spojení tak dobré, že je mohl někdo okřiknout, a pak ještě chvíli. Junta přišla o stěnu, ne o rádio. Druhý den vyšel z Dorady rozkaz pro všechny ustupující jednotky: nenechat Avalonu nic, co stojí. U Rosalíe jsou tři kolonie, sedmapadesát tisíc lidí, a všechny patří Impériu.
+
+### `mission27-epilog-en.mp3`
+
+> Towards morning, ship's time, Reyes counted the wedges that were still lit and handed you the figure on a slip of paper, because she did not want to say it aloud. The Caledonians sang until the circuits were good enough for somebody to tell them to stop, and then for a while longer. The junta had lost its wall but not its radio. The next day an order went out from Dorada to all retreating units: leave Avalon nothing standing. In the Rosalía system there are three colonies, fifty-seven thousand people, and every one of them belongs to the Empire.
+
+## mission27 — epilog (porážka) _(volitelné)_
+
+### `mission27-epiloglose-cs.mp3`
+
+> Zbytek stěny se vrátil ke Křižovatce a dva dny se tam lodě hlásily opožděně, jedna po druhé, až přestaly. Junta vyhlásila svátek. Cesta na Doradu je zavřená.
+
+### `mission27-epiloglose-en.mp3`
+
+> What was left of the wall came back to the Junction, and for two days ships reported in late, one after another, until they stopped. The junta declared a public holiday. The road to Dorada is shut.
+
+## mission28 — prolog
+
+### `mission28-prolog-cs.mp3`
+
+> Rozkaz z Dorady má jednu větu a žádný podpis: nenechat Avalonu nic, co stojí. Netýká se kasáren ani doků, ty už junta nemá. Týká se domů. Dva dny za frontou letíš kolem míst, která jsou na mapě a jinde ne. Teď tvoje eskadra vystoupila u Rosalíe s hodinou k dobru a na obzoru to ještě svítí jako světla v oknech, ne jako oheň. Okafor si sundal sluchátka, otřel je rukávem a nasadil si je znovu.
+
+### `mission28-prolog-en.mp3`
+
+> The order from Dorada is one sentence long and has no signature: leave Avalon nothing standing. It does not mean barracks or docks, the junta has none left. It means houses. For two days behind the front you have been flying past places that are on the chart and nowhere else. Now your squadron has come out at Rosalía with an hour in hand, and what glows on the horizon still looks like lights in windows and not like fire. Okafor took off his headphones, wiped them on his sleeve and put them back on.
+
+## mission28 — epilog (výhra) _(volitelné)_
+
+### `mission28-epilog-cs.mp3`
+
+> Lidé z Rosalíe vyšli z krytů druhý den ráno a první, co udělali, byla snídaně. Dali ji i tvým výsadkářům, kteří předtím nevěděli, kam s rukama. Odpoledne se u velitelského stanu zastavil starosta a chtěl vědět, komu má teď odvádět daně. Večer přišla depeše z Admirality: Dorada. Vigilia je volná, stěna junty leží u ní a hlavní město brání dvě pevnosti, zbytek flotily a generál-komodor Queipo, který konečně nemá kam odletět.
+
+### `mission28-epilog-en.mp3`
+
+> The people of Rosalía came out of the shelters the next morning and the first thing they did was make breakfast. They gave some to your landing parties, who until then had not known what to do with their hands. In the afternoon the mayor stopped by the command tent and wanted to know to whom he should be paying his taxes now. In the evening a dispatch came from the Admiralty: Dorada. Vigilia is open, the junta's wall lies beside it, and the capital is defended by two fortresses, the remains of a fleet and General-Commodore Queipo, who has finally run out of places to fly to.
+
+## mission28 — epilog (porážka) _(volitelné)_
+
+### `mission28-epiloglose-cs.mp3`
+
+> Majáky z Rosalíe byly slyšet ještě čtyři dny. Doradské zprávy je označily za avalonskou propagandu a na páté ráno měly pravdu aspoň v tom, že už nehrály.
+
+### `mission28-epiloglose-en.mp3`
+
+> The beacons of Rosalía could be heard for four more days. The Doradan news called them Avalonian propaganda, and by the fifth morning there was nothing left to contradict it.
+
+## mission29 — prolog
+
+### `mission29-prolog-cs.mp3`
+
+> Osm let ses díval na Doradu jako na okraj mapy. Teď ji máš v okně a vypadá jako každá jiná planeta, na které bydlí lidé: modrá, trochu zamračená, na noční straně drobná světla. Tvoje flotila má deset lodí, všechny záplatované, a na Vladaři si někdo ke dveřím strojovny připsal křídou počet dní do domova, pak ho setřel a napsal znovu. V kajutě leží rozkaz od Dame Alice Wessexové. Má dvě strany a místo podpisu je prázdná linka.
+
+### `mission29-prolog-en.mp3`
+
+> For eight years you looked on Dorada as the edge of the map. Now you have it in the window and it looks like any other planet with people living on it: blue, rather cloudy, small lights on the night side. Your fleet is ten ships, every one of them patched, and on Vladař somebody has chalked the number of days till home beside the engine room door, rubbed it out and written it up again. In your cabin lies an order from Dame Alice Wessex. It runs to two pages, and where the signature should be there is an empty line.
+
+## mission29 — epilog (výhra) _(volitelné)_
+
+### `mission29-epilog-cs.mp3`
+
+> Válka skončila v jedenáct hodin a čtyři minuty místního času. Ve skutečnosti skončila o něco později, protože dvě hlídky u Pomezí neměly zapnuté rádio.
+
+### `mission29-epilog-en.mp3`
+
+> The war ended at four minutes past eleven, local time. In fact it ended somewhat later, because two pickets out in the Marches did not have their radios switched on.
+
+## mission29 — epilog (porážka) _(volitelné)_
+
+### `mission29-epiloglose-cs.mp3`
+
+> Zbytek flotily se vrátil k Vigilii. Na Doradě se slavilo na rozkaz a ve čtvrtek se zase stála fronta na chleba. Válka bude pokračovat, dokud ji někdo nedokáže přestat vést.
+
+### `mission29-epiloglose-en.mp3`
+
+> What was left of the fleet went back to Vigilia. On Dorada there were celebrations by order, and on Thursday the bread queue was back. The war will go on until somebody manages to stop waging it.
+
+## mission29 — konec „ending-kapitulace" _(volitelné)_
+
+### `mission29-epilog-ending-kapitulace-cs.mp3`
+
+> Generál-komodor Queipo opustil Doradu téhož odpoledne s jedním kufrem a s tvým podpisem. V podpalubí Invicta mezitím stála fronta na jediný telefon a posádka si do ní losovala čísla. Do hlavního města vešla správa, která se představila jménem, a nikdo při tom nevystřelil. O Queipovi budeš číst ještě jednou, v zimě, malým písmem na ekonomické straně: obchodní banka oznamuje nového člena rady. Teď je ale srpen, lodě se vracejí po dvou po třech domů a u Strážné brány se zase vybírá clo. Někdo tu celní hlídku musí sloužit.
+
+### `mission29-epilog-ending-kapitulace-en.mp3`
+
+> General-Commodore Queipo left Dorada that same afternoon with one suitcase and your signature. Below decks on Invicto they were queueing for the only telephone and drawing lots for places. The administration that walked into the capital introduced itself by name, and not a shot was fired. You will read about Queipo once more, in the winter, in small print on the business page: a merchant bank announces a new member of its board. But now it is August, the ships are going home in twos and threes, and at the Watchgate they are collecting customs again. Somebody has to stand that picket.
+
+## mission29 — konec „ending-znicen" _(volitelné)_
+
+### `mission29-epilog-ending-znicen-cs.mp3`
+
+> Osm set dvanáct jmen přišlo z hlavního města druhý den, opsaných rukou, protože tiskárny ještě patřily tiskovému oddělení. Reyes si ten seznam vzala do kajuty. Junta bez Queipa nevydržela do večera a do města vešla správa, která se představila jménem, a nikdo při tom nevystřelil. V Trůnní radě se tě jeden pán zeptal, jestli tu nabídku někdo slyšel. Slyšela ji celá flotila. Teď je srpen, lodě se vracejí po dvou po třech domů a u Strážné brány se zase vybírá clo. Někdo tu celní hlídku musí sloužit.
+
+### `mission29-epilog-ending-znicen-en.mp3`
+
+> Eight hundred and twelve names came up from the capital the next day, copied out by hand, because the printers still belonged to the press office. Reyes took the list to her cabin. Without Queipo the junta did not last until evening, and the administration that walked into the city introduced itself by name, and not a shot was fired. In the Council a gentleman asked you whether anybody had heard that offer. The whole fleet had heard it. Now it is August, the ships are going home in twos and threes, and at the Watchgate they are collecting customs again. Somebody has to stand that picket.
+
+## mission30 — prolog
+
+### `mission30-prolog-cs.mp3`
+
+> Prosinec 429. Pozvánka byla na služebním papíře a zněla: praporčík V. Soames přebírá celní hlídku u Strážné brány a dovoluje si pozvat admirála Rowana, pokud nemá nic lepšího. Neměl jsi nic lepšího. Dauntless má nový nátěr a na můstku jedno křeslo navíc, přišroubované tak, aby se z něj nedalo na nic dosáhnout. Tvoje staré místo je obsazené. U strojovny stojí Havel, který je v penzi, na spojení Okafor, který má od pondělí vlastní loď, a u taktického pultu Reyes, která má dovolenou. Všichni tvrdí, že jdou zrovna kolem. Halvorsen odjíždí zítra na Akademii a v ruce drží posuvné měřítko.
+
+### `mission30-prolog-en.mp3`
+
+> December 429. The invitation was on service paper and read: Ensign V. Soames is taking over the customs picket at the Watchgate and ventures to invite Admiral Rowan, if he has nothing better to do. You had nothing better to do. Dauntless has a new coat of paint and one extra chair on the bridge, bolted down where nothing can be reached from it. Your old place is taken. By the engine room stands Havel, who is retired; at communications Okafor, who has had his own ship since Monday; and at the tactical desk Reyes, who is on leave. They all maintain that they were just passing. Halvorsen leaves for the Academy tomorrow and has a pair of calipers in her hand.
+
+## mission30 — epilog (výhra) _(volitelné)_
+
+### `mission30-epilog-cs.mp3`
+
+> V lodním deníku ANS Dauntless stojí k tomu dni pět řádků. Tři lodě zkontrolovány. Závady žádné. Výstřely žádné. Na palubě hosté. Pátý řádek je připsaný jinou rukou, červeně, a je v něm jedno slovo a datum.
+
+### `mission30-epilog-en.mp3`
+
+> The log of ANS Dauntless has five lines for that day. Three ships inspected. Nothing to report. No shots fired. Guests aboard. The fifth line is in another hand, in red ink, and consists of one word and the date.
+
+## mission30 — epilog (porážka) _(volitelné)_
+
+### `mission30-epiloglose-cs.mp3`
+
+> Hlídka skončila dřív, než měla. Kontrola Brány poslala formulář a prosila, aby ho tentokrát někdo vyplnil čitelně.
+
+### `mission30-epiloglose-en.mp3`
+
+> The watch ended sooner than it should have. Gate Control sent a form and asked if somebody would fill it in legibly this time.
 
 ## Obecná porážka (mise bez vlastního epilogu) _(volitelné)_
 

@@ -102,7 +102,7 @@ export type Speaker =
   | 'rival' | 'skipper'
   // zástupkyně ve strojovně, hlas Admirality, kaledonský spojenec
   | 'lindqvist' | 'admiral' | 'claymore'
-  | 'soames' | 'morag' | 'queipo' | 'ortizova'
+  | 'merchant' | 'soames' | 'morag' | 'queipo' | 'ortizova'
 
 /**
  * Řízení palby lodi. Režimy:
