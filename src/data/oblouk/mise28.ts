@@ -268,7 +268,7 @@ export const mise28: BalikMise = {
     after: [
       {
         id: 'm28-vyhra', when: { outcome: 'win' },
-        place: t('Santa Rosalía, shromaždiště. Stoly jsou prostřené.', 'Rosalía system, an assembly area. The tables are laid.'),
+        place: t('Rosalía, shromaždiště. Stoly jsou prostřené.', 'Rosalía, an assembly area. The tables are laid.'),
         lines: [
           r('tactical', 'Padesát sedm tisíc tři sta osmdesát. Tenhle součet má smysl.',
             'Fifty-seven thousand three hundred and eighty. That sum means something.', { flag: 'vsichni' }),
