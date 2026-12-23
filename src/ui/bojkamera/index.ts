@@ -78,7 +78,8 @@ export class BojovaKamera {
       if (e.key === 'Escape') this.konec(true)
       else if ([' ', '+', '=', '-', '_'].includes(e.key)) this.vratitKompresi = null
     }, true)
-    document.addEventListener('click', e => {
+    // pointerdown, ne click: panely tlačítko překreslí hned při stisku a click už na něj nedojde
+    document.addEventListener('pointerdown', e => {
       if (this.bezi && (e.target as Element).closest?.('[data-comp]')) this.vratitKompresi = null
     }, true)
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.konec(true) })
