@@ -4,6 +4,7 @@
  * Nově: poháněná obálka (poweredEnvelope), odhad doletu (missileFlightTime)
  * a česká zpětná vazba rozkazů hráče (event 'message', speaker 'tactical').
  */
+import { lockBonusAt } from './buffs'
 import { L } from './lang'
 import type { DriveMode, DriveModeOrder, MissileState, ShipState, Side, SimState, Vec2 } from './types'
 import {
@@ -229,7 +230,7 @@ export function launchSalvo(
 
   const def = MISSILES[DEFAULT_MISSILE]
   // buff taktického důstojníka: lepší palebné řešení = vyšší počáteční zámek
-  const lockBonus = state.t < ship.buffs.lockUntil ? ship.buffs.lockBonus : 0
+  const lockBonus = lockBonusAt(ship.buffs, state.t)
   // senzorový duel: počáteční zámek = kvalita palebného řešení (0.7–1.0)
   // × kvalita raketové elektroniky třídy (asymetrie stran: Avalon 1.08,
   // Impérium 1.0, piráti 0.9); kvalitní elektronika smí zámek přetáhnout

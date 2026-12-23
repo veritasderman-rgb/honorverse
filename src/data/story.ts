@@ -69,19 +69,19 @@ export const MISSION_STORY: Record<string, MissionStory> = {
       + 'jednou udrží naživu.',
     epilog:
       'Cvičný kýl Beta se rozpadl přesně podle učebnice a instruktorka '
-      + 'Sarnow poprvé neřekla „špatně". Akademie ti podepsala výkaz: '
+      + 'Halvorsen poprvé neřekla „špatně". Akademie ti podepsala výkaz: '
       + 'způsobilý pro službu. Zítra ráno se hlásíš na ANS Dauntless — '
       + 'celní hlídka u Strážné brány. Nudné přidělení, říkají. Uvidíme.',
   },
   mission01: {
     prolog:
       '„Rok budete počítat obchodníky, Rowane. Naučí vás to pokoře, nebo '
-      + 'vás to zabije nudou," řekla ti na Akademii Elin Sarnow, nejpřísnější '
+      + 'vás to zabije nudou," řekla ti na Akademii Elin Halvorsen, nejpřísnější '
       + 'instruktorka, jakou tam mají. Počítáš je deset měsíců: tvůj torpédoborec '
       + 'ANS Dauntless, celní hlídka u Strážné brány, nejnudnější přidělení v '
       + 'celém Královském námořnictvu. Dnes ráno ti nastoupila nová první '
       + 'důstojnice, s jedním kufrem a s rozkazem, o který si sama požádala. '
-      + 'Jmenuje se Elin Sarnow. Proč chtěla zrovna tuhle loď, neřekla. A '
+      + 'Jmenuje se Elin Halvorsen. Proč chtěla zrovna tuhle loď, neřekla. A '
       + 'Kontrola Brány mezitím hlásí nákladní loď Cygnus s podezřelým '
       + 'manifestem. Nejspíš další pašerák, který nezaplatil mýto. Nejspíš.',
     epilog:
@@ -440,7 +440,7 @@ export const MISSION_STORY_EN: Record<string, MissionStory> = {
       + 'salvo. What you learn today will one day keep you alive.',
     epilog:
       'Training hulk Beta came apart exactly by the book, and for the first '
-      + 'time Instructor Sarnow did not say "wrong". The academy signed your '
+      + 'time Instructor Halvorsen did not say "wrong". The academy signed your '
       + 'record: fit for duty. Tomorrow morning you report to ANS Dauntless '
       + '— customs picket at the Watchgate. A boring assignment, they say. '
       + 'We shall see.',
@@ -448,12 +448,12 @@ export const MISSION_STORY_EN: Record<string, MissionStory> = {
   mission01: {
     prolog:
       '"You will spend a year counting freighters, Rowan. It will teach you '
-      + 'humility or it will bore you to death," Elin Sarnow told you at the '
+      + 'humility or it will bore you to death," Elin Halvorsen told you at the '
       + 'Academy, where nobody marked harder. You have been counting them for '
       + 'ten months: the destroyer ANS Dauntless, customs picket at the '
       + 'Watchgate, the dullest posting in the Royal Navy. This morning your '
       + 'new first officer came aboard with one suitcase and a set of orders '
-      + 'she had requested herself. Her name is Elin Sarnow. She has not said '
+      + 'she had requested herself. Her name is Elin Halvorsen. She has not said '
       + 'why she wanted this ship. Meanwhile Gate Control reports a '
       + 'freighter, Cygnus, with a suspicious manifest. Probably another '
       + 'smuggler dodging the toll. Probably.',

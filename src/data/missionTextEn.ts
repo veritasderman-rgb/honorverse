@@ -76,10 +76,10 @@ export const MISSION_TEXT_EN: Record<string, string> = {
     'The base screen is changing vector — they are coming for us. The breakthrough begins.',
 
   // ---------- mise 0 (akademie) ----------
-  'Instruktorka Sarnow: „Vítej na okruhu, kadete. Bez nervů — dnes po tobě nikdo nestřílí. Nejdřív letecké základy: doleť k bóji Alfa. Displej tě povede."':
-    'Instructor Sarnow: "Welcome to the circuit, cadet. Relax — nobody shoots back today. Flight basics first: fly to buoy Alfa. The display will guide you."',
-  'Instruktorka Sarnow: „Čistý průlet, kadete. Teď ostrá část: na okruhu stojí cvičný kýl Beta. Zapni aktivní senzory, klasifikuj ho a pošli mu první ostrou salvu tvé kariéry."':
-    'Instructor Sarnow: "Clean pass, cadet. Now the live part: training hulk Beta sits on the circuit. Light up your active sensors, classify her and send her the first live salvo of your career."',
+  'Instruktorka Halvorsen: „Vítej na okruhu, kadete. Bez nervů — dnes po tobě nikdo nestřílí. Nejdřív letecké základy: doleť k bóji Alfa. Displej tě povede."':
+    'Instructor Halvorsen: "Welcome to the circuit, cadet. Relax — nobody shoots back today. Flight basics first: fly to buoy Alfa. The display will guide you."',
+  'Instruktorka Halvorsen: „Čistý průlet, kadete. Teď ostrá část: na okruhu stojí cvičný kýl Beta. Zapni aktivní senzory, klasifikuj ho a pošli mu první ostrou salvu tvé kariéry."':
+    'Instructor Halvorsen: "Clean pass, cadet. Now the live part: training hulk Beta sits on the circuit. Light up your active sensors, classify her and send her the first live salvo of your career."',
   'Taktický: „Cíl klasifikován — vyřazený trup, žádná obrana. Palebné řešení připraveno, kapitáne. Až řekneš."':
     'Tactical: "Target classified — decommissioned hull, no defenses. Firing solution ready, captain. On your word."',
   'První salva, první zásah. Akademie tě pouští do služby — celní hlídka u Křižovatky čeká.':

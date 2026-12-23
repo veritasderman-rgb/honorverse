@@ -31,6 +31,7 @@ export const VO_SILENT: ReadonlySet<string> = new Set([
   'm06-c14',
   'm06-c15',
   'm08-c1',
+  'mission00-epilog',
   'mission01-prolog',
   'mission06-prolog',
   'mission06-epiloglose',

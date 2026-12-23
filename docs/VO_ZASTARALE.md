@@ -3,9 +3,9 @@
 Vygenerováno: `npx tsx scripts/vo-zastarale.mts`. Hra tyhle nahrávky nepouští
 (`src/data/voSilent.ts`), text se zobrazuje dál.
 
-K namluvení je 27 hlášek a 8 příběhových textů: 6289 znaků česky,
-7067 anglicky, dohromady 13356. Cena v kreditech závisí na modelu; při sazbě
-1 kredit za znak je to 13356 kreditů za jeden pokus.
+K namluvení je 27 hlášek a 9 příběhových textů: 6548 znaků česky,
+7359 anglicky, dohromady 13907. Cena v kreditech závisí na modelu; při sazbě
+1 kredit za znak je to 13907 kreditů za jeden pokus.
 
 | Nahrávka | Důvod | Znaků cs | Znaků en |
 | --- | --- | --- | --- |
@@ -36,7 +36,8 @@ K namluvení je 27 hlášek a 8 příběhových textů: 6289 znaků česky,
 | `m06-c14` | nová replika | 101 | 117 |
 | `m06-c15` | nová replika | 96 | 133 |
 | `m08-c1` | text se změnil | 131 | 146 |
-| `mission01-prolog` | text se změnil | 603 | 633 |
+| `mission00-epilog` | text se změnil | 253 | 286 |
+| `mission01-prolog` | text se změnil | 609 | 639 |
 | `mission06-prolog` | text se změnil | 421 | 463 |
 | `mission06-epiloglose` | text se změnil | 191 | 213 |
 | `mission08-prolog` | text se změnil | 328 | 385 |

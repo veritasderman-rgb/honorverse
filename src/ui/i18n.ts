@@ -40,6 +40,41 @@ export function toggleLang(): Lang {
 
 /** slovník: klíč → { cs, en } */
 const DICT: Record<string, { cs: string; en: string }> = {
+  // posádka
+  'menu.crew': { cs: '👥 POSÁDKA', en: '👥 CREW' },
+  'crew.title': { cs: 'POSÁDKA', en: 'CREW' },
+  'crew.alone': { cs: 'Když ostatní odejdou', en: 'When the others have left' },
+  'crew.tapNext': { cs: 'klepni nebo stiskni mezerník', en: 'tap or press space' },
+  'crew.skip': { cs: 'PŘESKOČIT', en: 'SKIP' },
+  'crew.choiceTitle': { cs: 'ROZHODNUTÍ KAPITÁNA', en: 'THE CAPTAIN DECIDES' },
+  'crew.toBattle': { cs: 'DO BOJE', en: 'TO BATTLE' },
+  'crew.toResult': { cs: 'NA VÝSLEDEK', en: 'TO THE RESULT' },
+  'crew.talk': { cs: '💬 ROZHOVOR', en: '💬 TALK' },
+  'crew.exp': { cs: 'Zkušenost', en: 'Experience' },
+  'crew.exp0': { cs: 'spolu jste ještě nevyhráli', en: 'no victory together yet' },
+  'crew.exp1': { cs: 'zvykáte si na sebe', en: 'getting used to each other' },
+  'crew.exp2': { cs: 'sehraní', en: 'a practised team' },
+  'crew.exp3': { cs: 'ostřílení', en: 'seasoned' },
+  'crew.trust': { cs: 'Důvěra', en: 'Trust' },
+  'crew.trust0': { cs: 'velmi nízká', en: 'very low' },
+  'crew.trust1': { cs: 'nalomená', en: 'shaken' },
+  'crew.trust2': { cs: 'zatím vyčkává', en: 'still waiting to see' },
+  'crew.trust3': { cs: 'dobrá', en: 'good' },
+  'crew.trust4': { cs: 'velká', en: 'deep' },
+  'crew.wounded': { cs: 'Zranění – chybí v misi {m}', en: 'Wounded – out for {m}' },
+  'crew.inBattle': { cs: 'V boji', en: 'In battle' },
+  'crew.noBonus': { cs: 'žádný číselný bonus', en: 'no numeric bonus' },
+  'crew.fxRepair': { cs: 'opravy rychlejší o {p} %', en: 'repairs {p} % faster' },
+  'crew.fxLock': { cs: 'zámek raket +{p} %', en: 'missile lock +{p} %' },
+  'crew.fxLater': { cs: 'zatím nic; po {n} vyhraných misích {fx}', en: 'nothing yet; after {n} victories {fx}' },
+  'crew.fxWounded': { cs: 'po dobu zranění bez bonusu', en: 'no bonus while wounded' },
+  'crew.memories': { cs: 'CO JSME SPOLU ZAŽILI', en: 'WHAT WE HAVE BEEN THROUGH' },
+  'crew.noMemories': { cs: 'Zatím nic. Rozhovory přibudou po misích.', en: 'Nothing yet. Talks appear after missions.' },
+  'crew.decided': { cs: 'Rozhodli jste', en: 'You decided' },
+  'crew.when.before': { cs: 'Před misí', en: 'Before' },
+  'crew.when.win': { cs: 'Po vítězství', en: 'After the victory' },
+  'crew.when.lose': { cs: 'Po porážce', en: 'After the defeat' },
+  'crew.rival': { cs: 'PROTIVNÍK', en: 'THE OPPONENT' },
   // souhlas s cookies (GA4)
   'consent.text': {
     cs: 'Hra měří anonymní návštěvnost (Google Analytics). Bez souhlasu se neukládají žádné cookies.',
@@ -432,7 +467,10 @@ const DICT: Record<string, { cs: string; en: string }> = {
   'speaker.tactical': { cs: 'Taktická důstojnice', en: 'Tactical Officer' },
   'speaker.comms': { cs: 'Spojař', en: 'Comms Officer' },
   'speaker.enemy': { cs: 'Nepřátelský kapitán', en: 'Enemy Captain' },
-  'speaker.rival': { cs: 'Kapitán IDS Pollux', en: 'Captain, IDS Pollux' },
+  'speaker.rival': { cs: 'Kapitán Velké armády', en: 'Captain, Grand Army' },
+  'speaker.lindqvist': { cs: 'Zástupkyně šéfinženýra', en: 'Deputy Chief Engineer' },
+  'speaker.admiral': { cs: 'První námořní lordka', en: 'First Naval Lord' },
+  'speaker.claymore': { cs: 'Kapitán KNS Claymore', en: 'Captain, KNS Claymore' },
   'speaker.skipper': { cs: 'Kapitán Cygnusu', en: 'Master of Cygnus' },
   'speaker.pirate': { cs: 'Pirát', en: 'Pirate' },
   'speaker.station': { cs: 'Stanice', en: 'Station' },
@@ -864,6 +902,13 @@ const DICT: Record<string, { cs: string; en: string }> = {
     en: 'space pause · +/− compression · A auto · H help',
   },
   // plot
+  'order.roll': { cs: 'Rolovat', en: 'Roll' },
+  'tip.roll': {
+    cs: 'Rolovat (R): odvalí vybrané lodě klínem k cíli, bez cíle k nejbližšímu nepříteli. Klín kryje před '
+      + 'raketami, ale loď nemanévruje a nepálí. Dalším stiskem se vrátí.',
+    en: 'Roll (R): turns the selected ships wedge-on to the target, or to the nearest enemy without one. The '
+      + 'wedge shields against missiles, but the ship cannot manoeuvre or fire. Press again to roll back.',
+  },
   'plot.rolled': { cs: '⟳ roluje – klín k nám', en: '⟳ rolling – wedge at us' },
   'plot.preparing': { cs: '⚠ chystá salvu', en: '⚠ preparing a salvo' },
   'plot.fleeing': { cs: '⇗ prchá', en: '⇗ running' },

@@ -29,6 +29,10 @@ import {
 import {
   applyVeterancy, loadFleet, recordMissionResult, resetFleet, tierOf,
 } from './ui/fleetlog'
+import { afterMission, beforeMission, type AfterScene } from './ui/posadka/prubeh'
+import { showCrewScreen } from './ui/posadka/obrazovka'
+import { loadCrew, resetCrew } from './ui/posadka/stav'
+import { applyCrew } from './ui/posadka/vliv'
 import {
   applyLoadout, LOADOUTS, loadPreset, presetById, savePreset, type LoadoutId,
 } from './data/loadout'
@@ -238,17 +242,20 @@ function overlay(html: string): HTMLElement {
   return el
 }
 
+/** pomůcky pro obrazovky posádky */
+const uiDeps = { overlay, onTap }
+
 /** onReady po kampaňové přípravě rovnou spustí (briefing byl v přípravě) */
 let skipBriefing = false
 
-/** spustí kampaňovou misi s veteránstvím flotily (C1) + loadoutem (B1) */
+/** spustí kampaňovou misi s veteránstvím flotily (C1), loadoutem (B1) a posádkou */
 function startCampaignMission(id: string, preset?: LoadoutId): void {
   const sc = SCENARIOS[id]
   if (!sc) { bridge.start(id); return } // fallback (demo scénář ve workeru)
   const clone = applyVeterancy(sc)         // klon s buffy veteránů
   applyLoadout(clone, preset ?? loadPreset()) // + zvolená výzbroj
   applyBonusRewards(clone, loadCleared())  // + kořist z bočních operací (plošiny + lodě)
-  bridge.startScenario(clone)
+  bridge.startScenario(applyCrew(clone, loadCrew())) // volby, zranění, zkušenost
   tutorial.start(id)                       // guided steps (má-li je mise a nebyl dokončen)
   track('mission_start', { loadout: preset ?? loadPreset() }, id)
 }
@@ -278,9 +285,10 @@ function markCleared(id: string): void {
   try { localStorage.setItem(CLEARED_KEY, JSON.stringify([...s])) } catch { /* noop */ }
 }
 
-/** testovací režim: odemkne všechny mise na mapě (localStorage; ve vývoji i ?unlockall=1) */
+/** testovací režim: odemkne všechny mise na mapě (jen ve vývoji, i ?unlockall=1) */
 const UNLOCK_ALL_KEY = 'wob-unlock-all'
 function unlockAllOn(): boolean {
+  if (!import.meta.env.DEV) return false // v produkci se uložený klíč ignoruje
   try { return localStorage.getItem(UNLOCK_ALL_KEY) === '1' } catch { return false }
 }
 function setUnlockAll(on: boolean): void {
@@ -508,12 +516,15 @@ function showStarMap(): void {
     + `<button id="btn-skirmish">${t('menu.skirmish')}</button>`
     + `<button id="btn-arcade" title="${esc(t('arcade.tip'))}">${t('menu.arcade')} (${arcadeLeft()})</button>`
     + `<button id="btn-fleet">${t('menu.fleet')}</button>`
+    + `<button id="btn-crew">${t('menu.crew')}</button>`
     + `<button id="btn-cine">${t('menu.intro')}</button>`
     + `<button id="btn-lang" class="dim">${t('menu.lang')}</button>`
     + (analyticsConfigured()
       ? `<button id="btn-cookies" class="dim">${t('menu.cookies')}</button>` : '')
-    + `<button id="btn-unlock-all" class="${unlocked ? 'active' : 'dim'}">`
-    + `${unlocked ? t('menu.unlockedAll') : t('menu.unlockAll')}</button>`
+    + (import.meta.env.DEV
+      ? `<button id="btn-unlock-all" class="${unlocked ? 'active' : 'dim'}">`
+        + `${unlocked ? t('menu.unlockedAll') : t('menu.unlockAll')}</button>`
+      : '')
     + `</div>`
     + `<div id="story-body" class="brief story" style="display:none">${esc(campaignIntro())}</div>`
     + `<div id="hall-body" style="display:none" class="lb-box"><span class="dim">${t('hall.loading')}</span></div>`
@@ -546,6 +557,7 @@ function showStarMap(): void {
     startArcade()
   })
   onTap(el.querySelector('#btn-fleet'), () => { leave(); showFleetHall() })
+  onTap(el.querySelector('#btn-crew'), () => { leave(); showCrewScreen(uiDeps, loadCleared(), showStarMap) })
   // přehrát filmové intro znovu (mapa zůstává pod ním)
   onTap(el.querySelector('#btn-cine'), () => showCinematicIntro(() => { /* zpět na mapu */ }))
   // přepínač jazyka (CS ⟷ EN) — překreslí menu v novém jazyce
@@ -644,6 +656,7 @@ function showFleetHall(): void {
   onTap(el.querySelector('#fl-back'), () => { el.remove(); showStarMap() })
   onTap(el.querySelector('#fl-reset'), () => {
     resetFleet()
+    resetCrew() // restart kariéry maže i posádku
     el.remove()
     showFleetHall()
   })
@@ -1107,8 +1120,11 @@ function showMissionPrep(id: string): void {
     el.remove()
     setMenuBg(false)
     clearMissionSave()           // nový start = starý rozehraný save neplatí
-    skipBriefing = true          // briefing byl tady — onReady rovnou spustí
-    startCampaignMission(id, sel)
+    // rozhovor a volba posádky, teprve pak start
+    beforeMission(uiDeps, id, loadCleared(), () => {
+      skipBriefing = true        // briefing byl tady — onReady rovnou spustí
+      startCampaignMission(id, sel)
+    })
   })
   // pokračování rozehrané mise: obnova kompletního stavu simu z localStorage
   onTap(el.querySelector('#btn-resume'), () => {
@@ -1188,7 +1204,7 @@ function afterActionHtml(state: SimState, r: CombatStats): string {
     + `</div>`
 }
 
-function showOutcome(state: SimState): void {
+function showOutcome(state: SimState, talk: AfterScene | null = null): void {
   const win = state.outcome === 'win'
   // vyčištěná kampaňová mise odemkne další soustavu na mapě (ne volná bitva)
   if (win && currentMissionId && currentMissionId !== 'skirmish') markCleared(currentMissionId)
@@ -1257,6 +1273,7 @@ function showOutcome(state: SimState): void {
     + scoreHtml
     + (epilog ? `<div class="brief story story-epilog">${esc(epilog)}</div>` : '')
     + `<div style="margin-top:14px">`
+    + (talk ? `<button id="btn-talk">${t('crew.talk')}</button> ` : '')
     + `<button id="btn-again">${t('outcome.again')}</button> `
     + `<button id="btn-menu">${t('outcome.missionSelect')}</button>`
     + `</div>`,
@@ -1318,6 +1335,9 @@ function showOutcome(state: SimState): void {
       }
     })()
   })
+  // rozhovor posádky po misi: nepřečtený se pustí sám nad výsledkem
+  onTap(el.querySelector('#btn-talk'), () => talk?.open())
+  if (talk?.unread) talk.open()
   // ZNOVU = reload se stejnou misí (skirmish znovu otevře stavbu bitvy);
   // VÝBĚR MISE = reload bez parametru → menu
   onTap(el.querySelector('#btn-again'), () => {
@@ -1412,7 +1432,10 @@ bridge.onSnapshot = (state, compression) => {
     if (currentMissionId !== 'skirmish') recordMissionResult(state)
     // vyhraná kampaňová mise = +1 arkádová hra (trvalý bonus nad session limit)
     if (currentMissionId !== 'skirmish' && state.outcome === 'win') grantArcadeBonus()
-    showOutcome(state)
+    const talk = currentMissionId !== 'skirmish' && SCENARIOS[currentMissionId]
+      ? afterMission(uiDeps, state, currentMissionId, loadCleared())
+      : null
+    showOutcome(state, talk)
   }
 }
 

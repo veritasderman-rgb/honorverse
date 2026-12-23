@@ -100,6 +100,8 @@ export type Speaker =
   | 'enemy-captain' | 'pirate' | 'station' | 'governor'
   // pojmenované postavy mimo posádku: stálý protivník a kapitán Cygnusu
   | 'rival' | 'skipper'
+  // zástupkyně ve strojovně, hlas Admirality, kaledonský spojenec
+  | 'lindqvist' | 'admiral' | 'claymore'
 
 /**
  * Řízení palby lodi. Režimy:
@@ -148,6 +150,9 @@ export interface ShipBuffs {
   repairBonus: number
   /** sim čas konce repair bonusu */
   repairUntil: number
+  /** trvalý bonus odložený po dobu dočasného (viz sim/buffs.ts) */
+  lockBase?: number
+  repairBase?: number
 }
 
 /**
@@ -518,6 +523,8 @@ export interface Scenario {
   triggers: Trigger[]
   /** volitelný hyperlimit (plot ho vykresluje jantarovou čárou/kružnicí) */
   hyperlimit?: Hyperlimit
+  /** počáteční flagy (stav posádky a dřívější volby) — čtou je jen podmínky triggerů */
+  flags?: Record<string, boolean>
   /** kosmetika mapy: pole asteroidů apod. (sim ignoruje, kreslí plot) */
   decor?: DecorField[]
   /** nádech mlhoviny soustavy (css barva) — atmosféra mise na pozadí plotu */

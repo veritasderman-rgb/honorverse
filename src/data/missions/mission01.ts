@@ -213,7 +213,7 @@ export const mission01: Scenario = {
       ],
     },
     {
-      // Sarnow se představuje: známkuje i spojaře
+      // Halvorsen se představuje: známkuje i spojaře
       id: 'trg-talk-first-grade', once: true,
       conditions: [{ kind: 'flag', flag: 'runner-fleeing' }, { kind: 'time', t: 55 }],
       actions: [
@@ -246,7 +246,7 @@ export const mission01: Scenario = {
       ],
     },
     {
-      // … a Sarnow to slyší
+      // … a Halvorsen to slyší
       id: 'trg-talk-intercom-2', once: true,
       conditions: [{ kind: 'flag', flag: 'runner-fleeing' }, { kind: 'time', t: 620 }],
       actions: [
