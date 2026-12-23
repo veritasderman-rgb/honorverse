@@ -84,10 +84,10 @@ describe('registrace misí 9–10', () => {
     expect(station.pos).toEqual({ x: 0, y: 0 })
   })
 
-  it('M10: vlajkový Vladař + Praporec + Vanguard + Aurora; nedostavěná základna; strážná Sevilla', () => {
+  it('M10: vlajkový Vladař + Praporec + Bastion + Aurora; nedostavěná základna; strážná Sevilla', () => {
     const state = sim.create(mission10)
     const ctrl = controllableShips(state)
-    expect(ctrl.map(s => s.name)).toEqual(['ANS Vladař', 'ANS Praporec', 'ANS Vanguard', 'ANS Aurora'])
+    expect(ctrl.map(s => s.name)).toEqual(['ANS Vladař', 'ANS Praporec', 'ANS Bastion', 'ANS Aurora'])
     expect(ctrl[0].classId).toBe('dn-vladar')
     expect(ctrl[0].vel.x).toBe(-3_000) // příchod z +x dovnitř soustavy
     const base = shipById(state, M10_BASE)!
@@ -253,7 +253,7 @@ describe('mise 9 — Velká armáda', () => {
     const order = (o: Order): void => sim.applyOrder(state, o)
     const SQUADRON = [1, 2, 3, 4, 5]
 
-    // stěna: Praporec, Hradba, Vichr a Bouře drží sloty na vlajkovém
+    // stěna: Praporec, Bastion, Vichr a Bouře drží sloty na vlajkovém
     // Vladaři; celá eskadra stojí 1,5 mil. km od stanice — v CM deštníku
     order({ kind: 'setFormation', shipId: 2, leaderId: 1, slot: 1, formation: 'wall' })
     order({ kind: 'setFormation', shipId: 3, leaderId: 1, slot: 2, formation: 'wall' })

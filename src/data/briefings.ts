@@ -111,14 +111,14 @@ const EN: Record<string, MissionSurfaceEn> = {
   mission06: {
     title: 'Retreat from Tharsis',
     briefing:
-      'We lost the engagement at Tharsis. ANS Resolute withdraws with her aft '
+      'We lost the engagement at Tharsis. ANS Bastion withdraws with her aft '
       + 'impeller ring down, her starboard sidewall in tatters and half her '
       + 'port tubes gone — and astern hangs an Imperial force FASTER than you. '
       + 'The only chance: keep your lead to the hyper limit, save the decoys '
       + 'for their salvos and refuse to be dragged into a fight. Every wasted '
       + 'manoeuvre costs you metres of lead.',
     objectives: {
-      'obj-escape': 'Bring the damaged Resolute past the hyper limit (to the buoy)',
+      'obj-escape': 'Bring the damaged Bastion past the hyper limit (to the buoy)',
     },
   },
   mission07: {
@@ -138,7 +138,7 @@ const EN: Record<string, MissionSurfaceEn> = {
   mission08: {
     title: 'The Caledonian Star',
     briefing:
-      'The first joint operation with the Kingdom of Caledon: ANS Vanguard and '
+      'The first joint operation with the Kingdom of Caledon: ANS Bastion and '
       + 'the light cruiser KNS Claymore patrol the edge of a Caledonian system. '
       + 'Reconnaissance reports an Imperial wall — two heavy cruisers and a '
       + 'light cruiser in silent formation. Destroy it, but remember: Claymore '
@@ -156,7 +156,7 @@ const EN: Record<string, MissionSurfaceEn> = {
       + 'dreadnought. The Admiralty answers with its most precious asset — you '
       + 'command a five-ship squadron around the flagship dreadnought ANS '
       + 'Vladař: Avalonian electronics against Imperial tonnage. The '
-      + 'battlecruiser ANS Praporec, heavy cruiser ANS Hradba and destroyers '
+      + 'battlecruiser ANS Praporec, heavy cruiser ANS Bastion and destroyers '
       + 'ANS Vichr and ANS Bouře complete the wall — and at your back is '
       + 'Junction Station by the homeworld. The attacker must "land" at the '
       + 'hyper limit and spend hours crawling inward: build your intercept '
@@ -176,7 +176,7 @@ const EN: Record<string, MissionSurfaceEn> = {
       + 'maps by heart, and thanks to the sunken gold fleet the base is still '
       + 'only half built — now or never. You lead a strike force: the flagship '
       + 'dreadnought ANS Vladař, battlecruiser ANS Praporec, heavy cruiser ANS '
-      + 'Vanguard and light cruiser ANS Aurora. It is deep from the hyper limit '
+      + 'Bastion and light cruiser ANS Aurora. It is deep from the hyper limit '
       + 'to the base — first you break a screen of two heavy and two light '
       + 'cruisers, then comes everything the defender prepared along the '
       + 'predicted axis of attack — and at the base waits the dreadnought '

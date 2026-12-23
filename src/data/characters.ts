@@ -6,6 +6,11 @@
  */
 
 export interface CharacterDef {
+  /**
+   * Stálá postava kampaně: repliky se podepisují jménem i rolí
+   * („Dana Reyes · taktická důstojnice"), ne jen funkcí.
+   */
+  signed?: boolean
   /** vlastní jméno postavy (nepřekládá se) */
   name: string
   /** EN varianta u generických „jmen" (řízení provozu…); vlastní jména ji nemají */
@@ -29,43 +34,50 @@ export const CHARACTERS: Record<string, CharacterDef> = {
   },
   xo: {
     name: 'Elin Sarnow',
+    signed: true,
     roleKey: 'speaker.xo',
     bio: {
-      cs: 'Výkonná důstojnice. Klidná, když hoří přepážky; tvoje rozkazy '
-        + 'překládá posádce a posádku brání před tebou.',
-      en: 'Executive officer. Calm while the bulkheads burn; she translates '
-        + 'your orders to the crew — and defends the crew to you.',
+      cs: 'Na Akademii byla tvoje nejpřísnější instruktorka. Pak si '
+        + 'vyžádala službu na tvé lodi a důvod neřekla. Známkuje dál.',
+      en: 'Your harshest instructor at the Academy. Then she requested a '
+        + 'posting to your ship and would not say why. She is still '
+        + 'marking.',
     },
   },
   engineer: {
     name: 'Tomáš „Chief" Havel',
+    signed: true,
     roleKey: 'speaker.engineer',
     bio: {
-      cs: 'Šéfinženýr. Impelerové prstence zná po hmatu a s reaktorem mluví '
-        + 'jako se starým psem. Když říká „to vydrží", vydrží to.',
-      en: 'Chief engineer. Knows the impeller rings by touch and talks to '
-        + 'the reactor like an old dog. When he says "she\'ll hold" — she '
-        + 'holds.',
+      cs: 'Šéfinženýr. O lodi mluví jako o živé a věří jí víc než příručkám. '
+        + 'Slibuje, že to vydrží. Zatím to vždycky vydrželo.',
+      en: 'Chief engineer. Talks about the ship as if she were alive and '
+        + 'trusts her over any manual. He promises she will hold. So far she '
+        + 'always has.',
     },
   },
   tactical: {
     name: 'Dana Reyes',
+    signed: true,
     roleKey: 'speaker.tactical',
     bio: {
-      cs: 'Taktická důstojnice. Čte senzorové stopy jako noty a salvy '
-        + 'časuje na vteřiny. Nikdy nepřestala počítat rakety.',
-      en: 'Tactical officer. Reads sensor tracks like sheet music and times '
-        + 'salvos to the second. She never stops counting missiles.',
+      cs: 'Taktická důstojnice. Mluví v číslech, protože čísla se nedají '
+        + 'splést s nadějí. Počítá všechny rakety, svoje i cizí.',
+      en: 'Tactical officer. Speaks in numbers, because nobody mistakes a '
+        + 'number for hope. She counts every missile, hers and theirs.',
     },
   },
   comms: {
     name: 'Jules Okafor',
+    signed: true,
     roleKey: 'speaker.comms',
     bio: {
-      cs: 'Spojařský důstojník. Slyší šepot v šumu — zachycené vysílání, '
-        + 'šifry, poslední slova. Éter před ním nic neschová.',
-      en: 'Communications officer. Hears whispers in the static — intercepts, '
-        + 'ciphers, last words. The ether hides nothing from him.',
+      cs: 'Spojař, nejmladší na můstku. Mluví moc a rychle, ale v šumu '
+        + 'slyší věci, které ostatním uniknou. Včetně toho, co by slyšet '
+        + 'nechtěl.',
+      en: 'Comms officer, the youngest on the bridge. Talks too much and '
+        + 'too fast, but he hears things in the static that others miss. '
+        + 'Including things he would rather not.',
     },
   },
   'enemy-captain': {
@@ -113,4 +125,37 @@ export const CHARACTERS: Record<string, CharacterDef> = {
         + 'and he knows exactly what every salvo of yours will cost him.',
     },
   },
+  rival: {
+    name: 'Tadeo Arriaga',
+    signed: true,
+    roleKey: 'speaker.rival',
+    bio: {
+      cs: 'Kapitán doradské Velké armády. Zdvořilý, přesný, všechno si '
+        + 'zapisuje. Jeho hlášení doma nikdo nečte, a tak se naučil '
+        + 'vyhrávat sám.',
+      en: 'A captain of the Doradan Grand Army. Courteous, exact, writes '
+        + 'everything down. Nobody at home reads his reports, so he has '
+        + 'learned to win on his own.',
+    },
+  },
+  skipper: {
+    name: 'Benno Krail',
+    signed: true,
+    roleKey: 'speaker.skipper',
+    bio: {
+      cs: 'Kapitán nákladní lodi Cygnus. Podle manifestu veze zemědělské '
+        + 'stroje a nemá čas.',
+      en: 'Master of the freighter Cygnus. According to his manifest he is '
+        + 'hauling farm machinery and has no time for this.',
+    },
+  },
+}
+
+/**
+ * Podpis repliky v komunikaci: stálé postavy jménem i rolí, ostatní rolí.
+ * `role` je už přeložený název role.
+ */
+export function signature(id: string, role: string): string {
+  const ch = CHARACTERS[id]
+  return ch?.signed ? `${ch.name} · ${role.toLocaleLowerCase()}` : role
 }

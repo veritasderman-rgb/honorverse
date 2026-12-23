@@ -23,7 +23,7 @@ import type { Contact, ShipClassDef, ShipState, SimEvent, SimState, Subsystems }
 import type { AudioManager } from './audio'
 import { type CombatStats } from './combatStats'
 import { fmtDec, fmtNum, getLang, t, tf } from './i18n'
-import { CHARACTERS } from '../data/characters'
+import { CHARACTERS, signature } from '../data/characters'
 import { objectiveText } from '../data/briefings'
 import { MISSION_TEXT_EN } from '../data/missionTextEn'
 
@@ -110,13 +110,16 @@ export const SHIP_IMAGES: Record<string, string> = {
 }
 
 // name = i18n klíč (překlad za běhu); initials = krátký kód (beze změny)
-const SPEAKERS: Record<string, { name: string; initials: string }> = {
+/** `img`: jiný soubor portrétu než id mluvčího; null = portrét zatím není */
+const SPEAKERS: Record<string, { name: string; initials: string; img?: string | null }> = {
   'captain': { name: 'speaker.captain', initials: 'KPT' },
   'xo': { name: 'speaker.xo', initials: 'XO' },
   'engineer': { name: 'speaker.engineer', initials: 'INŽ' },
   'tactical': { name: 'speaker.tactical', initials: 'TAK' },
   'comms': { name: 'speaker.comms', initials: 'SPO' },
   'enemy-captain': { name: 'speaker.enemy', initials: 'NPŘ' },
+  'rival': { name: 'speaker.rival', initials: 'ARR', img: 'enemy-captain' },
+  'skipper': { name: 'speaker.skipper', initials: 'CYG', img: null },
   'pirate': { name: 'speaker.pirate', initials: 'PIR' },
   'station': { name: 'speaker.station', initials: 'STN' },
   'governor': { name: 'speaker.governor', initials: 'GUV' },
@@ -150,16 +153,17 @@ export const contactEstPos = (c: Contact): { x: number; y: number } =>
 
 /** avatar mluvčího: obrázek img/<speaker>.png, při chybě načtení iniciály */
 const avatarHtml = (speaker: string): string => {
-  const sp = SPEAKERS[speaker] ?? { name: speaker, initials: '??' }
+  const sp: { initials: string; img?: string | null } = SPEAKERS[speaker] ?? { initials: '??' }
+  if (sp.img === null) return `<span class="comm-ava noimg"><i>${esc(sp.initials)}</i></span>`
   return `<span class="comm-ava">`
-    + `<img src="img/${esc(speaker)}.png" alt="" onerror="this.parentElement.classList.add('noimg')">`
+    + `<img src="img/${esc(sp.img ?? speaker)}.png" alt="" onerror="this.parentElement.classList.add('noimg')">`
     + `<i>${esc(sp.initials)}</i></span>`
 }
 
-/** přeložené jméno mluvčího (fallback: id) */
+/** podpis mluvčího: stálá postava jménem i rolí, ostatní rolí (fallback: id) */
 const speakerName = (id: string): string => {
   const sp = SPEAKERS[id]
-  return sp ? t(sp.name) : id
+  return sp ? signature(id, t(sp.name)) : id
 }
 
 // ---------- panely ----------
@@ -403,7 +407,7 @@ export class Panels implements HudView {
       if (ev.kind === 'comm' && ev.speaker) {
         this.commLog.unshift({ t: ev.t, speaker: ev.speaker, text: ev.text })
         if (this.commLog.length > 8) this.commLog.length = 8
-        if (!ev.slowdown) continue
+        if (!ev.slowdown && !ev.calm) continue // rozhovor posádky (calm) se ukáže, jen nezpomalí čas
         // PRVNÍ replika mluvčího v misi → intro karta postavy (jméno, role,
         // medailonek) — a NESE rovnou i tu repliku: jeden toast místo dvou,
         // jinak by kartu v dávce komunikací vytlačil strop 4 toastů dřív,

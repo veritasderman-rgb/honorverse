@@ -8,6 +8,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SCENARIOS } from '../src/data/missions'
+import { VO_SILENT } from '../src/data/voSilent'
 
 const ROOT = new URL('..', import.meta.url).pathname
 const read = (p: string): string => readFileSync(`${ROOT}/${p}`, 'utf8')
@@ -65,6 +66,7 @@ describe('voId ↔ skript ↔ nahrávky', () => {
   it('sim vydává jen id ze skriptu a každé má EN nahrávku', () => {
     for (const id of sim) {
       expect(doc.has(id), `voId ${id} není v docs/VO_LINES.md`).toBe(true)
+      if (VO_SILENT.has(id)) continue // text změněn / hlas ještě není — hra nahrávku nepouští
       expect(existsSync(`${ROOT}/public/audio/vo/lines/${id}-en.mp3`),
         `chybí nahrávka ${id}-en.mp3`).toBe(true)
     }

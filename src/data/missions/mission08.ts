@@ -7,7 +7,7 @@
  * Viz docs/GAME_DESIGN.md kap. 7.
  *
  * Id lodí (pořadí pole ships, od 1):
- *   1 = ANS Vanguard (hráč), 2 = KNS Claymore (spojenec),
+ *   1 = ANS Bastion (hráč), 2 = KNS Claymore (spojenec),
  *   3–5 = imperiální stěna (2× CA + 1× CL).
  */
 import type { Scenario } from '../../sim/types'
@@ -39,7 +39,7 @@ export const mission08: Scenario = {
   id: 'mission08',
   title: 'Kaledonská hvězda',
   briefing:
-    'První společná operace s Kaledonským královstvím: ANS Vanguard a lehký '
+    'První společná operace s Kaledonským královstvím: ANS Bastion a lehký '
     + 'křižník KNS Claymore hlídkují na okraji kaledonské soustavy. Průzkum '
     + 'hlásí imperiální stěnu — dva těžké křižníky a lehký křižník v tiché '
     + 'formaci. Znič ji, ale pamatuj: Claymore ti nepodléhá. Kaledonci jsou '
@@ -53,7 +53,7 @@ export const mission08: Scenario = {
   ships: [
     {
       // hráčův těžký křižník
-      classId: 'ca-bastion', side: 'player', name: 'ANS Vanguard',
+      classId: 'ca-bastion', side: 'player', name: 'ANS Bastion',
       pos: { x: 0, y: 0 }, vel: { x: 0, y: 0 }, doctrine: 'player',
     },
     {
@@ -93,7 +93,7 @@ export const mission08: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm08-c1', speaker: 'comms',
-          text: 'KNS Claymore: „Vanguarde, tady kapitán MacAllan. Poletíme s vámi, ale Kaledon se neklaní — a caudillovým vrahům už vůbec ne. Konec."',
+          text: 'KNS Claymore: „Bastione, tady kapitán MacAllan. Poletíme s vámi, ale Kaledon se neklaní — a caudillovým vrahům už vůbec ne. Konec."',
         },
       ],
     },
@@ -164,7 +164,7 @@ export const mission08: Scenario = {
       // prohra: zničení hráče
       id: 'trg-player-destroyed', once: true,
       conditions: [{ kind: 'shipDestroyed', shipId: VANGUARD }],
-      actions: [{ kind: 'loseMission', text: 'ANS Vanguard byla zničena. Spojenectví začíná pohřbem.' }],
+      actions: [{ kind: 'loseMission', text: 'ANS Bastion byla zničena. Spojenectví začíná pohřbem.' }],
     },
   ],
 }

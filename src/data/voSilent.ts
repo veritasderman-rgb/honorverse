@@ -1,0 +1,42 @@
+/**
+ * Nahrávky, které hra NEPOUŠTÍ: text se od namluvení změnil, nebo hlas ještě
+ * neexistuje. VYGENEROVÁNO (scripts/vo-zastarale.mts), needitovat ručně;
+ * úplnost hlídá tests/voSilent.test.ts.
+ */
+export const VO_SILENT: ReadonlySet<string> = new Set([
+  'm01-c3',
+  'm01-c4',
+  'm01-c5',
+  'm01-c6',
+  'm01-c7',
+  'm01-c8',
+  'm01-c10',
+  'm01-c11',
+  'm01-c12',
+  'm01-c13',
+  'm01-c14',
+  'm06-c1',
+  'm06-c2',
+  'm06-c3',
+  'm06-c4',
+  'm06-c5',
+  'm06-c6',
+  'm06-c7',
+  'm06-c8',
+  'm06-c9',
+  'm06-c10',
+  'm06-c11',
+  'm06-c12',
+  'm06-c13',
+  'm06-c14',
+  'm06-c15',
+  'm08-c1',
+  'mission01-prolog',
+  'mission06-prolog',
+  'mission06-epiloglose',
+  'mission08-prolog',
+  'mission09-prolog',
+  'mission09-epilog',
+  'mission10-prolog',
+  'mission11-prolog',
+])

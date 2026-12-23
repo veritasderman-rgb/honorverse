@@ -75,11 +75,15 @@ export const MISSION_STORY: Record<string, MissionStory> = {
   },
   mission01: {
     prolog:
-      'Rutinní celní služba u Avalonské křižovatky — nejnudnější přidělení, '
-      + 'jaké Královské námořnictvo nabízí. Tvoje loď, torpédoborec ANS '
-      + 'Dauntless, drží hlídku u wormhole terminálu Strážné brány. Kontrola '
-      + 'Brány hlásí nákladní loď Cygnus s podezřelým manifestem. Nejspíš jen '
-      + 'další pašerák, který si nezaplatil mýto. Nejspíš.',
+      '„Rok budete počítat obchodníky, Rowane. Naučí vás to pokoře, nebo '
+      + 'vás to zabije nudou," řekla ti na Akademii Elin Sarnow, nejpřísnější '
+      + 'instruktorka, jakou tam mají. Počítáš je deset měsíců: tvůj torpédoborec '
+      + 'ANS Dauntless, celní hlídka u Strážné brány, nejnudnější přidělení v '
+      + 'celém Královském námořnictvu. Dnes ráno ti nastoupila nová první '
+      + 'důstojnice, s jedním kufrem a s rozkazem, o který si sama požádala. '
+      + 'Jmenuje se Elin Sarnow. Proč chtěla zrovna tuhle loď, neřekla. A '
+      + 'Kontrola Brány mezitím hlásí nákladní loď Cygnus s podezřelým '
+      + 'manifestem. Nejspíš další pašerák, který nezaplatil mýto. Nejspíš.',
     epilog:
       'V zajetém nákladu Cygnusu nejsou zemědělské stroje: jsou to impelerové '
       + 'komponenty pro imperiální program přestavby obchodních lodí na '
@@ -168,11 +172,13 @@ export const MISSION_STORY: Record<string, MissionStory> = {
 
   mission06: {
     prolog:
-      'Válka začala bez vyhlášení: imperiální úder rozprášil avalonskou '
-      + 'eskadru u Tharsis. Tvoje poškozená ANS Resolute nese domů jediné, '
-      + 'co z bitvy zbylo — senzorové záznamy dokazující, kdo vystřelil '
-      + 'první. Za zádí visí svaz, který je rychlejší než ty. Doma potřebují '
-      + 'ty záznamy víc než tvou loď.',
+      'Válka začala bez vyhlášení: imperiální úder rozprášil u Tharsis '
+      + 'avalonskou eskadru za jedenáct minut. Bastion z ní vyvázl s děravým '
+      + 'bokem, kulhajícím zadním prstencem a senzorovými záznamy, na kterých '
+      + 'je vidět, kdo vystřelil první. Havel nechal v oddíle toho prstence '
+      + 'čtyři lidi. Zapsal je sám, rukou, a pak se vrátil k ventilům. Za '
+      + 'zádí visí svaz, který je rychlejší než ty, a doma potřebují ty '
+      + 'záznamy víc než tvou loď.',
     epilog:
       'Záznamy dorazily. Imperiální verze o „avalonské agresi" se '
       + 'rozpadla, neutrálové zůstali neutrální — a Kaledon podepsal pakt. '
@@ -181,7 +187,7 @@ export const MISSION_STORY: Record<string, MissionStory> = {
       + 'a Parlament odhlasoval válečné rozpočty jednomyslně. Prohraná '
       + 'bitva, vyhraný argument.',
     epilogLose:
-      'Resolute nedoletěla a záznamy z Tharsis shořely s ní. Slovo stojí '
+      'Bastion nedoletěl a záznamy z Tharsis shořely s ním. Slovo stojí '
       + 'proti slovu a imperiální verze je hlasitější — neutrálové krčí '
       + 'rameny a Kaledon s podpisem paktu váhá. Avalon je ve válce sám.',
   },
@@ -209,7 +215,7 @@ export const MISSION_STORY: Record<string, MissionStory> = {
   mission08: {
     prolog:
       'Salazar zkouší vyrazit Kaledon z války demonstrací síly dřív, '
-      + 'než aliance sroste. Společná hlídka: tvůj ANS Vanguard a kaledonský '
+      + 'než aliance sroste. Společná hlídka: tvůj ANS Bastion a kaledonský '
       + 'KNS Claymore proti imperiální stěně. Kaledonci jsou stateční až '
       + 'za hranici rozumu a rozkazy chápou jako doporučení — a kapitán '
       + 'Claymoru má u Impéria padlého bratra. Nevelíš mu. Ale '
@@ -234,7 +240,7 @@ export const MISSION_STORY: Record<string, MissionStory> = {
       + 'celou válku chystaly, přijde k tobě domů. Admiralita ti svěřila, '
       + 'co má nejcennějšího: dreadnought Vladař, první loď stěny, jakou kdy '
       + 'Avalon postavil — technologickou odpověď na imperiální tonáž. '
-      + 'Tvoje eskadra — vlajkový Vladař, Praporec, Hradba, Vichr a Bouře — '
+      + 'Tvoje eskadra — vlajkový Vladař, Praporec, Bastion, Vichr a Bouře — '
       + 'je to jediné, co stojí mezi '
       + 'invazním svazem a třemi tisíci lidí na stanici Křižovatka. Útočník '
       + 'musí přistát na hyperlimitu a hodiny se dopravovat dovnitř. Ty ty '
@@ -244,8 +250,7 @@ export const MISSION_STORY: Record<string, MissionStory> = {
       + 'Salazar vsadil na jeden úder všechno, co mu zlaté flotily ještě '
       + 'unesly — a prohrál obojí: lodě i iniciativu. Poprvé od Tharsis je '
       + 'to Avalon, kdo si vybere, kde se bude bojovat příště. A Admiralita '
-      + 'už vybrala: v trezoru čekají čtyři roky staré záznamy Aurory '
-      + 'a na nich soustava, kde tohle všechno začalo. Cádiz.',
+      + 'už vybrala: v trezoru čeká necelý rok starý záznam Aurory a na něm soustava, kde tohle všechno začalo. Cádiz.',
     epilogLose:
       'Křižovatka hoří a s ní i všechno, z čeho se platí avalonská flotila. '
       + 'Zbytek námořnictva se stahuje k domovské planetě na poslední obrannou '
@@ -256,10 +261,9 @@ export const MISSION_STORY: Record<string, MissionStory> = {
 
   mission10: {
     prolog:
-      'Kruh se uzavírá. Před čtyřmi lety jsi Cádizem proklouzl balisticky '
-      + 'a tvoje Aurora přivezla mapy rozestavěného kotviště; loni jsi '
-      + 'u Keravu potopil zlatou flotilu, která ho měla dostavět. Teď vedeš '
-      + 'úderný svaz — dreadnought Vladař, Praporec, Vanguard a tu samou '
+      'Kruh se uzavírá. Před rokem jsi Cádizem proklouzl balisticky '
+      + 'a tvoje Aurora přivezla mapy rozestavěného kotviště; letos na jaře jsi u Keravu potopil zlatou flotilu, která ho měla dostavět. Teď vedeš '
+      + 'úderný svaz — dreadnought Vladař, Praporec, Bastion a tu samou '
       + 'Auroru — proti základně, '
       + 'která je díky tobě pořád jen napůl hotová. Rozkaz Admirality zní '
       + 'jasně: Cádiz nesmí být nikdy dokončen — opálit caudillovi vousy. '
@@ -303,7 +307,7 @@ export const MISSION_STORY: Record<string, MissionStory> = {
 
   mission11: {
     prolog:
-      'Rok po příměří. V sále Královny Eleanor běží největší taktický '
+      'Pět let po příměří. V sále Královny Eleanor běží největší taktický '
       + 'simulátor, jaký kdy admiralita postavila — a na jeho plástve dnes '
       + 'nahráli otázku, která nedala spát nikomu z veteránů: co kdyby se '
       + 'u Křižovatky střetly OBĚ stěny v plné síle? Dvacet trupů na dvacet. '
@@ -443,11 +447,16 @@ export const MISSION_STORY_EN: Record<string, MissionStory> = {
   },
   mission01: {
     prolog:
-      'Routine customs duty at the Avalon Junction — the dullest posting the '
-      + 'Royal Navy has to offer. Your ship, the destroyer ANS Dauntless, '
-      + 'holds picket near the Watchgate wormhole terminal. Gate Control '
-      + 'reports a freighter, Cygnus, with a suspicious manifest. Probably '
-      + 'just another smuggler dodging the toll. Probably.',
+      '"You will spend a year counting freighters, Rowan. It will teach you '
+      + 'humility or it will bore you to death," Elin Sarnow told you at the '
+      + 'Academy, where nobody marked harder. You have been counting them for '
+      + 'ten months: the destroyer ANS Dauntless, customs picket at the '
+      + 'Watchgate, the dullest posting in the Royal Navy. This morning your '
+      + 'new first officer came aboard with one suitcase and a set of orders '
+      + 'she had requested herself. Her name is Elin Sarnow. She has not said '
+      + 'why she wanted this ship. Meanwhile Gate Control reports a '
+      + 'freighter, Cygnus, with a suspicious manifest. Probably another '
+      + 'smuggler dodging the toll. Probably.',
     epilog:
       'The cargo seized aboard Cygnus is not farm machinery: it is impeller '
       + 'components for the Imperial program of converting merchantmen into '
@@ -546,11 +555,13 @@ export const MISSION_STORY_EN: Record<string, MissionStory> = {
 
   mission06: {
     prolog:
-      'The war began without a declaration: an Imperial strike scattered an '
-      + 'Avalonian squadron at Tharsis. Your battered ANS Resolute carries '
-      + 'home the only thing left of the battle — sensor records proving '
-      + 'who fired first. Astern hangs a task group faster than you are. '
-      + 'Home needs those records more than it needs your ship.',
+      'The war began without a declaration: at Tharsis an Imperial strike '
+      + 'took an Avalonian squadron apart in eleven minutes. Bastion got '
+      + 'clear with a torn flank, a limping aft ring and the sensor records '
+      + 'that show who fired first. Havel left four people in the compartment '
+      + 'around that ring. He wrote their names down himself, by hand, and '
+      + 'went back to his valves. Astern hangs a task group faster than you '
+      + 'are, and home needs those records more than it needs your ship.',
     epilog:
       'The records made it. The Imperial line about "Avalonian aggression" '
       + 'collapsed, the neutrals stayed neutral — and Caledon signed the '
@@ -559,7 +570,7 @@ export const MISSION_STORY_EN: Record<string, MissionStory> = {
       + 'has the proof today — and Parliament voted the war budgets '
       + 'unanimously. A lost battle, a won argument.',
     epilogLose:
-      'Resolute never made it and the Tharsis records burned with her. '
+      'Bastion never made it and the Tharsis records burned with her. '
       + 'Word stands against word and the Imperial version is louder — the '
       + 'neutrals shrug, and Caledon hesitates over signing the pact. '
       + 'Avalon is at war alone.',
@@ -592,7 +603,7 @@ export const MISSION_STORY_EN: Record<string, MissionStory> = {
     prolog:
       'Salazar is trying to knock Caledon out of the war with a show of '
       + 'force before the alliance can knit together. A joint patrol: your '
-      + 'ANS Vanguard and the Caledonian KNS Claymore against an Imperial '
+      + 'ANS Bastion and the Caledonian KNS Claymore against an Imperial '
       + 'wall. The Caledonians are brave past the edge of reason and treat '
       + 'orders as suggestions — and Claymore\'s captain lost a brother to '
       + 'the Empire. You do not command him. But you answer for him.',
@@ -619,7 +630,7 @@ export const MISSION_STORY_EN: Record<string, MissionStory> = {
       + 'Admiralty has entrusted you with its most precious possession: the '
       + 'dreadnought Vladař, the first ship of the wall Avalon ever built — '
       + 'the technological answer to Imperial tonnage. Your squadron — '
-      + 'flagship Vladař, Praporec, Hradba, Vichr and Bouře — is all that '
+      + 'flagship Vladař, Praporec, Bastion, Vichr and Bouře — is all that '
       + 'stands between the invasion force and three thousand people on '
       + 'Junction Station. The attacker must drop at the hyper limit and '
       + 'spend hours crawling inward. You must turn those hours into a '
@@ -630,7 +641,7 @@ export const MISSION_STORY_EN: Record<string, MissionStory> = {
       + 'still carry on a single blow — and lost both: the ships and the '
       + 'initiative. For the first time since Tharsis it is Avalon that '
       + 'chooses where the next battle will be fought. And the Admiralty '
-      + 'has already chosen: in the vault wait Aurora\'s four-year-old '
+      + 'has already chosen: in the vault wait Aurora\'s year-old '
       + 'records, and on them the system where all of this began. Cádiz.',
     epilogLose:
       'The Junction burns, and with it everything that pays for the '
@@ -643,11 +654,11 @@ export const MISSION_STORY_EN: Record<string, MissionStory> = {
 
   mission10: {
     prolog:
-      'The circle closes. Four years ago you slipped through Cádiz '
+      'The circle closes. A year ago you slipped through Cádiz '
       + 'ballistic and your Aurora brought home maps of a half-built '
-      + 'anchorage; last year at Kerav you sank the gold fleet meant to '
+      + 'anchorage; this spring at Kerav you sank the gold fleet meant to '
       + 'finish it. Now you lead a strike force — the dreadnought Vladař, '
-      + 'Praporec, Vanguard and that same Aurora — against a base that is '
+      + 'Praporec, Bastion and that same Aurora — against a base that is '
       + 'still only half finished because of you. The Admiralty\'s order is '
       + 'plain: Cádiz must never be completed — singe the caudillo\'s '
       + 'beard. Between the hyper limit and the base lie a picket line, a '
@@ -696,7 +707,7 @@ export const MISSION_STORY_EN: Record<string, MissionStory> = {
 
   mission11: {
     prolog:
-      'A year after the armistice. In the Queen Eleanor Hall runs the '
+      'Five years after the armistice. In the Queen Eleanor Hall runs the '
       + 'largest tactical simulator the Admiralty has ever built — and '
       + 'today its cells hold the question that has kept every veteran '
       + 'awake: what if BOTH walls met at the Junction in full strength? '

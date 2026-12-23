@@ -6,6 +6,7 @@
  * soubor se tiše přeskočí, hra bez audia funguje beze změny.
  */
 import { getLang } from './i18n'
+import { VO_SILENT } from '../data/voSilent'
 import type { SimEvent } from '../sim/types'
 
 const EXTS = ['mp3', 'm4a', 'wav']
@@ -77,7 +78,7 @@ function playNext(): void {
 export function voLinesOnEvents(events: SimEvent[]): void {
   if (isMuted()) return
   for (const ev of events) {
-    if (!ev.voId) continue
+    if (!ev.voId || VO_SILENT.has(ev.voId)) continue // zastaralá nebo chybějící nahrávka
     // nová hláška vytlačí čekající (přehrávanou nepřerušuje — dozní)
     queued = ev.voId
   }

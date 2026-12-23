@@ -33,6 +33,8 @@ a statická systémová hlášení. Vygenerováno ručně z
 | `engineer` | Inženýr | zadýchaný, praktický |
 | `station` | Stanice / řízení provozu | rádiový filtr |
 | `pirate` | Pirát | hrubý, výhrůžný |
+| `rival` | Tadeo Arriaga | zdvořilý, přesný, bez zvýšení hlasu |
+| `skipper` | Kapitán Cygnusu | uražený živnostník |
 | `enemy-captain` | Nepřátelský kapitán | chladný, formální |
 | `governor` | Guvernér | státnický |
 
@@ -46,37 +48,57 @@ a statická systémová hlášení. Vygenerováno ručně z
 - CS: Kontrola Brány volá Cygnus: „Nákladní lodi Cygnus, vypněte klín a připravte se na celní kontrolu. Dauntless je na cestě k vám."
 - EN: Gate Control to Cygnus: "Freighter Cygnus, strike your wedge and stand by for customs inspection. Dauntless is on her way to you."
 
-**`m01-c2` · enemy-captain**
+**`m01-c2` · skipper**
 - CS: Cygnus: „Kontrolo, vezeme zemědělské stroje a máme skluz. Tohle si vyřídíme s vaším guvernérem — nezdržujte nás."
 - EN: Cygnus: "Control, we're hauling farm machinery and we're behind schedule. We'll take this up with your governor — don't hold us up."
 
 **`m01-c3` · comms**
-- CS: Kapitáne… zachytávám provoz Cygnusu s Bránou. Obsah sedí, ale to šifrování ne — civilní bárky jedou na komerčním kódu, tohle je vojenská třída D. Buď si koupili pancéřovanou vysílačku… nebo nevezou zemědělské stroje.
-- EN: Captain… I'm picking up Cygnus's traffic with the Gate. The content checks out, but the encryption doesn't — civilian scows run commercial code, and this is military class D. Either they bought themselves an armored transmitter… or they're not hauling farm machinery.
+- CS: Pane, ten Cygnus mluví slušně, ale šifruje to vojenskou třídou D, a tu si traktorista nepořídí, teda leda že by ty traktory střílely. Můžu se plést, ale já se fakt nepletu.
+- EN: Sir, Cygnus is being very polite, but he's encrypting in military class D, and no tractor salesman can afford that, well, not unless the tractors shoot back. I could be wrong, except I'm really not.
 
 **`m01-c4` · comms**
-- CS: Říkal jsem, že ta vysílačka smrdí! Vysílám výzvu: „Cygnusi, zastavte a vypněte klín, nebo zahájíme palbu." …Neodpovídají, kapitáne.
-- EN: I told you that transmitter smelled! Sending the challenge: "Cygnus, heave to and strike your wedge, or we open fire." …No answer, Captain.
+- CS: Cygnusi, zastavte a vypněte klín! A nic, pane, vůbec nic, oni mi normálně zavěsili, takhle se přece traktory nevozí.
+- EN: Cygnus, heave to and strike your wedge! And nothing, sir, not a thing, they actually hung up on me, nobody hauls tractors like that.
 
 **`m01-c5` · tactical**
-- CS: ŠKOLA MANÉVRU: impelerový klín nedává rychlost, dává ZRYCHLENÍ — rychlost se STŘÁDÁ. Na plný výkon nabíráme přes tři sta kilometrů za sekundu KAŽDOU MINUTU a on taky; kdo zrychlí dřív a víc, jeho náskok neroste lineárně, ale kvadraticky. Honičky se vyhrávají v prvních minutách, ne na konci — každá vteřina zaváhání teď znamená stovky tisíc kilometrů u hyperlimitu.
-- EN: SCHOOL OF MANEUVER: the impeller wedge doesn't give you speed, it gives you ACCELERATION — speed ACCUMULATES. At full power we gain over three hundred kilometers per second EVERY MINUTE, and so does he; whoever accelerates first and harder grows his lead not linearly but quadratically. Chases are won in the first minutes, not at the end — every second of hesitation now means hundreds of thousands of kilometers at the hyper limit.
+- CS: Plný tah: my přibereme 306 kilometrů za sekundu každou minutu, on 247. Minuta čekání teď, statisíce kilometrů u hyperlimitu.
+- EN: Full throttle: we gain 306 kilometres per second every minute, he gains 247. One minute's delay now, hundreds of thousands of kilometres at the hyper limit.
 
 **`m01-c6` · xo**
-- CS: První důstojník: „Doháníme ho s velkým převýšením rychlosti — a NEBRZDÍME. Cílem není se s ním potkat, ale PROLÉTNOUT kolem: brzdění by trvalo stejně dlouho jako celý rozjezd a vyrovnat rychlosti znamená bít se za jeho podmínek. Naše salvy náš vektor ZDĚDÍ — odpal po směru letu doletí dál, dorazí rychleji a jeho obraně nedá skoro žádný čas. Vyšší rychlost a správný směr JSOU zbraň: rychlejší loď si vybírá, kdy a kde se bojuje — a jestli vůbec."
-- EN: First Officer: "We're overhauling him with a big speed advantage — and we are NOT braking. The goal isn't to meet him, it's to FLY PAST: braking would take as long as the whole run-up, and matching velocities means fighting on his terms. Our volleys INHERIT our vector — a launch along our course flies farther, arrives faster and gives his defense almost no time. Higher speed and the right heading ARE a weapon: the faster ship chooses when and where the fight happens — and whether it happens at all."
+- CS: Nebrzděte, kapitáne. Proletíme kolem něj, salva zdědí naši rychlost a jeho obraně nezbude čas.
+- EN: Don't brake, Captain. We fly past him, the salvo inherits our speed and his defences run out of time.
 
 **`m01-c7` · xo**
-- CS: První důstojník: „Táhne přes čtyři sta g — na standardních osmdesáti procentech ho NEdoženeme. Doporučuju plný výkon; a jestli jsme zaváhali, zbývá jedině nouzových sto dvacet. Boční štíty to položí na kolena, ale on stejně skoro nemá čím střílet."
-- EN: First Officer: "He's pulling over four hundred g — at the standard eighty percent we will NOT catch him. I recommend full power; and if we've hesitated, all that's left is emergency one-twenty. It'll bring the sidewalls to their knees, but he's got almost nothing to shoot with anyway."
+- CS: Na osmdesát procent bychom ho nedohonili, kapitáne. Plný tah oslabí boční štíty, ale on skoro nemá čím střílet.
+- EN: At eighty percent we would not catch him, Captain. Full throttle weakens the sidewalls, but he has next to nothing to shoot with.
 
 **`m01-c8` · tactical**
-- CS: Jsme na milion kilometrů — a tohle je vzdálenost, na které rakety ZABÍJEJÍ. Krátký let znamená, že obrana cíle skoro nestihne reagovat. Doporučuji plnou salvu; kdyby běžel dál, AUTO palba to dokončí za nás.
-- EN: We're at one million kilometers — and this is the range where missiles KILL. A short flight means the target's defense barely has time to react. I recommend a full volley; if he keeps running, AUTO fire will finish it for us.
+- CS: Milion kilometrů. Obrana cíle stihne jeden pokus, my tři rakety na bok.
+- EN: One million kilometres. The target's defence gets one attempt, we get three missiles per broadside.
 
 **`m01-c9` · station**
 - CS: Kontrola Brány: „Cygnus kapituloval a vypnul klín. Výsadková četa je na cestě — výborná práce, Dauntless."
 - EN: Gate Control: "Cygnus has surrendered and struck her wedge. The boarding party is on its way — fine work, Dauntless."
+
+**`m01-c10` · tactical**
+- CS: Hmotnost Cygnusu sedí na dvě procenta. Kompenzátor je o dvě třídy silnější, než ten trup potřebuje.
+- EN: Cygnus's mass checks out to two percent. Her compensator is two classes stronger than that hull needs.
+
+**`m01-c11` · xo**
+- CS: To byla první užitečná věta, kterou od vás dnes slyším, praporčíku Okafore. Kapitáne, čekám na kurz.
+- EN: That was the first useful sentence I have heard from you today, Ensign Okafor. Captain, I am waiting for a course.
+
+**`m01-c12` · engineer**
+- CS: Štíty holce klidně odložte, stejně ji škrtí v ramenou. Jen mi ji nežeňte přes stovku, šéfe, to pak prstence zpívají a není to veselá písnička.
+- EN: Go on, let the old girl drop her shields, they pinch her shoulders anyway. Just don't run her past a hundred, skipper, the rings start singing and it's not a cheerful tune.
+
+**`m01-c13` · engineer**
+- CS: Julesi, ta nová první důstojnice mi přeměřila vůli u ventilů. Seděla na mikron a ona se tvářila, že jsem ji zklamal.
+- EN: Jules, that new first officer re-measured the clearance on my valves. It was right to the micron, and she looked at me like I'd let her down.
+
+**`m01-c14` · xo**
+- CS: Máte otevřený interkom, šéfinženýre. Zklamal mě až ten hrnek na reaktoru.
+- EN: Your intercom is open, Chief. What let me down was the mug on the reactor.
 
 ### mission02 — Konvoj Pomezím
 
@@ -145,16 +167,64 @@ a statická systémová hlášení. Vygenerováno ručně z
 ### mission06 — Ústup od Tharsis
 
 **`m06-c1` · engineer**
-- CS: Inženýr: „Zadní prstenec drží na 35 %, víc z něj nedostanu. Jestli nás dohoní, s tímhle bočním štítem druhé kolo nepřežijeme."
-- EN: Engineer: "The aft ring is holding at thirty-five percent, and I can't get more out of it. If they catch us, with this sidewall we won't survive a second round."
+- CS: Zadní prstenec kulhá a víc mi holka nedá. Nedivím se jí, šéfe, dneska už toho odnesla dost.
+- EN: Aft ring's limping and that's all the old girl will give me. Can't blame her, skipper, she's carried enough for one day.
 
 **`m06-c2` · comms**
-- CS: Spojař: „Záchranná eskadra Vytrvalá a Naděje vysílá správné kódy… ale signál je o 40 ms mimo protokol. Možná jen rozladěný vysílač. Možná ne."
-- EN: Comms officer: "The rescue squadron — Vytrvalá and Naděje — is sending the right codes… but the signal is forty milliseconds off protocol. Maybe just a detuned transmitter. Maybe not."
+- CS: Vytrvalá a Naděje, kódy sedí, pane, oni žijí! Jenom ten signál je 40 ms mimo protokol, a Vytrvalá nikdy nebyla mimo ani o jednu.
+- EN: Vytrvalá and Naděje, the codes are good, sir, they're alive! It's just the signal's forty milliseconds off protocol, and Vytrvalá was never off by even one.
 
-**`m06-c3` · enemy-captain**
-- CS: IDS Pollux (alias „Vytrvalá"): „Výborně, Resolute, přesně podle plánu. Kladivo za vámi, kovadlina před vámi. Vypněte klín."
-- EN: IDS Pollux, alias "Vytrvalá": "Well done, Resolute, right on plan. The hammer behind you, the anvil ahead. Strike your wedge."
+**`m06-c3` · rival**
+- CS: Kapitán Arriaga, IDS Pollux. Jméno Vytrvalá jsem si jen půjčil, kapitáne Rowane, její posádka už ho nepotřebuje.
+- EN: Captain Arriaga, IDS Pollux. I have only borrowed the name Vytrvalá, Captain Rowan; her crew no longer needs it.
+
+**`m06-c4` · comms**
+- CS: Já to slyšel, pane. Slyšel jsem to a řekl jsem to moc potichu.
+- EN: I heard it, sir. I heard it and I said it too quietly.
+
+**`m06-c5` · tactical**
+- CS: Tři lodě za zádí, 35 milionů kilometrů. Přibližují se o tisíc za sekundu.
+- EN: Three ships astern, 35 million kilometres. Closing at one thousand per second.
+
+**`m06-c6` · xo**
+- CS: Pravý boční štít druhou salvu neunese. Vypusťte návnadu, kapitáne, dřív než k nám doletí první.
+- EN: The starboard sidewall will not take a second salvo. Deploy a decoy, Captain, before the first one reaches us.
+
+**`m06-c7` · comms**
+- CS: Volám eskadru dokola, pane, Vytrvalou, Naději, kohokoli. Na tom kanálu slyším jenom sebe.
+- EN: I keep calling the squadron, sir, Vytrvalá, Naděje, anybody. The only voice on that channel is mine.
+
+**`m06-c8` · tactical**
+- CS: Eskadra měla sedm lodí. Počítám jednu.
+- EN: The squadron had seven ships. I am counting one.
+
+**`m06-c9` · engineer**
+- CS: Vokounová, podej mi ten… Nic. Prstenec drží.
+- EN: Vokounová, pass me the… Never mind. The ring is holding.
+
+**`m06-c10` · engineer**
+- CS: Rozladěný vysílač má po takovém dni každý. Oni mají doktora, šéfe, a já dole pět lidí, co ho potřebujou.
+- EN: After a day like this everyone's transmitter is off. They've got a doctor, skipper, and I've got five people down here who need one.
+
+**`m06-c11` · tactical**
+- CS: Dva lehké křižníky, klíny čisté. Poškození po Tharsis: nula.
+- EN: Two light cruisers, clean wedges. Damage since Tharsis: zero.
+
+**`m06-c12` · xo**
+- CS: Strojovna jim věřit chce, spojař nemůže. Rozhodnout musíte vy, kapitáne.
+- EN: Engineering wants to believe them, comms cannot. The decision has to be yours, Captain.
+
+**`m06-c13` · rival**
+- CS: Kapitán Arriaga, IDS Pollux. Čtyřicet milisekund, kapitáne Rowane, zapíšu si, že u vás někdo poslouchá.
+- EN: Captain Arriaga, IDS Pollux. Forty milliseconds, Captain Rowan; I shall make a note that someone over there is listening.
+
+**`m06-c14` · comms**
+- CS: On o té chybě věděl, pane. Věděl o ní a stejně ho tak poslali, tak… kdo koho tam vlastně neposlouchá?
+- EN: He knew about it, sir. He knew it was off and they sent him in anyway, so… who is it over there that isn't listening?
+
+**`m06-c15` · engineer**
+- CS: Ještě kousek, holka. Doma ti vyměním, co si řekneš, i kdybych to měl ukrást Admiralitě ze dveří.
+- EN: Bit further, old girl. When we're home I'll swap out anything you ask for, even if I have to steal it off the Admiralty's front door.
 
 ### mission07 — Zlatá flotila
 
@@ -169,8 +239,8 @@ a statická systémová hlášení. Vygenerováno ručně z
 ### mission08 — Kaledonská hvězda
 
 **`m08-c1` · comms**
-- CS: KNS Claymore: „Vanguarde, tady kapitán MacAllan. Poletíme s vámi, ale Kaledon se neklaní — a caudillovým vrahům už vůbec ne. Konec."
-- EN: KNS Claymore: "Vanguard, this is Captain MacAllan. We'll fly with you, but Caledon bows to no one — least of all to the caudillo's murderers. Out."
+- CS: KNS Claymore: „Bastione, tady kapitán MacAllan. Poletíme s vámi, ale Kaledon se neklaní — a caudillovým vrahům už vůbec ne. Konec."
+- EN: KNS Claymore: "Bastion, this is Captain MacAllan. We'll fly with you, but Caledon bows to no one — least of all to the caudillo's murderers. Out."
 
 **`m08-c2` · enemy-captain**
 - CS: IDS Polaris: „Avalonsko-kaledonská hlídko, Impérium vám dává jedinou možnost: vypněte klíny. Nevyužijete-li ji, poneseme my vaše jména do hlášení."

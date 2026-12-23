@@ -22,8 +22,12 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 | `intro-en.mp3` | Úvod kampaně (EN) | ~143 s |
 | `cinematic-cs.mp3` | Filmové intro (titulní obrazovka) — epicky, pomalu, s patosem (CS) | ~17 s |
 | `cinematic-en.mp3` | Filmové intro (titulní obrazovka) — epicky, pomalu, s patosem (EN) | ~21 s |
-| `mission01-prolog-cs.mp3` | mission01 — prolog (CS) | ~18 s |
-| `mission01-prolog-en.mp3` | mission01 — prolog (EN) | ~21 s |
+| `mission00-prolog-cs.mp3` | mission00 — prolog (CS) | ~21 s |
+| `mission00-prolog-en.mp3` | mission00 — prolog (EN) | ~25 s |
+| `mission00-epilog-cs.mp3` | mission00 — epilog (výhra) (CS) _(volitelné)_ | ~16 s |
+| `mission00-epilog-en.mp3` | mission00 — epilog (výhra) (EN) _(volitelné)_ | ~21 s |
+| `mission01-prolog-cs.mp3` | mission01 — prolog (CS) | ~39 s |
+| `mission01-prolog-en.mp3` | mission01 — prolog (EN) | ~46 s |
 | `mission01-epilog-cs.mp3` | mission01 — epilog (výhra) (CS) _(volitelné)_ | ~14 s |
 | `mission01-epilog-en.mp3` | mission01 — epilog (výhra) (EN) _(volitelné)_ | ~17 s |
 | `mission01-epiloglose-cs.mp3` | mission01 — epilog (porážka) (CS) _(volitelné)_ | ~13 s |
@@ -52,8 +56,8 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 | `mission05-epilog-en.mp3` | mission05 — epilog (výhra) (EN) _(volitelné)_ | ~20 s |
 | `mission05-epiloglose-cs.mp3` | mission05 — epilog (porážka) (CS) _(volitelné)_ | ~13 s |
 | `mission05-epiloglose-en.mp3` | mission05 — epilog (porážka) (EN) _(volitelné)_ | ~15 s |
-| `mission06-prolog-cs.mp3` | mission06 — prolog (CS) | ~20 s |
-| `mission06-prolog-en.mp3` | mission06 — prolog (EN) | ~23 s |
+| `mission06-prolog-cs.mp3` | mission06 — prolog (CS) | ~30 s |
+| `mission06-prolog-en.mp3` | mission06 — prolog (EN) | ~36 s |
 | `mission06-epilog-cs.mp3` | mission06 — epilog (výhra) (CS) _(volitelné)_ | ~21 s |
 | `mission06-epilog-en.mp3` | mission06 — epilog (výhra) (EN) _(volitelné)_ | ~26 s |
 | `mission06-epiloglose-cs.mp3` | mission06 — epilog (porážka) (CS) _(volitelné)_ | ~14 s |
@@ -76,7 +80,7 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 | `mission09-epilog-en.mp3` | mission09 — epilog (výhra) (EN) _(volitelné)_ | ~34 s |
 | `mission09-epiloglose-cs.mp3` | mission09 — epilog (porážka) (CS) _(volitelné)_ | ~23 s |
 | `mission09-epiloglose-en.mp3` | mission09 — epilog (porážka) (EN) _(volitelné)_ | ~29 s |
-| `mission10-prolog-cs.mp3` | mission10 — prolog (CS) | ~38 s |
+| `mission10-prolog-cs.mp3` | mission10 — prolog (CS) | ~39 s |
 | `mission10-prolog-en.mp3` | mission10 — prolog (EN) | ~47 s |
 | `mission10-epilog-cs.mp3` | mission10 — epilog (výhra) (CS) _(volitelné)_ | ~11 s |
 | `mission10-epilog-en.mp3` | mission10 — epilog (výhra) (EN) _(volitelné)_ | ~12 s |
@@ -88,7 +92,7 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 | `mission10-epilog-ending-spirit-en.mp3` | mission10 — konec „ending-spirit" (EN) _(volitelné)_ | ~35 s |
 | `mission10-epilog-ending-orders-cs.mp3` | mission10 — konec „ending-orders" (CS) _(volitelné)_ | ~29 s |
 | `mission10-epilog-ending-orders-en.mp3` | mission10 — konec „ending-orders" (EN) _(volitelné)_ | ~36 s |
-| `mission11-prolog-cs.mp3` | mission11 — prolog (CS) | ~37 s |
+| `mission11-prolog-cs.mp3` | mission11 — prolog (CS) | ~38 s |
 | `mission11-prolog-en.mp3` | mission11 — prolog (EN) | ~39 s |
 | `mission11-epilog-cs.mp3` | mission11 — epilog (výhra) (CS) _(volitelné)_ | ~24 s |
 | `mission11-epilog-en.mp3` | mission11 — epilog (výhra) (EN) _(volitelné)_ | ~33 s |
@@ -145,15 +149,35 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 
 > Welcome to the world of war among the stars. Here ships race through a void of millions of kilometres — and every order is measured in courage. The captains of the Royal Navy stand unshaken behind their sovereign. In an age when every mission decides the fate of a kingdom.
 
+## mission00 — prolog
+
+### `mission00-prolog-cs.mp3`
+
+> Každý admirál flotily začínal stejně: na cvičném okruhu nad Avalonem Prime, v torpédoborci s vyleštěnou přídí a instruktorem na lince. Dnes je řada na tobě, kadete. Žádný nepřítel, žádná sláva — jen kurz, tah, senzory a tvá první ostrá salva. To, co se naučíš dnes, tě jednou udrží naživu.
+
+### `mission00-prolog-en.mp3`
+
+> Every admiral of the fleet started the same way: on the training circuit above Avalon Prime, in a destroyer with a polished bow and an instructor on the line. Today it is your turn, cadet. No enemy, no glory — just course, throttle, sensors and your first live salvo. What you learn today will one day keep you alive.
+
+## mission00 — epilog (výhra) _(volitelné)_
+
+### `mission00-epilog-cs.mp3`
+
+> Cvičný kýl Beta se rozpadl přesně podle učebnice a instruktorka Sarnow poprvé neřekla „špatně". Akademie ti podepsala výkaz: způsobilý pro službu. Zítra ráno se hlásíš na ANS Dauntless — celní hlídka u Strážné brány. Nudné přidělení, říkají. Uvidíme.
+
+### `mission00-epilog-en.mp3`
+
+> Training hulk Beta came apart exactly by the book, and for the first time Instructor Sarnow did not say "wrong". The academy signed your record: fit for duty. Tomorrow morning you report to ANS Dauntless — customs picket at the Watchgate. A boring assignment, they say. We shall see.
+
 ## mission01 — prolog
 
 ### `mission01-prolog-cs.mp3`
 
-> Rutinní celní služba u Avalonské křižovatky — nejnudnější přidělení, jaké Královské námořnictvo nabízí. Tvoje loď, torpédoborec ANS Dauntless, drží hlídku u wormhole terminálu Strážné brány. Kontrola Brány hlásí nákladní loď Cygnus s podezřelým manifestem. Nejspíš jen další pašerák, který si nezaplatil mýto. Nejspíš.
+> „Rok budete počítat obchodníky, Rowane. Naučí vás to pokoře, nebo vás to zabije nudou," řekla ti na Akademii Elin Sarnow, nejpřísnější instruktorka, jakou tam mají. Počítáš je deset měsíců: tvůj torpédoborec ANS Dauntless, celní hlídka u Strážné brány, nejnudnější přidělení v celém Královském námořnictvu. Dnes ráno ti nastoupila nová první důstojnice, s jedním kufrem a s rozkazem, o který si sama požádala. Jmenuje se Elin Sarnow. Proč chtěla zrovna tuhle loď, neřekla. A Kontrola Brány mezitím hlásí nákladní loď Cygnus s podezřelým manifestem. Nejspíš další pašerák, který nezaplatil mýto. Nejspíš.
 
 ### `mission01-prolog-en.mp3`
 
-> Routine customs duty at the Avalon Junction — the dullest posting the Royal Navy has to offer. Your ship, the destroyer ANS Dauntless, holds picket near the Watchgate wormhole terminal. Gate Control reports a freighter, Cygnus, with a suspicious manifest. Probably just another smuggler dodging the toll. Probably.
+> "You will spend a year counting freighters, Rowan. It will teach you humility or it will bore you to death," Elin Sarnow told you at the Academy, where nobody marked harder. You have been counting them for ten months: the destroyer ANS Dauntless, customs picket at the Watchgate, the dullest posting in the Royal Navy. This morning your new first officer came aboard with one suitcase and a set of orders she had requested herself. Her name is Elin Sarnow. She has not said why she wanted this ship. Meanwhile Gate Control reports a freighter, Cygnus, with a suspicious manifest. Probably another smuggler dodging the toll. Probably.
 
 ## mission01 — epilog (výhra) _(volitelné)_
 
@@ -299,11 +323,11 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 
 ### `mission06-prolog-cs.mp3`
 
-> Válka začala bez vyhlášení: imperiální úder rozprášil avalonskou eskadru u Tharsis. Tvoje poškozená ANS Resolute nese domů jediné, co z bitvy zbylo — senzorové záznamy dokazující, kdo vystřelil první. Za zádí visí svaz, který je rychlejší než ty. Doma potřebují ty záznamy víc než tvou loď.
+> Válka začala bez vyhlášení: imperiální úder rozprášil u Tharsis avalonskou eskadru za jedenáct minut. Bastion z ní vyvázl s děravým bokem, kulhajícím zadním prstencem a senzorovými záznamy, na kterých je vidět, kdo vystřelil první. Havel nechal v oddíle toho prstence čtyři lidi. Zapsal je sám, rukou, a pak se vrátil k ventilům. Za zádí visí svaz, který je rychlejší než ty, a doma potřebují ty záznamy víc než tvou loď.
 
 ### `mission06-prolog-en.mp3`
 
-> The war began without a declaration: an Imperial strike scattered an Avalonian squadron at Tharsis. Your battered ANS Resolute carries home the only thing left of the battle — sensor records proving who fired first. Astern hangs a task group faster than you are. Home needs those records more than it needs your ship.
+> The war began without a declaration: at Tharsis an Imperial strike took an Avalonian squadron apart in eleven minutes. Bastion got clear with a torn flank, a limping aft ring and the sensor records that show who fired first. Havel left four people in the compartment around that ring. He wrote their names down himself, by hand, and went back to his valves. Astern hangs a task group faster than you are, and home needs those records more than it needs your ship.
 
 ## mission06 — epilog (výhra) _(volitelné)_
 
@@ -319,11 +343,11 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 
 ### `mission06-epiloglose-cs.mp3`
 
-> Resolute nedoletěla a záznamy z Tharsis shořely s ní. Slovo stojí proti slovu a imperiální verze je hlasitější — neutrálové krčí rameny a Kaledon s podpisem paktu váhá. Avalon je ve válce sám.
+> Bastion nedoletěl a záznamy z Tharsis shořely s ním. Slovo stojí proti slovu a imperiální verze je hlasitější — neutrálové krčí rameny a Kaledon s podpisem paktu váhá. Avalon je ve válce sám.
 
 ### `mission06-epiloglose-en.mp3`
 
-> Resolute never made it and the Tharsis records burned with her. Word stands against word and the Imperial version is louder — the neutrals shrug, and Caledon hesitates over signing the pact. Avalon is at war alone.
+> Bastion never made it and the Tharsis records burned with her. Word stands against word and the Imperial version is louder — the neutrals shrug, and Caledon hesitates over signing the pact. Avalon is at war alone.
 
 ## mission07 — prolog
 
@@ -359,11 +383,11 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 
 ### `mission08-prolog-cs.mp3`
 
-> Salazar zkouší vyrazit Kaledon z války demonstrací síly dřív, než aliance sroste. Společná hlídka: tvůj ANS Vanguard a kaledonský KNS Claymore proti imperiální stěně. Kaledonci jsou stateční až za hranici rozumu a rozkazy chápou jako doporučení — a kapitán Claymoru má u Impéria padlého bratra. Nevelíš mu. Ale zodpovídáš za něj.
+> Salazar zkouší vyrazit Kaledon z války demonstrací síly dřív, než aliance sroste. Společná hlídka: tvůj ANS Bastion a kaledonský KNS Claymore proti imperiální stěně. Kaledonci jsou stateční až za hranici rozumu a rozkazy chápou jako doporučení — a kapitán Claymoru má u Impéria padlého bratra. Nevelíš mu. Ale zodpovídáš za něj.
 
 ### `mission08-prolog-en.mp3`
 
-> Salazar is trying to knock Caledon out of the war with a show of force before the alliance can knit together. A joint patrol: your ANS Vanguard and the Caledonian KNS Claymore against an Imperial wall. The Caledonians are brave past the edge of reason and treat orders as suggestions — and Claymore's captain lost a brother to the Empire. You do not command him. But you answer for him.
+> Salazar is trying to knock Caledon out of the war with a show of force before the alliance can knit together. A joint patrol: your ANS Bastion and the Caledonian KNS Claymore against an Imperial wall. The Caledonians are brave past the edge of reason and treat orders as suggestions — and Claymore's captain lost a brother to the Empire. You do not command him. But you answer for him.
 
 ## mission08 — epilog (výhra) _(volitelné)_
 
@@ -389,21 +413,21 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 
 ### `mission09-prolog-cs.mp3`
 
-> Nájezdy podřezávají zlaté flotily a Salazar to ví — proto vsadil všechno na jednu kartu: Velká armáda pluje na Avalonskou křižovatku, dřív než mu dojde dech. Bitva, na kterou se obě strany celou válku chystaly, přijde k tobě domů. Admiralita ti svěřila, co má nejcennějšího: dreadnought Vladař, první loď stěny, jakou kdy Avalon postavil — technologickou odpověď na imperiální tonáž. Tvoje eskadra — vlajkový Vladař, Praporec, Hradba, Vichr a Bouře — je to jediné, co stojí mezi invazním svazem a třemi tisíci lidí na stanici Křižovatka. Útočník musí přistát na hyperlimitu a hodiny se dopravovat dovnitř. Ty ty hodiny musíš proměnit v hřbitov.
+> Nájezdy podřezávají zlaté flotily a Salazar to ví — proto vsadil všechno na jednu kartu: Velká armáda pluje na Avalonskou křižovatku, dřív než mu dojde dech. Bitva, na kterou se obě strany celou válku chystaly, přijde k tobě domů. Admiralita ti svěřila, co má nejcennějšího: dreadnought Vladař, první loď stěny, jakou kdy Avalon postavil — technologickou odpověď na imperiální tonáž. Tvoje eskadra — vlajkový Vladař, Praporec, Bastion, Vichr a Bouře — je to jediné, co stojí mezi invazním svazem a třemi tisíci lidí na stanici Křižovatka. Útočník musí přistát na hyperlimitu a hodiny se dopravovat dovnitř. Ty ty hodiny musíš proměnit v hřbitov.
 
 ### `mission09-prolog-en.mp3`
 
-> The raids are bleeding the gold fleets dry and Salazar knows it — so he bets everything on one card: the Grand Army sails for the Avalon Junction before his breath runs out. The battle both sides spent the whole war preparing for is coming to your home. The Admiralty has entrusted you with its most precious possession: the dreadnought Vladař, the first ship of the wall Avalon ever built — the technological answer to Imperial tonnage. Your squadron — flagship Vladař, Praporec, Hradba, Vichr and Bouře — is all that stands between the invasion force and three thousand people on Junction Station. The attacker must drop at the hyper limit and spend hours crawling inward. You must turn those hours into a graveyard.
+> The raids are bleeding the gold fleets dry and Salazar knows it — so he bets everything on one card: the Grand Army sails for the Avalon Junction before his breath runs out. The battle both sides spent the whole war preparing for is coming to your home. The Admiralty has entrusted you with its most precious possession: the dreadnought Vladař, the first ship of the wall Avalon ever built — the technological answer to Imperial tonnage. Your squadron — flagship Vladař, Praporec, Bastion, Vichr and Bouře — is all that stands between the invasion force and three thousand people on Junction Station. The attacker must drop at the hyper limit and spend hours crawling inward. You must turn those hours into a graveyard.
 
 ## mission09 — epilog (výhra) _(volitelné)_
 
 ### `mission09-epilog-cs.mp3`
 
-> Oba sledy Velké armády leží rozbité mezi hyperlimitem a Křižovatkou. Salazar vsadil na jeden úder všechno, co mu zlaté flotily ještě unesly — a prohrál obojí: lodě i iniciativu. Poprvé od Tharsis je to Avalon, kdo si vybere, kde se bude bojovat příště. A Admiralita už vybrala: v trezoru čekají čtyři roky staré záznamy Aurory a na nich soustava, kde tohle všechno začalo. Cádiz.
+> Oba sledy Velké armády leží rozbité mezi hyperlimitem a Křižovatkou. Salazar vsadil na jeden úder všechno, co mu zlaté flotily ještě unesly — a prohrál obojí: lodě i iniciativu. Poprvé od Tharsis je to Avalon, kdo si vybere, kde se bude bojovat příště. A Admiralita už vybrala: v trezoru čeká necelý rok starý záznam Aurory a na něm soustava, kde tohle všechno začalo. Cádiz.
 
 ### `mission09-epilog-en.mp3`
 
-> Both echelons of the Grand Army lie broken between the hyper limit and the Junction. Salazar staked everything the gold fleets could still carry on a single blow — and lost both: the ships and the initiative. For the first time since Tharsis it is Avalon that chooses where the next battle will be fought. And the Admiralty has already chosen: in the vault wait Aurora's four-year-old records, and on them the system where all of this began. Cádiz.
+> Both echelons of the Grand Army lie broken between the hyper limit and the Junction. Salazar staked everything the gold fleets could still carry on a single blow — and lost both: the ships and the initiative. For the first time since Tharsis it is Avalon that chooses where the next battle will be fought. And the Admiralty has already chosen: in the vault wait Aurora's year-old records, and on them the system where all of this began. Cádiz.
 
 ## mission09 — epilog (porážka) _(volitelné)_
 
@@ -419,11 +443,11 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 
 ### `mission10-prolog-cs.mp3`
 
-> Kruh se uzavírá. Před čtyřmi lety jsi Cádizem proklouzl balisticky a tvoje Aurora přivezla mapy rozestavěného kotviště; loni jsi u Keravu potopil zlatou flotilu, která ho měla dostavět. Teď vedeš úderný svaz — dreadnought Vladař, Praporec, Vanguard a tu samou Auroru — proti základně, která je díky tobě pořád jen napůl hotová. Rozkaz Admirality zní jasně: Cádiz nesmí být nikdy dokončen — opálit caudillovi vousy. Mezi hyperlimitem a základnou leží hlídka, hluboká soustava — a všechno, co si obránce připravil na osu útoku, kterou zná stejně dobře jako ty.
+> Kruh se uzavírá. Před rokem jsi Cádizem proklouzl balisticky a tvoje Aurora přivezla mapy rozestavěného kotviště; letos na jaře jsi u Keravu potopil zlatou flotilu, která ho měla dostavět. Teď vedeš úderný svaz — dreadnought Vladař, Praporec, Bastion a tu samou Auroru — proti základně, která je díky tobě pořád jen napůl hotová. Rozkaz Admirality zní jasně: Cádiz nesmí být nikdy dokončen — opálit caudillovi vousy. Mezi hyperlimitem a základnou leží hlídka, hluboká soustava — a všechno, co si obránce připravil na osu útoku, kterou zná stejně dobře jako ty.
 
 ### `mission10-prolog-en.mp3`
 
-> The circle closes. Four years ago you slipped through Cádiz ballistic and your Aurora brought home maps of a half-built anchorage; last year at Kerav you sank the gold fleet meant to finish it. Now you lead a strike force — the dreadnought Vladař, Praporec, Vanguard and that same Aurora — against a base that is still only half finished because of you. The Admiralty's order is plain: Cádiz must never be completed — singe the caudillo's beard. Between the hyper limit and the base lie a picket line, a deep system — and everything a defender could prepare along an attack axis he knows as well as you do.
+> The circle closes. A year ago you slipped through Cádiz ballistic and your Aurora brought home maps of a half-built anchorage; this spring at Kerav you sank the gold fleet meant to finish it. Now you lead a strike force — the dreadnought Vladař, Praporec, Bastion and that same Aurora — against a base that is still only half finished because of you. The Admiralty's order is plain: Cádiz must never be completed — singe the caudillo's beard. Between the hyper limit and the base lie a picket line, a deep system — and everything a defender could prepare along an attack axis he knows as well as you do.
 
 ## mission10 — epilog (výhra) _(volitelné)_
 
@@ -479,11 +503,11 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 
 ### `mission11-prolog-cs.mp3`
 
-> Rok po příměří. V sále Královny Eleanor běží největší taktický simulátor, jaký kdy admiralita postavila — a na jeho plástve dnes nahráli otázku, která nedala spát nikomu z veteránů: co kdyby se u Křižovatky střetly OBĚ stěny v plné síle? Dvacet trupů na dvacet. Žádné zvraty, žádná diplomacie, žádná záchrana v hyperprostoru. Jen doktrína proti doktríně: avalonská kvalita proti imperiální tonáži. Admirál Rowan usedá do křesla vlajkové lodi — a všech dvacet trupů čeká na tvoje rozkazy. „Tak dobře," říká tiše. „Ukažme jim, co jsme se naučili."
+> Pět let po příměří. V sále Královny Eleanor běží největší taktický simulátor, jaký kdy admiralita postavila — a na jeho plástve dnes nahráli otázku, která nedala spát nikomu z veteránů: co kdyby se u Křižovatky střetly OBĚ stěny v plné síle? Dvacet trupů na dvacet. Žádné zvraty, žádná diplomacie, žádná záchrana v hyperprostoru. Jen doktrína proti doktríně: avalonská kvalita proti imperiální tonáži. Admirál Rowan usedá do křesla vlajkové lodi — a všech dvacet trupů čeká na tvoje rozkazy. „Tak dobře," říká tiše. „Ukažme jim, co jsme se naučili."
 
 ### `mission11-prolog-en.mp3`
 
-> A year after the armistice. In the Queen Eleanor Hall runs the largest tactical simulator the Admiralty has ever built — and today its cells hold the question that has kept every veteran awake: what if BOTH walls met at the Junction in full strength? Twenty hulls against twenty. No twists, no diplomacy, no rescue in hyperspace. Doctrine against doctrine: Avalonian quality against Imperial tonnage. Admiral Rowan settles into the flag chair — and all twenty hulls wait for your orders. "All right," he says quietly. "Let's show them what we've learned."
+> Five years after the armistice. In the Queen Eleanor Hall runs the largest tactical simulator the Admiralty has ever built — and today its cells hold the question that has kept every veteran awake: what if BOTH walls met at the Junction in full strength? Twenty hulls against twenty. No twists, no diplomacy, no rescue in hyperspace. Doctrine against doctrine: Avalonian quality against Imperial tonnage. Admiral Rowan settles into the flag chair — and all twenty hulls wait for your orders. "All right," he says quietly. "Let's show them what we've learned."
 
 ## mission11 — epilog (výhra) _(volitelné)_
 
