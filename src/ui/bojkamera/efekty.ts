@@ -4,11 +4,12 @@
  */
 import * as T from 'three'
 
-/** druhy záře: měkké světlo, ohnivá koule, prstenec, hvězdicový záblesk */
+/** druhy záře: měkké světlo, ohnivá koule, prstenec, hvězdicový záblesk, potrhaná tenká vlna */
 export const MEKKE = 0
 export const OHEN = 1
 export const PRSTENEC = 2
 export const HVEZDA = 3
+export const VLNA = 4
 
 export class Zare {
   readonly mesh: T.Mesh
@@ -40,6 +41,7 @@ else if(D<1.5){vec2 q=P*2.6+C.xy*7.;float s=n(q)*.55+n(q*2.3)*.3+n(q*5.1)*.15;
 float t=smoothstep(1.,.12,r+(s-.5)*1.1)-S*1.15*(.45+s);t=clamp(t*1.9,0.,1.);
 c=mix(vec3(.32,.03,.005),mix(vec3(1.5,.42,.07),vec3(3.4,2.4,1.35),smoothstep(.72,1.12,t)),smoothstep(.05,.55,t))*t*C.z;}
 else if(D<2.5){float g=smoothstep(.72,.95,r)*smoothstep(1.,.95,r);c=C*g;}
+else if(D>3.5){vec2 e=P/max(r,.001);float k=n(e*2.3+S*5.)*.6+n(e*7.+S*11.)*.4;float q=.84+.07*(k-.5);float g=exp(-abs(r-q)*60.)*.7+exp(-abs(r-q)*8.)*.2;c=C*g*smoothstep(.25,.75,k)*smoothstep(1.,.93,r);}
 else{float g=exp(-abs(P.y)*52.)*exp(-abs(P.x)*3.2)+exp(-abs(P.x)*52.)*exp(-abs(P.y)*5.)*.7+exp(-r*r*46.)*2.;c=C*g*(1.-r);}
 gl_FragColor=vec4(c,1.);}`,
     }))

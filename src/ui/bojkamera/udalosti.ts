@@ -1,10 +1,11 @@
 /**
  * Bojová kamera — události mimo běžnou salvu: zničení, kapitulace, těžký zásah
  * vlastní lodi. ČISTÝ modul. Kdo loď dorazil, se bere z poslední salvy, která
- * ji zasáhla; energetické zbraně střelce v události nemají, pak je `kdo` null.
+ * ji zasáhla; u energetických zbraní ze střelce, když ho jde určit.
  */
 import { SHIP_CLASSES } from '../../data/defs'
 import type { SimEvent, SimState, ShipState } from '../../sim/types'
+import { strelecEnergie } from './energie'
 import { poskozeniZeStavu, type Poskozeni } from './poskozeni'
 import { portret, type LodVZaberu } from './salvy'
 
@@ -13,12 +14,14 @@ export type DruhUdalosti = 'zniceni' | 'kapitulace' | 'tezkyZasah'
 export interface UdalostLodi {
   druh: DruhUdalosti
   lod: LodVZaberu
-  /** loď, jejíž rakety to způsobily */
+  /** loď, která to způsobila */
   kdo: LodVZaberu | null
   /** směr, odkud zásah přišel (rad, od střelce k lodi) */
   smer: number | null
   raket: number
   zasahu: number
+  /** ránu zasadily energetické zbraně, ne rakety */
+  energie?: boolean
   /** stav lodi těsně před ranou */
   pred: Poskozeni
 }
@@ -31,7 +34,7 @@ const OKNO = 20
 const PRICINA = 90
 
 interface Salva { strelec: number; raket: number }
-interface Utok { salvoId: number; t: number; zasahu: number }
+interface Utok { salvoId: number; t: number; zasahu: number; strelec?: number }
 interface Minulost { t: number; hull: number; stav: Poskozeni }
 
 export class SberacUdalosti {
@@ -52,19 +55,24 @@ export class SberacUdalosti {
         if (a?.salvoId === u.salvoId) { a.zasahu++; a.t = u.t } else {
           this.utoky.set(u.shipId, { salvoId: u.salvoId, t: u.t, zasahu: 1 })
         }
-      } else if (u.kind === 'energyHit' && u.shipId != null) this.utoky.delete(u.shipId)
-      else if (u.kind === 'shipDestroyed' && u.shipId != null) znicene.push(u.shipId)
+      } else if (u.kind === 'energyHit' && u.shipId != null) {
+        const s = strelecEnergie(u, stav)
+        if (s) this.utoky.set(u.shipId, { salvoId: -1, t: u.t, zasahu: 0, strelec: s.id })
+        else this.utoky.delete(u.shipId)
+      } else if (u.kind === 'shipDestroyed' && u.shipId != null) znicene.push(u.shipId)
     }
 
     const ven: UdalostLodi[] = []
     const popis = (druh: DruhUdalosti, s: ShipState): UdalostLodi => {
       const a = this.utoky.get(s.id)
-      const salva = a && stav.t - a.t <= PRICINA ? this.salvy.get(a.salvoId) : undefined
-      const kdo = lod(salva?.strelec)
+      const plati = a && stav.t - a.t <= PRICINA
+      const salva = plati ? this.salvy.get(a.salvoId) : undefined
+      const kdo = lod(plati && a.strelec != null ? a.strelec : salva?.strelec)
       return {
         druh, lod: portret(s), kdo: kdo ? portret(kdo) : null,
         smer: kdo ? Math.atan2(s.pos.y - kdo.pos.y, s.pos.x - kdo.pos.x) : null,
-        raket: kdo ? salva!.raket : 0, zasahu: kdo ? a!.zasahu : 0,
+        raket: kdo ? salva?.raket ?? 0 : 0, zasahu: kdo ? a!.zasahu : 0,
+        ...(kdo && !salva ? { energie: true } : {}),
         pred: this.trupy.get(s.id)?.[0]?.stav ?? poskozeniZeStavu(s),
       }
     }

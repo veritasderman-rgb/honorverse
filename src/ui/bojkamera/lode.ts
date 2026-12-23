@@ -17,6 +17,8 @@ export interface Uchyty {
   'cm-l': T.Vector3[]; 'cm-p': T.Vector3[]
   'pdlc-l': T.Vector3[]; 'pdlc-p': T.Vector3[]
   trysky: T.Vector3[]; uzly: T.Vector3[]
+  /** ústí energetických zbraní na bocích (dopočítaná z geometrie) */
+  'energie-l': T.Vector3[]; 'energie-p': T.Vector3[]
 }
 
 /** jednou stažený model; geometrii sdílí všechny lodě téže třídy */
@@ -47,7 +49,7 @@ export interface Lod3D {
   poskozeni: Poskozeni
 }
 
-const VZHLED: Record<string, Vzhled> = {
+export const VZHLED: Record<string, Vzhled> = {
   freighter: { styl: 'imperium', nater: 0xc3c6c8 },
   runner: { styl: 'imperium', nater: 0xbfc4c8 },
   qship: { styl: 'imperium', nater: 0xc4c2be },
@@ -58,7 +60,11 @@ for (const m of ['bastion', 'vichr', 'sokol', 'praporec', 'vladar', 'kuryr']) VZ
 /** společné uniformy klínů a požárů — čas řídí scéna, aby byl snímek čistou funkcí času */
 export const klinCas = { value: 0 }
 
-const KLIN_VS = 'varying vec2 U;void main(){U=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}'
+const KLIN_VS = `varying vec2 U;void main(){U=uv;vec4 p=vec4(position,1.);
+#ifdef USE_INSTANCING
+p=instanceMatrix*p;
+#endif
+gl_Position=projectionMatrix*modelViewMatrix*p;}`
 // vlnění počítáme ze sinů, ne ze šumu: plocha klínu bývá přes půl obrazovky
 const KLIN_FS = `varying vec2 U;uniform float cas,sila;uniform vec2 konce;uniform vec3 barva;
 void main(){vec2 e=min(U,1.-U);
@@ -74,18 +80,20 @@ float f=mix(konce.x,konce.y,smoothstep(.15,.85,U.x));
 if(f<.98){float t=sin(U.x*23.+sin(U.y*19.+cas)*1.6)*.5+.5;f*=mix(1.,smoothstep(1.-f-.25,1.-f+.25,t),.85);f*=1.-(1.-f)*.45*step(.55,fract(sin(floor(cas*8.))*43.7));}
 gl_FragColor=vec4(barva*(okraj+(jemne*.05+.03)*(.35+vlna)*mizi+.012)*sila*f,1.);}`
 
-const BARVA_KLINU: Record<Zar, number> = { avalon: 0x3f9dff, imperium: 0xff6a3a, civil: 0xc9b98a }
+export const BARVA_KLINU: Record<Zar, number> = { avalon: 0x3f9dff, imperium: 0xff6a3a, civil: 0xc9b98a }
+
+export const materialKlinu = (zar: Zar, sila: number): T.ShaderMaterial => new T.ShaderMaterial({
+  transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
+  uniforms: {
+    cas: klinCas, sila: { value: sila }, konce: { value: new T.Vector2(1, 1) },
+    barva: { value: new T.Color(BARVA_KLINU[zar]) },
+  },
+  vertexShader: KLIN_VS, fragmentShader: KLIN_FS,
+})
 
 function postavKlin(zar: Zar, k: number, obal: T.Box3): T.Group {
   const g = new T.Group()
-  const m = new T.ShaderMaterial({
-    transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending,
-    uniforms: {
-      cas: klinCas, sila: { value: 0.8 }, konce: { value: new T.Vector2(1, 1) },
-      barva: { value: new T.Color(BARVA_KLINU[zar]) },
-    },
-    vertexShader: KLIN_VS, fragmentShader: KLIN_FS,
-  })
+  const m = materialKlinu(zar, 0.8)
   // hrdlo (vpředu) je otevřenější než záď — dvě roviny skloněné proti sobě
   const rovina = new T.PlaneGeometry(44 * k, Math.max(30 * k, obal.max.z * 2.6))
   for (const s of [1, -1]) {
@@ -122,6 +130,12 @@ function cislaDilu(g: T.BufferGeometry, material: string, u: Uchyty, mez: number
         // tentýž svítící materiál mají i ústí energetických zbraní na bocích
         const [n, dn] = nejblizsi(u.uzly)
         d[i] = n >= 0 && dn < 1.6 ? STAV_UZLY + Math.min(31, n) : v.z < 0 ? STAV_ENERGIE_L : STAV_ENERGIE_P
+        if (d[i] >= STAV_ENERGIE_L) {
+          const usti = u[v.z < 0 ? 'energie-l' : 'energie-p']
+          const znama = usti.find(b => b.distanceToSquared(v) < 1.7)
+          if (!znama) usti.push(v.clone())
+          else if (Math.abs(v.z) > Math.abs(znama.z)) znama.z = v.z
+        }
       }
     }
   }
@@ -142,6 +156,7 @@ export async function nactiSablonu(model: string, zaklad: string, telefon: boole
   const uchyty: Uchyty = {
     'sachty-l': bod('sachty-l'), 'sachty-p': bod('sachty-p'), 'cm-l': bod('cm-l'), 'cm-p': bod('cm-p'),
     'pdlc-l': bod('pdlc-l'), 'pdlc-p': bod('pdlc-p'), trysky: bod('trysky'), uzly: bod('uzly'),
+    'energie-l': [], 'energie-p': [],
   }
   const obal = new T.Box3()
   const dily = meshe.map(m => {

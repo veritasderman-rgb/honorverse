@@ -8,14 +8,17 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { HVEZDA, OHEN, Stuhy, Zare } from './efekty'
+import { STROP_LODI } from './flotila'
+import { postavKulisu, type Kulisa } from './kulisy'
 import { STUPNE } from './kvalita'
 import {
   klinCas, nactiSablonu, nastavStav, postavLod, zrusLod, zrusSablonu, type Lod3D, type Sablona,
 } from './lode'
-import { nahoda, Povrchy } from './materialy'
+import { nahoda, Povrchy, type Vzhled } from './materialy'
 import { BEZ_POSKOZENI, type Poskozeni } from './poskozeni'
-import { MAX_LODI, type Zar } from './pravidla'
+import { MAX_LODI, MODELY, zarStrany, type Zar } from './pravidla'
 import { odrazy, postavProstredi, type Prostredi } from './prostredi'
+import type { LodVZaberu } from './salvy'
 
 export interface Obdelnik { x: number; y: number; w: number; h: number }
 
@@ -43,6 +46,29 @@ export interface VolbyJeviste {
   hangar?: boolean
 }
 
+/** jeden připravený záběr nad jevištěm */
+export interface Zaber {
+  readonly delka: number
+  snimek(t: number): void
+  zrus(): void
+}
+
+/** jak spolu dvě lodě stojí a odkud se točí */
+export interface Dvojice {
+  strelec: Lod3D
+  cil: Lod3D
+  /** směr od boku, kterým se pálí */
+  bok: T.Vector3
+  kbok: 'l' | 'p'
+  /** strana osy, ze které se točí střelec a let / cíl (zásahy musí být na přivrácené straně) */
+  strana: number
+  stranaCile: number
+  /** bok cíle přivrácený ke střelci */
+  kcil: 'l' | 'p'
+  /** 1 = rána jde do hrdla klínu, −1 do zádě, 0 do boku */
+  konecTrupu: number
+}
+
 /** místo na jevišti: střelec a cíl, nebo dvě půlky rozlomené lodi */
 export type Misto = 0 | 1
 
@@ -54,7 +80,7 @@ export class Jeviste {
 
   readonly r: T.WebGLRenderer
   private skladac: EffectComposer
-  readonly zare = new Zare(520)
+  readonly zare = new Zare(1100)
   readonly stuhy = new Stuhy(9000)
   readonly slunce = new T.DirectionalLight(0xffe4c4, 6.2)
   private protisvetlo = new T.DirectionalLight(0x5a9fe8, 1.5)
@@ -68,6 +94,8 @@ export class Jeviste {
   private stahuje = new Map<string, Promise<void>>()
   private obsazeni: (Lod3D | null)[] = new Array<Lod3D | null>(MAX_LODI).fill(null)
   private prelozeno = false
+  /** zjednodušené modely (flotila) a kulisy: drží se do konce hry, je jich pár a jsou malé */
+  private male = new Map<string, Sablona>()
 
   constructor(platno: HTMLCanvasElement, protected o: VolbyJeviste) {
     this.r = new T.WebGLRenderer({ canvas: platno, antialias: false, powerPreference: 'high-performance' })
@@ -113,6 +141,37 @@ export class Jeviste {
     l.skupina.visible = false
   }
 
+  // ---- modely po instancích ----
+
+  get telefon(): boolean { return this.o.telefon }
+  /** kolik lodí snese celkový záběr */
+  get stropLodi(): number {
+    return this.o.telefon ? STROP_LODI.telefon : this.stupen >= 2 ? STROP_LODI.slabsi : STROP_LODI.pocitac
+  }
+
+  async pripravFlotilu(modely: readonly string[]): Promise<void> {
+    await this.priprav([])
+    await Promise.all([...new Set(modely)].filter(m => !this.male.has(m)).map(async m => {
+      this.male.set(m, await nactiSablonu(m, this.o.zaklad, true))
+    }))
+  }
+  maFlotilu(modely: readonly string[]): boolean { return modely.every(m => this.male.has(m)) }
+  lodeFlotily(model: string, max: number, zar: Zar): Kulisa {
+    return postavKulisu(this.male.get(model)!, max, zar, this.povrchy, false)
+  }
+  /** délka lodi proti Bastionu, stejně jako Lod3D.meritko */
+  meritkoFlotily(model: string): number {
+    const o = this.male.get(model)!.obal
+    return Math.max(o.max.x - o.min.x, (o.max.z - o.min.z) * 1.15) / 32
+  }
+
+  /** kulisa ze souboru models/<jmeno>.glb; telefon dostane zjednodušenou */
+  async kulisa(jmeno: string, max: number, vzhled?: Vzhled, zar: Zar = 'civil'): Promise<Kulisa> {
+    let s = this.male.get(jmeno)
+    if (!s) this.male.set(jmeno, s = await nactiSablonu(jmeno, this.o.zaklad, this.o.telefon))
+    return postavKulisu(s, max, zar, this.povrchy, !this.o.telefon, vzhled)
+  }
+
   private stahni(m: string): Promise<void> {
     if (this.sablony.has(m)) return Promise.resolve()
     let p = this.stahuje.get(m)
@@ -151,6 +210,46 @@ export class Jeviste {
     this.obsazeni[misto] = l
     this.scena.add(l.skupina)
     return l
+  }
+
+  /** postaví střelce do počátku a cíl na osu x; kurzy zůstávají skutečné, zkrácená je jen dálka */
+  postavDvojici(
+    s: LodVZaberu, c: LodVZaberu, cilPred: Poskozeni | undefined,
+    smer: number, prilet: number, levobok: boolean, dalka: number,
+  ): Dvojice {
+    const strelec = this.obsad(0, MODELY[s.trida], zarStrany(s.strana))
+    const cil = this.obsad(1, MODELY[c.trida], zarStrany(c.strana))
+    this.stav(strelec, s.poskozeni, s.id)
+    this.stav(cil, cilPred ?? c.poskozeni, c.id)
+    // stanice kurz nemá: natočí se bokem k tomu, co na ni letí
+    const ks = strelec.klin.userData.ma ? s.kurz - smer : levobok ? -Math.PI / 2 : Math.PI / 2
+    const kc = cil.klin.userData.ma ? c.kurz - prilet : Math.PI / 2
+    strelec.skupina.position.set(0, 0, 0)
+    strelec.skupina.rotation.set(0, ks, 0)
+    cil.skupina.position.set(dalka, 0, 0)
+    cil.skupina.rotation.set(0, kc, 0)
+    strelec.klin.visible &&= s.klin
+    cil.klin.visible &&= c.klin
+    strelec.trup.rotation.x = 0
+    // odvalená loď nastavuje směru `odval` hřbet, a tím i horní rovinu klínu
+    cil.trup.rotation.x = c.odval == null ? 0
+      : Math.sin(c.odval - c.kurz) >= 0 ? -Math.PI / 2 : Math.PI / 2
+    for (const l of [strelec, cil]) { l.skupina.visible = true; l.skupina.updateMatrixWorld(true) }
+
+    // kamera musí na palebný bok vidět
+    const bok = V(Math.sin(ks) * (levobok ? -1 : 1), 0, Math.cos(ks) * (levobok ? -1 : 1))
+    const prid = V(Math.cos(ks), 0, -Math.sin(ks))
+    const skore = (l: number): number => {
+      const v = V(0.66, 0, 0.75 * l)
+      return v.dot(bok) * 2 + v.dot(prid) * 0.4 + l * 0.05
+    }
+    const strana = skore(1) >= skore(-1) ? 1 : -1
+    const kcil = Math.sin(kc) >= 0 ? 'l' : 'p'
+    const naBok = kcil === 'l' ? -Math.cos(kc) : Math.cos(kc)
+    // aspekt jako v simu: do otevřeného hrdla nebo zádě jde paprsek mezi rovinami klínu
+    const konecTrupu = -Math.cos(kc) > Math.cos(0.5) ? 1 : Math.cos(kc) > Math.cos(0.35) ? -1 : 0
+    const stranaCile = konecTrupu !== 0 || naBok * strana > -0.15 ? strana : -strana
+    return { strelec, cil, bok, kbok: levobok ? 'l' : 'p', strana, stranaCile, kcil, konecTrupu }
   }
 
   stav(l: Lod3D, p: Poskozeni | undefined, seed: number, jizvy: Poskozeni | null = null): void {
@@ -293,10 +392,10 @@ export class Jeviste {
   }
 
   /** ohnivá koule s jiskrami */
-  vybuch(p: T.Vector3, s: number, r: number, seed: number): void {
+  vybuch(p: T.Vector3, s: number, r: number, seed: number, jas = 0.62): void {
     if (s < 0 || s > 1.3) return
     const u = s / 1.3
-    this.zare.pridej(p, r * (0.45 + 0.75 * u ** 0.45), BILA, 0.62, OHEN, u)
+    this.zare.pridej(p, r * (0.45 + 0.75 * u ** 0.45), BILA, jas, OHEN, u)
     this.zare.pridej(p, r * 1.3, TEPLA, Math.exp(-s * 10) * 0.28)
     this.zare.pridej(p, r * 1.9, BILA, Math.max(0, 1 - s / 0.13) * 0.4, HVEZDA)
     const q = nahoda(seed * 131 + 5)
@@ -308,7 +407,7 @@ export class Jeviste {
 
   zlikviduj(): void {
     for (const l of this.obsazeni) if (l) zrusLod(l)
-    for (const s of this.sablony.values()) zrusSablonu(s)
+    for (const s of [...this.sablony.values(), ...this.male.values()]) zrusSablonu(s)
     this.sablony.clear()
     this.povrchy.zlikviduj()
     this.skladac.dispose()

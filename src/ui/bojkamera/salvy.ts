@@ -37,6 +37,8 @@ export interface VysledekSalvy {
   dalka: number
   bok: 'levobok' | 'pravobok'
   raket: number
+  /** rakety letěly z tažených plošin, ne z boku lodi */
+  plosiny?: boolean
   /** osud každé rakety, seřazený podle času */
   osudy: Osud[]
   /** cíl touto salvou zanikl */
@@ -48,6 +50,7 @@ export interface VysledekSalvy {
 interface Rozdelana {
   id: number
   raket: number
+  plosiny: boolean
   strelec: LodVZaberu
   odkud: Vec2
   smer: number | null
@@ -96,10 +99,10 @@ export class SberacSalv {
       if (u.salvoId == null) continue
       if (u.kind === 'launch') {
         const s = lod(u.shipId)
-        // plošiny (slowdown) nejdou ze šachet — záběr „odpal z boku" by lhal
-        if (!s || !u.count || u.slowdown) continue
+        if (!s || !u.count) continue
         this.bezi.set(u.salvoId, {
-          id: u.salvoId, raket: u.count, strelec: portret(s), odkud: { ...s.pos },
+          // odpal, u kterého má čas zpomalit, je jedině salva z plošin
+          id: u.salvoId, raket: u.count, plosiny: u.slowdown === true, strelec: portret(s), odkud: { ...s.pos },
           smer: null, dalka: 0, cilId: null, osudy: [], videna: false,
         })
         continue
@@ -136,7 +139,7 @@ export class SberacSalv {
         smer: z.smer, prilet: uhel(z.odkud, cil.pos), dalka: z.dalka,
         bok: palebnyBok(z.strelec.kurz, z.smer),
         raket: z.raket, osudy: z.osudy.slice(0, z.raket),
-        znicen: znicene.has(cil.id), cilPred: z.cilPred,
+        znicen: znicene.has(cil.id), cilPred: z.cilPred, ...(z.plosiny ? { plosiny: true } : {}),
       })
     }
     return hotove

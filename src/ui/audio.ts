@@ -134,6 +134,8 @@ export class AudioManager {
   private settings = loadSettings()
   /** čas posledního přehrání každého SFX (throttle dávek událostí) */
   private lastSfx = new Map<SfxName, number>()
+  /** správce, který má odemčený zvuk (bojová kamera si o výstup říká sama) */
+  private static aktivni: AudioManager | null = null
 
   // ---------- veřejné API ----------
 
@@ -173,6 +175,7 @@ export class AudioManager {
     this.noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
     const data = this.noiseBuf.getChannelData(0)
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+    AudioManager.aktivni = this
     ctx.resume().catch(() => {})
     // spustí hudbu aktuálního logického stavu (typicky 'menu')
     this.applyMusic(this.current)
@@ -235,6 +238,21 @@ export class AudioManager {
   duck(on: boolean): void {
     this.ducked = on
     if (this.ctx) this.ramp(this.musicGain, on ? 0 : this.settings.music, 0.4)
+  }
+
+  /**
+   * Výstup pro zvuk 3D záběru: sběrnice efektů (hlasitost i ztlumení platí samy)
+   * a sdílený šum. null = zvuk ještě není odemčený nebo stojí.
+   */
+  static vystupZaberu(): { ctx: AudioContext; vystup: AudioNode; sum: AudioBuffer } | null {
+    const a = AudioManager.aktivni
+    return a?.ctx?.state === 'running' ? { ctx: a.ctx, vystup: a.sfxGain, sum: a.noiseBuf } : null
+  }
+
+  /** po dobu záběru ustoupí hudba do pozadí; na uložené nastavení nesahá */
+  static behemZaberu(on: boolean): void {
+    const a = AudioManager.aktivni
+    if (a?.ctx && !a.ducked) a.ramp(a.musicGain, a.settings.music * (on ? 0.45 : 1), 0.3)
   }
 
   setSfxVolume(v: number): void {

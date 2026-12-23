@@ -3,21 +3,21 @@
  * těžký zásah. Každý je čistá funkce času nad jednou lodí uprostřed scény.
  */
 import * as T from 'three'
+import { KAPITULACE, TEZKY, ZNICENI } from './casovani'
 import { HVEZDA, OHEN, PRSTENEC } from './efekty'
-import { BILA, hladce, mix, MODRA, PAPRSEK, TEPLA, V, type Jeviste } from './jeviste'
+import { BILA, hladce, mix, MODRA, PAPRSEK, TEPLA, V, type Jeviste, type Zaber } from './jeviste'
 import { nastavKlin, type Lod3D } from './lode'
 import { nahoda } from './materialy'
 import { BEZ_POSKOZENI, horsi, type Poskozeni } from './poskozeni'
 import { MODELY, zarStrany } from './pravidla'
 import type { UdalostLodi } from './udalosti'
 
-/** délky záběrů (s) */
-export const DELKY = { zniceni: 5.8, kapitulace: 5, tezkyZasah: 4.2 } as const
+const DELKY = { zniceni: ZNICENI.delka, kapitulace: KAPITULACE.delka, tezkyZasah: TEZKY.delka }
 /** okamžik, kdy se trup rozlomí */
-const LOM = 2.8
+const LOM = ZNICENI.lom
 const TRISEK = 70
 
-export class ZaberUdalosti {
+export class ZaberUdalosti implements Zaber {
   readonly delka: number
   private lod: Lod3D
   /** druhá půlka rozlomené lodi */
@@ -115,8 +115,8 @@ export class ZaberUdalosti {
     }
     if (this.faze < 3) { this.j.trysky(lod, 1 - hladce(1.5, 2, t)) }
     // poslední salva: tři hlavice, pak už jen výbuchy zevnitř
-    for (const [i, od] of [0.4, 0.52, 0.66].entries()) this.hlavice(t - od, i, 3)
-    for (const [i, od] of [1.05, 1.4, 1.75, 2.05, 2.3, 2.5, 2.66].entries()) {
+    for (const [i, od] of ZNICENI.hlavice.entries()) this.hlavice(t - od, i, 3)
+    for (const [i, od] of ZNICENI.vybuchy.entries()) {
       const p = this.body[(i * 5 + 2) % 6]
       const s = t - od
       if (s < 0) continue
@@ -182,6 +182,7 @@ export class ZaberUdalosti {
   private hlavice(s: number, i: number, kolik: number): void {
     if (s < 0) return
     const { j, k } = this
+    if (this.u.energie) { this.svazek(s, i); return }
     const od = this.odkud.clone().add(V((i - 1) * 13 * k, (i % 2) * 5 * k, 0))
     if (s < 0.7) {
       const u = s / 0.7
@@ -195,6 +196,21 @@ export class ZaberUdalosti {
       j.vybuch(c, s - 0.03 - n * 0.05, (n % 2 ? 1.9 : 2.8) * k, i * 3 + n)
     }
     j.bleskni(this.body[i % 6].clone().lerp(od, 0.12), TEPLA, Math.exp(-s * 3.2) * 90)
+  }
+
+  /** energetická rána: silný svazek z dálky, který po boku kousek popojede */
+  private svazek(s: number, i: number): void {
+    const { j, k } = this
+    const c = this.body[(i * 2) % 6].clone().lerp(this.body[(i * 2 + 1) % 6], Math.min(1, s * 1.4) * 0.5)
+    const od = this.odkud.clone().multiplyScalar(7).add(V((i - 1) * 20 * k, 0, 0))
+    if (s < 0.55) {
+      const jas = Math.min(1, s / 0.04) * (1 - s / 0.55) ** 0.6
+      const barva = this.u.kdo && zarStrany(this.u.kdo.strana) === 'avalon' ? MODRA : TEPLA
+      j.stuhy.pridej([c, od], j.kamera.position, barva, () => 0.34 * k, () => 2.2 * jas)
+      j.zare.pridej(c, 2.4 * k, barva, jas * 0.8)
+    }
+    j.vybuch(c, s - 0.06, 2.6 * k, i * 3)
+    j.bleskni(c.clone().lerp(od, 0.03), TEPLA, Math.exp(-s * 3.2) * 90)
   }
 
   // ---- kapitulace ----
@@ -228,8 +244,8 @@ export class ZaberUdalosti {
     const { j, k, lod } = this
     this.nastavFazi(t < 0.75 ? 0 : 1)
     j.trysky(lod, 1)
-    for (const [i, od] of [0.66, 0.8, 1.02].entries()) this.hlavice(t - od, i, 4)
-    for (const [i, od] of [1.6, 2.15, 2.6].entries()) j.vybuch(this.body[(i * 2 + 1) % 6], t - od, (1.6 + i * 0.4) * k, 40 + i)
+    for (const [i, od] of TEZKY.hlavice.entries()) this.hlavice(t - od, i, 4)
+    for (const [i, od] of TEZKY.vybuchy.entries()) j.vybuch(this.body[(i * 2 + 1) % 6], t - od, (1.6 + i * 0.4) * k, 40 + i)
     if (this.faze === 1) j.ohne(lod, t, 1.15)
     if (!this.klid && t > 0.7) {
       const a = Math.exp(-(t - 0.7) * 2.6) * 0.5 * k
