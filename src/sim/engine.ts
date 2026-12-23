@@ -212,8 +212,10 @@ function applyOrder(state: SimState, order: Order): void {
     case 'fireEnergy': {
       const target = liveTarget(state, order.targetId)
       if (target) {
-        if (ship.side === 'player') noteFireOn(state, target)
+        // odmítnutý rozkaz (dosah, nabíjení, odvalení, vyřazené zbraně) není výstřel
+        const pred = ship.energyCooldown
         fireEnergy(state, ship, target)
+        if (ship.side === 'player' && ship.energyCooldown > pred) noteFireOn(state, target)
       }
       break
     }
