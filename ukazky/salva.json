@@ -3,7 +3,7 @@
     "strelec": {
         "id": 1,
         "trida": "ca-bastion",
-        "jmeno": "ANS Dauntless",
+        "jmeno": "ANS Bastion",
         "strana": "player",
         "kurz": 1.4603734215314077,
         "klin": true,
@@ -12,7 +12,7 @@
     "cil": {
         "id": 2,
         "trida": "ca-burgos",
-        "jmeno": "IDS Toledo",
+        "jmeno": "IDS Vega",
         "strana": "enemy",
         "kurz": 2.2169940108941013,
         "klin": true,
