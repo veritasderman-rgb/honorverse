@@ -82,7 +82,9 @@ export function applyBeamDamage(
     const wallKey = aspect === 'port' ? 'sidewallPort' : 'sidewallStbd'
     const wall = target.subsystems[wallKey]
     // rozpočet reaktoru: rychlá loď (vysoký tah) má boční štíty podvyživené
-    const threshold = def.sidewallStrength * wall * sidewallPowerFactor(target.throttle)
+    // studený klín: dokud nabíhá, boční štíty nejsou
+    const cold = (target.wedgeSpinUp ?? 0) > 0
+    const threshold = cold ? 0 : def.sidewallStrength * wall * sidewallPowerFactor(target.throttle)
     const through = (dmg * dmg) / (dmg + threshold)
     // opotřebení generátorů absorbovanou energií — boční štít se palbou mele
     if (threshold > 0) {

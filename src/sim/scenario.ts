@@ -75,6 +75,16 @@ export function spawnShip(state: SimState, spec: ShipSpec): ShipState {
     desc: spec.desc,
     objective: spec.objective ?? false,
   }
+  // scénářové mechaniky: pole vznikají jen, když je scénář zadá
+  if (spec.missileQuality !== undefined) ship.missileQuality = spec.missileQuality
+  if (spec.wedgeSpinUp !== undefined && spec.wedgeSpinUp > 0) {
+    ship.wedgeSpinUp = spec.wedgeSpinUp
+    ship.wedgeOn = false
+  }
+  if (spec.mine || spec.echo) ship.wedgeOn = spec.wedgeOn ?? false // vraky a miny klín nemají
+  if (spec.echo) ship.echo = { ...spec.echo }
+  if (spec.mine) ship.mine = { ...spec.mine }
+  if (spec.inspect) ship.inspect = { ...spec.inspect }
   state.ships.push(ship)
   return ship
 }
@@ -82,9 +92,13 @@ export function spawnShip(state: SimState, spec: ShipSpec): ShipState {
 const byId = (state: SimState, id: number | undefined): ShipState | undefined =>
   id === undefined ? undefined : state.ships.find(s => s.id === id)
 
-/** vyhodnocení jedné podmínky triggeru */
-function evalCondition(state: SimState, c: TriggerCondition): boolean {
+/** vyhodnocení jedné podmínky triggeru (holdKey = klíč průběhu 'holdZone') */
+function evalCondition(state: SimState, c: TriggerCondition, holdKey: string): boolean {
   switch (c.kind) {
+    case 'holdZone': {
+      const h = state.holds?.[holdKey]
+      return !!h && h.elapsed >= h.need
+    }
     case 'time':
       return c.t !== undefined && state.t >= c.t
     case 'distanceBelow':
@@ -121,15 +135,53 @@ function evalCondition(state: SimState, c: TriggerCondition): boolean {
       return !!ship && !ship.destroyed && ship.wedgeOn
     }
     case 'shipsDestroyedCount':
-      // splněno, když počet zničených lodí dané strany >= count
+      // splněno, když počet zničených lodí dané strany >= count (miny a vraky se nepočítají)
       if (c.side === undefined || c.count === undefined) return false
-      return state.ships.filter(s => s.side === c.side && s.destroyed).length >= c.count
+      return state.ships.filter(s => s.side === c.side && s.destroyed && !s.mine && !s.echo)
+        .length >= c.count
     case 'classified':
       // splněno, když pozorující strana (default hráč) drží plnou identifikaci
       // kontaktu (idQuality 2 — aktivní zaměření zblízka); základ zvratu mise 5
       if (c.shipId === undefined) return false
       return state.contacts[c.side ?? 'player']
         .some(ct => ct.shipId === c.shipId && ct.idQuality === 2)
+  }
+}
+
+/**
+ * Průběh podmínek 'holdZone' (běží před vyhodnocením triggerů): čas se
+ * sčítá, jen dokud jsou splněné ostatní podmínky téhož triggeru a loď je
+ * v kruhu. Opuštění kruhu odpočet nuluje (pokud není keep).
+ */
+function updateHolds(state: SimState, scenario: Scenario): void {
+  for (const trigger of scenario.triggers) {
+    trigger.conditions.forEach((c, i) => {
+      if (c.kind !== 'holdZone') return
+      const key = `${trigger.id}:${i}`
+      const gated = (trigger.once && trigger.fired) || !trigger.conditions.every(
+        o => o.kind === 'holdZone' || evalCondition(state, o, ''))
+      const anchor = byId(state, c.shipA)
+      const center = c.shipA !== undefined ? (anchor && !anchor.destroyed ? anchor.pos : null) : c.center
+      if (gated || !center || c.distance === undefined || c.t === undefined) {
+        if (state.holds) delete state.holds[key]
+        return
+      }
+      const inside = state.ships.some(s => !s.destroyed && !s.surrendered
+        && (c.shipId === undefined ? s.side === 'player' : s.id === c.shipId)
+        && dist(s.pos, center) <= c.distance!
+        && (c.maxSpeed === undefined
+          || Math.hypot(s.vel.x - (anchor?.vel.x ?? 0), s.vel.y - (anchor?.vel.y ?? 0)) <= c.maxSpeed))
+      const holds = state.holds ??= {}
+      const prev = holds[key]
+      let elapsed = prev?.elapsed ?? 0
+      if (inside && prev?.inside) elapsed += state.t - prev.lastT
+      else if (!inside && !c.keep) elapsed = 0
+      holds[key] = {
+        shipId: c.shipId ?? null, center: { ...center }, radius: c.distance,
+        need: c.t, elapsed, inside, lastT: state.t,
+        ...(c.label ? { label: L(c.label.cs, c.label.en) } : {}),
+      }
+    })
   }
 }
 
@@ -230,6 +282,25 @@ function applyAction(state: SimState, a: TriggerAction): void {
       }
       break
     }
+    case 'hyperArrival': {
+      // posily hyperskokem: výstraha hned, lodě až po prodlevě (processArrivals)
+      if (!a.ships || a.ships.length === 0) break
+      const delay = Math.max(0, a.delay ?? 0)
+      ;(state.pendingArrivals ??= []).push({
+        at: state.t + delay, ships: a.ships, text: a.arrivalText, flag: a.flag,
+      })
+      state.events.push({
+        t: state.t, kind: 'message', speaker: 'tactical', slowdown: true, pos: { ...a.ships[0].pos },
+        text: a.text ?? L(`Hyperstopa! Někdo vystoupí za ${Math.round(delay)} s.`,
+          `Hyper footprint! Someone drops out in ${Math.round(delay)} s.`),
+      })
+      // zpráva se speakerem čas sama nezpomalí — ohlásí ji ještě cíl mise
+      state.events.push({
+        t: state.t, kind: 'objective', slowdown: true,
+        text: L(`Výstraha: hyperskok za ${Math.round(delay)} s.`, `Warning: hyper arrival in ${Math.round(delay)} s.`),
+      })
+      break
+    }
     case 'winMission':
     case 'loseMission':
       if (state.outcome === 'running') {
@@ -246,9 +317,10 @@ function applyAction(state: SimState, a: TriggerAction): void {
  */
 export function updateTriggers(state: SimState, scenario: Scenario): void {
   if (state.outcome !== 'running') return
+  updateHolds(state, scenario)
   for (const trigger of scenario.triggers) {
     if (trigger.once && trigger.fired) continue
-    if (!trigger.conditions.every(c => evalCondition(state, c))) continue
+    if (!trigger.conditions.every((c, i) => evalCondition(state, c, `${trigger.id}:${i}`))) continue
     for (const action of trigger.actions) applyAction(state, action)
     // fired žije v kopii scénáře (WeakMap engine) — perzistentní stopa pro
     // save/restore jde do state.firedTriggers (viz scenarioFor)

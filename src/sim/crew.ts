@@ -139,6 +139,7 @@ function maybeCrewEvent(state: SimState, ship: ShipState, dt: number): void {
     if (c.idQuality >= 2) continue
     const target = state.ships.find(s => s.id === c.shipId)
     if (!target || target.destroyed || !hostileTo(ship.side, target.side)) continue
+    if (target.mine || target.echo) continue
     const d = dist(ship.pos, estPos(c))
     if (!best || d < best.d) best = { c, d }
   }
@@ -177,6 +178,7 @@ function voiceChecks(state: SimState, ship: ShipState): void {
     if (state.flags[`said:in-envelope:${c.shipId}`] === true) continue
     const target = state.ships.find(s => s.id === c.shipId)
     if (!target || target.destroyed || target.surrendered || !hostileTo(ship.side, target.side)) continue
+    if (target.mine || target.echo) continue
     const tPos = estPos(c)
     const d = dist(ship.pos, tPos)
     if (d <= poweredEnvelope(ship.pos, ship.vel, tPos, c.vel, 0)) {

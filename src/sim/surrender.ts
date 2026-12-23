@@ -11,6 +11,7 @@ import { C, SURRENDER_COOLDOWN, SURRENDER_WEAPONS_OUT_BONUS } from './constants'
 import { SHIP_CLASSES } from '../data/defs'
 import { dist } from './vec'
 import { rand } from './rng'
+import { resolveChallenge } from './mechaniky'
 
 /** morálka dle doktríny — násobí šanci na kapitulaci (nižší = tvrdší posádka) */
 const MORALE: Record<string, number> = {
@@ -66,6 +67,21 @@ export function demandSurrender(state: SimState, ship: ShipState, targetId: numb
   if (!target || target.destroyed) return
   if (target.surrendered) {
     commsSay(state, ship, `${target.name} už kapituloval.`)
+    return
+  }
+  // neutrál ke kontrole: tentýž rozkaz je výzva k zastavení
+  if (target.inspect && target.side === 'neutral' && ship.side === 'player') {
+    if (!state.contacts.player.some(c => c.shipId === targetId)) {
+      commsSay(state, ship, L('Loď nevidíme, nemáme koho volat.', 'We have no contact to hail.'))
+      return
+    }
+    if (state.flags[`halted:${targetId}`] === true
+      || state.t - target.lastSurrenderDemandAt < SURRENDER_COOLDOWN) return
+    target.lastSurrenderDemandAt = state.t
+    const wait = (2 * dist(ship.pos, target.pos)) / C
+    state.pendingComms.push({ deliverAt: state.t + wait, targetId, demanderId: ship.id })
+    commsSay(state, ship, L(`Vyzýváme ${target.name}: zastavte ke kontrole.`,
+      `Hailing ${target.name}: heave to for inspection.`))
     return
   }
   const hostile = (ship.side === 'player' && target.side === 'enemy')
@@ -129,6 +145,7 @@ export function updatePendingComms(state: SimState): void {
   for (const pc of due) {
     const target = state.ships.find(s => s.id === pc.targetId)
     if (!target || target.destroyed || target.surrendered) continue
+    if (target.inspect && target.side === 'neutral') { resolveChallenge(state, target); continue }
     const speaker: Speaker = target.doctrine === 'pirate' ? 'pirate' : 'enemy-captain'
     if (rand(state.rng) < surrenderChanceFor(target)) {
       acceptSurrender(state, target, speaker)

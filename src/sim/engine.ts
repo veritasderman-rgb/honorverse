@@ -16,6 +16,7 @@ import { collectAIOrders } from './ai'
 import { demandSurrender, updatePendingComms } from './surrender'
 import { spawnShip, updateTriggers } from './scenario'
 import { updateFormations } from './formation'
+import { noteFireOn, updateMechanics } from './mechaniky'
 import { EMERGENCY_THROTTLE_MAX } from './constants'
 import { dist, dot, norm, sub } from './vec'
 import { SCENARIOS } from '../data/missions'
@@ -141,12 +142,23 @@ function applyOrder(state: SimState, order: Order): void {
       break
     }
     case 'setWedge':
+      if ((ship.wedgeSpinUp ?? 0) > 0) { // studený klín: rozkaz nic neurychlí
+        if (ship.doctrine === 'player') {
+          state.events.push({
+            t: state.t, kind: 'message', shipId: ship.id, side: ship.side, speaker: 'engineer',
+            text: L(`Klín nabíhá, ještě ${Math.ceil(ship.wedgeSpinUp!)} s.`,
+              `Wedge is spinning up, ${Math.ceil(ship.wedgeSpinUp!)} s to go.`),
+          })
+        }
+        break
+      }
       ship.wedgeOn = order.on // senzory zůstávají — jen klín
       break
     case 'setActiveSensors':
       ship.activeSensors = order.on
       break
     case 'roll':
+      if ((ship.wedgeSpinUp ?? 0) > 0) break // bez klínu se není čím krýt
       ship.rolledTo = order.towards
       break
     case 'launchSalvo':
@@ -196,7 +208,10 @@ function applyOrder(state: SimState, order: Order): void {
     }
     case 'fireEnergy': {
       const target = liveTarget(state, order.targetId)
-      if (target) fireEnergy(state, ship, target)
+      if (target) {
+        if (ship.side === 'player') noteFireOn(state, target)
+        fireEnergy(state, ship, target)
+      }
       break
     }
     case 'demandSurrender':
@@ -290,6 +305,8 @@ export const sim: SimApi = {
     updateCrew(state, dt)
     // (8b) doručení zpráv na cestě (výzvy ke kapitulaci — roll až teď)
     updatePendingComms(state)
+    // (8c) scénářové mechaniky (studený klín, miny, posily, neutrálové)
+    updateMechanics(state, dt)
     // (9) triggery scénáře
     const scenario = scenarioFor(state)
     if (scenario) updateTriggers(state, scenario)

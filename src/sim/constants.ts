@@ -284,3 +284,12 @@ export const LOCK_BUFF_TIME = 600
 /** buff inženýra: násobič oprav a trvání (s) */
 export const REPAIR_BUFF = 4
 export const REPAIR_BUFF_TIME = 300
+
+/** ---------- scénářové mechaniky (docs/MECHANIKY_MISI.md) ---------- */
+/** vrak: dosah, na který je vidět falešná odezva */
+export const ECHO_DETECT_RANGE = 30_000_000
+/** vrak: dosah prozrazení na pasivech (s aktivními senzory dvojnásobek) */
+export const ECHO_REVEAL_RANGE = 1_500_000
+/** mina: dosah detekce na pasivech a násobič s aktivními senzory */
+export const MINE_DETECT_RANGE = 1_500_000
+export const MINE_ACTIVE_DETECT_FACTOR = 3
