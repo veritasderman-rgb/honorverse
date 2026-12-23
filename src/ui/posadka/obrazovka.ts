@@ -7,7 +7,7 @@ import { missionTitle } from '../../data/briefings'
 import { CAMPAIGN_NODES } from '../../data/campaign'
 import { CHARACTERS } from '../../data/characters'
 import { SCENARIOS } from '../../data/missions'
-import { CREW_SCENES, type CrewId, type Scene } from '../../data/posadka'
+import { CREW_SCENES, OUTCOME_CHOICES, type CrewId, type Scene } from '../../data/posadka'
 import { getLang, t, tf } from '../i18n'
 import { avatarHtml, esc } from '../panels'
 import { showTalk, type UiDeps } from './rozhovor'
@@ -62,6 +62,13 @@ const sceneById = (mission: string, id: string): Scene | undefined => {
   return d ? [...(d.before ? [d.before] : []), ...d.after].find(s => s.id === id) : undefined
 }
 
+/** co se v misi stalo podle rozhodnutí padlých v ní */
+export const stalose = (mission: string, volby: Record<string, string>): { cs: string; en: string }[] =>
+  (OUTCOME_CHOICES[mission] ?? []).flatMap(ch => {
+    const text = ch.options.find(o => o.id === volby[ch.id])?.text
+    return text ? [text] : []
+  })
+
 /** přečtené scény a rozhodnutí po misích v pořadí kampaně */
 function memories(crew: CrewState): string {
   const lang = getLang()
@@ -70,9 +77,11 @@ function memories(crew: CrewState): string {
     const picked = choice?.options.find(o => o.id === crew.volby[choice.id])
     const entries = crew.history.filter(h => h.mission === n.id && sceneById(n.id, h.sceneId))
       .sort((a, b) => Number(a.outcome !== 'before') - Number(b.outcome !== 'before'))
-    if (!picked && entries.length === 0) return ''
+    const udalosti = stalose(n.id, crew.volby)
+    if (!picked && entries.length === 0 && udalosti.length === 0) return ''
     return `<div class="crew-mem"><div class="crew-mem-title">${esc(title(n.id))}</div>`
       + (picked ? `<div class="crew-row">${t('crew.decided')}: <i>${esc(picked.text[lang])}</i></div>` : '')
+      + udalosti.map(u => `<div class="crew-row">${esc(u[lang])}</div>`).join('')
       + entries.map(h =>
         `<button class="crew-reread" data-mission="${esc(n.id)}" data-scene="${esc(h.sceneId)}">`
         + `${t(`crew.when.${h.outcome}`)} · ${esc(sceneById(n.id, h.sceneId)!.place[lang])}</button>`).join('')

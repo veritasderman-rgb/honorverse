@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { CHARACTERS } from '../src/data/characters'
 import { SCENARIOS } from '../src/data/missions'
 import {
-  CREW_SCENES, type CrewId, type MissionOutcomeChoice, type MissionScenes, type Scene,
+  CREW_SCENES, OUTCOME_CHOICES, type CrewId, type MissionOutcomeChoice, type MissionScenes, type Scene,
 } from '../src/data/posadka'
 import { sim } from '../src/sim/engine'
 import type { Scenario, ShipState, SimState } from '../src/sim/types'
@@ -326,6 +326,18 @@ describe('data scén', () => {
             expect(n, `${scene.id} ${option}`).toBeLessThanOrEqual(9)
           }
         }
+      }
+    }
+  })
+})
+
+describe('rozhodnutí padlá uvnitř misí', () => {
+  it('každá možnost má český i anglický text bez dlouhé pomlčky', () => {
+    for (const volby of Object.values(OUTCOME_CHOICES)) {
+      for (const o of volby.flatMap(ch => ch.options)) {
+        expect(o.text?.cs, o.id).toBeTruthy()
+        expect(o.text?.en, o.id).toBeTruthy()
+        expect(`${o.text?.cs}${o.text?.en}`).not.toContain('—')
       }
     }
   })
