@@ -204,7 +204,7 @@ export const mise12: BalikMise = {
       prolog:
         'Ráno po simulaci. V sále Královny Eleanor ještě uklízejí chlebíčky a tvoje jméno už visí na rozkazu, o který nikdo '
         + 'jiný nestál: celní hlídka v demarkačním pásmu. Mírová smlouva tam nepustí nic většího než křižník, a tak si bereš '
-        + 'Auroru. Je o pět let starší než u Cádizu. To ty taky. V pásmu se za poslední čtvrtrok ztratilo jedenáct nákladních '
+        + 'Auroru. Je o pět let starší než u Cádizu. To ty taky. V pásmu se za poslední čtvrtletí ztratilo jedenáct nákladních '
         + 'lodí a pojišťovny tomu říkají nepřízeň počasí. Piráti tomu říkají Kraken.',
       epilog:
         'Kraken skončil a s ním jedna pohodlná výmluva. Imperiální rakety letošní výroby mu někdo dodával po bednách, pravidelně '
@@ -238,8 +238,8 @@ export const mise12: BalikMise = {
       lines: [
         r('xo', 'Praporčík Soames, kormidlo a senzory. Akademie ho pustila o dva měsíce dřív a nemyslela to jako pochvalu.',
           'Ensign Soames, helm and sensors. The Academy released him two months early and did not mean it as a compliment.'),
-        r('soames', 'Pane admirále, smím se zeptat? Vyhrál jste Cádiz a honíte piráty lodí, která má starší kávovar než já. Proč?',
-          'Permission to ask, Admiral, sir? You won Cádiz, and you\'re chasing pirates in a ship whose coffee machine is older than I am. Why?'),
+        r('soames', 'Pane admirále, smím se zeptat? Velel jste u Cádizu a honíte piráty lodí, která má starší kávovar než já. Proč?',
+          'Permission to ask, Admiral, sir? You commanded at Cádiz, and you\'re chasing pirates in a ship whose coffee machine is older than I am. Why?'),
         r('xo', 'Protože to nikdo jiný nechtěl.', 'Because nobody else wanted it.'),
         r('soames', 'A já jsem tu proč, madam?', 'And why am I here, ma\'am?'),
         r('xo', 'Kormidlo je támhle.', 'The helm is over there.'),
