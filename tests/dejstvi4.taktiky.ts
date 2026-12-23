@@ -100,6 +100,37 @@ function ustup21(v: Velitel, voj: boolean): void {
   else vedle(4, -4e5, 1.4e6)
 }
 
+function past22(v: Velitel, zadniPrvni: boolean, brzy = false): void {
+  svit(v)
+  const moje = v.moje().map(s => s.id)
+  v.palba(moje, 'nearest')
+  const f = v.state.flags
+  if (!f.signal) {
+    // těsně mimo kruh relé, dokud lovec není hluboko
+    if (f.hluboko || (brzy && f['lovec-tu'])) { v.tah([1], 0.8); v.kurz(1, 3e6, 1e7, true) }
+    else { v.tah([1], 0.8); v.kurz(1, 3e6, 1.45e7, true) }
+    return
+  }
+  const posily = [9225, 9226].filter(v.zije)
+  if (posily.length) {
+    // jedna dvojice po druhé: nejdřív lovec u konvoje
+    const vedouci = v.lod(posily[0])!
+    const videt = v.cile(vedouci)
+    const cil = (zadniPrvni ? [9223, 9224] : [9221, 9222]).map(id => videt.find(c => c.id === id)).find(c => c) ?? videt[0]
+    if (posily.length === 1) v.rozkaz({ kind: 'clearFormation', shipId: posily[0] })
+    v.tah(posily, 0.8)
+    if (cil) v.stihej(posily[0], cil.id)
+    for (const id of posily) {
+      const l = v.lod(id)!
+      v.rozkaz({ kind: 'setActiveSensors', shipId: id, on: true })
+      if (cil && l.pods && d(cil, l) < 6e6) v.rozkaz({ kind: 'launchPods', shipId: id, targetId: cil.id })
+    }
+  }
+  // Aurora má splněno, uhne na sever
+  v.tah([1], 1)
+  v.kurz(1, -8e6, 3.5e7, true)
+}
+
 export const TAKTIKY: Record<string, Record<string, (v: Velitel) => void>> = {
   17: {
     // nejdřív plošiny, pak stěna u stanice; na druhý nájezd dvě lodě k trajektu
@@ -154,5 +185,12 @@ export const TAKTIKY: Record<string, Record<string, (v: Velitel) => void>> = {
     'zadní voj': v => ustup21(v, true),
     // rozkaz nesplnit: všichni pohromadě a bránit se za letu
     'pohromadě': v => ustup21(v, false),
+  },
+  22: {
+    // Aurora napřed k relé, signál až s lovcem hluboko, pak dvojice po dvojici
+    'počkat u relé': v => past22(v, false),
+    // posily se otočí nejdřív proti druhé dvojici, lovec se zatím zdrží s pěnou
+    'druhá dvojice první': v => past22(v, true),
+    'brzy': v => past22(v, false, true),
   },
 }
