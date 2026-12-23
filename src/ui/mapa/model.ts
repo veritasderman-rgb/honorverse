@@ -74,8 +74,12 @@ export function postavModel(
 ): ModelMapy {
   const podle = new Map(uzly.map(n => [n.id, n]))
   const volne = uzly.filter(n => !hotove.has(n.id) && dostupna(n))
-  // boční operace nikdy nepředběhne hlavní linii
-  const ted = volne.find(n => !n.optional) ?? volne[0]
+  // boční operace nikdy nepředběhne hlavní linii. Na řadě je první volná mise
+  // ZA nejdál splněnou: starý postup bez akademie (mise 0) nesmí hráče po
+  // misi 11 poslat zpátky na výcvik
+  const nejdal = Math.max(-1, ...[...hotove].map(id => cisloMise(id) ?? -1))
+  const hlavniVolne = volne.filter(n => !n.optional)
+  const ted = hlavniVolne.find(n => (cisloMise(n.id) ?? Infinity) > nejdal) ?? hlavniVolne[0] ?? volne[0]
   const soustavy = uzly.map((n): Soustava => {
     const dejstvi = dejstviUzlu(n, podle)
     const vyska = VYSKA_UZLU[n.id] ?? DEJSTVI[dejstvi].vyska + (podil(n.id) - 0.5) * 44
