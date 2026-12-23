@@ -6,6 +6,7 @@
  */
 import type { Scenario, ShipBuffs, SimState } from '../../sim/types'
 import { SHIP_CLASSES } from '../../data/defs'
+import { SOLO } from '../../data/rewards'
 import { jizvyLodi, ulozJizvy } from '../bojkamera/jizvy'
 import { jePoskozena, poskozeniZeStavu } from '../bojkamera/poskozeni'
 import { CREW_IDS, loadCrew, saveCrew, uzdrav } from '../posadka/stav'
@@ -153,15 +154,23 @@ function celaLod(l: Poskozena): SimState['ships'][number] {
   } as unknown as SimState['ships'][number]
 }
 
+/** volby, které do sólové mise neletí: nic, co by přidalo loď nebo plošinu */
+export const doSola = (v: Volba): boolean => v !== 'posila' && v !== 'plosiny'
+/** volby platné pro danou misi */
+export const volbyProMisi = (volby: readonly Volba[], mise: string | null): Volba[] =>
+  mise && SOLO.has(mise) ? volby.filter(doSola) : [...volby]
+
 /** vrátí KLON scénáře s volbami z doku; bez voleb je to tentýž scénář */
 export function applyDok(scenario: Scenario, dok: Dok | null): Scenario {
-  if (!dok || dok.vybrano.length === 0) return scenario
+  if (!dok) return scenario
+  const vybrano = volbyProMisi(dok.vybrano, scenario.id)
+  if (vybrano.length === 0) return scenario
   const sc = structuredClone(scenario)
   const own = sc.ships.filter(s => s.side === 'player')
   const vlajka = own[0]
   if (!vlajka) return sc
 
-  if (dok.vybrano.includes('posila') && !sc.ships.some(s => s.name === POSILA.name)) {
+  if (vybrano.includes('posila') && !sc.ships.some(s => s.name === POSILA.name)) {
     sc.ships.push({
       id: POSILA_ID, classId: POSILA.classId, side: 'player', name: POSILA.name,
       pos: { x: vlajka.pos.x - ROZESTUP, y: vlajka.pos.y + ROZESTUP },
@@ -181,19 +190,19 @@ export function applyDok(scenario: Scenario, dok: Dok | null): Scenario {
   for (const spec of lode) {
     const def = SHIP_CLASSES[spec.classId]
     if (!def) continue
-    if (dok.vybrano.includes('rakety')) {
+    if (vybrano.includes('rakety')) {
       spec.missiles = Math.round((spec.missiles ?? def.magazineMissiles) * RAKETY_NASOBEK)
     }
-    if (dok.vybrano.includes('obrana')) {
+    if (vybrano.includes('obrana')) {
       spec.cms = Math.round((spec.cms ?? def.magazineCMs) * OBRANA_NASOBEK)
       spec.decoys = Math.round((spec.decoys ?? def.decoyCount) * OBRANA_NASOBEK)
     }
-    if (dok.vybrano.includes('plosiny') && (def.podCapacity ?? 0) > 0) {
+    if (vybrano.includes('plosiny') && (def.podCapacity ?? 0) > 0) {
       spec.pods = (spec.pods ?? def.podCapacity ?? 0) + 1
     }
   }
 
-  for (const v of dok.vybrano) {
+  for (const v of vybrano) {
     if (!v.startsWith('oprava:')) continue
     // loď v misi nemusí letět: náhradní díly pak dostane vlajková
     const spec = lode.find(s => s.name === v.slice(7)) ?? vlajka

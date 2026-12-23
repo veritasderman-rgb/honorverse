@@ -1,6 +1,7 @@
 /** Obrazovka DOK: přídel, volby a jejich následky. */
 import './mezimise.css'
 import { SHIP_CLASSES } from '../../data/defs'
+import { SOLO } from '../../data/rewards'
 import { shipClassName } from '../../data/shipsEn'
 import { missionTitle } from '../../data/briefings'
 import { SCENARIOS } from '../../data/missions'
@@ -10,7 +11,8 @@ import { CREW_IDS } from '../posadka/stav'
 import type { UiDeps } from '../posadka/rozhovor'
 import { nextMission } from '../posadka/stav'
 import {
-  cena, lzeVybrat, nactiDok, POSILA, potvrdDok, prepni, ulozDok, zbyva, type Dok, type Volba,
+  cena, doSola, lzeVybrat, nactiDok, POSILA, potvrdDok, prepni, ulozDok, volbyProMisi, zbyva,
+  type Dok, type Volba,
 } from './dok'
 
 const e = (s: string): string =>
@@ -34,30 +36,32 @@ function popisVolby(v: Volba): string {
 }
 
 /** co z doku poletí do mise (řádek v přípravě); '' = nic */
-export function shrnutiDoku(d: Dok | null): string {
-  if (!d || d.vybrano.length === 0) return ''
-  return d.vybrano.map(nazevVolby).join(' · ')
+export function shrnutiDoku(d: Dok | null, mise: string | null = null): string {
+  if (!d) return ''
+  return volbyProMisi(d.vybrano, mise).map(nazevVolby).join(' · ')
 }
 
 /** stojí za to dok otevřít? (zbývá na něco) */
-export function dokNabizi(d: Dok | null): boolean {
-  return !!d && volbyDoku(d).some(v => lzeVybrat(d, v))
+export function dokNabizi(d: Dok | null, mise: string | null = null): boolean {
+  return !!d && volbyDoku(d, mise).some(v => lzeVybrat(d, v))
 }
 
-function volbyDoku(d: Dok): Volba[] {
+/** nabídka doku; před sólovou misí bez posily a plošin (už vybrané jdou vrátit) */
+export function volbyDoku(d: Dok, mise: string | null): Volba[] {
   const crew = loadCrew()
   const po = d.po
   const volno = CREW_IDS
     .filter(id => d.vybrano.includes(`volno:${id}`)
       || (crew.members[id].woundedFor !== null && crew.members[id].woundedFor !== po))
     .map((id): Volba => `volno:${id}`)
-  return [
+  const vse: Volba[] = [
     ...d.poskozene.map((s): Volba => `oprava:${s.name}`),
     'rakety', 'obrana', 'plosiny', 'posila', ...volno,
   ]
+  return mise && SOLO.has(mise) ? vse.filter(v => doSola(v) || d.vybrano.includes(v)) : vse
 }
 
-export function ukazDok(ui: UiDeps, zavreno: () => void): void {
+export function ukazDok(ui: UiDeps, zavreno: () => void, mise: string | null = null): void {
   let d = nactiDok()
   if (!d) { zavreno(); return }
   const el = ui.overlay('')
@@ -67,8 +71,9 @@ export function ukazDok(ui: UiDeps, zavreno: () => void): void {
   const kresli = (): void => {
     const dok = d!
     const z = zbyva(dok)
-    const pristi = nextMission(dok.po, [])
-    const radky = volbyDoku(dok).map(v => {
+    const pristi = mise ?? nextMission(dok.po, [])
+    const solo = !!pristi && SOLO.has(pristi)
+    const radky = volbyDoku(dok, pristi).map(v => {
       const vzato = dok.vybrano.includes(v)
       const hotovo = dok.hotovo.includes(v)
       const c = cena(v, dok.ztraty)
@@ -89,6 +94,7 @@ export function ukazDok(ui: UiDeps, zavreno: () => void): void {
       + `</div>`
       + (pristi && SCENARIOS[pristi]
         ? `<div class="dim">${tf('mezimise.dok.pristi', { m: e(missionTitle(pristi, SCENARIOS[pristi].title)) })}</div>` : '')
+      + (solo ? `<div class="amber">${e(t('mezimise.dok.solo'))}</div>` : '')
       + `<div class="dok-volby">${radky}</div>`
       + `<button id="dok-ok">${t(dok.vybrano.length === 0 ? 'mezimise.dok.hned' : 'mezimise.dok.hotovo')}</button>`
   }

@@ -976,11 +976,11 @@ function showMissionPrep(id: string): void {
   const dokRadek = (): void => {
     const d = nactiDok()
     const radek = el.querySelector<HTMLElement>('#prep-dok')!
-    const co = shrnutiDoku(d)
-    radek.innerHTML = co || dokNabizi(d)
+    const co = shrnutiDoku(d, id)
+    radek.innerHTML = co || dokNabizi(d, id)
       ? `<div class="mz-radek"><span>${t('mezimise.dok.zDoku')}:</span> ${esc(co || '-')} `
         + `<button id="btn-dok">${t('mezimise.dok.tlacitko')}</button></div>` : ''
-    onTap(radek.querySelector('#btn-dok'), () => ukazDok(uiDeps, dokRadek))
+    onTap(radek.querySelector('#btn-dok'), () => ukazDok(uiDeps, dokRadek, id))
   }
   dokRadek()
   el.addEventListener('click', e => {

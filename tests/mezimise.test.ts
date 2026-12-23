@@ -10,6 +10,8 @@ import {
 } from '../src/data/skirmish'
 import { sim } from '../src/sim/engine'
 import { SIM_DT } from '../src/sim/constants'
+import { SOLO } from '../src/data/rewards'
+import { shrnutiDoku, volbyDoku } from '../src/ui/mezimise/dokObrazovka'
 import { isValidSimState } from '../src/sim/saveGuard'
 import type { SimState } from '../src/sim/types'
 import { isValidEntry, maxScore } from '../src/ui/leaderboardRules'
@@ -78,7 +80,7 @@ describe('dok', () => {
   })
 
   it('posila neposune čísla ostatních lodí ani lodí vzniklých za běhu', () => {
-    for (const sc of Object.values(SCENARIOS)) {
+    for (const sc of Object.values(SCENARIOS).filter(sc => !SOLO.has(sc.id))) {
       const bez = sim.create(sc)
       const s = sim.create(applyDok(sc, dok({ vybrano: ['posila'] })))
       expect(s.ships.find(x => x.name === POSILA.name)?.id).toBe(POSILA_ID)
@@ -92,6 +94,19 @@ describe('dok', () => {
     const prah = (sc: typeof out) => sc.triggers.flatMap(t => t.conditions)
       .find(c => c.kind === 'shipsDestroyedCount' && c.side === 'player')!.count!
     expect(prah(out)).toBe(prah(SCENARIOS.mission02) + 1)
+  })
+
+  it('do sólových misí nepřibude z doku loď ani plošina', () => {
+    const d = dok({ vybrano: ['posila', 'plosiny'] })
+    for (const id of SOLO) {
+      expect(applyDok(SCENARIOS[id], d)).toBe(SCENARIOS[id])
+      expect(shrnutiDoku(d, id)).toBe('')
+      expect(volbyDoku(dok(), id)).not.toContain('posila')
+      expect(volbyDoku(dok(), id)).not.toContain('plosiny')
+      expect(volbyDoku(d, id)).toContain('posila') // už vybranou jde vrátit
+    }
+    const s = applyDok(SCENARIOS.mission13, dok({ vybrano: ['posila', 'rakety'] }))
+    expect(s.ships).toHaveLength(SCENARIOS.mission13.ships.length)
   })
 
   it('po obnovení uložené mise platí práh porážky upravený posilou', () => {
