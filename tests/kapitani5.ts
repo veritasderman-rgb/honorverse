@@ -73,4 +73,30 @@ export const kapitan25 = (o = { tah: 0.6, plosiny: 1_800_000, dobit: true }): Ve
 }
 /** 25 jinak: jen zdálky, Caudillo nechat ujet */
 export const kapitan25b = (): Velitel => kapitan25({ tah: 0.4, plosiny: 4_000_000, dobit: false })
+
+/** 26: obě lodě po stejné trase plným tahem; pálí se až zblízka, miny předem */
+const kapitan26 = (trasa: [number, number][]): Velitel => {
+  let start = false
+  return st => {
+    if (!st.flags.kryjeme) return
+    if (!start) {
+      start = true
+      senzory(st, [1, 2]); tah(st, [1], 0.9); tah(st, [2], 1); opravy(st, [1], 'defense'); opravy(st, [2], 'drive')
+      for (const id of [1, 2]) {
+        trasa.forEach(([x, y], i) => sim.applyOrder(st, {
+          kind: 'setCourse', shipId: id, dest: { x: x * 1e6, y: y * 1e6 }, arriveAtRest: false, append: i > 0,
+        }))
+      }
+    }
+    navnady(st)
+    const mina = st.contacts.player.map(c => lod(st, c.shipId)).find(s => s.mine && !s.destroyed
+      && [1, 2].some(id => vzdal(lod(st, id), s) < 5_500_000 && Math.abs(lod(st, id).pos.y - s.pos.y) < 1_500_000))
+    for (const id of [1, 2]) {
+      const cil = mina ?? nejblizsi(st, lod(st, id), id === 1 ? 9_000_000 : 4_500_000)
+      if (cil) { pal(st, [id], cil.id); if (!mina && vzdal(lod(st, id), cil) < 4_000_000) plosiny(st, [id], cil.id) }
+    }
+  }
+}
+export const kapitan26dira = (): Velitel => kapitan26([[-15, 2], [-40, 5]])
+export const kapitan26obchvat = (): Velitel => kapitan26([[-14, -13], [-37, 5]])
 void [moje, nepratele, nestrilej, stena, zije, sim]

@@ -44,3 +44,30 @@ describe('mise 25 — Souboj admirálů', () => {
     expect(odehraj(mise(25).scenario, 1, necinny).outcome).toBe('lose')
   }, 60_000)
 })
+
+describe('mise 26 — Přeběhlík', () => {
+  it('dírou v minách: výhra a rozhodnutí „věřil"', () => {
+    for (const seed of SEEDY(26)) {
+      const r = odehraj(mise(26).scenario, seed, K.kapitan26dira())
+      expect(r.outcome, `${seed}`).toBe('win')
+      expect(r.st.flags.veril).toBe(true)
+      expect(r.texty.join('\n')).toContain('kazí mi výkres')
+    }
+  }, 120_000)
+  it('obchvatem: výhra a rozhodnutí „nevěřil"', () => {
+    for (const seed of SEEDY(26)) {
+      const r = odehraj(mise(26).scenario, seed, K.kapitan26obchvat())
+      expect(r.outcome, `${seed}`).toBe('win')
+      expect(r.st.flags.neveril).toBe(true)
+    }
+  }, 120_000)
+  it('po Arriagově smrti přeběhne Ortizová a on se neozve', () => {
+    const r = odehraj(mise(26).scenario, 1, K.kapitan26dira(), { flags: { 'choice:m10a:mrtev': true } })
+    expect(r.outcome).toBe('win')
+    expect(r.texty.filter(x => x.includes('ortizova:')).length).toBeGreaterThanOrEqual(4)
+    expect(r.texty.some(x => x.includes('rival:'))).toBe(false)
+  }, 60_000)
+  it('nečinný hráč prohraje', () => {
+    expect(odehraj(mise(26).scenario, 1, necinny).outcome).toBe('lose')
+  }, 60_000)
+})
