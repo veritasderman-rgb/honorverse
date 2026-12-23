@@ -37,7 +37,7 @@ export const VO_LINES_EN: Record<string, string> = {
   'm06-c3': 'Captain Arriaga, IDS Pollux. I have only borrowed the name Vytrvalá, Captain Rowan; her crew no longer needs it.',
   'm06-c4': 'I heard it, sir. I heard it and I said it too quietly.',
   'm06-c5': 'Three ships astern, 35 million kilometres. Closing at one thousand per second.',
-  'm06-c6': 'The starboard sidewall will not take a second salvo. Roll the wedge towards them, Captain; the wedge takes anything.',
+  'm06-c6': 'The starboard sidewall will not take a second salvo. Deploy a decoy, Captain, before the first one reaches us.',
   'm06-c7': 'I keep calling the squadron, sir, Vytrvalá, Naděje, anybody. The only voice on that channel is mine.',
   'm06-c8': 'The squadron had seven ships. I am counting one.',
   'm06-c9': 'Vokounová, pass me the… Never mind. The ring is holding.',

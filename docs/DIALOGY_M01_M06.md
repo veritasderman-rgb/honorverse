@@ -98,7 +98,7 @@ Mise, kde se lámou. Havel přijde o lidi, Okafor o hlas na druhém konci, Reyes
 |---|---|---|---|
 | 0:20 | Havel | Zadní prstenec kulhá a víc mi holka nedá. Nedivím se jí, šéfe, dneska už toho odnesla dost. | Aft ring's limping and that's all the old girl will give me. Can't blame her, skipper, she's carried enough for one day. |
 | 0:40 | Reyes | Tři lodě za zádí, 35 milionů kilometrů. Přibližují se o tisíc za sekundu. | Three ships astern, 35 million kilometres. Closing at one thousand per second. |
-| 1:15 | Sarnow | Pravý boční štít druhou salvu neunese. Rolujte k nim klínem, kapitáne, ten unese všechno. | The starboard sidewall will not take a second salvo. Roll the wedge towards them, Captain; the wedge takes anything. |
+| 1:15 | Sarnow | Pravý boční štít druhou salvu neunese. Vypusťte návnadu, kapitáne, dřív než k nám doletí první. | The starboard sidewall will not take a second salvo. Deploy a decoy, Captain, before the first one reaches us. |
 | 10:00 | Okafor | Volám eskadru dokola, pane, Vytrvalou, Naději, kohokoli. Na tom kanálu slyším jenom sebe. | I keep calling the squadron, sir, Vytrvalá, Naděje, anybody. The only voice on that channel is mine. |
 | 10:20 | Reyes | Eskadra měla sedm lodí. Počítám jednu. | The squadron had seven ships. I am counting one. |
 | 18:20 | Havel | Vokounová, podej mi ten… Nic. Prstenec drží. | Vokounová, pass me the… Never mind. The ring is holding. |

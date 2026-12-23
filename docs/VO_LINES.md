@@ -187,8 +187,8 @@ a statická systémová hlášení. Vygenerováno ručně z
 - EN: Three ships astern, 35 million kilometres. Closing at one thousand per second.
 
 **`m06-c6` · xo**
-- CS: Pravý boční štít druhou salvu neunese. Rolujte k nim klínem, kapitáne, ten unese všechno.
-- EN: The starboard sidewall will not take a second salvo. Roll the wedge towards them, Captain; the wedge takes anything.
+- CS: Pravý boční štít druhou salvu neunese. Vypusťte návnadu, kapitáne, dřív než k nám doletí první.
+- EN: The starboard sidewall will not take a second salvo. Deploy a decoy, Captain, before the first one reaches us.
 
 **`m06-c7` · comms**
 - CS: Volám eskadru dokola, pane, Vytrvalou, Naději, kohokoli. Na tom kanálu slyším jenom sebe.

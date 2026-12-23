@@ -22,18 +22,23 @@ export interface FleetLog {
   lost: { name: string; classId: string }[]
   /** celkem zničených nepřátel napříč kampaní (jen pro statistiku) */
   kills: number
+  /** verze záznamu; chybí u deníků z doby před sloučením lodí */
+  v?: number
 }
 
 /** těžké křižníky sloučené do domovské lodi Bastion (prosinec 2026) */
-const MERGED_INTO_BASTION = ['ANS Resolute', 'ANS Vanguard']
+const MERGED_INTO_BASTION = ['ANS Resolute', 'ANS Vanguard', 'ANS Hradba']
+const FLEET_VERSION = 2
 const HOME_CRUISER = 'ANS Bastion'
 
 /**
- * Staré uložené hry: mise 6 a 8 se dřív létaly na Resolute a Vanguardu.
- * Jejich bitvy patří Bastionu — posádka je táž. Vanguard z vedlejší mise 3
+ * Staré uložené hry: Bastion se dřív v misích 6, 8 a 9 jmenoval Resolute,
+ * Vanguard a Hradba. Převod proběhne JEDNOU (verze deníku) — Hradba dál létá
+ * v misi 11 a její nové bitvy už jí zůstávají. Staré bitvy patří Bastionu — posádka je táž. Vanguard z vedlejší mise 3
  * je jiná loď (bitevní křižník), proto rozhoduje i třída.
  */
 export function migrateFleet(log: FleetLog): FleetLog {
+  if ((log.v ?? 1) >= FLEET_VERSION) return log
   const ships = { ...log.ships }
   let battles = 0
   for (const name of MERGED_INTO_BASTION) {
@@ -48,17 +53,17 @@ export function migrateFleet(log: FleetLog): FleetLog {
   // domovská loď se do památníku nepřevádí: v dalších misích létá dál
   const lost = log.lost.filter(l =>
     !(MERGED_INTO_BASTION.includes(l.name) && l.classId === 'ca-bastion'))
-  return { ...log, ships, lost }
+  return { ...log, ships, lost, v: FLEET_VERSION }
 }
 
-const empty = (): FleetLog => ({ ships: {}, lost: [], kills: 0 })
+const empty = (): FleetLog => ({ ships: {}, lost: [], kills: 0, v: FLEET_VERSION })
 
 export function loadFleet(): FleetLog {
   try {
     const raw = localStorage.getItem(KEY)
     if (!raw) return empty()
     const p = JSON.parse(raw) as Partial<FleetLog>
-    return migrateFleet({ ships: p.ships ?? {}, lost: p.lost ?? [], kills: p.kills ?? 0 })
+    return migrateFleet({ ships: p.ships ?? {}, lost: p.lost ?? [], kills: p.kills ?? 0, v: p.v })
   } catch { return empty() }
 }
 

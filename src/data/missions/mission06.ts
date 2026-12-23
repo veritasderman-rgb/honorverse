@@ -108,7 +108,7 @@ export const mission06: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm06-c6', speaker: 'xo', calm: true,
-          text: 'Pravý boční štít druhou salvu neunese. Rolujte k nim klínem, kapitáne, ten unese všechno.',
+          text: 'Pravý boční štít druhou salvu neunese. Vypusťte návnadu, kapitáne, dřív než k nám doletí první.',
         },
       ],
     },

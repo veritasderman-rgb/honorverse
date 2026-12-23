@@ -84,6 +84,16 @@ describe('starý deník flotily', () => {
     expect(migrateFleet(log)).toEqual(log) // podruhé už nic nemění
   })
 
+  it('Hradba z mise 9 se převede jednou, další bitvy v misi 11 jí zůstanou', () => {
+    const hradba = { 'ANS Hradba': { classId: 'ca-bastion', battles: 2 } }
+    const old = migrateFleet({ ships: hradba, lost: [], kills: 0 })
+    expect(old.ships['ANS Bastion'].battles).toBe(2)
+    expect(old.ships['ANS Hradba']).toBeUndefined()
+    const later = migrateFleet({ ...old, ships: { ...old.ships, ...hradba } })
+    expect(later.ships['ANS Hradba'].battles).toBe(2)
+    expect(later.ships['ANS Bastion'].battles).toBe(2)
+  })
+
   it('bitevní křižník Vanguard z vedlejší mise zůstává', () => {
     const log = migrateFleet({
       ships: { 'ANS Vanguard': { classId: 'bc-praporec', battles: 1 } }, lost: [], kills: 0,
