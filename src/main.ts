@@ -10,6 +10,7 @@ import { sceneFor } from './ui/scenes'
 import { Panels, SHIP_IMAGES, esc, fmtTime, type HudView } from './ui/panels'
 import { MobileHud } from './ui/mobileHud'
 import { TutorialView } from './ui/tutorialView'
+import { BojovaKamera } from './ui/bojkamera'
 import { track } from './ui/analytics'
 import { analyticsConfigured, initAnalytics, openConsentSettings, refreshConsentBanner } from './ui/consent'
 import { clearVoLinesQueue, configureVoLines, stopVoLines, voLinesOnEvents } from './ui/voLines'
@@ -70,12 +71,15 @@ const panels = new Panels(plotContainer, topbar, a => { audio.uiClick(); control
 const mobileHud = new MobileHud(plotContainer)
 // tutoriál (guided steps): spotlight + bublina; krmí se stejnými snapshoty
 const tutorial = new TutorialView(plotContainer)
+// 3D záběr významné salvy; three.js si stáhne sama, až když je co ukázat
+const bojkamera = new BojovaKamera(plotContainer, f => controller.setCompression(f))
 const hud: HudView = {
   addEvents: e => {
     const evs = localizeEvents(e)
     panels.addEvents(evs); mobileHud.addEvents(evs); tutorial.addEvents(evs); voLinesOnEvents(evs)
+    bojkamera.addEvents(evs)
   },
-  update: (s, ui, f) => { panels.update(s, ui, f); mobileHud.update(s, ui, f); tutorial.update(s, ui, f) },
+  update: (s, ui, f) => { panels.update(s, ui, f); mobileHud.update(s, ui, f); tutorial.update(s, ui, f); bojkamera.update(s, ui) },
 }
 /** EN mutace textů eventů (viz data/localizeEvent) — aplikuje se centrálně
  *  před rozdáním do HUD, toastů, logů i tutorialu */
@@ -93,7 +97,7 @@ configureVoLines(() => audio.muted, () => audio.sfxVolume)
 const controller = new UIController(bridge, plot, hud)
 
 // hook pro smoke testy (Playwright) — čtení stavu plotu a ovládání zvenku
-Object.assign(window, { __wob: { plot, controller } })
+Object.assign(window, { __wob: { plot, controller, bojkamera } })
 
 // kinematické pozadí menu (flotila za soumraku) — běží jen když je vidět
 const menuBgCanvas = document.getElementById('menu-bg') as HTMLCanvasElement | null
@@ -1364,6 +1368,7 @@ bridge.onReady = scenario => {
   panels.resetStats()      // + HUD logy a rozpracované salvy
   plot.setHyperlimit(scenario.hyperlimit ?? null)
   plot.setEnvironment(scenario.decor, scenario.ambient)
+  bojkamera.nadech = scenario.ambient
   plot.setScene(sceneFor(scenario.id, scenario.ambient)) // vizuál mise (hvězda, mlhovina, planety)
   plot.start()
   if (skipBriefing) {

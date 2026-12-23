@@ -25,7 +25,10 @@ function swBuildInfo(): Plugin {
       const id = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || Date.now().toString(36)
       const precache = [
         '/', '/index.html', '/analytika.html', '/manifest.webmanifest',
-        ...readdirSync(resolve(outDir, 'assets')).map((file) => `/assets/${file}`),
+        // 3D bojové kamery se stahuje až při prvním záběru, ne s instalací
+        ...readdirSync(resolve(outDir, 'assets'))
+          .filter((file) => !file.startsWith('bojkamera-'))
+          .map((file) => `/assets/${file}`),
       ]
       let source = readFileSync(swPath, 'utf8')
       for (const [placeholder, value] of [
@@ -45,7 +48,13 @@ function swBuildInfo(): Plugin {
 export default defineConfig({
   plugins: [swBuildInfo()],
   build: {
+    // three.js má přes 500 kB záměrně: je v samostatném líném balíku
+    chunkSizeWarningLimit: 800,
     rollupOptions: {
+      output: {
+        chunkFileNames: (chunk) => chunk.moduleIds.some((id) => id.includes('/bojkamera/scena'))
+          ? 'assets/bojkamera-[hash].js' : 'assets/[name]-[hash].js',
+      },
       input: {
         main: fileURLToPath(new URL('./index.html', import.meta.url)),
         analytika: fileURLToPath(new URL('./analytika.html', import.meta.url)),
