@@ -10,6 +10,8 @@ import { TAKTIKY } from './dejstvi4.taktiky'
 
 for (const b of DEJSTVI4) {
   const cislo = b.scenario.id.slice(-2)
+  // druhé řešení mise 20 patří k druhé volbě před misí
+  const flagy: Record<string, boolean> = cislo === '20' ? { 'choice:m20:posvem': true } : {}
   describe(`${b.scenario.id} ${b.scenario.title}`, () => {
     const taktiky = Object.entries(TAKTIKY[cislo])
 
@@ -20,7 +22,7 @@ for (const b of DEJSTVI4) {
         expect(v.outcome, `seed ${seed} t=${v.t} ztráty ${v.ztraty.join(', ')}`).toBe('win')
         expect(v.t).toBeGreaterThan(1_800)
       }
-      const druha = odehraj(b.scenario, b.scenario.seed, taktiky[1][1])
+      const druha = odehraj(b.scenario, b.scenario.seed, taktiky[1][1], flagy)
       expect(druha.outcome, `${taktiky[1][0]} t=${druha.t}`).toBe('win')
     }, 240_000)
 

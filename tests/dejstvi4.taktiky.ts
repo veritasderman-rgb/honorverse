@@ -49,6 +49,28 @@ function najezd19(v: Velitel, boje: number, nahlas: boolean): void {
   }
 }
 
+/** nejbližší viděný nepřítel; po jednom, celá eskadra na stejný cíl */
+function kaledon20(v: Velitel, setrit: boolean): void {
+  svit(v)
+  const moje = v.moje().map(s => s.id)
+  const vlajka = v.lod(1)!
+  const cile = v.cile(vlajka)
+  const sami = v.state.flags['choice:m20:posvem'] && !v.state.flags.tankery
+  if (sami && cile[0]) v.stihej(1, cile[0].id) // klan už útočí, nenechat ho samotného
+  else v.kurz(1, 3e6, 0, true)
+  v.tah(moje, 0.6)
+  const cil = cile[0]
+  if (v.state.flags.tankery) v.jednou('sik', () => v.sik(moje))
+  if (!cil) return
+  const vzd = d(cil, vlajka)
+  v.palba(moje, vzd < 7.5e6 ? cil.id : 'hold')
+  if (vzd < 6e6) {
+    const vlny = setrit && !v.state.flags.tankery ? moje.slice(0, Math.ceil(moje.length / 2)) : moje
+    for (const id of vlny) if (v.lod(id)!.pods) v.rozkaz({ kind: 'launchPods', shipId: id, targetId: cil.id })
+  }
+  if (cile.every(c => c.missiles === 0)) v.stihej(1, cil.id)
+}
+
 export const TAKTIKY: Record<string, Record<string, (v: Velitel) => void>> = {
   17: {
     // nejdřív plošiny, pak stěna u stanice; na druhý nájezd dvě lodě k trajektu
@@ -91,5 +113,11 @@ export const TAKTIKY: Record<string, Record<string, (v: Velitel) => void>> = {
     'tiše na jih': v => najezd19(v, 9, false),
     // hlasitě: klín hned, stráže vzhůru, ven jihem
     'nahlas na jih': v => najezd19(v, 9, true),
+  },
+  20: {
+    // stěna u opatství, první vlna plošin na vlajkovou loď, druhá na „tankery“
+    'dvě vlny': v => kaledon20(v, true),
+    // všechny plošiny hned, pak dobíjet salvami
+    'všechno hned': v => kaledon20(v, false),
   },
 }
