@@ -29,12 +29,18 @@
   <div id="titul" role="status"></div>
   <nav>
     <select id="lod" aria-label="Loď"></select>
+    <select id="misto" aria-label="Místo"></select>
     <label>Poškození <input id="skoda" type="range" min="0" max="100" value="0"><output id="skoda-text">0 %</output></label>
     <button id="klin" aria-pressed="false">Klín</button>
     <button data-ukaz="salva" aria-pressed="false">Salva</button>
+    <button data-ukaz="plosiny" aria-pressed="false">Plošiny</button>
+    <button data-ukaz="energie" aria-pressed="false">Energetická palba</button>
+    <button data-ukaz="flotila" aria-pressed="false">Bitevní stěna</button>
     <button data-ukaz="tezkyZasah" aria-pressed="false">Těžký zásah</button>
     <button data-ukaz="kapitulace" aria-pressed="false">Kapitulace</button>
     <button data-ukaz="zniceni" aria-pressed="false">Zničení</button>
+    <button data-ukaz="skok" aria-pressed="false">Skok</button>
+    <button id="zvuk" aria-pressed="false">Zvuk</button>
   </nav>
   <script type="module" src="./ukazka.ts"></script>
 </body>
