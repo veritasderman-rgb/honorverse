@@ -49,12 +49,11 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     signed: true,
     roleKey: 'speaker.engineer',
     bio: {
-      cs: 'Šéfinženýr. O lodi mluví jako o živé a poslouchá ho víc než '
-        + 'lidi, co o ní píšou příručky. Slibuje, že to vydrží. Zatím to '
-        + 'vždycky vydrželo.',
-      en: 'Chief engineer. Talks about the ship as if she were alive, and '
-        + 'she listens to him more than to the people who write her '
-        + 'manuals. He promises she will hold. So far she always has.',
+      cs: 'Šéfinženýr. O lodi mluví jako o živé a věří jí víc než příručkám. '
+        + 'Slibuje, že to vydrží. Zatím to vždycky vydrželo.',
+      en: 'Chief engineer. Talks about the ship as if she were alive and '
+        + 'trusts her over any manual. He promises she will hold. So far she '
+        + 'always has.',
     },
   },
   tactical: {
