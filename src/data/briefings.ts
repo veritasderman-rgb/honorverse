@@ -6,6 +6,7 @@
  * Texty cílů se překládají podle (missionId, objectiveId) — id cílů jsou
  * stabilní součást scénářů.
  */
+import { zOblouku } from './oblouk'
 import { getLang } from '../ui/i18n'
 
 interface MissionSurfaceEn {
@@ -241,6 +242,7 @@ const EN: Record<string, MissionSurfaceEn> = {
       'obj-picket': 'Take out the Imperial picket (both ships)',
     },
   },
+  ...zOblouku(b => b.en),
 }
 
 /** název mise v aktuálním jazyce (fallback: český text ze scénáře) */

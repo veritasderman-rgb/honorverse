@@ -45,7 +45,7 @@ export interface CrewState {
 /** data, proti kterým se volby vyhodnocují (testy si smějí dát vlastní) */
 export interface CrewData {
   scenes: Record<string, MissionScenes>
-  outcomes: Record<string, MissionOutcomeChoice>
+  outcomes: Record<string, MissionOutcomeChoice[]>
 }
 const DATA: CrewData = { scenes: CREW_SCENES, outcomes: OUTCOME_CHOICES }
 
@@ -120,7 +120,7 @@ function trustFrom(volby: Record<string, string>, data: CrewData): Record<CrewId
   const sum: Record<CrewId, number> = { xo: 0, engineer: 0, tactical: 0, comms: 0 }
   const choices = [
     ...Object.values(data.scenes).flatMap(s => (s.choice ? [s.choice] : [])),
-    ...Object.values(data.outcomes),
+    ...Object.values(data.outcomes).flat(),
   ]
   for (const ch of choices) {
     const opt = ch.options.find(o => o.id === volby[ch.id])
@@ -198,12 +198,12 @@ export function recordWin(state: CrewState, info: WinInfo, data: CrewData = DATA
   if (next && info.subsystems && info.hull < HULL_WOUND) {
     s.members[woundedByDamage(info.subsystems)].woundedFor = next
   }
-  const inMission = data.outcomes[missionId]
-  const opt = inMission?.options.find(o => matches(o.when, info.ctx))
-  if (inMission && opt) {
-    s.volby[inMission.id] = opt.id
-    retrust(s, data)
-  }
+  const made = (data.outcomes[missionId] ?? []).flatMap(ch => {
+    const opt = ch.options.find(o => matches(o.when, info.ctx))
+    return opt ? [[ch.id, opt.id] as const] : []
+  })
+  for (const [id, option] of made) s.volby[id] = option
+  if (made.length > 0) retrust(s, data)
   return s
 }
 

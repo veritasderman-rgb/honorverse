@@ -9,7 +9,7 @@ import { SCENARIOS } from '../src/data/missions'
 import type { ShipState } from '../src/sim/types'
 import { lineIndexes, pickScene, type Kontext } from '../src/ui/posadka/vyber'
 
-const MISSIONS = Array.from({ length: 11 }, (_, i) => `mission${String(i + 1).padStart(2, '0')}`)
+const MISSIONS = Object.keys(CREW_SCENES)
 const whens = (id: string): When[] => (CREW_SCENES[id].after)
   .flatMap(s => [s.when, ...s.lines.map(l => l.when)]).filter((w): w is When => !!w)
 
@@ -62,7 +62,7 @@ describe('rozhovory posádky', () => {
   it('každá druhá mise má rozhodnutí, které je v dalších textech slyšet', () => {
     const source = JSON.stringify([CREW_SCENES, Object.values(SCENARIOS).map(s => s.triggers)])
     for (const id of ['mission02', 'mission04', 'mission06', 'mission08', 'mission10']) {
-      const choice = CREW_SCENES[id].choice ?? OUTCOME_CHOICES[id]
+      const choice = CREW_SCENES[id].choice ?? OUTCOME_CHOICES[id][0]
       expect(choice, id).toBeDefined()
       expect(source, id).toContain(`${choice.id}:`)
     }

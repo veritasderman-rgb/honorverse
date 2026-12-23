@@ -1,4 +1,5 @@
 /** Registr misí kampaně. */
+import { zOblouku } from '../oblouk'
 import type { Scenario } from '../../sim/types'
 import { mission00 } from './mission00'
 import { mission01 } from './mission01'
@@ -33,4 +34,6 @@ export const SCENARIOS: Record<string, Scenario> = {
   [side01.id]: side01,
   [side02.id]: side02,
   [side03.id]: side03,
+  // mise 12–30
+  ...zOblouku(b => b.scenario),
 }

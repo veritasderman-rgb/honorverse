@@ -26,6 +26,8 @@ export interface CampaignNode {
  * Trasa se vine mapou od dolního levého rohu (Křižovatka, celní hlídka) do
  * pravého horního (Cádiz, finále). Pořadí `requires` = kampaňová posloupnost.
  */
+import { OBLOUK } from './oblouk'
+
 export const CAMPAIGN_NODES: CampaignNode[] = [
   // akademie: výcvik úplných začátků — startovní uzel kampaně
   // (y tak, aby popisek uzlu na y+32 zůstal uvnitř viewBoxu 600)
@@ -46,6 +48,8 @@ export const CAMPAIGN_NODES: CampaignNode[] = [
   { id: 'side01', x: 255, y: 585, requires: 'mission03', optional: true },
   { id: 'side02', x: 560, y: 235, requires: 'mission06', optional: true },
   { id: 'side03', x: 800, y: 480, requires: 'mission09', optional: true },
+  // mise 12–30 (docs/OBLOUK_12_30.md)
+  ...OBLOUK.map(b => ({ id: b.scenario.id, ...b.uzel })),
 ]
 
 /** odměna za dokončenou boční operaci: plošiny NEBO kořistní loď do flotily */

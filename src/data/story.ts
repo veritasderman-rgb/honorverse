@@ -7,6 +7,7 @@
  * Dvojjazyčnost: CS je kanonická mutace, *_EN anglická; gettery
  * campaignIntro()/missionStory()/defeatGeneric() vybírají dle jazyka.
  */
+import { zOblouku } from './oblouk'
 import { getLang } from '../ui/i18n'
 
 export const CAMPAIGN_INTRO: string =
@@ -379,6 +380,7 @@ export const MISSION_STORY: Record<string, MissionStory> = {
       + 'teď ví, že přicházíš. Cena za předsunutou práci, která nevyšla: '
       + 'nepřítel, který tě čeká.',
   },
+  ...zOblouku(b => b.pribeh.cs),
 }
 
 /** obecná porážková věta (mise bez vlastního epilogLose) */
@@ -789,6 +791,7 @@ export const MISSION_STORY_EN: Record<string, MissionStory> = {
       + 'Cádiz now knows you are coming. The price of forward work gone '
       + 'wrong: an enemy who is waiting for you.',
   },
+  ...zOblouku(b => b.pribeh.en),
 }
 
 /** obecná porážková věta (EN) */

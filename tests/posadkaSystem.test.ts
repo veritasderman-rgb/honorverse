@@ -167,12 +167,12 @@ describe('volby a důvěra', () => {
   })
 
   it('rozhodnutí uvnitř mise: po výhře první platné, i s důvěrou', () => {
-    const outcomes: Record<string, MissionOutcomeChoice> = {
-      mission02: { id: 'm02', options: [
+    const outcomes: Record<string, MissionOutcomeChoice[]> = {
+      mission02: [{ id: 'm02', options: [
         { id: 'ne', when: { flag: 'jiny' }, trust: { xo: -2 } },
         { id: 'ano', when: { flag: 'zachraneno' }, trust: { comms: 2 } },
         { id: 'zbytek', when: {} },
-      ] },
+      ] }],
     }
     const info = { ctx: ctx({ missionId: 'mission02', outcome: 'win', flags: { zachraneno: true } }), hull: 1 }
     const data = { scenes: {}, outcomes }

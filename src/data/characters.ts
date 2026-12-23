@@ -162,6 +162,44 @@ export const CHARACTERS: Record<string, CharacterDef> = {
         + 'the worst things in the calmest voice.',
     },
   },
+  soames: {
+    name: 'Viktor Soames',
+    signed: true,
+    roleKey: 'speaker.soames',
+    bio: {
+      cs: 'Praporčík čerstvě z Akademie. Je drzý, rychlý a ptá se proč. Halvorsen ho vybrala osobně a důvod neřekla.',
+      en: 'An ensign fresh from the Academy. Insolent, quick, and he asks why. Halvorsen picked him herself and would not say why.',
+    },
+  },
+  morag: {
+    name: 'Morag MacAllanová',
+    nameEn: 'Morag MacAllan',
+    signed: true,
+    roleKey: 'speaker.morag',
+    bio: {
+      cs: 'Sestra Ewana MacAllana. Stejné žalmy, stejný hlas, ale rozkazy si opravdu přečte.',
+      en: 'Ewan MacAllan\'s sister. The same psalms, the same voice, but she does actually read her orders.',
+    },
+  },
+  queipo: {
+    name: 'Baltasar Queipo',
+    signed: true,
+    roleKey: 'speaker.queipo',
+    bio: {
+      cs: 'Tvář junty. Mluví v tiskových zprávách a o sobě ve třetí osobě. Bojuje dobře, a to je na něm to nejhorší.',
+      en: 'The face of the junta. Speaks in press releases and of himself in the third person. He fights well, which is the worst thing about him.',
+    },
+  },
+  ortizova: {
+    name: 'Pilar Ortizová',
+    nameEn: 'Pilar Ortiz',
+    signed: true,
+    roleKey: 'speaker.ortizova',
+    bio: {
+      cs: 'Komisařka, která dřív hlídala slova ostatním. Od chvíle, kdy fráze přestaly platit, mluví krátce.',
+      en: 'A commissar who used to police other people\'s words. Since the phrases stopped working she keeps her own short.',
+    },
+  },
   claymore: {
     name: 'Ewan MacAllan',
     signed: true,
