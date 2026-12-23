@@ -16,6 +16,7 @@ import {
 } from '../sim/constants'
 import { effectiveTubes, sidewallPowerFactor } from '../sim/damage'
 import { holdRows } from '../sim/mechaniky'
+import { L } from '../sim/lang'
 import { estimatePenetration } from '../sim/estimate'
 import { moraleFor, surrenderChance, weaponsOut } from '../sim/surrender'
 import { autoDriveMode, fireSolution, poweredEnvelope } from '../sim/weapons'
@@ -943,11 +944,28 @@ export class Panels implements HudView {
       body += `<div class="row dim"><span>${t('tg.armUnknown')}</span></div>`
     }
 
-    if (!civil) body += this.surrenderControls(state, own, c, tgtShip, estDamage)
+    if (tgtShip?.inspect && tgtShip.side === 'neutral') {
+      // výzva nahoru: dole by ji na PC překryla komunikace
+      body = this.inspectControls(state, tgtShip) + body
+    } else if (!civil) body += this.surrenderControls(state, own, c, tgtShip, estDamage)
 
     // neutrální objekty (planety, stanice, sondy, civilní provoz) nejsou „cíl"
     return this.panel('target',
       tf(tgtShip?.side === 'neutral' ? 'tg.objectTitle' : 'tg.targetTitle', { id: c.shipId }), body)
+  }
+
+  /** výzva k zastavení: tlačítko → čekání na odpověď → loď stojí */
+  private inspectControls(state: SimState, target: ShipState): string {
+    if (target.destroyed) return ''
+    if (state.flags[`halted:${target.id}`]) {
+      return `<div class="row"><b class="ok">${esc(L('Loď stojí a čeká na kontrolu.', 'She has heaved to and awaits inspection.'))}</b></div>`
+    }
+    const pending = state.pendingComms.find(p => p.targetId === target.id)
+    if (pending) {
+      const s = Math.max(1, Math.ceil(pending.deliverAt - state.t))
+      return `<div class="btnrow"><button disabled>${esc(L(`Odpověď za ${s} s`, `Reply in ${s} s`))}</button></div>`
+    }
+    return `<div class="btnrow"><button data-act="demandSurrender">${esc(t('manevry.challenge'))}</button></div>`
   }
 
   /** tlačítko VYZVAT KE KAPITULACI + odhad šance (z KVANTOVANÉHO poškození) */
@@ -956,9 +974,6 @@ export class Panels implements HudView {
     tgtShip: ShipState | null, estDamage: number | null,
   ): string {
     if (!tgtShip || tgtShip.destroyed || tgtShip.surrendered) return ''
-    if (tgtShip.side === 'neutral' && tgtShip.inspect && !state.flags[`halted:${tgtShip.id}`]) {
-      return `<div class="btnrow"><button data-act="demandSurrender">${esc(t('manevry.challenge'))}</button></div>`
-    }
     if (tgtShip.side !== 'enemy') {
       // neválečný neutrál — výzva nedává smysl (disabled s vysvětlením)
       return `<div class="btnrow"><button disabled title="${esc(t('sur.neutralTip'))}">`
