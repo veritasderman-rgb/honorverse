@@ -117,7 +117,7 @@ const scenario: Scenario = {
     // volba m23
     kdyz('trg-varovani', [cas(20), flag(VAROVAT)], volani('ortizova',
       'Komisařka Ortizová, civilní doky. Vaše varování jsem přečetla nahlas a generál-komodor se to dozví ode mě.',
-      'Commissioner Ortiz, civilian docks. I have read your warning out loud, and the General-Commodore will hear about it from me.')),
+      'Commissar Ortiz, civilian docks. I have read your warning out loud, and the General-Commodore will hear about it from me.')),
     kdyz('trg-m14', [cas(240), flag(VAROVAT), flag('choice:m14:zastaven')], rec('soames',
       'Nejdřív se zeptat, potom střílet. Začíná z toho být zvyk, pane admirále.',
       'Ask first, shoot later. It\'s turning into a habit, Admiral, sir.')),
@@ -171,7 +171,7 @@ const scenario: Scenario = {
 
     kdyz('trg-doky-bez', [znicena(PEVNOST), bezFlagu(VAROVAT)], nastav('doky-zasazeny'), volani('ortizova',
       'Komisařka Ortizová, civilní doky. Trosky dopadly na třetí dok a nikdo nám neřekl ani slovo, tak to říkám já vám.',
-      'Commissioner Ortiz, civilian docks. The debris came down on dock three and nobody said a word to us, so I am saying it to you.')),
+      'Commissar Ortiz, civilian docks. The debris came down on dock three and nobody said a word to us, so I am saying it to you.')),
     kdyz('trg-doky-varovany', [flag(mimo(PEVNOST)), flag(VAROVAT)], rec('comms',
       'Trosky míří na doky, pane, a doky jsou prázdné. Svítí tam jenom školka, někdo nezhasnul.',
       'The debris is heading for the docks, sir, and the docks are empty. There\'s only a light on in the nursery, somebody forgot to switch it off.')),
@@ -212,8 +212,8 @@ export const mise23: BalikMise = {
     cs: {
       prolog:
         'Dva dreadnoughty, jeden bitevní křižník a plošiny, které Admiralita posbírala po celém '
-        + 'Avalonu, včetně dvou z muzea. Tak velkou stěnu jsi nevedl od Cádizu. Na tvojí mapě je '
-        + 'Sevilla kolečko s číslem čtyřicet, to jsou roky. Postavil ji muž, který předtím stavěl '
+        + 'Avalonu, včetně dvou z muzea. Tak velkou stěnu jsi nevedl od Cádizu. Tvoje mapa '
+        + 'má u Sevilly kolečko s číslem čtyřicet, to jsou roky. Postavil ji muž, který předtím stavěl '
         + 'katedrály, a Lindqvistová má jeho výkresy rozložené po celé strojovně. Hned vedle '
         + 'pevnosti je druhé kolečko, menší, a u něj nikdo nenapsal nic. To jsou civilní doky.',
       epilog:
@@ -257,8 +257,8 @@ export const mise23: BalikMise = {
         r('xo', 'Tu větu uslyší i pevnost. Stráže se probudí a do dvou hodin přiletí posily.',
           'The fortress will hear that sentence as well. The guards will wake, and within two hours there will be reinforcements.'),
         r('soames', 'Queipo nechal u Vesperu naše čluny být, madam.', 'At Vesper Queipo left our boats alone, ma\'am.'),
-        r('xo', 'Ano. A potom nám potopil zbytek stěny, protože mu to vyšlo časově.',
-          'He did. And he had sunk the rest of our wall because his timing was good.'),
+        r('xo', 'Nechal. Stěnu nám předtím potopil celou, ale čluny nechal.',
+          'He did. He had sunk our whole wall first, but he left the boats.'),
         r('lindqvist', 'Prošla jsem výkresy té pevnosti třikrát, admirále. Je postavená krásně a chybu jsem nenašla.',
           'I have been through that fortress\'s drawings three times, Admiral. She is beautifully built and I have not found a flaw.'),
       ],
@@ -292,7 +292,7 @@ export const mise23: BalikMise = {
           r('lindqvist', 'Omluvila. Ptal se, jestli držely svary na jižní straně, a já řekla, že až do konce.',
             'I did. He asked whether the welds on the south side had held, and I said right to the end.'),
           r('comms', 'Komisařka Ortizová četla to varování v rozhlase, pane. Vypnuli jí mikrofon a ona ho dočetla po chodbách.',
-            'Commissioner Ortiz read the warning over the tannoy, sir. They cut her microphone, so she finished it in the corridors.'),
+            'Commissar Ortiz read the warning over the tannoy, sir. They cut her microphone, so she finished it in the corridors.'),
           r('soames', 'Co s ní za to udělají?', 'What will they do to her for that?'),
           r('comms', 'Nevím. Od té doby je její kanál prázdný a já ho mám pořád puštěný.', 'I don\'t know. Her channel\'s been empty since, and I\'ve still got it open.'),
           sami('xo', 'To varování mohlo stát lodě a já bych vám to byla připomněla, admirále. Tuhle větu si napíšu i pro sebe.',
