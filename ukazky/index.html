@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Wall of Battle: bojová kamera</title>
-  <meta name="claude:search" content="Ukázka bojové kamery hry Wall of Battle: šestivteřinový 3D záběr raketové salvy křižníku Bastion na křižník Burgos nad planetou. Záběr jde přehrát znovu, oba modely volně otáčet a vypnout impelerový klín.">
+  <title>Wall of Battle: flotila a bojová kamera</title>
+  <meta name="claude:search" content="Ukázka 3D lodí hry Wall of Battle: sedmnáct tříd k volnému otáčení, posuvník poškození a záběry bojové kamery (salva, těžký zásah, kapitulace, zničení lodi).">
   <style>
     :root { color-scheme: dark }
     * { box-sizing: border-box }
@@ -17,18 +17,24 @@
     nav { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px }
     button { font: inherit; min-height: 44px; padding: 0 14px; color: #9fd8a0; background: #0b1a0ce0; border: 1px solid #2a5a2e; cursor: pointer }
     button[aria-pressed=true] { background: #2a5a2e; color: #eaffea }
-    button:focus-visible { outline: 2px solid #eaffea; outline-offset: 2px }
+    select, label { font: inherit; min-height: 44px; color: #9fd8a0; background: #0b1a0ce0; border: 1px solid #2a5a2e; padding: 0 10px }
+    label { display: flex; align-items: center; gap: 10px } input[type=range] { width: 150px; accent-color: #d8b34f }
+    label output { min-width: 3.4em; text-align: right; color: #eaffea }
+    @media (max-height: 460px), (max-width: 560px) { nav { padding: 6px; gap: 5px } button, select, label { padding: 0 8px; font-size: 12px } input[type=range] { width: 90px } }
+    button:focus-visible, select:focus-visible { outline: 2px solid #eaffea; outline-offset: 2px }
   </style>
 </head>
 <body>
-  <canvas id="platno" aria-label="3D scéna: salva křižníku Bastion na křižník Burgos"></canvas>
+  <canvas id="platno" aria-label="3D scéna: vybraná loď, tažením se otáčí"></canvas>
   <div id="titul" role="status"></div>
   <nav>
-    <button id="znovu">Přehrát znovu</button>
-    <button data-ukaz="zaber" aria-pressed="true">Záběr</button>
-    <button data-ukaz="bastion" aria-pressed="false">Bastion</button>
-    <button data-ukaz="burgos" aria-pressed="false">Burgos</button>
-    <button id="klin" aria-pressed="true">Klín</button>
+    <select id="lod" aria-label="Loď"></select>
+    <label>Poškození <input id="skoda" type="range" min="0" max="100" value="0"><output id="skoda-text">0 %</output></label>
+    <button id="klin" aria-pressed="false">Klín</button>
+    <button data-ukaz="salva" aria-pressed="false">Salva</button>
+    <button data-ukaz="tezkyZasah" aria-pressed="false">Těžký zásah</button>
+    <button data-ukaz="kapitulace" aria-pressed="false">Kapitulace</button>
+    <button data-ukaz="zniceni" aria-pressed="false">Zničení</button>
   </nav>
   <script type="module" src="./ukazka.ts"></script>
 </body>
