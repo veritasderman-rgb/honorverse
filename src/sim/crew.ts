@@ -4,6 +4,7 @@
  *   2. náhodné události posádky za boje (taktik / inženýr / spojař) —
  *      deterministicky ze state.rng, hlášky přes eventy se speaker.
  */
+import { giveLock, giveRepair, repairBonusAt } from './buffs'
 import { L, subsysL } from './lang'
 import type { Contact, RepairFocus, ShipState, Side, SimState, Subsystems } from './types'
 import {
@@ -56,7 +57,7 @@ export const REPAIR_GROUPS: Record<Exclude<RepairFocus, 'balanced'>, (keyof Subs
  * (ship.repairFocus) koncentruje čety: prioritní skupina ×3, ostatní ×0.5.
  */
 function updateRepairs(state: SimState, ship: ShipState, dt: number): void {
-  const boost = state.t < ship.buffs.repairUntil ? ship.buffs.repairBonus : 1
+  const boost = repairBonusAt(ship.buffs, state.t)
   const focus = ship.repairFocus ?? 'balanced'
   const focusKeys = focus === 'balanced' ? null : REPAIR_GROUPS[focus]
   for (const key of SUBSYSTEM_KEYS) {
@@ -114,8 +115,7 @@ function maybeCrewEvent(state: SimState, ship: ShipState, dt: number): void {
 
   if (roll < 1 / 3) {
     // (a) taktický důstojník: mezera v obranném vzorci → lock buff
-    ship.buffs.lockBonus = LOCK_BUFF
-    ship.buffs.lockUntil = state.t + LOCK_BUFF_TIME
+    giveLock(ship.buffs, LOCK_BUFF, state.t + LOCK_BUFF_TIME)
     state.events.push({
       t: state.t, kind: 'comm', shipId: ship.id, side: ship.side, speaker: 'tactical', slowdown: false, voId: 'crew-event-lock',
       text: `Našel jsem mezeru v jejich obranném vzorci — zámek našich raket +${Math.round(LOCK_BUFF * 100)} % `
@@ -126,8 +126,7 @@ function maybeCrewEvent(state: SimState, ship: ShipState, dt: number): void {
 
   if (roll < 2 / 3) {
     // (b) inženýr: dočasný boost polních oprav
-    ship.buffs.repairBonus = REPAIR_BUFF
-    ship.buffs.repairUntil = state.t + REPAIR_BUFF_TIME
+    giveRepair(ship.buffs, REPAIR_BUFF, state.t + REPAIR_BUFF_TIME)
     state.events.push({
       t: state.t, kind: 'comm', shipId: ship.id, side: ship.side, speaker: 'engineer', slowdown: false, voId: 'crew-event-repair',
       text: `Přepojil jsem záložní okruhy — opravy pojedou ${REPAIR_BUFF}× rychleji, `

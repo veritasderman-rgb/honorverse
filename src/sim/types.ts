@@ -150,6 +150,9 @@ export interface ShipBuffs {
   repairBonus: number
   /** sim čas konce repair bonusu */
   repairUntil: number
+  /** trvalý bonus odložený po dobu dočasného (viz sim/buffs.ts) */
+  lockBase?: number
+  repairBase?: number
 }
 
 /**
