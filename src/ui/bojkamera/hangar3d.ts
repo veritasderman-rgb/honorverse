@@ -20,7 +20,7 @@ const OTACENI = 0.16
 
 export class Hangar3D {
   private j: Jeviste
-  private uhel = -0.95
+  private uhel = -1.2
   private vyska = 0.32
   private setrvacnost = 0
   private tahne = false
@@ -29,7 +29,8 @@ export class Hangar3D {
   constructor(private platno: HTMLCanvasElement, zaklad: string, telefon: boolean, private klid: boolean) {
     this.j = new Jeviste(platno, { telefon, klid, zaklad, hangar: true })
     this.j.rucniKamera = true
-    this.j.scena.background = new T.Color(0x04080a)
+    this.j.r.toneMappingExposure = 1.55
+    this.j.scena.background = new T.Color(0x0c1a18)
     let x = 0, y = 0
     platno.style.touchAction = 'pan-y'
     platno.addEventListener('pointerdown', e => {
@@ -54,6 +55,8 @@ export class Hangar3D {
     const lod = this.j.ukazLod(l.model, l.zar, l.poskozeni, l.seed, l.jizvy)
     lod.klin.visible = false
     this.k = lod.meritko
+    // ukázat se má ten horší bok
+    if (l.poskozeni.bokL > l.poskozeni.bokP) this.uhel = 1.2
     this.lod = lod
     this.j.scena.add(plosina(lod.meritko, lod.obal.min.y))
   }
@@ -76,7 +79,7 @@ export class Hangar3D {
     const { kamera } = this.j
     const l = this.lod
     if (!l) return
-    const r = 39 * this.k * Math.max(1, 1.75 / this.j.pomer)
+    const r = 35 * this.k * Math.max(1, 1.75 / this.j.pomer)
     const c = Math.cos(this.vyska)
     kamera.position.set(Math.cos(this.uhel) * c, Math.sin(this.vyska), -Math.sin(this.uhel) * c).multiplyScalar(r)
     kamera.lookAt(V(0.3 * this.k, 1.1 * this.k, 0))
@@ -94,7 +97,7 @@ export class Hangar3D {
 /** obrysy hangárového stání pod lodí: jen pár tenkých čar, ať má loď kde stát */
 function plosina(k: number, dno: number): T.Group {
   const g = new T.Group()
-  const m = new T.LineBasicMaterial({ color: 0x2f7a52, transparent: true, opacity: 0.55 })
+  const m = new T.LineBasicMaterial({ color: 0x2f7a52, transparent: true, opacity: 0.4 })
   const kruh = (r: number): void => {
     const p = Array.from({ length: 97 }, (_, i) => V(Math.cos(i / 48 * Math.PI) * r, 0, Math.sin(i / 48 * Math.PI) * r))
     g.add(new T.Line(new T.BufferGeometry().setFromPoints(p), m))

@@ -356,6 +356,8 @@ export class Zaber3D extends Jeviste {
   private osud(x: Raketa, t: number, oko: T.Vector3, barvaObrany: T.Color): void {
     const konec = this.kde(x, x.konec)
     const po = t - x.konec
+    // výbuch úměrný lodi, ať torpédoborec v záblesku nezmizí
+    const velikost = Math.min(1.15, Math.max(0.6, this.cil!.meritko))
     if (x.osud === 'cm') {
       // protiraketa vyletí z cíle a potká raketu přesně v okamžiku sestřelu
       const od = x.konec - 0.95
@@ -411,7 +413,7 @@ export class Zaber3D extends Jeviste {
         x.terce.forEach((c, i) => {
           const s = po - 0.03 - i * 0.05
           if (s < 0) return
-          this.vybuch(c, s, i % 2 ? 1.9 : 2.9, x.sachta + i * 3)
+          this.vybuch(c, s, (i % 2 ? 1.9 : 2.9) * velikost, x.sachta + i * 3)
           // žhavý průstřel zůstává svítit do konce záběru
           const k = 0.55 + 0.45 * Math.sin(t * 19 + i * 2 + x.sachta)
           this.zare.pridej(c, 1.2, TEPLA, Math.min(1, s * 4) * (0.5 + 0.35 * k))

@@ -150,7 +150,7 @@ export class ZaberUdalosti {
     const u = Math.min(1, s / 1.6)
     j.zare.pridej(p, 46 * k, BILA, Math.max(0, 1 - s / 0.4) ** 2 * 1.15 * jas, HVEZDA)
     j.zare.pridej(p, 30 * k * (0.5 + u), TEPLA, (1 - u) ** 3 * 1.2 * jas)
-    j.zare.pridej(p, (6 + u * 44) * k, MODRA, (1 - u) ** 2 * 0.3 * jas, PRSTENEC)
+    j.zare.pridej(p, (6 + u * 44) * k, MODRA, (1 - u) ** 2 * 0.34 * jas * Math.min(1, s * 3), PRSTENEC)
     j.bleskni(p.clone().add(V(0, 4 * k, this.strana * 9 * k)), TEPLA, Math.exp(-s * 2.4) * 420 * jas)
     const q = nahoda(77)
     for (let i = 0; i < 15; i++) {
@@ -171,8 +171,8 @@ export class ZaberUdalosti {
       const rych = 2.5 + q() ** 2 * 11
       const p = d.multiplyScalar((1.5 + rych * (1 - Math.exp(-s * 0.7))) * k).add(V(this.lom, 0, 0))
       kv.setFromAxisAngle(V(q() - 0.5, q() - 0.5, q() - 0.5).normalize(), q() * 6 + s * (0.6 + q() * 2.5))
-      const r = (0.16 + q() ** 3 * 0.95) * k
-      m.compose(p, kv, V(r * (1 + q() * 1.6), r * 0.28, r * (0.5 + q() * 0.7)))
+      const r = (0.14 + q() ** 3 * 0.55) * k
+      m.compose(p, kv, V(r * (1 + q() * 1.6), r * 0.45, r * (0.5 + q() * 0.7)))
       this.trisky!.setMatrixAt(i, m)
     }
     this.trisky!.instanceMatrix.needsUpdate = true

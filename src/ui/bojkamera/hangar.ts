@@ -90,7 +90,7 @@ async function rozjed(box: HTMLElement, v: VolbyHangaru, poskozeni: Poskozeni, j
 
 function smycka(box: HTMLElement, platno: HTMLCanvasElement, h: Hangar3D, telefon: boolean): void {
   const vynutit = maGrafiku.vynutit()
-  const kvalita = new Kvalita(telefon ? 2 : 1)
+  const kvalita = new Kvalita(telefon ? 1 : 0) // plátno je malé, ostrost stojí málo
   let rozmer = ''
   let cas = 0
   let minule = performance.now()
