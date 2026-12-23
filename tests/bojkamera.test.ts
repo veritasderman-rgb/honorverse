@@ -276,7 +276,7 @@ describe('rozvržení a soubory', () => {
     const line = new Set([
       'scena.ts', 'lode.ts', 'materialy.ts', 'prostredi.ts', 'efekty.ts',
       'jeviste.ts', 'povrch.ts', 'zaberUdalosti.ts', 'hangar3d.ts',
-      'kulisy.ts', 'zaberEnergie.ts', 'zaberSkoku.ts', 'zaberFlotily.ts',
+      'kulisy.ts', 'zaberEnergie.ts', 'zaberSkoku.ts', 'zaberFlotily.ts', 'okoli.ts',
     ])
     for (const f of readdirSync(slozka)) {
       if (line.has(f)) continue

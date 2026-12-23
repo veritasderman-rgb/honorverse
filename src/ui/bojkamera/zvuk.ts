@@ -4,7 +4,8 @@
  * co má zaznít v nejbližších okamžicích, takže zpomalený obraz zvuku neuteče.
  * Patří do líného balíku se scénou.
  */
-import type { Zvuk } from './zvukPlan'
+import type { Kandidat } from './rozhodujici'
+import { zvukyZaberu, type Zvuk } from './zvukPlan'
 
 /** o kolik napřed se zvuk naplánuje (s) — víc než jeden pomalý snímek */
 const PREDSTIH = 0.12
@@ -225,6 +226,10 @@ export class ZvukZaberu {
     }
   }
 }
+
+/** zvuk daného záběru na výstupu hry */
+export const ozvucZaber = (v: { ctx: BaseAudioContext; vystup: AudioNode; sum: AudioBuffer }, k: Kandidat, stropLodi?: number): ZvukZaberu =>
+  new ZvukZaberu(v.ctx, v.vystup, v.sum, zvukyZaberu(k, stropLodi))
 
 /** celý záběr do vyrovnávací paměti (ukázka a video) */
 export async function nahrajZvuk(plan: readonly Zvuk[], delka: number, takt = 48_000): Promise<AudioBuffer> {

@@ -22,7 +22,7 @@ import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from stavebnice import Lod
 from zapis import slouci, uloz_glb, zastin
-from lode_seznam import KULISY, LODE, MERITKO
+from lode_seznam import KULISY, LODE, MERITKO, ZMENSENI
 
 VYSTUP, *VYBER = sys.argv[1:]
 os.makedirs(VYSTUP, exist_ok=True)
@@ -36,4 +36,6 @@ for jmeno in VYBER or VSE:
         s = Lod(blizko, seed); s.meritko = MERITKO.get(jmeno, 1.0); stavba(s); ob, meta = slouci(s, jmeno)
         for u in UCHYTY: s.body.setdefault(u, [])
         ao = zastin(ob, 2.6, 64 if blizko else 96)
+        # UV jsou 16bitové a končí na 32 jednotkách: větší kulisa se uloží zmenšená, hra ji zase zvětší
+        for v in ob.data.vertices: v.co *= ZMENSENI.get(jmeno, 1.0)
         uloz_glb(os.path.join(VYSTUP, jmeno + ('' if blizko else '-mala') + '.glb'), jmeno, ob, meta, ao, s.body)

@@ -11,6 +11,7 @@ import { stranaTridy } from '../src/ui/bojkamera/lodMise'
 import type { Flotila } from '../src/ui/bojkamera/flotila'
 import { titulekKandidata, type Titulek } from '../src/ui/bojkamera/popis'
 import { BEZ_POSKOZENI, poskozeniZeStavu, type Poskozeni } from '../src/ui/bojkamera/poskozeni'
+import { MISTA, SABLONY, VYCHOZI, type Misto } from '../src/ui/bojkamera/mista'
 import { MODELY, zarStrany } from '../src/ui/bojkamera/pravidla'
 import type { Kandidat } from '../src/ui/bojkamera/rozhodujici'
 import type { LodVZaberu, Osud, VysledekSalvy } from '../src/ui/bojkamera/salvy'
@@ -52,6 +53,16 @@ function stav(x: number, id = trida): Poskozeni {
 
 const portret = (id: number, tr: string, s: Side, jmeno: string, p: Poskozeni): LodVZaberu =>
   ({ id, trida: tr, jmeno, strana: s, kurz: s === 'player' ? 0.35 : 2.2, klin: true, odval: null, poskozeni: p })
+
+const JMENA_MIST: Record<string, string> = {
+  vychozi: 'Volná bitva', mission00: 'Akademie', mission01: 'Mise 1 Strážná brána', mission02: 'Mise 2 Pomezí', mission03: 'Mise 3 Q-loď',
+  mission04: 'Mise 4 Cádiz potichu', mission05: 'Mise 5 Stanice Zeta', mission06: 'Mise 6 Tharsis', mission07: 'Mise 7 Zlatá flotila',
+  mission08: 'Mise 8 Kaledonie', mission09: 'Mise 9 Křižovatka', mission10: 'Mise 10 Cádiz', mission11: 'Mise 11 Avalon Prime',
+  side01: 'Tísňové volání', side02: 'Pirátský sklad', side03: 'Předsunutá hlídka', poleVraku: 'Pole vraků', lodenice: 'Loděnice',
+  taborNaMesici: 'Tábor na měsíci', hlavniSvet: 'Dorada', minovePole: 'Minové pole', asteroidy: 'Asteroidy',
+}
+const mista: Record<string, Misto> = { vychozi: VYCHOZI, ...MISTA, ...SABLONY }
+let misto = parametry.get('misto') ?? 'vychozi'
 
 const jmenoTridy = (id: string): string => SHIP_CLASSES[id].name
 
@@ -123,7 +134,7 @@ function ozvuc(k: Kandidat): void {
 }
 
 function ukazKandidata(k: Kandidat): void {
-  zaber.nastavKandidata(k, '#0e2418')
+  zaber.nastavKandidata(k)
   popis = titulekKandidata(k)
   vysledekOd = k.typ === 'flotila' ? 0.9 : k.typ === 'salva' ? zaber.delka - 1.4 : k.typ === 'skok' ? 4.4 : k.typ === 'energie' ? 3.8 : 2.4
   if (bezi) ozvuc(k)
@@ -151,6 +162,7 @@ async function prepni(co: string): Promise<void> {
   if (co === 'flotila') await zaber.pripravFlotilu([...VLAJKOVE, ...CIZI].map(x => MODELY[x]))
   await zaber.priprav([MODELY[trida], cizi, ...(co === 'skok' ? ['sokol'] : trida === 'ca-bastion' ? ['burgos'] : [])])
   if (co === 'plosiny') await zaber.pripravPlosiny()
+  await zaber.pripravMisto(mista[misto] ?? VYCHOZI)
   if (ukaz !== co) return
   ovladani?.dispose()
   ovladani = null
@@ -193,6 +205,9 @@ function smycka(ted: number): void {
 const vyber = $<HTMLSelectElement>('lod')
 for (const id of Object.keys(MODELY)) vyber.add(new Option(`${jmenoTridy(id)} · ${SHIP_CLASSES[id].hullCode}`, id, false, id === trida))
 vyber.onchange = () => { trida = vyber.value; void prepni('lod') }
+const vyberMista = $<HTMLSelectElement>('misto')
+for (const id of Object.keys(mista)) vyberMista.add(new Option(JMENA_MIST[id] ?? id, id, false, id === misto))
+vyberMista.onchange = () => { misto = vyberMista.value; void prepni(ukaz) }
 const posuvnik = $<HTMLInputElement>('skoda')
 function ukazSkodu(): void { posuvnik.value = String(Math.round(skoda * 100)); $('skoda-text').textContent = `${posuvnik.value} %` }
 posuvnik.oninput = () => {
@@ -227,6 +242,7 @@ Object.assign(window, {
       return [b.getChannelData(0), b.getChannelData(1)]
     },
     stav, stranaTridy, zarStrany,
+    MISTA_ID: Object.keys(mista), misto: (id: string) => { misto = id },
     stuj: () => { bezi = false },
     vyber: async (id: string, s: number, k: boolean) => { trida = id; skoda = s; klin = k; await prepni('lod') },
   },

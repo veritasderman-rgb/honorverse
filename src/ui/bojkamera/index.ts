@@ -27,8 +27,7 @@ import { SberacSalv } from './salvy'
 import type { Obdelnik, Zaber3D } from './scena'
 import { chystaSeSkok, skokNaKonci, type Skok } from './skok'
 import { SberacUdalosti } from './udalosti'
-import type { ZvukZaberu } from './zvuk'
-import { zvukyZaberu } from './zvukPlan'
+import type { ozvucZaber, ZvukZaberu } from './zvuk'
 
 /** '1' zapnuto, '0' vypnuto, jinak výchozí podle nastavení pohybu v systému */
 const KLIC = 'wob-bojkamera'
@@ -75,7 +74,7 @@ export class BojovaKamera {
   /** mise skončila skokem za hyperlimit; pustí se nad obrazovkou výsledku */
   private skok: Skok | null = null
   private zvuk: ZvukZaberu | null = null
-  private zvukZaberu: typeof ZvukZaberu | null = null
+  private ozvucZaber: typeof ozvucZaber | null = null
   /** nejsilnější okamžik mise — nabízí se k přehrání až na obrazovce výsledku */
   private okamzik: Kandidat | null = null
   private rezie = new Rezie()
@@ -188,7 +187,7 @@ export class BojovaKamera {
 
   private pripraveno(k: Kandidat): boolean {
     const z = this.zaber
-    if (!z) return false
+    if (!z || !z.maMisto) return false
     if (k.typ === 'flotila') return z.maFlotilu(modelyFlotily(k.flotila))
     return z.maModely(tridyKandidata(k).map(x => MODELY[x])) && (k.typ !== 'salva' || !k.salva.plosiny || z.maPlosiny)
   }
@@ -218,7 +217,7 @@ export class BojovaKamera {
     if (this.zaber?.maFlotilu(m)) return
     this.stahniJednou('flotila', async () => {
       await (this.priprava ??= this.priprav(m[0]))
-      await this.zaber?.pripravFlotilu(m)
+      await Promise.all([this.zaber?.pripravFlotilu(m), this.pripravMisto()])
     })
   }
 
@@ -255,15 +254,16 @@ export class BojovaKamera {
   /** postaví scénu (jednou) a stáhne modely; po nezdaru zůstane `nejde` */
   private async pripravModely(modely: string[]): Promise<void> {
     await (this.priprava ??= this.priprav(modely[0]))
-    await this.zaber?.priprav(modely)
+    // místo se mění jen s misí; stahuje se souběžně s loděmi
+    await Promise.all([this.zaber?.priprav(modely), this.pripravMisto()])
   }
 
   private async priprav(model: string): Promise<void> {
     if (!maGrafiku()) { this.nejde = true; return }
     this.telefon = jeTelefon()
     this.postavVrstvu()
-    const { Zaber3D, ZvukZaberu } = await import('./scena')
-    this.zvukZaberu = ZvukZaberu
+    const { Zaber3D, ozvucZaber } = await import('./scena')
+    this.ozvucZaber = ozvucZaber
     const z = new Zaber3D(this.platno, { telefon: this.telefon, klid: this.klid, zaklad: import.meta.env.BASE_URL })
     await z.priprav([model])
     const c = this.kontejner.getBoundingClientRect()
@@ -271,6 +271,11 @@ export class BojovaKamera {
     if (ms > NEUNOSNE && !this.vynutit) { this.vzdat(); z.zlikviduj(); return }
     this.kvalita = new Kvalita(this.telefon ? 2 : 0)
     this.zaber = z
+  }
+
+  /** místo právě hrané mise; samo se pozná, jestli se od minula změnilo */
+  private pripravMisto(): Promise<void> | undefined {
+    return this.zaber?.pripravMisi(this.mise, this.nadech, SCENARIOS[this.mise]?.decor)
   }
 
   private postavStyl(): void {
@@ -310,7 +315,7 @@ export class BojovaKamera {
 
   private nastavZaber(k: Kandidat): void {
     const z = this.zaber!
-    z.nastavKandidata(k, this.nadech)
+    z.nastavKandidata(k)
     this.delka = z.delka
     this.bezi = k
     this.t = 0
@@ -395,8 +400,8 @@ export class BojovaKamera {
     this.zvuk?.konec()
     this.zvuk = null
     const v = AudioManager.vystupZaberu()
-    if (!v || !this.zvukZaberu) return
-    this.zvuk = new this.zvukZaberu(v.ctx, v.vystup, v.sum, zvukyZaberu(k, this.zaber?.stropLodi))
+    if (!v || !this.ozvucZaber) return
+    this.zvuk = this.ozvucZaber(v, k, this.zaber?.stropLodi)
     this.zvuk.krok(0)
     AudioManager.behemZaberu(true)
   }

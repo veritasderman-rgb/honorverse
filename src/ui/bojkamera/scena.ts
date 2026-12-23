@@ -12,13 +12,14 @@ import { HVEZDA, OHEN, PRSTENEC } from './efekty'
 import {
   BILA, hladce, Jeviste, mix, MODRA, PAPRSEK, TEPLA, V, type VolbyJeviste, type Zaber,
 } from './jeviste'
+import type { DecorField } from '../../sim/types'
 import type { Kulisa } from './kulisy'
 import type { Lod3D } from './lode'
 import { nahoda } from './materialy'
+import { mistoMise } from './mista'
 import type { Zar } from './pravidla'
 import type { Kandidat } from './rozhodujici'
 import type { Osud, VysledekSalvy } from './salvy'
-import type { UdalostLodi } from './udalosti'
 import { ZaberEnergie } from './zaberEnergie'
 import { ZaberFlotily } from './zaberFlotily'
 import { ZaberSkoku } from './zaberSkoku'
@@ -26,7 +27,7 @@ import { ZaberUdalosti } from './zaberUdalosti'
 
 export { DELKA }
 export { Jeviste, type Obdelnik } from './jeviste'
-export { ZvukZaberu, nahrajZvuk } from './zvuk'
+export { nahrajZvuk, ozvucZaber, ZvukZaberu } from './zvuk'
 export { Hangar3D, type LodVHangaru } from './hangar3d'
 
 /** zkrácená vzdálenost lodí (loď měří 30) */
@@ -81,6 +82,7 @@ export class Zaber3D extends Jeviste {
   /** předehra: o kolik je plán salvy posunutý (plošiny) */
   private posun = 0
   private tlum = 1
+  private idMise: string | null = null
   private plosiny: Kulisa | null = null
   private mistaPlosin: T.Vector3[] = []
   /** ze které strany plošin se točí jejich odpal */
@@ -100,13 +102,21 @@ export class Zaber3D extends Jeviste {
   /** délka právě připraveného záběru (s) */
   get delka(): number { return this.zaber?.delka ?? DELKA + this.posun }
 
+  /** místo podle mise; opakované volání pro tutéž misi nic nestojí */
+  async pripravMisi(id: string, ambient?: string, decor?: readonly DecorField[]): Promise<void> {
+    if (this.idMise === id) return
+    this.idMise = id
+    await this.pripravMisto(mistoMise(id, ambient, decor))
+  }
+
   /** postaví záběr podle druhu okamžiku */
-  nastavKandidata(k: Kandidat, nadech?: string): void {
-    if (k.typ === 'salva') { this.nastav(k.salva, nadech); return }
+  nastavKandidata(k: Kandidat): void {
+    this.probitvu(k.typ === 'flotila')
+    this.prazdno(k.typ === 'skok')
+    if (k.typ === 'salva') { this.nastav(k.salva); return }
     this.skryjVse()
     this.v = null
     this.ukazana = null
-    this.nadech(nadech)
     this.zaber?.zrus()
     this.zaber = null
     if (this.plosiny) this.plosiny.skupina.visible = false
@@ -116,9 +126,6 @@ export class Zaber3D extends Jeviste {
         : k.typ === 'skok' ? new ZaberSkoku(this, k.skok, klid)
           : new ZaberFlotily(this, k.flotila, klid)
   }
-
-  /** zkratka pro ukázku */
-  nastavUdalost(u: UdalostLodi, nadech?: string): void { this.nastavKandidata({ typ: 'udalost', udalost: u }, nadech) }
 
   /** plošiny se stahují zvlášť, až když nějaká salva z plošin opravdu letí */
   async pripravPlosiny(): Promise<void> {
@@ -167,6 +174,8 @@ export class Zaber3D extends Jeviste {
   }
 
   override ukazLod(...a: Parameters<Jeviste['ukazLod']>): Lod3D {
+    this.probitvu(false)
+    this.prazdno(false)
     this.v = null
     this.zaber?.zrus()
     this.zaber = null
@@ -175,7 +184,7 @@ export class Zaber3D extends Jeviste {
   }
 
   /** postaví záběr podle výsledku salvy */
-  nastav(v: VysledekSalvy, nadech?: string): void {
+  private nastav(v: VysledekSalvy): void {
     this.skryjVse()
     this.zaber?.zrus()
     this.zaber = null
@@ -190,7 +199,6 @@ export class Zaber3D extends Jeviste {
     this.strelec = strelec
     this.cil = cil
     this.posledniStrih = -1
-    this.nadech(nadech)
     this.strana = d.strana
     this.stranaCile = d.stranaCile
     const bok = this.smerOdpalu.copy(d.bok)
@@ -453,7 +461,7 @@ export class Zaber3D extends Jeviste {
         this.stuhy.pridej(body, oko, barvaObrany, u => 0.2 * (1 - u * 0.6), u => (1 - u) ** 1.5 * 1.3 * s)
         if (po < 0) this.zare.pridej(body[0], 1.1, barvaObrany, 1.6)
       }
-      if (po >= 0) this.vybuch(konec, po, 3.2, x.sachta)
+      if (po >= 0) this.vybuch(konec, po, 2.8, x.sachta, 0.45)
     } else if (x.osud === 'pdlc') {
       // laserové věžičky: svazek krátkých pulzů, poslední trefí
       for (const [d, mimo] of [[-0.2, 1.8], [-0.09, 0.8], [0, 0]] as const) {
@@ -463,7 +471,7 @@ export class Zaber3D extends Jeviste {
         this.stuhy.pridej([x.obrana, p], oko, barvaObrany, () => 0.17, () => 2.4 * (1 - s / 0.11))
         this.zare.pridej(x.obrana, 1.5, barvaObrany, 1.6 * (1 - s / 0.11))
       }
-      if (po >= 0) this.vybuch(konec, po, 3.4, x.sachta)
+      if (po >= 0) this.vybuch(konec, po, 3, x.sachta, 0.5)
     } else if (x.osud === 'klin') {
       if (po >= 0 && po < 1) {
         this.vybuch(konec, po, 3.8, x.sachta)

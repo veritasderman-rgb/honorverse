@@ -4,7 +4,7 @@
  */
 import * as T from 'three'
 import { KAPITULACE, TEZKY, ZNICENI } from './casovani'
-import { HVEZDA, OHEN, PRSTENEC } from './efekty'
+import { HVEZDA, OHEN, VLNA } from './efekty'
 import { BILA, hladce, mix, MODRA, PAPRSEK, TEPLA, V, type Jeviste, type Zaber } from './jeviste'
 import { nastavKlin, type Lod3D } from './lode'
 import { nahoda } from './materialy'
@@ -148,16 +148,16 @@ export class ZaberUdalosti implements Zaber {
     const p = V(this.lom, 0, 0)
     const jas = this.klid ? 0.35 : 1
     const u = Math.min(1, s / 1.6)
-    j.zare.pridej(p, 46 * k, BILA, Math.max(0, 1 - s / 0.4) ** 2 * 1.15 * jas, HVEZDA)
-    j.zare.pridej(p, 30 * k * (0.5 + u), TEPLA, (1 - u) ** 3 * 1.2 * jas)
-    j.zare.pridej(p, (6 + u * 44) * k, MODRA, (1 - u) ** 2 * 0.34 * jas * Math.min(1, s * 3), PRSTENEC)
-    j.bleskni(p.clone().add(V(0, 4 * k, this.strana * 9 * k)), TEPLA, Math.exp(-s * 2.4) * 420 * jas)
+    j.zare.pridej(p, 32 * k, BILA, Math.max(0, 1 - s / 0.4) ** 2 * 0.6 * jas, HVEZDA)
+    j.zare.pridej(p, 24 * k * (0.5 + u), TEPLA, (1 - u) ** 4 * 0.6 * jas)
+    j.zare.pridej(p, (6 + u * 44) * k, MODRA, (1 - u) ** 2 * 0.5 * jas * Math.min(1, s * 3), VLNA, u)
+    j.bleskni(p.clone().add(V(0, 4 * k, this.strana * 9 * k)), TEPLA, Math.exp(-s * 2.4) * 260 * jas)
     const q = nahoda(77)
     for (let i = 0; i < 15; i++) {
       const d = V((q() - 0.5) * 17, (q() - 0.5) * 7, (q() - 0.5) * 9).multiplyScalar((0.6 + u * 1.1) * k)
       const r = (2.6 + q() * 5) * (0.5 + u * 0.8) * k
       const stari = s / (1.3 + q() * 1.2)
-      if (stari < 1) j.zare.pridej(d.add(p), r, BILA, 0.95 * jas * Math.min(1, (1 - stari) * 3), OHEN, stari)
+      if (stari < 1) j.zare.pridej(d.add(p), r * 0.85, BILA, 0.34 * jas * Math.min(1, (1 - stari) * 3), OHEN, stari)
     }
   }
 
@@ -193,7 +193,7 @@ export class ZaberUdalosti implements Zaber {
     for (let n = 0; n < kolik; n++) {
       const c = this.body[(i * 2 + n) % 6]
       if (s < 0.4) j.stuhy.pridej([od, c], j.kamera.position, PAPRSEK, () => 0.2 * k, () => 2.6 * Math.min(1, s / 0.03) * (1 - s / 0.4) ** 1.4)
-      j.vybuch(c, s - 0.03 - n * 0.05, (n % 2 ? 1.9 : 2.8) * k, i * 3 + n)
+      j.vybuch(c, s - 0.03 - n * 0.05, (n % 2 ? 1.6 : 2.3) * k, i * 3 + n, 0.5)
     }
     j.bleskni(this.body[i % 6].clone().lerp(od, 0.12), TEPLA, Math.exp(-s * 3.2) * 90)
   }

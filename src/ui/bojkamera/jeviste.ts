@@ -17,7 +17,9 @@ import {
 import { nahoda, Povrchy, type Vzhled } from './materialy'
 import { BEZ_POSKOZENI, type Poskozeni } from './poskozeni'
 import { MAX_LODI, MODELY, zarStrany, type Zar } from './pravidla'
-import { odrazy, postavProstredi, type Prostredi } from './prostredi'
+import { VYCHOZI, type Misto as MistoMise } from './mista'
+import { postavOkoli, type Okoli } from './okoli'
+import { odrazy, postavProstredi, smerV, type Prostredi } from './prostredi'
 import type { LodVZaberu } from './salvy'
 
 export interface Obdelnik { x: number; y: number; w: number; h: number }
@@ -85,8 +87,14 @@ export class Jeviste {
   readonly slunce = new T.DirectionalLight(0xffe4c4, 6.2)
   private protisvetlo = new T.DirectionalLight(0x5a9fe8, 1.5)
   private blesk = new T.PointLight(0xffffff, 0, 90, 1.6)
+  private obloha = new T.HemisphereLight(0x9fc0dc, 0x24465c, 0.5)
   protected svet: Prostredi | null = null
+  private mise: MistoMise | null = null
+  private okoli: Okoli | null = null
+  /** o kolik ustoupí okolí za děj (velká bitva potřebuje víc místa) */
+  private odstup = 0
   private stupen = 0
+  private stranaOblohy = 1
   protected rozmer = { w: 1, h: 1, volno: { x: 0, y: 0, w: 1, h: 1 } as Obdelnik }
 
   private povrchy: Povrchy
@@ -118,7 +126,7 @@ export class Jeviste {
     s.normalBias = 0.05
     this.slunce.castShadow = !o.telefon
     this.scena.add(this.slunce, this.slunce.target, this.protisvetlo, this.protisvetlo.target, this.blesk,
-      new T.HemisphereLight(0x9fc0dc, 0x24465c, 0.5), this.zare.mesh, this.stuhy.mesh)
+      this.obloha, this.zare.mesh, this.stuhy.mesh)
   }
 
   // ---- modely ----
@@ -129,7 +137,10 @@ export class Jeviste {
   /** stáhne chybějící modely; shadery se přeloží předem, ať první snímek necukne */
   async priprav(modely: readonly string[]): Promise<void> {
     if (this.o.hangar) { if (!this.scena.environment) odrazy(this.r, this.scena) } else {
-      this.svet ??= postavProstredi(this.r, this.scena, this.o.telefon)
+      if (!this.svet) {
+        this.svet = postavProstredi(this.r, this.scena, this.o.telefon)
+        this.svetlaMista(this.mise ?? VYCHOZI)
+      }
     }
     await Promise.all(modely.map(m => this.stahni(m)))
     this.uklid(modely)
@@ -166,10 +177,10 @@ export class Jeviste {
   }
 
   /** kulisa ze souboru models/<jmeno>.glb; telefon dostane zjednodušenou */
-  async kulisa(jmeno: string, max: number, vzhled?: Vzhled, zar: Zar = 'civil'): Promise<Kulisa> {
+  async kulisa(jmeno: string, max: number, vzhled?: Vzhled, zar: Zar = 'civil', stin = !this.o.telefon): Promise<Kulisa> {
     let s = this.male.get(jmeno)
     if (!s) this.male.set(jmeno, s = await nactiSablonu(jmeno, this.o.zaklad, this.o.telefon))
-    return postavKulisu(s, max, zar, this.povrchy, !this.o.telefon, vzhled)
+    return postavKulisu(s, max, zar, this.povrchy, stin, vzhled)
   }
 
   private stahni(m: string): Promise<void> {
@@ -259,6 +270,56 @@ export class Jeviste {
   /** vyklidí jeviště */
   skryjVse(): void { for (const l of this.obsazeni) if (l) l.skupina.visible = false }
 
+  // ---- místo ----
+
+  /** přesune jeviště na místo mise; kulisy se stáhnou, chybějící se vynechá */
+  async pripravMisto(m: MistoMise): Promise<void> {
+    if (this.mise === m) return
+    this.mise = m
+    this.okoli?.zrus()
+    this.okoli = null
+    if (!this.svet) { await this.priprav([]); if (this.mise !== m) return } else this.svetlaMista(m)
+    const okoli = await postavOkoli(m, {
+      telefon: this.o.telefon, zaklad: this.o.zaklad, kulisa: (j, n, v, z) => this.kulisa(j, n, v, z, false),
+    }, this.svet!)
+    // mezitím mohla začít jiná mise
+    if (this.mise !== m) { okoli.zrus(); return }
+    this.scena.add(okoli.skupina)
+    okoli.skupina.scale.z = this.stranaOblohy
+    // shadery kulis přeložit předem, ať první snímek záběru necukne
+    await this.r.compileAsync(this.scena, this.kamera).catch(() => { /* přeloží se při kreslení */ })
+    if (this.mise !== m) { okoli.zrus(); return }
+    this.okoli = okoli
+  }
+  /** je místo mise postavené? záběr počká, jinak by se kulisy zjevily uprostřed */
+  get maMisto(): boolean { return this.okoli !== null }
+
+  private svetlaMista(m: MistoMise): void {
+    this.svet!.nastav(m)
+    this.slunce.color.set(m.hvezda.barva).lerp(BILA, 0.25)
+    this.slunce.intensity = 6.2 * (m.hvezda.sila ?? 1)
+    const odraz = new T.Color(m.odraz ?? m.planeta?.vzduch ?? m.mlha[0])
+    const hsl = { h: 0, s: 0, l: 0 }
+    odraz.getHSL(hsl)
+    this.protisvetlo.color.setHSL(hsl.h, Math.min(0.75, hsl.s), 0.62)
+    this.obloha.groundColor.setHSL(hsl.h, Math.min(0.5, hsl.s), 0.25)
+    // vzdálené kulisy se noří do barvy mlhoviny, loď před nimi vyniká
+    const zavoj = new T.Color(m.mlha[0]).multiplyScalar(0.05).add(new T.Color(0.004, 0.006, 0.01))
+    this.scena.fog = new T.Fog(zavoj, 130, 1150)
+  }
+
+  /** velká bitva: kamení ustoupí za stěnu a stavby se natočí tam, kam se dívá kamera */
+  probitvu(ano: boolean): void {
+    this.odstup = ano ? 260 : 0
+    this.okoli?.stavby?.rotation.set(0, ano ? -1.22 : 0, 0)
+    this.okoli?.stavby?.position.set(0, 0, ano ? 140 : 0)
+  }
+  /** jen hvězdy a mlhovina: skok se odehrává daleko od planet */
+  prazdno(ano: boolean): void {
+    this.svet?.bezPlanet(ano)
+    if (this.okoli) this.okoli.skupina.visible = !ano
+  }
+
   /** volný pohled na jednu loď (ukázka, hangár) */
   ukazLod(model: string, zar: Zar, p?: Poskozeni, seed = 1, jizvy: Poskozeni | null = null, strana = 1): Lod3D {
     this.skryjVse()
@@ -267,7 +328,7 @@ export class Jeviste {
     l.skupina.rotation.set(0, 0, 0)
     l.trup.rotation.x = 0
     this.stav(l, p, seed, jizvy)
-    this.svet?.zrcadli(strana)
+    this.zrcadli(strana)
     this.nasvit(V(), V(0.5, 0.75, 0.62 * strana), l.meritko)
     return l
   }
@@ -314,6 +375,14 @@ export class Jeviste {
 
   nasvit(kolem: T.Vector3, smer: T.Vector3, meritko = 1): void {
     const s = smer.clone().normalize()
+    if (this.mise) {
+      // hlavní světlo patří režii záběru, hvězda místa ho jen stočí: loď musí být čitelná vždycky
+      const h = smerV(this.mise.hvezda.smer)
+      s.x += Math.sign(h.x) * 0.3
+      s.y += (h.y - 0.35) * 0.5
+      s.normalize()
+      if (this.okoli) this.okoli.skupina.position.set(kolem.x, 0, kolem.z - this.odstup * this.stranaOblohy)
+    }
     this.slunce.position.copy(kolem).addScaledVector(s, 70 * Math.max(1, meritko))
     this.slunce.target.position.copy(kolem)
     // stínová mapa se roztáhne jen kvůli lodi, která by se do ní nevešla
@@ -333,8 +402,11 @@ export class Jeviste {
   /** poměr stran volné plochy — na výšku kamera poodstoupí */
   get pomer(): number { return this.rozmer.volno.w / this.rozmer.volno.h }
 
-  zrcadli(strana: number): void { this.svet?.zrcadli(strana) }
-  nadech(barva: string | undefined): void { this.svet?.nadech(barva) }
+  zrcadli(strana: number): void {
+    this.stranaOblohy = strana
+    this.svet?.zrcadli(strana)
+    if (this.okoli) this.okoli.skupina.scale.z = strana
+  }
 
   /** snímek v čase t (s): efekty se skládají od nuly, takže je to čistá funkce času */
   vykresli(t: number, kresli: () => void): void {
@@ -343,6 +415,7 @@ export class Jeviste {
     this.stuhy.zacni()
     this.blesk.intensity = 0
     kresli()
+    this.okoli?.snimek(t)
     this.zare.konec()
     this.stuhy.konec()
     this.svet?.obloha.position.copy(this.kamera.position)
@@ -397,7 +470,7 @@ export class Jeviste {
     const u = s / 1.3
     this.zare.pridej(p, r * (0.45 + 0.75 * u ** 0.45), BILA, jas, OHEN, u)
     this.zare.pridej(p, r * 1.3, TEPLA, Math.exp(-s * 10) * 0.28)
-    this.zare.pridej(p, r * 1.9, BILA, Math.max(0, 1 - s / 0.13) * 0.4, HVEZDA)
+    this.zare.pridej(p, r * 1.9, BILA, Math.max(0, 1 - s / 0.13) * 0.62 * jas, HVEZDA)
     const q = nahoda(seed * 131 + 5)
     for (let i = 0; i < 9; i++) {
       const d = V(q() - 0.5, q() - 0.5, q() - 0.5).normalize().multiplyScalar(r * (0.8 + q() * 1.8) * (1 - Math.exp(-s * 3)))
@@ -406,6 +479,7 @@ export class Jeviste {
   }
 
   zlikviduj(): void {
+    this.okoli?.zrus()
     for (const l of this.obsazeni) if (l) zrusLod(l)
     for (const s of [...this.sablony.values(), ...this.male.values()]) zrusSablonu(s)
     this.sablony.clear()
