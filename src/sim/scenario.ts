@@ -75,6 +75,7 @@ export function spawnShip(state: SimState, spec: ShipSpec): ShipState {
     desc: spec.desc,
     objective: spec.objective ?? false,
   }
+  if (spec.repairFocus !== undefined) ship.repairFocus = spec.repairFocus
   // scénářové mechaniky: pole vznikají jen, když je scénář zadá
   if (spec.missileQuality !== undefined) ship.missileQuality = spec.missileQuality
   if (spec.wedgeSpinUp !== undefined && spec.wedgeSpinUp > 0) {
@@ -85,6 +86,7 @@ export function spawnShip(state: SimState, spec: ShipSpec): ShipState {
   if (spec.echo) ship.echo = { ...spec.echo }
   if (spec.mine) ship.mine = { ...spec.mine }
   if (spec.inspect) ship.inspect = { ...spec.inspect }
+  if (spec.personality) ship.personality = spec.personality
   state.ships.push(ship)
   return ship
 }

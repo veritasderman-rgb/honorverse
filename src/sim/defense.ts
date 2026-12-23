@@ -14,7 +14,7 @@ import {
   LOCK_FLOOR, LOCK_FLOOR_BALLISTIC, LOCK_FLOOR_GUIDED,
   LOCK_LOST, PDLC_JAMMER_FACTOR, PDLC_MIN_READINESS, PDLC_PK,
   PDLC_ROLLED_FACTOR, PDLC_SATURATION, PDLC_TRACK_TIME,
-  SATURATION_WINDOW, WALL_CM_PK_FACTOR, WALL_TERMINAL_LOCK_MALUS,
+  SATURATION_WINDOW, THROAT_HALF_ANGLE, WALL_CM_PK_FACTOR, WALL_TERMINAL_LOCK_MALUS,
 } from './constants'
 import { MISSILES, SHIP_CLASSES } from '../data/defs'
 import { angleDiff, angleOf, dist, dot, len, norm, sub } from './vec'
@@ -87,7 +87,7 @@ export function pdlcReadiness(flightTime: number): number {
 /** Aspekt cíle při útoku z pozice fromPos (hrdlo ±0.5 rad, záď ±0.35 rad). */
 export function attackAspect(target: ShipState, fromPos: Vec2): Aspect {
   const rel = angleDiff(angleOf(sub(fromPos, target.pos)), target.heading)
-  if (Math.abs(rel) < 0.5) return 'throat'
+  if (Math.abs(rel) < THROAT_HALF_ANGLE) return 'throat'
   if (Math.abs(rel) > Math.PI - 0.35) return 'kilt'
   return rel > 0 ? 'port' : 'stbd' // y nahoru: kladný úhel od přídě = levobok
 }
@@ -336,7 +336,7 @@ export function resolveTerminal(state: SimState, missile: MissileState, target: 
   state.events.push({
     // side = strana RAKETY (statistika i SFX), shipId = zasažená loď
     t: state.t, kind: 'missileHit', shipId: target.id, side: missile.side, salvoId: missile.salvoId,
-    pos: { ...target.pos },
+    pos: { ...target.pos }, aspect,
     // zásah do lodi hráče je důležitá událost (UI auto-zpomalení)
     slowdown: target.side === 'player',
     text: L(`${target.name}: zásah laserovou hlavicí (${hits}× paprsek, ${aspect})`, `${target.name}: laser-head hit (${hits}× beam, ${aspect})`),

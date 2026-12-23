@@ -319,6 +319,18 @@ export interface ShipState {
   mine?: MineSpec
   /** neutrál, kterého lze vyzvat k zastavení a kontrole */
   inspect?: InspectSpec
+  /** povaha velitele nepřátelské lodi (sim/velitele.ts) */
+  personality?: Personality
+}
+
+export type Personality = 'cautious' | 'aggressive' | 'spammer' | 'cunning'
+
+/** Volitelná pravidla mise; chybějící = vypnuto. */
+export interface ScenarioRules {
+  /** křižování T: malý bonus zámku do hrdla a hlášky */
+  crossingT?: boolean
+  /** pole asteroidů ze scenario.decor zakrývají a jsou nebezpečná při plném tahu */
+  asteroidCover?: boolean
 }
 
 export interface EchoSpec {
@@ -401,7 +413,11 @@ export interface Contact {
   echo?: 'revealed'
   /** kontakt je mina */
   mine?: boolean
+  /** všichni pozorovatelé ho vidí jen přes asteroidy */
+  cover?: Cover
 }
+
+export type Cover = 'inside' | 'behind'
 
 /**
  * Zpráva letící éterem rychlostí světla (výzva ke kapitulaci + odpověď).
@@ -492,6 +508,8 @@ export interface SimEvent {
   voId?: string
   /** missileKilled/Miss: PŘÍČINA zániku rakety (rozpad bojové statistiky) */
   cause?: LossCause
+  /** missileHit/energyHit: odkud zásah přišel (statistika hrdla a zádi) */
+  aspect?: 'throat' | 'kilt' | 'port' | 'stbd'
   /** launch/missileKilled/Hit/Miss: id salvy (souhrn osudu salvy v UI) */
   salvoId?: number
 }
@@ -609,6 +627,8 @@ export interface Scenario {
   decor?: DecorField[]
   /** nádech mlhoviny soustavy (css barva) — atmosféra mise na pozadí plotu */
   ambient?: string
+  /** volitelná pravidla (křižování T, asteroidy) */
+  rules?: ScenarioRules
 }
 
 // ---------- celkový stav ----------
@@ -636,6 +656,10 @@ export interface SimState {
   pendingArrivals?: PendingArrival[]
   /** průběh podmínek holdZone, klíč „idTriggeru:index“ */
   holds?: Record<string, HoldState>
+  /** pravidla mise (kopie ze scénáře, přežijí uložení) */
+  rules?: ScenarioRules
+  /** pole asteroidů, která kryjí (jen s pravidlem asteroidCover) */
+  cover?: DecorField[]
 }
 
 // ---------- API enginu (implementuje sim/engine.ts) ----------

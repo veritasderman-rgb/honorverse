@@ -5,6 +5,8 @@
  * obtížnost mise. Prohra = 0 bodů (do žebříčku se neodesílá).
  */
 
+import { CROSSING_POINTS, CROSSING_POINTS_CAP } from './constants'
+
 export interface ScoreInput {
   missionId: string
   outcome: 'win' | 'lose' | 'running'
@@ -103,4 +105,10 @@ export function scoreMission(input: ScoreInput): MissionScore {
     })
   }
   return { total, breakdown }
+}
+
+/** bonus za křížení T: body za zásahy do hrdla (se stropem). Do scoreMission
+ *  ho přidá UI jen u misí s pravidlem crossingT. */
+export function crossingBonus(throatHits: number): number {
+  return Math.min(CROSSING_POINTS_CAP, Math.max(0, Math.floor(throatHits)) * CROSSING_POINTS)
 }

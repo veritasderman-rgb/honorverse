@@ -17,6 +17,8 @@ import { demandSurrender, updatePendingComms } from './surrender'
 import { spawnShip, updateTriggers } from './scenario'
 import { updateFormations } from './formation'
 import { noteFireOn, updateMechanics } from './mechaniky'
+import { updateCrossing } from './manevry'
+import { updateAsteroids } from './teren'
 import { EMERGENCY_THROTTLE_MAX } from './constants'
 import { dist, dot, norm, sub } from './vec'
 import { SCENARIOS } from '../data/missions'
@@ -269,6 +271,12 @@ export const sim: SimApi = {
       firedTriggers: [],
       scenarioId: scenario.id,
     }
+    // pravidla mise: ve stavu jen, když je scénář má
+    if (scenario.rules) state.rules = { ...scenario.rules }
+    if (scenario.rules?.asteroidCover) {
+      const fields = (scenario.decor ?? []).filter(f => f.kind === 'asteroids')
+      if (fields.length > 0) state.cover = fields.map(f => ({ ...f, center: { ...f.center } }))
+    }
     // lodě v pořadí pole — id od 1 (triggery na to spoléhají)
     for (const spec of scenario.ships) spawnShip(state, spec)
     // triggery per stav — nesdílet fired s registrem ani jinými běhy
@@ -307,6 +315,8 @@ export const sim: SimApi = {
     updatePendingComms(state)
     // (8c) scénářové mechaniky (studený klín, miny, posily, neutrálové)
     updateMechanics(state, dt)
+    updateAsteroids(state, dt)
+    updateCrossing(state)
     // (9) triggery scénáře
     const scenario = scenarioFor(state)
     if (scenario) updateTriggers(state, scenario)
