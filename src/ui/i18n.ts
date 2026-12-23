@@ -387,6 +387,7 @@ const DICT: Record<string, { cs: string; en: string }> = {
   'score.losses': { cs: 'ztráty ({n}×)', en: 'losses ({n}×)' },
   'score.noLosses': { cs: 'bez ztrát', en: 'no losses' },
   'score.accuracy': { cs: 'přesnost raket ({n} %)', en: 'missile accuracy ({n} %)' },
+  'score.crossing': { cs: 'křížení T', en: 'crossing the T' },
   'score.difficulty': { cs: 'obtížnost ×{n}', en: 'difficulty ×{n}' },
   // after-action rozbor
   'aa.title': { cs: 'ROZBOR BITVY', en: 'AFTER ACTION REPORT' },

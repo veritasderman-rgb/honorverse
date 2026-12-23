@@ -1,4 +1,5 @@
 /** Mezimisní dok, denní bitva, výzvy, ukazatel převahy a žebříček denní bitvy. */
+import { denniScenar } from '../src/ui/mezimise/denniScenar'
 import { readFileSync } from 'node:fs'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SHIP_CLASSES } from '../src/data/defs'
@@ -123,7 +124,6 @@ describe('denní bitva', () => {
       const datum = datumUTC(new Date(Date.UTC(2026, 0, 1) + i * 86_400_000))
       const b = denniBitva(datum)
       expect(denniBitva(datum)).toEqual(b)
-      expect(b.povahy).toBeUndefined()
       for (const [counts, tridy] of [[b.cfg.player, SKIRMISH_CLASSES], [b.cfg.enemy, SKIRMISH_CLASSES_ENEMY]] as const) {
         expect(fleetTotal(counts), datum).toBeGreaterThan(0)
         expect(fleetTotal(counts), datum).toBeLessThanOrEqual(DENNI_MAX_LODI)
@@ -137,10 +137,12 @@ describe('denní bitva', () => {
     }
   })
 
-  it('povahy se vyberou, jakmile nějaké jsou', () => {
-    const b = denniBitva('2026-12-23', ['a', 'b'])
-    expect(['a', 'b']).toContain(b.povahy!.hrac)
-    expect(['a', 'b']).toContain(b.povahy!.nepritel)
+  it('nepřátelský velitel má povahu dne a scénář ji předá lodím', () => {
+    const b = denniBitva('2026-12-23', ['cautious', 'cunning'])
+    expect(['cautious', 'cunning']).toContain(b.povahy!.nepritel)
+    const lode = denniScenar(b).ships
+    expect(lode.filter(s => s.side === 'enemy').every(s => s.personality === b.povahy!.nepritel)).toBe(true)
+    expect(lode.filter(s => s.side === 'player').every(s => !s.personality)).toBe(true)
   })
 
   it('jeden započítaný pokus, zkušební libovolně, série dní', () => {

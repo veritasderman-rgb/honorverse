@@ -34,11 +34,6 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
   'mezimise.dok.hotovo': { cs: 'HOTOVO', en: 'DONE' },
   'mezimise.dok.zDoku': { cs: 'Z DOKU', en: 'FROM DOCK' },
 
-  'mezimise.postoj.titul': { cs: 'POSTOJ', en: 'STANCE' },
-  'mezimise.postoj.beze': { cs: 'Beze změny', en: 'No change' },
-  'mezimise.postoj.utocny': { cs: 'Útočný', en: 'Aggressive' },
-  'mezimise.postoj.obranny': { cs: 'Obranný', en: 'Defensive' },
-  'mezimise.postoj.skryty': { cs: 'Skrytý', en: 'Silent' },
 
   'mezimise.vyzva.titul': { cs: 'VÝZVA', en: 'CHALLENGE' },
   'mezimise.vyzva.zadna': { cs: 'Žádná', en: 'None' },

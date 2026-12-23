@@ -3,7 +3,7 @@
  * Scénář se generuje deterministicky z konfigurace a posílá workeru přímo
  * (bridge.startScenario) — vítězství/porážka přes shipsDestroyedCount.
  */
-import type { Scenario, Side } from '../sim/types'
+import type { Personality, Scenario, Side } from '../sim/types'
 import { SHIP_CLASSES } from './defs'
 import { getLang } from '../ui/i18n'
 
@@ -96,6 +96,12 @@ export function buildSkirmish(cfg: SkirmishConfig): Scenario {
         + 'Slož flotilu, zvol vzdálenost a znič protivníka. Ovládáš vlastní lodě '
         + '(doktríny eskadry funguje jako v kampani); nepřítel útočí sám.',
     seed: cfg.seed >>> 0,
+    rules: { crossingT: true, asteroidCover: true },
+    // pole stranou osy střetu: kdo k němu uhne, může se schovat
+    decor: [{
+      kind: 'asteroids', radius: Math.max(900_000, cfg.rangeKm * 0.22), count: 60, seed: (cfg.seed >>> 0) % 997,
+      center: { x: 0, y: (cfg.seed & 1 ? 1 : -1) * Math.max(1_800_000, cfg.rangeKm * 0.45) },
+    }],
     ships: [...playerShips, ...enemyShips],
     objectives: [{ id: 'win', text: en ? 'Destroy the enemy fleet' : 'Znič nepřátelskou flotilu', state: 'open' }],
     triggers: [
@@ -138,7 +144,7 @@ export interface DenniBitva {
   datum: string
   cfg: SkirmishConfig
   /** povahy velitelů (dodá src/sim); dokud žádné nejsou, chybí */
-  povahy?: { hrac: string; nepritel: string }
+  povahy?: { nepritel: Personality }
   /** pořadí výzvy dne (vybírá ui/mezimise/vyzvy) */
   vyzvaCislo: number
 }
@@ -190,8 +196,10 @@ function sloz(
   return out
 }
 
+const POVAHY: readonly Personality[] = ['cautious', 'aggressive', 'spammer', 'cunning']
+
 /** bitva dne: čistá funkce data (stejná pro všechny) */
-export function denniBitva(datum: string, povahy: readonly string[] = []): DenniBitva {
+export function denniBitva(datum: string, povahy: readonly Personality[] = POVAHY): DenniBitva {
   const seed = seedZData(datum)
   const r = proud(seed)
   const player = sloz(r, SKIRMISH_CLASSES, 6 + Math.floor(r() * 9), 16)
@@ -201,11 +209,11 @@ export function denniBitva(datum: string, povahy: readonly string[] = []): Denni
   // pojistka spodní meze (torpédoborec má váhu 1)
   while (hodnotaFlotily(enemy) < sila * DENNI_POMER.min) enemy['dd-cadiz'] = (enemy['dd-cadiz'] ?? 0) + 1
   const rangeKm = RANGE_PRESETS[r() < 0.6 ? 0 : 1].km
-  const vyber = (): string => povahy[Math.floor(r() * povahy.length)]
+  const vyber = (): Personality => povahy[Math.floor(r() * povahy.length)]
   const vyzvaCislo = Math.floor(r() * 1000)
   return {
     datum, vyzvaCislo,
     cfg: { player, enemy, rangeKm, seed },
-    ...(povahy.length > 0 ? { povahy: { hrac: vyber(), nepritel: vyber() } } : {}),
+    ...(povahy.length > 0 ? { povahy: { nepritel: vyber() } } : {}),
   }
 }

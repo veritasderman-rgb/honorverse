@@ -43,6 +43,8 @@ function applyShipReward(scenario: Scenario, cleared: readonly string[]): void {
     if (scenario.ships.some(s => s.name === r.name)) continue // už ve flotile
     placed++
     scenario.ships.push({
+      // záporné id: automatická čísla lodí mise se nesmí posunout, míří na ně triggery
+      id: -20 - placed,
       classId: r.classId, side: 'player', name: r.name,
       // vedle vlajky, střídavě nad/pod, ať se nekryjí
       pos: {

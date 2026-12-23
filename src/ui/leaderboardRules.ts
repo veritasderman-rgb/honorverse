@@ -4,6 +4,8 @@
  * pravidla vynucuje supabase/migrations/20261221120000_ochrana_zebricku.sql.
  * Shodu tabulky misí s SQL hlídá tests/leaderboard.test.ts.
  */
+import { zOblouku } from '../data/oblouk'
+import { CROSSING_POINTS_CAP } from '../sim/constants'
 import { scoreMission } from '../sim/score'
 import type { LeaderRow, OverallRow, ScoreEntry } from './leaderboard'
 
@@ -12,6 +14,7 @@ export const MAX_OBJECTIVES: Record<string, number> = {
   mission00: 2, mission01: 2, mission02: 2, mission03: 2, mission04: 3, mission05: 2,
   mission06: 1, mission07: 2, mission08: 2, mission09: 2, mission10: 2, mission11: 3,
   side01: 2, side02: 2, side03: 1,
+  ...zOblouku(b => b.skore.maxCilu),
 }
 
 /** nejvyšší násobič výzvy denní bitvy (ui/mezimise/vyzvy) */
@@ -28,9 +31,9 @@ export function jeDenniId(id: string): boolean {
 /** strop skóre mise = bezchybný průběh podle scoreMission; null = neznámá mise */
 export function maxScore(missionId: string): number | null {
   if (jeDenniId(missionId)) {
-    return Math.round(scoreMission({
+    return Math.round((CROSSING_POINTS_CAP + scoreMission({
       missionId, outcome: 'win', t: 1, objectivesDone: 1, ownLosses: 0, launched: 1, hits: 1,
-    }).total * DENNI_NASOBIC_MAX)
+    }).total) * DENNI_NASOBIC_MAX)
   }
   if (!Object.hasOwn(MAX_OBJECTIVES, missionId)) return null
   return scoreMission({

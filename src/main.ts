@@ -44,7 +44,7 @@ import {
   CAMPAIGN_NODES, GALAXY, GALAXY_TILT, isMissionUnlocked, NEBULAE, podReward,
   shipRewards, type CampaignNode,
 } from './data/campaign'
-import { scoreMission } from './sim/score'
+import { crossingBonus, scoreMission } from './sim/score'
 import { isValidMissionSave, SAVE_VERSION } from './sim/saveGuard'
 import {
   fetchOverall, fetchRank, fetchTop, rankSummary, submitScore,
@@ -56,7 +56,7 @@ import { VO_SILENT } from './data/voSilent'
 import { localizeEventText } from './data/localizeEvent'
 import { applyDok, dokZeStavu, nactiDok, ulozDok, zrusDok } from './ui/mezimise/dok'
 import { dokNabizi, shrnutiDoku, ukazDok } from './ui/mezimise/dokObrazovka'
-import { aplikujPostoj, POSTOJE, postojeViditelne, type Postoj } from './ui/mezimise/postoj'
+import { aplikujPostoj, POSTOJE, postojKlic, type Postoj } from './ui/mezimise/postoj'
 import { PrevahaPruh } from './ui/mezimise/prevahaPruh'
 import { denniScenar, jeDenni, jeVolnaBitva } from './ui/mezimise/denniScenar'
 import { ukazDenni, type StartDenni } from './ui/mezimise/denniObrazovka'
@@ -259,7 +259,7 @@ const uiDeps = { overlay, onTap }
 let skipBriefing = false
 
 /** výchozí postoj flotily zvolený v přípravě mise */
-let postoj: Postoj = 'beze'
+let postoj: Postoj = 'vychozi'
 
 /** spustí kampaňovou misi s veteránstvím flotily (C1), loadoutem (B1) a posádkou */
 function startCampaignMission(id: string, preset?: LoadoutId): void {
@@ -1123,10 +1123,9 @@ function showMissionPrep(id: string): void {
     + `<div id="prep-lod"></div>`
     + `<div class="ld-row"><span>${t('prep.arms')}:</span> ${btns}</div>`
     + `<div id="ld-desc" class="dim">${t(`loadout.${sel}.desc`)}</div>`
-    + (postojeViditelne()
-      ? `<div class="mz-radek"><span>${t('mezimise.postoj.titul')}:</span> ` + POSTOJE.map(p =>
-        `<button class="${p === postoj ? 'active' : ''}" data-postoj="${p}">${t(`mezimise.postoj.${p}`)}</button>`).join('')
-        + `</div>` : '')
+    + `<div class="mz-radek"><span>${t('manevry.postoj.title')}:</span> ` + POSTOJE.map(p =>
+      `<button class="${p === postoj ? 'active' : ''}" data-postoj="${p}">${t(postojKlic(p).nazev)}</button>`).join('') + `</div>`
+    + `<div id="postoj-popis" class="dim">${t(postojKlic(postoj).popis)}</div>`
     + `<div id="prep-dok"></div>`
     + `<div style="margin-top:12px"><button id="btn-start">${t('prep.start')}</button> `
     + (loadMissionSave()?.missionId === id
@@ -1150,6 +1149,7 @@ function showMissionPrep(id: string): void {
     if (!b) return
     postoj = b.dataset.postoj as Postoj
     el.querySelectorAll('[data-postoj]').forEach(x => x.classList.toggle('active', x === b))
+    el.querySelector('#postoj-popis')!.textContent = t(postojKlic(postoj).popis)
   })
   // video briefing (nebo statická scéna jako fallback)
   const media = briefingMedia(id)
@@ -1276,6 +1276,12 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
     launched: stats.ourLaunched,
     hits: stats.ourHits,
   })
+  // křížení T: body za zásahy do hrdla (kampaň skóre nemění, má pevné stropy)
+  const krizeni = win && jeVolnaBitva(currentMissionId) ? crossingBonus(controller.stats.report.ourThroat) : 0
+  if (krizeni > 0) {
+    score.breakdown.push({ label: 'křížení T', points: krizeni, key: 'crossing' })
+    score.total += krizeni
+  }
   // výzva volné/denní bitvy: násobič a zápis pokusu (kampaně se netýká)
   const bitva = jeVolnaBitva(currentMissionId) ? bitvaSkoncila(state, score.total) : null
   if (bitva) score.total = bitva.skore

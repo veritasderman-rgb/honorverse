@@ -54,7 +54,7 @@ begin
       den := null;
     end;
     if den between today - 1 and today then
-      max_score := 4690;
+      max_score := 5250;
     end if;
   end if;
 

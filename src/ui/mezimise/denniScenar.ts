@@ -13,6 +13,7 @@ export function denniScenar(b: DenniBitva): Scenario {
   const en = getLang() === 'en'
   return {
     ...sc,
+    ships: sc.ships.map(s => (s.side === 'enemy' && b.povahy ? { ...s, personality: b.povahy.nepritel } : s)),
     id: idDenni(b.datum),
     title: en ? `Daily battle ${b.datum}` : `Denní bitva ${b.datum}`,
     briefing: en

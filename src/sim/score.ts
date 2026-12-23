@@ -27,7 +27,7 @@ export interface ScoreLine {
   label: string
   points: number
   /** stabilní klíč složky pro překlad v UI (score.<key>) */
-  key: 'win' | 'objectives' | 'speed' | 'losses' | 'noLosses' | 'accuracy' | 'difficulty'
+  key: 'win' | 'objectives' | 'speed' | 'losses' | 'noLosses' | 'accuracy' | 'difficulty' | 'crossing'
   /** číselný parametr složky (počet cílů/ztrát, % přesnosti, násobič) */
   n?: number
 }

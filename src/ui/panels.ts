@@ -954,6 +954,9 @@ export class Panels implements HudView {
     tgtShip: ShipState | null, estDamage: number | null,
   ): string {
     if (!tgtShip || tgtShip.destroyed || tgtShip.surrendered) return ''
+    if (tgtShip.side === 'neutral' && tgtShip.inspect && !state.flags[`halted:${tgtShip.id}`]) {
+      return `<div class="btnrow"><button data-act="demandSurrender">${esc(t('manevry.challenge'))}</button></div>`
+    }
     if (tgtShip.side !== 'enemy') {
       // neválečný neutrál — výzva nedává smysl (disabled s vysvětlením)
       return `<div class="btnrow"><button disabled title="${esc(t('sur.neutralTip'))}">`
