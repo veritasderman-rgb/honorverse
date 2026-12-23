@@ -762,7 +762,7 @@ function showSkirmishBuilder(): void {
   refresh()
 }
 
-/** úvodní scéna mise (public/img/<hodnota>.png) */
+/** úvodní scéna mise (public/img/<hodnota>, bez přípony je to png) */
 const MISSION_SCENES: Record<string, string> = {
   mission00: 'scene-dd-patrol',
   mission01: 'scene-dd-patrol',      // královský DD na celní hlídce
@@ -780,6 +780,8 @@ const MISSION_SCENES: Record<string, string> = {
   side01: 'scene-junction',          // mezihvězdná křižovatka (kurýr v Pomezí)
   side02: 'scene-battle',
   side03: 'scene-station',
+  // mise 12–30: rendery z bojové kamery
+  ...Object.fromEntries(Array.from({ length: 19 }, (_, i) => [`mission${12 + i}`, `scene-mission${12 + i}.jpg`])),
 }
 
 /**
@@ -810,7 +812,7 @@ function briefingMedia(id: string): HTMLElement | null {
     if (!scene) return null
     const img = document.createElement('img')
     img.className = 'brief-img kb' // kb = Ken Burns pan/zoom (filmový prolog)
-    img.src = `img/${scene}.png`
+    img.src = `img/${/\.\w+$/.test(scene) ? scene : `${scene}.png`}`
     img.alt = ''
     img.onerror = () => img.remove()
     return img

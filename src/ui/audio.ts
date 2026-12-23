@@ -106,6 +106,15 @@ interface MusicTrack {
   failed: boolean
 }
 
+/** mise 12–30 si půjčují sadu mise, na kterou místem nebo dějem navazují */
+const HUDBA_OBLOUKU: Record<string, string> = {
+  mission12: 'side02', mission13: 'mission04', mission14: 'mission01', mission15: 'mission06',
+  mission16: 'mission05', mission17: 'mission09', mission18: 'mission02', mission19: 'mission07',
+  mission20: 'mission08', mission21: 'mission06', mission22: 'mission03', mission23: 'mission10',
+  mission24: 'side01', mission25: 'mission08', mission26: 'side03', mission27: 'mission11',
+  mission28: 'mission05', mission29: 'mission10', mission30: 'mission01',
+}
+
 export class AudioManager {
   private ctx: AudioContext | null = null
   private masterGain!: GainNode
@@ -199,7 +208,7 @@ export class AudioManager {
   /** soubor stopy stavu: mise má vlastní podkres (cruise/tension) a bitvu
    *  (combat/critical); menu/victory/defeat a chybějící soubory → výchozí */
   private musicFile(state: MusicState): string {
-    const m = this.missionMusic
+    const m = this.missionMusic && (HUDBA_OBLOUKU[this.missionMusic] ?? this.missionMusic)
     if (m) {
       const file = state === 'cruise' || state === 'tension' ? `audio/music/amb-${m}.mp3`
         : state === 'combat' || state === 'critical' ? `audio/music/battle-${m}.mp3`
