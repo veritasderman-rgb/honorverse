@@ -8,6 +8,7 @@ import { SHIP_CLASSES } from '../data/defs'
 import { CM_INTERCEPT_RANGE, ENERGY_MAX_RANGE, THROAT_HALF_ANGLE } from '../sim/constants'
 import { crossingState } from '../sim/manevry'
 import { inField } from '../sim/teren'
+import { holdStatus } from '../sim/mechaniky'
 import { predictPath } from '../sim/physics'
 import {
   drawEffects, drawWrecks, ingestEvents, shipSilhouette,
@@ -19,7 +20,8 @@ import {
 } from './hull3d'
 import { lodNaMape } from './mapaLode'
 import { sceneFor, type SceneDef } from './scenes'
-import { t, tf } from './i18n'
+import { getLang, t, tf } from './i18n'
+import { setSimLang } from '../sim/lang'
 import { bodyStyleFor, drawBody } from './celestial'
 import type {
   Contact, DecorField, Hyperlimit, MissileState, ShipState, SimState, Vec2,
@@ -830,10 +832,13 @@ export class TacticalPlot {
 
   /** kruhy „drž pozici“ s průběhem */
   private drawHolds(ctx: CanvasRenderingContext2D): void {
+    setSimLang(getLang())
+    // víc kruhů kolem téže lodi: popisky pod sebe, ať se nepřekryjí
+    const stacked = new Map<string, number>()
     for (const h of Object.values(this.state?.holds ?? {})) {
       const p = this.worldToScreen(h.center)
       const r = Math.max(14, h.radius / this.kmPerPx)
-      const k = Math.min(1, h.need > 0 ? h.elapsed / h.need : 1)
+      const k = !holdStatus(h) ? 0 : Math.min(1, h.elapsed / h.need)
       ctx.save()
       ctx.strokeStyle = h.inside ? CLR.own : CLR.hyperlimit
       ctx.fillStyle = ctx.strokeStyle
@@ -849,7 +854,13 @@ export class TacticalPlot {
       ctx.arc(p.x, p.y, r, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2)
       ctx.stroke()
       ctx.textAlign = 'center'
-      ctx.fillText(`${h.label ?? t('manevry.hold')} ${Math.floor(k * 100)} %`, p.x, p.y + r + 14)
+      const at = `${Math.round(p.x)},${Math.round(p.y)}`
+      const row = stacked.get(at) ?? 0
+      stacked.set(at, row + 1)
+      const status = holdStatus(h)
+      // na telefonu nad kruhem: pod ním jsou rozkazy a hlášky
+      const y = document.body.classList.contains('phone') ? p.y - r - 8 - row * 14 : p.y + r + 14 + row * 14
+      ctx.fillText([h.label ?? t('manevry.hold'), status].filter(Boolean).join(' '), p.x, y)
       ctx.restore()
     }
   }

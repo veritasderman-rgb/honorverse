@@ -2,6 +2,7 @@
  * Vliv posádky na boj — jen jako VSTUP scénáře (simulace se nemění):
  * flagy pro triggery, poškození lodi podle volby a malé bonusy zkušenosti.
  */
+import { upravScenar } from '../../data/oblouk/varianty'
 import { CREW_SCENES, type CrewId } from '../../data/posadka'
 import type { Scenario, ShipBuffs, Subsystems } from '../../sim/types'
 import { CREW_IDS, type CrewState } from './stav'
@@ -43,6 +44,7 @@ export function applyCrew(scenario: Scenario, crew: CrewState): Scenario {
   }
   if (CREW_IDS.some(id => crew.members[id].missions.length >= VETERANS_AT)) flags['crew:veterans'] = true
   if (Object.keys(flags).length > 0) clone.flags = flags
+  upravScenar(clone, flags)
 
   const choice = CREW_SCENES[clone.id]?.choice
   const damage = choice?.options.find(o => o.id === crew.volby[choice.id])?.subsystems

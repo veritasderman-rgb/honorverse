@@ -150,7 +150,11 @@ const scenario: Scenario = {
       ['engineer', 'Vranka veze pračky, šéfe. Opravdický pračky, jednu jsem si zapnul.', 'Vranka\'s carrying washing machines, skipper. Real ones, I switched one on.']),
 
     // Kolchida: sevřená se vzdá, osamělému torpédoborci ukáže zuby
-    kdyz('trg-sevrena', [neni('running:5'), sevreni(DAUNTLESS), sevreni(KONIPAS)],
+    // Kolchida má na mapě stejný kruh jako ostatní, jinak by ji prozradil
+    kdyz('trg-kontrola-let-5', [neni('running:5'), neni('zastaven'), uLodi(KOLCHIDA, 240)]),
+    // kruhy sevření až ve chvíli, kdy jsou u ní oba
+    kdyz('trg-sevrena', [neni('running:5'), bliz(DAUNTLESS, KOLCHIDA, 1_300_000), bliz(KONIPAS, KOLCHIDA, 1_300_000),
+      sevreni(DAUNTLESS), sevreni(KONIPAS)],
       nastav('zastaven'), nastav('hotovo-5'), { kind: 'setDoctrine', shipId: KOLCHIDA, doctrine: 'surrendered' },
       { kind: 'revealClass', shipId: KOLCHIDA },
       zprava('Kolchida vypíná řízení palby. Nepadl jediný výstřel.', 'Kolchida is powering down her fire control. Not a shot has been fired.'),

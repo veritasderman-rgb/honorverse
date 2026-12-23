@@ -19,6 +19,7 @@ import { analyticsConfigured, initAnalytics, openConsentSettings, refreshConsent
 import { clearVoLinesQueue, configureVoLines, stopVoLines, voLinesOnEvents } from './ui/voLines'
 import { fmtDec, fmtNum, getLang, setLang, t, t as tr, tf, toggleLang } from './ui/i18n'
 import { missionBriefing, missionTitle, objectiveText } from './data/briefings'
+import { upravText } from './data/oblouk/varianty'
 import { shipClassLore, shipClassName } from './data/shipsEn'
 import type { CombatStats } from './ui/combatStats'
 import { UIController } from './ui/input'
@@ -952,9 +953,10 @@ function showBriefing(sc: Scenario): void {
  * (žádný druhý briefing). Staví se z klientského SCENARIOS[id].
  */
 function showMissionPrep(id: string): void {
-  const sc = SCENARIOS[id]
-  if (!sc) { startCampaignMission(id); return }
-  const prolog = missionStory(id)?.prolog
+  if (!SCENARIOS[id]) { startCampaignMission(id); return }
+  // příprava ukazuje loď a texty tak, jak nastoupí (mise 15: Bastion místo Hradby)
+  const sc = applyCrew(SCENARIOS[id], loadCrew())
+  const prolog = upravText(id, missionStory(id)?.prolog ?? '', sc.flags)
   let sel: LoadoutId = loadPreset()
   const btns = LOADOUTS.map(l =>
     `<button class="ld-btn${l.id === sel ? ' active' : ''}" data-ld="${l.id}">${t(`loadout.${l.id}`)}</button>`).join('')
@@ -962,7 +964,7 @@ function showMissionPrep(id: string): void {
     `<div id="prep-media"></div>`
     + `<h2>${esc(missionTitle(id, sc.title))}</h2>`
     + (prolog ? `<div class="brief story">${esc(prolog)}</div>` : '')
-    + `<div class="brief">${esc(missionBriefing(id, sc.briefing))}</div>`
+    + `<div class="brief">${esc(upravText(id, missionBriefing(id, sc.briefing), sc.flags))}</div>`
     + `<div id="prep-lod"></div>`
     + `<div class="ld-row"><span>${t('prep.arms')}:</span> ${btns}</div>`
     + `<div id="ld-desc" class="dim">${t(`loadout.${sel}.desc`)}</div>`

@@ -4,7 +4,7 @@
  * scénáři se nic z toho neděje a PRNG se nečerpá.
  */
 import { L } from './lang'
-import type { ShipState, Side, SimState } from './types'
+import type { HoldState, ShipState, Side, SimState } from './types'
 import { dist } from './vec'
 import { spawnShip } from './scenario'
 import { launchSalvo } from './weapons'
@@ -140,4 +140,43 @@ export function updateMechanics(state: SimState, dt: number): void {
   updateMines(state)
   processArrivals(state)
   watchNeutralFire(state)
+}
+
+/** kruh bez odpočtu: `t` nad touhle mezí jen vyznačuje oblast, do 1 s jde o okamžitý dolet */
+export const ZONE_ONLY = 1e8
+
+const mmss = (s: number): string =>
+  s < 120 ? `${s} s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+
+/** průběh „drž pozici“ slovy; kruh bez odpočtu nic nepočítá */
+export function holdStatus(h: HoldState): string {
+  if (h.need <= 1 || h.need >= ZONE_ONLY) return ''
+  const pct = Math.floor(Math.min(1, h.elapsed / h.need) * 100)
+  const left = mmss(Math.max(0, Math.ceil(h.need - h.elapsed)))
+  return `${pct} % · ${L(`zbývá ${left}`, `${left} left`)}`
+}
+
+/**
+ * Řádky do panelu cílů. Víc kruhů se stejným popiskem (tři kontroly naráz)
+ * ukáže jen ty rozběhnuté, každý se jménem lodi, kolem které se drží.
+ */
+export function holdRows(state: SimState): { text: string; inside: boolean }[] {
+  const holds = Object.entries(state.holds ?? {})
+  const same = (label: string | undefined): number => holds.filter(([, h]) => h.label === label).length
+  return holds.flatMap(([, h]) => {
+    const many = same(h.label) > 1
+    if (many && !h.inside && h.elapsed === 0) return []
+    // loď, kolem které se kruh drží, poznáme podle středu (stav ji jinak nenese)
+    const anchor = many ? state.ships.find(s => s.id !== h.shipId && !s.destroyed && dist(s.pos, h.center) < 20_000) : undefined
+    const contact = anchor && state.contacts.player.find(c => c.shipId === anchor.id)
+    // neidentifikovanou loď nejmenujeme, jméno by hráč ještě neměl znát
+    const name = anchor && (!contact || contact.idQuality >= 1 || anchor.side === 'player')
+      ? anchor.name : anchor ? `#${anchor.id}` : ''
+    const parts = [
+      [h.label ?? L('Drž pozici', 'Hold position'), name].filter(Boolean).join(' '),
+      holdStatus(h),
+      h.inside ? '' : L('mimo kruh', 'outside the ring'),
+    ]
+    return [{ text: parts.filter(Boolean).join(' · '), inside: h.inside }]
+  })
 }

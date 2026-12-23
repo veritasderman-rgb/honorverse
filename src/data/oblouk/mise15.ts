@@ -10,9 +10,11 @@
  * 9001 = kurýr Lechuza, 9002 = torpédoborec Comadreja.
  */
 import type { Scenario } from '../../sim/types'
+import type { Scene } from '../posadka/typy'
 import { r, t } from '../posadka/pomucky'
 import { bliz, cas, dal, flag, kdyz, nastav, neni, vyrazen, zapisnik, znicena, type Lod } from './dejstvi3.pomucky'
 import type { BalikMise } from './typy'
+import { BASTION } from './varianty'
 
 const HRADBA = 1
 const VYTRVALA = 3
@@ -27,6 +29,36 @@ const { texty, x, rekne, rec, zprava, vyhra, prohra } = zapisnik()
 const vrak = (name: string, classId: string, px: number, py: number, cs: string, en: string): Lod => ({
   classId, side: 'neutral', name, doctrine: 'wreck',
   pos: { x: px, y: py }, vel: { x: 0, y: 0 }, echo: { classId }, desc: x(cs, en),
+})
+
+/** scéna po výhře; loď podle toho, jestli Bastion přežil misi 9 */
+const prstenec = (bastion: boolean): Scene => ({
+  id: bastion ? 'm15-prstenec-bastion' : 'm15-prstenec',
+  when: bastion ? { outcome: 'win', choice: 'm09b:zije' } : { outcome: 'win' },
+  place: bastion
+    ? t('Bastion, zadní prstenec, po službě. Nechali pootevřeno a ty stojíš na chodbě.', 'Bastion, the aft ring, off watch. They left the hatch ajar and you are standing in the passage.')
+    : t('Hradba, zadní prstenec, po službě. Nechali pootevřeno a ty stojíš na chodbě.', 'Hradba, the aft ring, off watch. They left the hatch ajar and you are standing in the passage.'),
+  lines: [
+    bastion
+      ? r('engineer', 'Sedněte si, pane Soamesi. Je to náš starej prstenec, Křižovatku ustál a stojí to na něm napsaný.',
+        'Sit down, Mr Soames. It\'s our old ring, it stood the Junction and you can read it on her.')
+      : r('engineer', 'Sedněte si, pane Soamesi. Je to stejnej prstenec jako na Bastionu, má jenom jiný číslo.',
+        'Sit down, Mr Soames. It\'s the same ring as on Bastion, only the number\'s different.'),
+    r('soames', 'Na desce v Akademii jsou čtyři jména. Dneska jste řekl tři a podíval se na mě a já od Krakena čekám, kdy to ze sebe dostanete.',
+      'There are four names on the plaque at the Academy. Today you said three and looked at me, and I\'ve been waiting since Kraken for you to get it out.'),
+    r('engineer', 'To ráno stál váš brácha přesně tam, co teď sedíte, jenom na jiný lodi, a ptal se, jestli ta spojka vydrží. Já jí poklepal na bok a řek, že vydrží, a na měřák jsem se nepodíval.',
+      'That morning your brother stood right where you\'re sitting, only one ship over, and asked me if that coupling would hold. I gave her a pat and told him she\'d hold, and I never looked at the gauge.'),
+    r('soames', 'Co na něm bylo?', 'What did it say?'),
+    r('engineer', 'Když jsem tam pak vlez, byl roztavenej. Měl jsem na to deset minut a většinu z nich jsem koukal na ten měřák.',
+      'By the time I crawled in there it had melted. I had ten minutes, and I spent most of them looking at that gauge.', { choice: 'm06:jdi' }),
+    r('engineer', 'To už se nedozvím. Dovnitř se pak nesmělo a prstenec šel do šrotu i s měřákem.',
+      'I\'ll never know. Nobody was let in there afterwards, and the ring went for scrap with the gauge still in it.', { notChoice: 'm06:jdi' }),
+    r('soames', 'Večer předtím nám psal. Že má šéfa, co mluví na stroje, a že vedle něj nemá strach. Máma to má na ledničce.',
+      'He wrote to us the night before. That he had a chief who talks to the machines, and that he wasn\'t scared next to him. Mum\'s got it on the fridge.'),
+    r('engineer', 'Jemu jsem tykal. U vás mi to nejde přes pusu.', 'Him I called by his first name. Yours won\'t come out.'),
+    r('soames', 'Tak mi vykejte dál. Dneska vám to neodpustím, ale v šest mám službu a vy mě naučíte ten měřák číst.',
+      'Then go on calling me Mr Soames. I\'m not forgiving you today, but I\'m on watch at six and you\'re going to teach me to read that gauge.'),
+  ],
 })
 
 const scenario: Scenario = {
@@ -177,8 +209,10 @@ const scenario: Scenario = {
     kdyz('trg-win-kuryr', [flag('out-7'), flag('predano'), flag(`out-${KURYR}`)],
       { kind: 'objectiveComplete', objectiveId: 'obj-zaznamy' },
       vyhra('Stanice i kurýr jsou vyřízení. Záznamy z Tharsis si poslechneme my.', 'The station and the courier are both dealt with. We shall be the ones listening to the Tharsis recordings.')),
-    kdyz('trg-lose-hradba', [znicena(HRADBA)],
+    kdyz('trg-lose-hradba', [neni(BASTION), znicena(HRADBA)],
       prohra('Hradba zůstala mezi ostatními. Zdálky vypadá jako loď.', 'Hradba has stayed among the others. From a distance she looks like a ship.')),
+    kdyz('trg-lose-bastion', [flag(BASTION), znicena(HRADBA)],
+      prohra('Bastion zůstal mezi ostatními. Zdálky vypadá jako loď.', 'Bastion has stayed among the others. From a distance she looks like a ship.')),
     kdyz('trg-lose-cas', [cas(30_000)],
       prohra('Stanice odvysílala všechno, co za pět let slyšela. Najít ji teď už nemá cenu.', 'The station has transmitted everything it heard in five years. There is no point in finding it now.')),
   ],
@@ -232,28 +266,8 @@ export const mise15: BalikMise = {
   },
   scenes: {
     after: [
-      {
-        id: 'm15-prstenec', when: { outcome: 'win' },
-        place: t('Hradba, zadní prstenec, po službě. Nechali pootevřeno a ty stojíš na chodbě.', 'Hradba, the aft ring, off watch. They left the hatch ajar and you are standing in the passage.'),
-        lines: [
-          r('engineer', 'Sedněte si, pane Soamesi. Je to stejnej prstenec jako na Bastionu, má jenom jiný číslo.',
-            'Sit down, Mr Soames. It\'s the same ring as on Bastion, only the number\'s different.'),
-          r('soames', 'Na desce v Akademii jsou čtyři jména. Dneska jste řekl tři a podíval se na mě a já od Krakena čekám, kdy to ze sebe dostanete.',
-            'There are four names on the plaque at the Academy. Today you said three and looked at me, and I\'ve been waiting since Kraken for you to get it out.'),
-          r('engineer', 'To ráno stál váš brácha přesně tam, co teď sedíte, jenom na jiný lodi, a ptal se, jestli ta spojka vydrží. Já jí poklepal na bok a řek, že vydrží, a na měřák jsem se nepodíval.',
-            'That morning your brother stood right where you\'re sitting, only one ship over, and asked me if that coupling would hold. I gave her a pat and told him she\'d hold, and I never looked at the gauge.'),
-          r('soames', 'Co na něm bylo?', 'What did it say?'),
-          r('engineer', 'Když jsem tam pak vlez, byl roztavenej. Měl jsem na to deset minut a většinu z nich jsem koukal na ten měřák.',
-            'By the time I crawled in there it had melted. I had ten minutes, and I spent most of them looking at that gauge.', { choice: 'm06:jdi' }),
-          r('engineer', 'To už se nedozvím. Dovnitř se pak nesmělo a prstenec šel do šrotu i s měřákem.',
-            'I\'ll never know. Nobody was let in there afterwards, and the ring went for scrap with the gauge still in it.', { notChoice: 'm06:jdi' }),
-          r('soames', 'Večer předtím nám psal. Že má šéfa, co mluví na stroje, a že vedle něj nemá strach. Máma to má na ledničce.',
-            'He wrote to us the night before. That he had a chief who talks to the machines, and that he wasn\'t scared next to him. Mum\'s got it on the fridge.'),
-          r('engineer', 'Jemu jsem tykal. U vás mi to nejde přes pusu.', 'Him I called by his first name. Yours won\'t come out.'),
-          r('soames', 'Tak mi vykejte dál. Dneska vám to neodpustím, ale v šest mám službu a vy mě naučíte ten měřák číst.',
-            'Then go on calling me Mr Soames. I\'m not forgiving you today, but I\'m on watch at six and you\'re going to teach me to read that gauge.'),
-        ],
-      },
+      prstenec(true),
+      prstenec(false),
       {
         id: 'm15-prohra', when: { outcome: 'lose' },
         place: t('Tharsis', 'Tharsis'),
