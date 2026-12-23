@@ -6,7 +6,7 @@
  * postup — nic na ně neukazuje přes `requires`.
  *
  * Souřadnice jsou v prostoru mapy 1000×600 (viewBox SVG). Data jsou čistá a
- * deterministická; vykreslení mapy žije v `showStarMap()` (src/main.ts).
+ * deterministická; mapu kreslí src/ui/mapa.
  */
 
 export interface CampaignNode {
@@ -90,78 +90,46 @@ export function shipRewards(cleared: readonly string[]): { classId: string; name
   return out
 }
 
-/** deterministický PRNG (mulberry32) — hvězdné pozadí mapy bez závislostí */
-function mulberry32(seed: number): () => number {
-  let a = seed >>> 0
-  return () => {
-    a |= 0
-    a = (a + 0x6d2b79f5) | 0
-    let t = Math.imul(a ^ (a >>> 15), 1 | a)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
+// ---------- vzhled mapy (pozice a odemykání misí řeší CAMPAIGN_NODES) ----------
+
+/** strana, které patří okolí soustavy; na mapě určuje barvu oblasti */
+export type Strana = 'avalon' | 'pomezi' | 'kaledon' | 'dorada'
+
+export const BARVY_STRAN: Record<Strana, string> = {
+  avalon: '#4f9dff', pomezi: '#a58be0', kaledon: '#5fcf86', dorada: '#ff5a3c',
 }
 
-/** hvězda galaktického pozadí: pozice, poloměr, jas (0..1) a barevný nádech */
-export interface GalaxyStar { x: number; y: number; r: number; b: number; hue: number }
+export interface Dejstvi {
+  /** klíč textů mapa.dejstvi.<id> */
+  id: string
+  /** římské číslo na přepínači */
+  cislo: string
+  /** rozsah čísel misí včetně */
+  od: number
+  do: number
+  /** výška vrstvy nad rovinou mapy: válka stoupá sektorem */
+  vyska: number
+}
 
-/**
- * Procedurální spirální galaxie na pozadí mapy — mise jsou jednotlivé soustavy
- * v jejích ramenech. Deterministické z pevného seedu (stabilní mezi rendery,
- * nezávislé na sim RNG). Dvě logaritmická ramena hustě u jádra, řídnoucí ven;
- * galaxie je zploštělá (pohled zešikma) a mírně natočená mimo osu koridoru.
- */
-export const GALAXY: GalaxyStar[] = (() => {
-  const rnd = mulberry32(0x47414c58) // "GALX"
-  const stars: GalaxyStar[] = []
-  const CX = 500, CY = 300
-  const ARMS = 2
-  const MAXR = 540
-  const SQUASH = 0.6          // zploštění do elipsy (pohled zešikma)
-  const WIND = 3.1            // vinutí ramen
-  const N = 460
-  for (let i = 0; i < N; i++) {
-    const arm = i % ARMS
-    const t = rnd() ** 1.3     // víc bodů blíž jádru
-    const radius = 26 + t * MAXR
-    // úhel podél ramene + rozostření ramene (u jádra užší)
-    const spread = (rnd() - 0.5) * (0.5 + (radius / MAXR) * 0.7)
-    const theta = arm * ((Math.PI * 2) / ARMS) + (radius / MAXR) * WIND + spread
-    const jitter = (rnd() - 0.5) * (18 + radius * 0.14)
-    const rr = radius + jitter
-    const x = CX + Math.cos(theta) * rr
-    const y = CY + Math.sin(theta) * rr * SQUASH
-    // jas a velikost klesají ven; barva teplá u jádra, chladná na okraji
-    const core = 1 - radius / MAXR
-    const b = Math.max(0.12, core * (0.65 + rnd() * 0.35))
-    const r = 0.4 + core * 1.7 + rnd() * 0.35
-    const hue = 210 + core * 40 + (rnd() - 0.5) * 30  // 195(okraj)–250(jádro)
-    stars.push({
-      x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10,
-      r: Math.round(r * 10) / 10, b: Math.round(b * 100) / 100,
-      hue: Math.round(hue),
-    })
-  }
-  // řídké vzdálené pole hvězd po celém rámu (mimo galaxii)
-  for (let i = 0; i < 70; i++) {
-    stars.push({
-      x: Math.round(rnd() * 1000), y: Math.round(rnd() * 600),
-      r: Math.round((0.3 + rnd() * 0.5) * 10) / 10,
-      b: Math.round((0.14 + rnd() * 0.3) * 100) / 100,
-      hue: 205 + Math.round((rnd() - 0.5) * 40),
-    })
-  }
-  return stars
-})()
-
-/** natočení celé galaxie na mapě (stupně) — vizuálně mimo osu koridoru misí */
-export const GALAXY_TILT = -16
-
-/** mlhovinný prach v rovině galaxie (soft elipsy) — barevný nádech ramen */
-export const NEBULAE: { x: number; y: number; rx: number; ry: number; hue: number }[] = [
-  { x: 500, y: 300, rx: 470, ry: 250, hue: 250 }, // hlavní disk — fialová
-  { x: 300, y: 340, rx: 240, ry: 150, hue: 205 }, // rameno — chladná modrá
+export const DEJSTVI: readonly Dejstvi[] = [
+  { id: 'd12', cislo: 'I–II', od: 0, do: 11, vyska: 0 },
+  { id: 'd3', cislo: 'III', od: 12, do: 16, vyska: 70 },
+  { id: 'd4', cislo: 'IV', od: 17, do: 23, vyska: 140 },
+  { id: 'd5', cislo: 'V', od: 24, do: 30, vyska: 210 },
 ]
+
+/** čí je okolí soustavy (docs/OBLOUK_12_30.md); neuvedené patří Pomezí */
+export const STRANA_UZLU: Record<string, Strana> = {
+  mission00: 'avalon', mission01: 'avalon', mission11: 'avalon', mission17: 'avalon',
+  mission21: 'avalon', mission30: 'avalon',
+  mission08: 'kaledon', mission20: 'kaledon', mission27: 'kaledon',
+  mission07: 'dorada', mission09: 'dorada', mission10: 'dorada', side03: 'dorada',
+  mission13: 'dorada', mission16: 'dorada', mission19: 'dorada', mission23: 'dorada',
+  mission24: 'dorada', mission25: 'dorada', mission26: 'dorada', mission28: 'dorada', mission29: 'dorada',
+}
+
+/** výjimky z výšky vrstvy: poslední hlídka se vrací dolů ke Strážné bráně */
+export const VYSKA_UZLU: Record<string, number> = { mission30: 40 }
 
 /** je mise odemčená? (start nebo splněný požadavek); vyčištěné zůstávají hratelné */
 export function isMissionUnlocked(id: string, cleared: readonly string[]): boolean {
