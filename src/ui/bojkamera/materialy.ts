@@ -1,5 +1,7 @@
 /** Bojová kamera — povrch lodí: pancéřové desky se kreslí při načtení, nic se nestahuje. */
 import * as T from 'three'
+import type { Zar } from './pravidla'
+import { sPoskozenim, type Uniformy } from './povrch'
 
 export type Styl = 'avalon' | 'imperium'
 
@@ -124,24 +126,56 @@ function desky(styl: Styl, n: number): { barva: T.Texture; normala: T.Texture; d
   }
 }
 
-/** materiály jedné lodi podle jmen v glb */
-export function materialyLodi(styl: Styl, telefon: boolean): Record<string, T.Material> {
-  const { barva, normala, drsnost } = desky(styl, telefon ? 512 : 1024)
-  const cisty = styl === 'avalon'
-  const svit = (c: number, k: number): T.Material =>
+type Sada = ReturnType<typeof desky>
+/** textury jsou společné všem lodím jednoho stylu (a jednoho vykreslovače) */
+export class Povrchy {
+  private sady = new Map<Styl, Sada>()
+  constructor(private telefon: boolean) {}
+  sada(styl: Styl): Sada {
+    let s = this.sady.get(styl)
+    if (!s) this.sady.set(styl, s = desky(styl, this.telefon ? 512 : 1024))
+    return s
+  }
+  zlikviduj(): void {
+    for (const s of this.sady.values()) for (const t of Object.values(s)) t.dispose()
+    this.sady.clear()
+  }
+}
+
+/** světla podle strany: okna, uzly, pohon, šachty (barva a jas) */
+const SVETLA: Record<Zar, Record<'okna' | 'uzly' | 'pohon' | 'sachta', [number, number]>> = {
+  avalon: { okna: [0xffe6bd, 2.1], uzly: [0x86d4ff, 2.6], pohon: [0x8fdcff, 5], sachta: [0x7dffc6, 2.6] },
+  imperium: { okna: [0xffc27a, 1.7], uzly: [0xffa468, 2.6], pohon: [0xffb27a, 5], sachta: [0xff5a34, 2.6] },
+  civil: { okna: [0xffd9a6, 1.9], uzly: [0xf2e6c4, 2.2], pohon: [0xffe2b8, 4.4], sachta: [0xffd070, 2.2] },
+}
+
+export interface Vzhled {
+  styl: Styl
+  /** nátěr nad texturou; chybí = základ stylu */
+  nater?: number
+}
+
+/** materiály jedné lodi podle jmen v glb; trup dostane i vrstvu poškození */
+export function materialyLodi(v: Vzhled, zar: Zar, povrchy: Povrchy, u: Uniformy): Record<string, T.Material> {
+  const { barva, normala, drsnost } = povrchy.sada(v.styl)
+  const cisty = v.styl === 'avalon'
+  const svit = (c: number, k: number): T.MeshBasicMaterial =>
     new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k) })
+  const s = SVETLA[zar]
+  // avalonský trup v rukou protivníka: tentýž plech, jen zašlý
+  const zakladni = cisty ? (zar === 'avalon' ? 0x9aa7b4 : 0x968d80) : 0xcac0b2
   return {
-    trup: new T.MeshStandardMaterial({
-      color: cisty ? 0x9aa7b4 : 0xcac0b2,
+    trup: sPoskozenim(new T.MeshStandardMaterial({
+      color: v.nater ?? zakladni,
       map: barva, normalMap: normala, roughnessMap: drsnost, vertexColors: true,
       metalness: cisty ? 0.5 : 0.42, roughness: 1, envMapIntensity: 0.9,
       normalScale: new T.Vector2(0.8, 0.8),
-    }),
-    tma: new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.7, roughness: 0.42 }),
-    okna: svit(cisty ? 0xffe6bd : 0xffc27a, cisty ? 2.1 : 1.7),
-    uzly: svit(cisty ? 0x86d4ff : 0xffa468, 2.6),
-    pohon: svit(cisty ? 0x8fdcff : 0xffb27a, 5),
-    svetla: svit(0xff4a30, 3),
-    sachta: svit(cisty ? 0x7dffc6 : 0xff5a34, 2.6),
+    }), u, 'pevny'),
+    tma: sPoskozenim(new T.MeshStandardMaterial({ vertexColors: true, metalness: 0.7, roughness: 0.42 }), u, 'pevny'),
+    okna: sPoskozenim(svit(...s.okna), u, 'okna'),
+    uzly: sPoskozenim(svit(...s.uzly), u, 'stav'),
+    pohon: sPoskozenim(svit(...s.pohon), u, 'pohon'),
+    svetla: sPoskozenim(svit(0xff4a30, 3), u, 'pohon'),
+    sachta: sPoskozenim(svit(...s.sachta), u, 'stav'),
   }
 }

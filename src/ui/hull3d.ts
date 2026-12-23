@@ -27,6 +27,13 @@ export function setLightDir(sx: number, sy: number): void {
   LIGHT_SY = sy / m
 }
 
+/** směr KE hvězdě v rámci lodi natočené o `heading` (y dolů jako na plátně) */
+export function lightInHull(heading: number): [number, number] {
+  const c = Math.cos(heading)
+  const s = Math.sin(heading)
+  return [c * LIGHT_SX - s * LIGHT_SY, s * LIGHT_SX + c * LIGHT_SY]
+}
+
 export interface HullPalette {
   /** osvětlená strana trupu (přivrácená ke hvězdě) */
   light: string

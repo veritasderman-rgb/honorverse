@@ -6,6 +6,7 @@
  * výsledek i s geometrií (kdo pálil, odkud, kterým bokem, jak stál cíl).
  */
 import type { LossCause, Side, SimEvent, SimState, ShipState, Vec2 } from '../../sim/types'
+import { poskozeniZeStavu, type Poskozeni } from './poskozeni'
 
 /** co se stalo s jednou raketou */
 export type Osud = 'zasah' | 'mimo' | 'cm' | 'pdlc' | 'klin' | 'navnada' | 'svedena'
@@ -20,6 +21,8 @@ export interface LodVZaberu {
   klin: boolean
   /** odvalená loď: směr, ke kterému obrací klín (rad), jinak null */
   odval: number | null
+  /** co je na lodi rozbité; chybí = nepoškozená */
+  poskozeni?: Poskozeni
 }
 
 export interface VysledekSalvy {
@@ -38,6 +41,8 @@ export interface VysledekSalvy {
   osudy: Osud[]
   /** cíl touto salvou zanikl */
   znicen: boolean
+  /** poškození cíle před dopadem (v `cil` je stav po něm) */
+  cilPred?: Poskozeni
 }
 
 interface Rozdelana {
@@ -48,6 +53,7 @@ interface Rozdelana {
   smer: number | null
   dalka: number
   cilId: number | null
+  cilPred?: Poskozeni
   osudy: Osud[]
   videna: boolean
 }
@@ -70,9 +76,10 @@ export function palebnyBok(kurz: number, smer: number): 'levobok' | 'pravobok' {
   return rozdilUhlu(smer, kurz) >= 0 ? 'levobok' : 'pravobok'
 }
 
-const portret = (s: ShipState): LodVZaberu => ({
+export const portret = (s: ShipState): LodVZaberu => ({
   id: s.id, trida: s.classId, jmeno: s.name, strana: s.side,
   kurz: s.heading, klin: s.wedgeOn, odval: s.rolledTo,
+  poskozeni: poskozeniZeStavu(s),
 })
 
 export class SberacSalv {
@@ -117,6 +124,8 @@ export class SberacSalv {
         z.smer = uhel(z.odkud, cil.pos)
         z.dalka = Math.hypot(cil.pos.x - z.odkud.x, cil.pos.y - z.odkud.y)
       }
+      // dokud nepadl první zásah, je to stav před dopadem
+      if (cil && !z.osudy.includes('zasah')) z.cilPred = poskozeniZeStavu(cil)
       const vyrizeno = z.osudy.length >= z.raket || (leti.length === 0 && (z.videna || z.osudy.length > 0))
       if (!vyrizeno) continue
       this.bezi.delete(z.id)
@@ -127,7 +136,7 @@ export class SberacSalv {
         smer: z.smer, prilet: uhel(z.odkud, cil.pos), dalka: z.dalka,
         bok: palebnyBok(z.strelec.kurz, z.smer),
         raket: z.raket, osudy: z.osudy.slice(0, z.raket),
-        znicen: znicene.has(cil.id),
+        znicen: znicene.has(cil.id), cilPred: z.cilPred,
       })
     }
     return hotove

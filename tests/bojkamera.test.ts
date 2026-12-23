@@ -146,7 +146,7 @@ describe('pravidla spouštění', () => {
   it('bez zásahu, pro neznámou třídu a pro cizí souboj nic', () => {
     const r = new Rezie()
     expect(r.zvaz(vysledek({ osudy: ['cm', 'cm', 'mimo'] }), 1, 0)).toBeNull()
-    expect(r.zvaz(vysledek({ cil: { ...vysledek().cil, trida: 'cl-sevilla' } }), 1, 0)).toBeNull()
+    expect(r.zvaz(vysledek({ cil: { ...vysledek().cil, trida: 'probe' } }), 1, 0)).toBeNull()
     expect(r.zvaz(vysledek(), 77, 0)).toBeNull()
     expect(r.zvaz(vysledek(), null, 0)).toBeNull()
   })
@@ -253,6 +253,9 @@ describe('rozvržení a soubory', () => {
         { nodes: { extras: Record<string, unknown[]> }[] }
       const x = json.nodes[0].extras
       const d = SHIP_CLASSES[trida]
+      // stavy šachet a uzlů mají v shaderu pevný počet míst
+      expect(x['sachty-l'].length).toBeLessThanOrEqual(16)
+      expect(x.uzly.length).toBeLessThanOrEqual(32)
       expect(x['sachty-l']).toHaveLength(d.tubesPerBroadside)
       expect(x['sachty-p']).toHaveLength(d.tubesPerBroadside)
       expect(x['cm-l'].length + x['cm-p'].length).toBe(d.cmLaunchers)
@@ -260,10 +263,19 @@ describe('rozvržení a soubory', () => {
     }
   })
 
+  it('každá loď s modelem má pohled shora na mapu, dohromady do 500 kB', () => {
+    const slozka = new URL('../public/img/mapa/', import.meta.url)
+    const celkem = Object.values(MODELY).reduce((a, m) => a + statSync(new URL(`${m}.webp`, slozka)).size, 0)
+    expect(celkem).toBeLessThan(500_000)
+  })
+
   it('three.js importují jen moduly líného balíku', () => {
     const slozka = new URL('../src/ui/bojkamera/', import.meta.url)
     expect(existsSync(slozka)).toBe(true)
-    const line = new Set(['scena.ts', 'lode.ts', 'materialy.ts', 'prostredi.ts', 'efekty.ts'])
+    const line = new Set([
+      'scena.ts', 'lode.ts', 'materialy.ts', 'prostredi.ts', 'efekty.ts',
+      'jeviste.ts', 'povrch.ts', 'zaberUdalosti.ts', 'hangar3d.ts',
+    ])
     for (const f of readdirSync(slozka)) {
       if (!line.has(f)) expect(readFileSync(new URL(f, slozka), 'utf8')).not.toMatch(/from 'three/)
     }
