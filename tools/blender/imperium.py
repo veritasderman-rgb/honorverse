@@ -11,8 +11,9 @@ from mathutils import Matrix, Vector
 from stavebnice import *
 from dily import strojovna
 
-# světlejší sestra palety CERN z dily.py: hra ji ještě násobí texturou a ta by hrany zhasla
-B = (0x868B94, 0x62676F, 0x44484F, 0x17191C)
+# světlejší a studenější sestra palety CERN z dily.py: hra ji násobí hnědou texturou a teplým odstínem
+# (materialy.ts), takže teprve ve hře z ní vyjde neutrální černěná ocel
+B = (0x7A8DA6, 0x586879, 0x3D4853, 0x15191E)
 RUDY_NATER, MED, BILA, RUDA = 0x7A3026, 0x6A5644, 0xFFFFFF, 0xFF2418
 X3 = Vector((1, 0, 0))
 
@@ -231,7 +232,7 @@ def celist(s, k, x, y, z, w, h, sklon=0.0, detail=True):
     for j in (-1, 1) if s.blizko else ():
         a = [q(i * w * .39, .1, j * u * h) for i, u in ((-1, .09), (1, .09), (1, .47), (-1, .47))]; c = [q(i * w * .36, v, j * u * h) for i, u, v in ((-1, .13, .42), (1, .13, .42), (1, .42, .26), (-1, .42, .26))]
         teleso(s, a, c, TRUP, B[1], .03 if detail else 0)
-        if detail: s.valec(q(-w * .24, .3, j * h * .4), q(-w * .24, .44, j * h * .2), .045, TMA, 0xA9B0B5, 5); s.valec(q(w * .24, .3, j * h * .4), q(w * .24, .44, j * h * .2), .045, TMA, 0xA9B0B5, 5)
+        if detail: s.valec(q(-w * .24, .3, j * h * .4), q(-w * .24, .44, j * h * .2), .045, TMA, 0x6F7A84, 5); s.valec(q(w * .24, .3, j * h * .4), q(w * .24, .44, j * h * .2), .045, TMA, 0x6F7A84, 5)
     skrin(s, q(0, .14 if s.blizko else .18 if w * .84 > s.meritko else .02, 0), (w * .72, h * (.09 if s.blizko else .16), .08), SACHTA, BILA, v); s.bod('sachty-' + lp(k), q(0, .5, 0))
 
 
@@ -403,7 +404,7 @@ def sevilla(s):
     # kopí: objímka se čtyřmi písty, hranatá čepel, pila nahoře i dole
     s.trup([(3.4, 1.25, 1.05, 1.05), (4.1, 1.0, .85, .85)], OKT, B[0], 9, 0); s.trup([(4.1, .72, .62, .62), (4.9, .72, .62, .62)], OKT, B[2], 9, 0); s.trup([(4.8, .95, .85, .85), (5.3, .85, .75, .75)], OKT, B[1], 9, 0)
     for y in (-.8, .8):
-        for z in (-.7, .7): s.valec((3.6, y * 1.05, z * 1.05), (4.6, y * .95, z * .95), .15, TRUP, B[1], 8); s.valec((4.5, y * .95, z * .95), (5.1, y * .8, z * .8), .08, TMA, 0xA9B0B5, 6)
+        for z in (-.7, .7): s.valec((3.6, y * 1.05, z * 1.05), (4.6, y * .95, z * .95), .15, TRUP, B[1], 8); s.valec((4.5, y * .95, z * .95), (5.1, y * .8, z * .8), .08, TMA, 0x6F7A84, 6)
     KOS = [(0, 1), (1, .1), (1, -.1), (0, -1), (-1, -.1), (-1, .1)]; s.trup([(5.2, .5, .52, .5), (9.5, .34, .36, .34), (16.7, .02, .03, .03)], KOS, B[0], 2.2, 0)
     pila(s, 5.4, 15.6, .42, .06, .95, .22, 17, .2, .06, B[1]); pila(s, 5.4, 14.2, -.4, -.1, .55, .16, 14, .18, .06, B[1], -1)
     for k in (-1, 1):
@@ -558,7 +559,7 @@ def aragon(s):
         if s.blizko: s.valec((x - .16, 0, 0), (x + .16, 0, 0), 1.25, TRUP, B[2], 8)
         for j in (-1, 1):
             for y in (-.62, .62): s.hranol((x - .3, x + .3, .34, j * 1.4), (x - .2, x + .2, .34, j * 4.6), TRUP, B[0], 0, y); s.kvadr((x, y, j * 1.7), (.8, .6, .5), TRUP, B[2])
-            s.kvadr((x, 0, j * 4.75), (1.15, 2.1, .46), TRUP, B[2], .06); s.valec((x, 0, j * 1.6), (x, 0, j * 4.5), .13, TMA, 0xA9B0B5, 8); s.kvadr((x, 0, j * 3.4), (.3, 1.2, .24), TRUP, B[1])
+            s.kvadr((x, 0, j * 4.75), (1.15, 2.1, .46), TRUP, B[2], .06); s.valec((x, 0, j * 1.6), (x, 0, j * 4.5), .13, TMA, 0x6F7A84, 8); s.kvadr((x, 0, j * 3.4), (.3, 1.2, .24), TRUP, B[1])
             for k in (-1, 1): s.kvadr((x, k * 1.06, j * 4.75), (.7, .06, .12), SVETLA, RUDA)
     for i, x in enumerate((8.6, .4, -7.8)): _buben(s, x, i == 1)
     # hlava: klín s jedinou štěrbinou, brada s hlavněmi
@@ -614,7 +615,7 @@ def _kridlo(s, ky, kz, x0, x1, l0, l1, nu, zebra, r0=4.5):
         f = lambda r, w: V(x, r, w); l = l0 + (l1 - l0) * (x - x0) / (x1 - x0)
         teleso(s, [V(x - .45, 2.7, -.55), V(x + .45, 2.7, -.55), V(x + .45, 2.7, .55), V(x - .45, 2.7, .55)], [V(x - .3, r0 + .5, -.35), V(x + .3, r0 + .5, -.35), V(x + .3, r0 + .5, .35), V(x - .3, r0 + .5, .35)], TRUP, B[0], 0)
         if s.blizko: hrana(s, [V(x - .28, r0 - .2, -.95), V(x + .28, r0 - .2, -.95), V(x + .28, r0 - .2, -.4), V(x - .28, r0 - .2, -.4)], [V(x - .2, l - .5, -.68), V(x + .2, l - .5, -.68), V(x + .2, l - .5, -.4), V(x - .2, l - .5, -.4)], TRUP, B[1], 0)
-        if s.blizko: s.valec(V(x + .8, 3.0, -.3), V(x + .8, r0 + 1.6, -.5), .16, TMA, 0xA9B0B5, 8)
+        if s.blizko: s.valec(V(x + .8, 3.0, -.3), V(x + .8, r0 + 1.6, -.5), .16, TMA, 0x6F7A84, 8)
     return ven, dov, n, e
 
 
