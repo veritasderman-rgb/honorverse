@@ -6,6 +6,7 @@
  * rozpad („CM ~9 · PDLC ~3 · ECM ~2 → projde ~2/16"). Není to slib —
  * skutečnost závisí na náhodě, manévrech a obraně cíle za letu.
  */
+import { lockBonusAt } from './buffs'
 import type { DriveMode, ShipState, SimState } from './types'
 import {
   ACTIVE_GUIDANCE_ECM_FACTOR, C, CM_COOLDOWN, CM_INTERCEPT_RANGE, CM_PK,
@@ -80,7 +81,7 @@ export function estimatePenetration(
     d <= range ? tFlight : tFlight - missileFlightTime(d - range, closing, mode)
 
   // --- zámek: palebné řešení × kvalita raket třídy − ECM eroze − balistika ---
-  const lockBonus = state.t < shooter.buffs.lockUntil ? shooter.buffs.lockBonus : 0
+  const lockBonus = lockBonusAt(shooter.buffs, state.t)
   const quality = sDef?.missileQuality ?? 1
   const lock0 = Math.min(fireSolution(state, shooter, target) * quality,
     MISSILE_QUALITY_LOCK_CAP) + lockBonus
