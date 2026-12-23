@@ -17,7 +17,7 @@ import {
   SATURATION_WINDOW, THROAT_HALF_ANGLE, WALL_CM_PK_FACTOR, WALL_TERMINAL_LOCK_MALUS,
 } from './constants'
 import { MISSILES, SHIP_CLASSES } from '../data/defs'
-import { angleDiff, angleOf, dist, dot, len, norm, sub } from './vec'
+import { angleDiff, angleOf, dist, dot, len, norm, sub, within } from './vec'
 import { rand } from './rng'
 import { applyBeamDamage, type Aspect } from './damage'
 import { inDispersedFormation, wallDiscipline } from './formation'
@@ -33,10 +33,10 @@ import { voiceEnemyHit } from './voice'
  *       MISSILE_MAX_FLIGHT v updateMissiles).
  * Dno erozi jen zastavuje — zámek už pod dnem se nikdy NEzvedá.
  */
-export function lockFloor(state: SimState, m: MissileState): number {
+export function lockFloor(state: SimState, m: MissileState, ships?: ShipMap): number {
   if (m.shooterId !== undefined && m.autonomous !== true) {
-    const shooter = state.ships.find(s => s.id === m.shooterId && !s.destroyed)
-    if (shooter && shooter.activeSensors && dist(shooter.pos, m.pos) < CONTROL_RANGE) {
+    const shooter = liveShip(state, m.shooterId, ships)
+    if (shooter && shooter.activeSensors && within(shooter.pos, m.pos, CONTROL_RANGE)) {
       return LOCK_FLOOR_GUIDED
     }
   }
@@ -44,9 +44,18 @@ export function lockFloor(state: SimState, m: MissileState): number {
   return LOCK_FLOOR_BALLISTIC
 }
 
+/** lodě podle id pro jeden průchod raketami (tisíce raket × desítky lodí) */
+export type ShipMap = ReadonlyMap<number, ShipState>
+export const shipMap = (state: SimState): ShipMap => new Map(state.ships.map(s => [s.id, s]))
+function liveShip(state: SimState, id: number, ships?: ShipMap): ShipState | undefined {
+  if (!ships) return state.ships.find(s => s.id === id && !s.destroyed)
+  const s = ships.get(id)
+  return s && !s.destroyed ? s : undefined
+}
+
 /** aplikuje erozi zámku se dnem: neklesne pod floor, ale ani se k němu nezvedá */
-export function erodeLock(state: SimState, m: MissileState, amount: number): void {
-  const floor = Math.min(m.lock, lockFloor(state, m))
+export function erodeLock(state: SimState, m: MissileState, amount: number, ships?: ShipMap): void {
+  const floor = Math.min(m.lock, lockFloor(state, m, ships))
   m.lock = Math.max(m.lock - amount, floor)
 }
 
@@ -125,9 +134,10 @@ export function deployDecoy(state: SimState, ship: ShipState): void {
 /** Průběžné vrstvy obrany: ECM/decoye a odpaly protiraket. */
 export function updateDefenses(state: SimState, dt: number): void {
   // --- vrstva 1: ECM/decoye — eroze zámku poblíž cíle ---
+  const ships = shipMap(state)
   for (const m of state.missiles) {
     if (m.phase === 'dead') continue
-    const target = state.ships.find(s => s.id === m.targetId)
+    const target = ships.get(m.targetId)
     if (!target || target.destroyed) continue
     const tDef = SHIP_CLASSES[target.classId]
 
@@ -136,7 +146,7 @@ export function updateDefenses(state: SimState, dt: number): void {
     // · (1 − lock/2); kvalitní elektronika a slabý zámek svádějí líp.
     // Svedená raketa se odkloní NA návnadu a ZNIČÍ ji (decoys--).
     if (target.decoyActive && m.decoyChecked !== true
-      && dist(m.pos, target.pos) < CM_INTERCEPT_RANGE) {
+      && within(m.pos, target.pos, CM_INTERCEPT_RANGE)) {
       m.decoyChecked = true
       const p = DECOY_SEDUCE_BASE * (0.5 + tDef.ecm)
         * (1 - Math.min(1, Math.max(0, m.lock)) / 2)
@@ -153,15 +163,15 @@ export function updateDefenses(state: SimState, dt: number): void {
       }
     }
 
-    if (dist(m.pos, target.pos) < tDef.activeSensorRange) {
+    if (within(m.pos, target.pos, tDef.activeSensorRange)) {
       // aktivní vedení: střelec s aktivními senzory a cílem v jejich dosahu
       // drží track — ECM eroduje zámek řízené salvy pomaleji (×0.6)
       let ecmFactor = 1
       if (m.shooterId !== undefined && m.autonomous !== true) {
-        const shooter = state.ships.find(s => s.id === m.shooterId && !s.destroyed)
+        const shooter = liveShip(state, m.shooterId, ships)
         const sDef = shooter ? SHIP_CLASSES[shooter.classId] : undefined
         if (shooter && sDef && shooter.activeSensors
-          && dist(shooter.pos, target.pos) < sDef.activeSensorRange) {
+          && within(shooter.pos, target.pos, sDef.activeSensorRange)) {
           ecmFactor = ACTIVE_GUIDANCE_ECM_FACTOR
         }
       }
@@ -169,7 +179,7 @@ export function updateDefenses(state: SimState, dt: number): void {
       // člen rozptýlené formace: +DISPERSED_ECM_BONUS efektivního ECM
       const ecmEff = tDef.ecm * target.subsystems.ecm
         + (inDispersedFormation(state, target) ? DISPERSED_ECM_BONUS : 0)
-      erodeLock(state, m, ecmEff * 0.01 * ecmFactor * dt)
+      erodeLock(state, m, ecmEff * 0.01 * ecmFactor * dt, ships)
       if (m.lock < LOCK_LOST) {
         m.phase = 'dead'
         state.events.push({
@@ -195,14 +205,24 @@ export function updateDefenses(state: SimState, dt: number): void {
   // na žádný — boj zblízka bolí přirozeně, ne skriptem.
   for (const m of state.missiles) {
     if (m.phase === 'dead' || m.cmBudget !== undefined) continue
-    const target = state.ships.find(s => s.id === m.targetId && !s.destroyed)
+    const target = liveShip(state, m.targetId, ships)
     if (!target) continue
     const tti = missileTimeToImpact(m, target.pos, target.vel)
     m.cmBudget = Number.isFinite(tti)
       ? Math.max(0, Math.min(CM_SHOTS_PER_MISSILE, Math.floor(tti / CM_REACTION_TIME)))
       : CM_SHOTS_PER_MISSILE
   }
-  const sideOf = new Map(state.ships.map(s => [s.id, s.side]))
+  // hrozby roztříděné předem podle strany cíle: loď prochází jen ty, které
+  // ohrožují ji nebo spojence (pořadí raket zůstává)
+  const bySide = new Map<string, MissileState[]>()
+  for (const m of state.missiles) {
+    if (m.phase === 'dead') continue
+    const side = ships.get(m.targetId)?.side
+    if (side === undefined) continue
+    const list = bySide.get(side)
+    if (list) list.push(m)
+    else bySide.set(side, [m])
+  }
   for (const ship of state.ships) {
     if (ship.destroyed || ship.surrendered || ship.cms <= 0) continue
     const def = SHIP_CLASSES[ship.classId]
@@ -214,11 +234,10 @@ export function updateDefenses(state: SimState, dt: number): void {
     // Interceptní budget: raketa s vyčerpanými pokusy (cmBudget dle reakčního
     // času, strop „dva výstřely na cíl") se už neostřeluje — musí ji řešit
     // PDLC/klín (bez stropu byla obrana matematicky neprůstřelná).
-    const incoming = state.missiles
+    const incoming = (bySide.get(ship.side) ?? [])
       .filter(m => m.phase !== 'dead' && m.side !== ship.side
         && (m.cmShots ?? 0) < Math.min(m.cmBudget ?? CM_SHOTS_PER_MISSILE, CM_SHOTS_PER_MISSILE)
-        && (m.targetId === ship.id || sideOf.get(m.targetId) === ship.side)
-        && dist(m.pos, ship.pos) < CM_INTERCEPT_RANGE)
+        && within(m.pos, ship.pos, CM_INTERCEPT_RANGE))
       .map(m => ({ m, d: dist(m.pos, ship.pos), self: m.targetId === ship.id ? 0 : 1 }))
       .sort((a, b) => a.self - b.self || a.d - b.d || a.m.id - b.m.id)
     if (incoming.length === 0) continue
