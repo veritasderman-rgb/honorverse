@@ -123,5 +123,75 @@ export const side02: Scenario = {
       conditions: [{ kind: 'shipsDestroyedCount', side: 'player', count: 2 }],
       actions: [{ kind: 'loseMission', text: 'Úderná dvojice zničena. Přístav přežil.' }],
     },
+
+    // --- rozhovory posádky (calm: nezpomalí čas) ---
+    {
+      id: 'trg-talk-1', once: true,
+      conditions: [{ kind: 'time', t: 15 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's02-c2', speaker: 'xo', calm: true,
+          text: 'Nejdřív stráže, potom sklad. V opačném pořadí to zkoušel každý, koho jsem nechala propadnout, kapitáne.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-2', once: true,
+      conditions: [{ kind: 'time', t: 40 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's02-c3', speaker: 'tactical', calm: true,
+          text: 'Depot: šest šachet na bok. Stráže: dvě lodě.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-3', once: true,
+      conditions: [{ kind: 'time', t: 70 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's02-c4', speaker: 'engineer', calm: true,
+          text: 'Sklad plnej munice, šéfe. Střílejte zdaleka, já mám rád obočí.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-4', once: true,
+      conditions: [{ kind: 'time', t: 110 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's02-c5', speaker: 'comms', calm: true,
+          text: 'Oni si tam čtou objednávku nahlas, pane. Normálně formulář, i s kolonkou pro razítko.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-5', once: true,
+      conditions: [{ kind: 'shipsDestroyedCount', side: 'enemy', count: 1 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's02-c6', speaker: 'tactical', calm: true,
+          text: 'Stráže: jedna.',
+        },
+        {
+          kind: 'comm', vo: 's02-c7', speaker: 'comms', calm: true,
+          text: 'Ten druhý volá do skladu, ať zavřou vrata, pane. Ony se nezavírají, slyším, jak tam nadávají.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-6', once: true,
+      conditions: [{ kind: 'flag', flag: 'neutralized-4' }, { kind: 'flag', flag: 'neutralized-5' }],
+      actions: [
+        {
+          kind: 'comm', vo: 's02-c8', speaker: 'xo', calm: true,
+          text: 'Teď sklad, kapitáne. V klidu a po řadě.',
+        },
+        {
+          kind: 'comm', vo: 's02-c9', speaker: 'engineer', calm: true,
+          text: 'A to obočí, šéfe. Prosím.',
+        },
+      ],
+    },
   ],
 }

@@ -41,3 +41,7 @@ body.phone .talk-text { font-size: 13px; }
 body.phone .talk-choices { margin: 8px 0; }
 body.phone .crew .crew-ava .comm-ava { flex-basis: 52px; width: 52px; height: 52px; }
 @media (max-width: 700px) { .crew-grid { grid-template-columns: 1fr; } }
+
+/* tlačítko dál zůstává vidět, i když se rozhovor na telefonu nevejde */
+.talk-end:has(> .talk-done) { position: sticky; bottom: -20px; margin: 0 -26px -20px; padding: 0 26px 14px; background: #081008; border-top: 1px solid #1c3a1e; }
+body.phone .talk-end:has(> .talk-done) { bottom: -12px; margin: 0 -16px -12px; padding: 0 16px 8px; }

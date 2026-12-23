@@ -411,7 +411,10 @@ export class Panels implements HudView {
   addEvents(events: SimEvent[]): void {
     for (const ev of events) {
       this.tallySalvo(ev)
-      const spk = ev.speaker ? speakerName(ev.speaker) : null
+      // zraněný člen posádky je na interkomu z ošetřovny (bonus do boje nedává)
+      const spk = ev.speaker
+        ? speakerName(ev.speaker) + (this.flags[`crew:wounded:${ev.speaker}`] ? t('crew.fromSickbay') : '')
+        : null
       // hlášení z vlastní posádky v logu nese jméno, ne funkci
       const signed = ev.kind === 'message' && ev.speaker
         ? crewLogText(ev.speaker, ev.text, getLang() === 'en', this.flags) : null

@@ -59,6 +59,8 @@ export function matches(when: When | undefined, ctx: Kontext): boolean {
   if (when.surrendered !== undefined && ship(when.surrendered)?.surrendered !== true) return false
   if (when.ownLossesMin !== undefined
     && ctx.ships.filter(s => s.side === 'player' && s.destroyed).length < when.ownLossesMin) return false
+  if (when.ownLossesMax !== undefined
+    && ctx.ships.filter(s => s.side === 'player' && s.destroyed).length > when.ownLossesMax) return false
   if (when.hullBelow !== undefined && !(own && hullFraction(own) < when.hullBelow)) return false
   if (when.choice !== undefined && !chose(ctx, when.choice)) return false
   if (when.notChoice !== undefined && chose(ctx, when.notChoice)) return false

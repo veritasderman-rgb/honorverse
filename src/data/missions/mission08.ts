@@ -92,8 +92,8 @@ export const mission08: Scenario = {
       conditions: [{ kind: 'time', t: 15 }],
       actions: [
         {
-          kind: 'comm', vo: 'm08-c1', speaker: 'comms',
-          text: 'KNS Claymore: „Bastione, tady kapitán MacAllan. Poletíme s vámi, ale Kaledon se neklaní — a caudillovým vrahům už vůbec ne. Konec."',
+          kind: 'comm', vo: 'm08-c1', speaker: 'claymore',
+          text: 'Bastione, tady MacAllan z Claymoru. Poletíme vedle vás, protože Hospodin neřekl nic o tom, že za vámi.',
         },
       ],
     },
@@ -131,7 +131,7 @@ export const mission08: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm08-c3', speaker: 'xo',
-          text: 'První důstojník: „Kaledonský kapitán se odtrhl z formace! Ignoruje volání — jde sám na jejich stěnu!"',
+          text: 'Claymore se odtrhl a jde na jejich stěnu sám. Kryjte ho, nebo ho nechte, kapitáne, ale rozhodněte hned.',
         },
         { kind: 'setDoctrine', shipId: CLAYMORE, doctrine: 'hunter' },
         { kind: 'addObjective', objectiveId: 'obj-claymore', text: '(Volitelné) KNS Claymore přežije' },
@@ -165,6 +165,88 @@ export const mission08: Scenario = {
       id: 'trg-player-destroyed', once: true,
       conditions: [{ kind: 'shipDestroyed', shipId: VANGUARD }],
       actions: [{ kind: 'loseMission', text: 'ANS Bastion byla zničena. Spojenectví začíná pohřbem.' }],
+    },
+
+    // --- rozhovory posádky (calm: nezpomalí čas) ---
+    {
+      id: 'trg-talk-dock', once: true,
+      conditions: [{ kind: 'time', t: 40 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm08-c4', speaker: 'engineer', calm: true,
+          text: 'Holka je z doku jako nová, šéfe. Já míň, ale mě nikdo nelakoval.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-odds', once: true,
+      conditions: [{ kind: 'time', t: 70 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm08-c5', speaker: 'tactical', calm: true,
+          text: 'Jejich tři lodě. Naše dvě.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-odds-2', once: true,
+      conditions: [{ kind: 'time', t: 82 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm08-c6', speaker: 'xo', calm: true,
+          text: 'Jedna a půl. Ta druhá neposlouchá.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-psalm', once: true,
+      conditions: [{ kind: 'time', t: 400 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm08-c7', speaker: 'comms', calm: true,
+          text: 'Claymore zpívá, pane. Celá loď, na otevřeném kanálu, a falešně.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-wall', once: true,
+      conditions: [{ kind: 'distanceBelow', shipA: VANGUARD, shipB: WALL[0], distance: 28000000 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm08-c8', speaker: 'tactical', calm: true,
+          text: 'Dva Burgosy, dvacet šachet na bok. První salva za čtyři minuty dosahu.',
+        },
+      ],
+    },
+    {
+      id: 'trg-claymore-farewell', once: true,
+      conditions: [{ kind: 'flag', flag: 'claymore-breaks' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm08-c9', speaker: 'claymore', calm: true,
+          text: 'Bratře Rowane, dnes povečeřím s bratrem. Kterým z vás dvou, to nechám na Pánu.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-cover', once: true,
+      conditions: [{ kind: 'flag', flag: 'claymore-breaks' }, { kind: 'time', t: 1 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm08-c10', speaker: 'engineer', calm: true,
+          text: 'Jestli za ním chcete, šéfe, dám vám sto procent. Naměřených.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-claymore-dead', once: true,
+      conditions: [{ kind: 'shipDestroyed', shipId: CLAYMORE }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm08-c11', speaker: 'comms', calm: true,
+          text: 'Claymore mlčí, pane. Ten žalm nedozpívali.',
+        },
+      ],
     },
   ],
 }

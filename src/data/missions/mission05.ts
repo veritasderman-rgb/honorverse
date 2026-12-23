@@ -173,7 +173,7 @@ export const mission05: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm05-c3', speaker: 'comms',
-          text: 'Spojař: „Kapitáne, ten čtvrtý kontakt… transpondér nákladní lodi Meridian a nouzové kódy — to je unesený obchodník s civilisty! Nestřílet!"',
+          text: 'Nestřílet, pane, ten čtvrtý je Meridian, unesený, jsou tam lidi! Já je slyším, oni tam zpívají dětem, proboha nestřílet!',
         },
         { kind: 'revealClass', shipId: CIVILIAN, text: 'Kontakt identifikován: unesená nákladní loď Meridian — civilisté na palubě!' },
         { kind: 'addObjective', objectiveId: 'obj-civ', text: '(Skrytý) Nezabij civilisty na palubě Meridianu' },
@@ -189,7 +189,7 @@ export const mission05: Scenario = {
         { kind: 'objectiveFail', objectiveId: 'obj-civ' },
         {
           kind: 'comm', vo: 'm05-c4', speaker: 'xo',
-          text: 'První důstojník: „…Meridian je pryč, pane. Byli tam civilisté. Tohle si poneseme domů."',
+          text: 'Meridian je pryč. Dvě stě lidí, a ten rozkaz byl náš, kapitáne.',
         },
       ],
     },
@@ -218,6 +218,88 @@ export const mission05: Scenario = {
       id: 'trg-player-destroyed', once: true,
       conditions: [{ kind: 'shipDestroyed', shipId: BASTION }],
       actions: [{ kind: 'loseMission', text: 'ANS Bastion byla zničena — stanice zůstala bez obrany.' }],
+    },
+
+    // --- rozhovory posádky (calm: nezpomalí čas) ---
+    {
+      id: 'trg-talk-hermes-yes', once: true,
+      conditions: [{ kind: 'time', t: 20 }, { kind: 'flag', flag: 'choice:m04:zachranil' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm05-c5', speaker: 'comms', calm: true,
+          text: 'Radista z Hermes mi poslal obrázek od dcery, pane. Je na něm Aurora, teda má kola a kouří, ale je to ona.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-hermes-no', once: true,
+      conditions: [{ kind: 'time', t: 20 }, { kind: 'flag', flag: 'choice:m04:nechal' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm05-c6', speaker: 'comms', calm: true,
+          text: 'Hermes vysílal ještě dva dny, pane. Já ho poslouchal, někdo přece musel.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-home', once: true,
+      conditions: [{ kind: 'time', t: 120 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm05-c7', speaker: 'engineer', calm: true,
+          text: 'Tak tohle je Bastion, šéfe. Hrubá, široká a poslouchá na první slovo, s tou se dá zestárnout.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-mags', once: true,
+      conditions: [{ kind: 'time', t: 300 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm05-c8', speaker: 'tactical', calm: true,
+          text: 'Protirakety: 420. Vlny: nevíme.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-stay', once: true,
+      conditions: [{ kind: 'time', t: 630 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm05-c9', speaker: 'xo', calm: true,
+          text: 'Zůstaňte u stanice, kapitáne. Od obranného úkolu se neodbíhá za slávou.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-formation', once: true,
+      conditions: [{ kind: 'shipsDestroyedCount', side: 'enemy', count: 2 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm05-c10', speaker: 'tactical', calm: true,
+          text: 'Rozestupy drželi na kilometr přesně. Piráti takhle nelétají.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-patch', once: true,
+      conditions: [{ kind: 'shipsDestroyedCount', side: 'enemy', count: 5 }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm05-c11', speaker: 'engineer', calm: true,
+          text: 'Záplatuju za jízdy, šéfe. To vydrží, slibuju, a kdyby ne, tak vám to osobně přijdu vysvětlit.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-civ', once: true,
+      conditions: [{ kind: 'flag', flag: 'civ-known' }],
+      actions: [
+        {
+          kind: 'comm', vo: 'm05-c12', speaker: 'xo', calm: true,
+          text: 'Cíle rozdělte ručně, kapitáne. Přesně na tu chybu čekají, i s titulkem.',
+        },
+      ],
     },
   ],
 }

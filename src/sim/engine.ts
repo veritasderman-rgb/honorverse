@@ -135,8 +135,7 @@ function applyOrder(state: SimState, order: Order): void {
         state.events.push({
           t: state.t, kind: 'comm', shipId: ship.id, side: ship.side,
           speaker: 'engineer', slowdown: true, voId: 'eng-redline-warn',
-          text: 'Rozkaz potvrzen — kompenzátor nad sto procent. Jedeme za červenou čarou; '
-            + 'každá minuta navíc je ruleta s impelerovými prstenci!',
+          text: 'Nad sto procent? Jak chcete, šéfe. Každá minuta navíc je ruleta a ta holka nemá náhradní prstence.',
         })
       }
       break

@@ -20,6 +20,8 @@ export interface When {
   surrendered?: number
   /** ztracené vlastní lodě: aspoň tolik */
   ownLossesMin?: number
+  /** ztracené vlastní lodě: nejvýš tolik (0 = beze ztrát) */
+  ownLossesMax?: number
   /** trup hráčovy lodi na konci mise pod tímto zlomkem */
   hullBelow?: number
   /** dřívější rozhodnutí ve tvaru 'idVolby:idMožnosti' */

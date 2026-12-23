@@ -99,5 +99,75 @@ export const side03: Scenario = {
       conditions: [{ kind: 'shipsDestroyedCount', side: 'player', count: 2 }],
       actions: [{ kind: 'loseMission', text: 'Úderná dvojice zničena. Hlídka varovala flotilu.' }],
     },
+
+    // --- rozhovory posádky (calm: nezpomalí čas) ---
+    {
+      id: 'trg-talk-1', once: true,
+      conditions: [{ kind: 'time', t: 15 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's03-c2', speaker: 'xo', calm: true,
+          text: 'Nesmějí odeslat ani slovo. Rychle a oba najednou, kapitáne.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-2', once: true,
+      conditions: [{ kind: 'time', t: 40 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's03-c3', speaker: 'tactical', calm: true,
+          text: 'Dva torpédoborce, čtyři šachty na bok. My deset a pět.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-3', once: true,
+      conditions: [{ kind: 'time', t: 70 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's03-c4', speaker: 'comms', calm: true,
+          text: 'Ruším je na třech pásmech, pane. Na čtvrtém jim pustím dechovku, ať mají co hlásit.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-4', once: true,
+      conditions: [{ kind: 'time', t: 110 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's03-c5', speaker: 'engineer', calm: true,
+          text: 'Jede čistě, šéfe. Změřeno dvakrát.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-5', once: true,
+      conditions: [{ kind: 'shipsDestroyedCount', side: 'enemy', count: 1 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's03-c6', speaker: 'tactical', calm: true,
+          text: 'Jeden. Druhý má čas na jednu zprávu.',
+        },
+        {
+          kind: 'comm', vo: 's03-c7', speaker: 'comms', calm: true,
+          text: 'Nemá, pane. Držím ho pod dechovkou.',
+        },
+      ],
+    },
+    {
+      id: 'trg-talk-6', once: true,
+      conditions: [{ kind: 'distanceBelow', shipA: 1, shipB: PICKET2, distance: 8000000 }],
+      actions: [
+        {
+          kind: 'comm', vo: 's03-c8', speaker: 'xo', calm: true,
+          text: 'Teď, kapitáne.',
+        },
+        {
+          kind: 'comm', vo: 's03-c9', speaker: 'engineer', calm: true,
+          text: 'Šachty jsou teplé, šéfe, štíty celé. Víc nevím a víc neříkám.',
+        },
+      ],
+    },
   ],
 }

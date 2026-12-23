@@ -158,12 +158,12 @@ describe('mise 9 — Velká armáda', () => {
       && e.text.includes('MEZI vámi a stanicí'))).toBe(true)
   })
 
-  it('úvodní rozkaz guvernéra a imperiální ultimátum (comm)', () => {
+  it('úvodní rozkaz admirálky a imperiální ultimátum (comm)', () => {
     const scenario = structuredClone(mission09)
     const state = sim.create(scenario)
     state.t = 420
     updateTriggers(state, scenario)
-    expect(state.events.some(e => e.kind === 'comm' && e.speaker === 'governor')).toBe(true)
+    expect(state.events.some(e => e.kind === 'comm' && e.speaker === 'admiral')).toBe(true)
     expect(state.events.some(e => e.kind === 'comm' && e.speaker === 'enemy-captain'
       && e.text.includes('historické právo'))).toBe(true)
   })
@@ -382,7 +382,7 @@ describe('mise 10 — Cádiz (finále, dva konce)', () => {
     for (const id of [...M10_PATROL, M10_GUARDIAN]) {
       expect(shipById(state, id)?.doctrine).toBe('hunter')
     }
-    expect(state.events.some(e => e.kind === 'comm' && e.speaker === 'enemy-captain'
+    expect(state.events.some(e => e.kind === 'comm' && e.speaker === 'rival'
       && e.text.includes('hlídka soustavy Cádiz'))).toBe(true)
     // pole podů se v této vzdálenosti ještě NEspustilo
     expect(state.missiles).toHaveLength(0)
@@ -408,7 +408,7 @@ describe('mise 10 — Cádiz (finále, dva konce)', () => {
     shipById(state, M10_BASE)!.hull = 400 // < 0.6 × 800
     updateTriggers(state, scenario)
     expect(state.flags['order-given']).toBe(true)
-    expect(state.events.some(e => e.kind === 'comm' && e.speaker === 'governor'
+    expect(state.events.some(e => e.kind === 'comm' && e.speaker === 'comms'
       && e.text.includes('okamžitě přerušte útok a stáhněte se'))).toBe(true)
     expect(objState(state, 'obj-retreat')).toBe('open')
     expect(state.outcome).toBe('running') // rozkaz sám o sobě nic nekončí
@@ -464,7 +464,7 @@ describe('mise 10 — Cádiz (finále, dva konce)', () => {
     expect(state.outcome).toBe('win')
     expect(state.flags['ending-clean']).toBe(true)
     expect(state.flags['order-given']).toBeUndefined()
-    expect(state.events.some(e => e.kind === 'comm' && e.speaker === 'governor')).toBe(false)
+    expect(state.events.some(e => e.kind === 'comm' && e.text.includes('okamžitě přerušte útok'))).toBe(false)
   })
 
   it('rozkaz nepřijde ani při souběhu „poškozená pod 60 % + zničená" v témže ticku', () => {

@@ -299,7 +299,7 @@ describe('voice — cíl vstoupil do poháněné obálky', () => {
 
     updateCrew(state, SIM_DT)
     const tac = messagesBy(state, 'tactical')
-    expect(tac.some(t => t.includes('obálc') || t.includes('obálk') || t.includes('rozkaz'))).toBe(true)
+    expect(tac.some(t => /dosah|vzdálenost|dolet/i.test(t))).toBe(true)
     expect(state.flags['said:in-envelope:2']).toBe(true)
 
     state.events.length = 0
@@ -339,13 +339,13 @@ describe('voice — nepřítel prchá (útěk piráta)', () => {
 
     collectAIOrders(state)
     const tac = messagesBy(state, 'tactical')
-    expect(tac.some(t => t.includes('prchá') || t.includes('maže') || t.includes('dost'))).toBe(true)
+    expect(tac.some(t => /otáčí|utíká|opouští/i.test(t))).toBe(true)
     expect(state.flags['said:enemy-fleeing:2']).toBe(true)
 
     state.events.length = 0
     collectAIOrders(state)
     expect(messagesBy(state, 'tactical').filter(t =>
-      t.includes('prchá') || t.includes('maže') || t.includes('dost'))).toHaveLength(0)
+      /otáčí|utíká|opouští/i.test(t))).toHaveLength(0)
   })
 
   it('neviděný pirát na útěku hlásku nevyvolá', () => {

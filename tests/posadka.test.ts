@@ -13,7 +13,7 @@ import { migrateFleet } from '../src/ui/fleetlog'
 const ROOT = new URL('..', import.meta.url).pathname
 const CREW = ['xo', 'engineer', 'tactical', 'comms'] as const
 /** mise s novými dialogy; přibývají po schválení (STOP 1) */
-const REWRITTEN = ['mission01', 'mission06']
+const REWRITTEN = Array.from({ length: 11 }, (_, i) => `mission${String(i + 1).padStart(2, '0')}`)
 
 const comms = (id: string) => SCENARIOS[id].triggers.flatMap(t => t.actions)
   .filter(a => a.kind === 'comm')
