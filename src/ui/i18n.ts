@@ -61,6 +61,7 @@ const DICT: Record<string, { cs: string; en: string }> = {
   'crew.trust2': { cs: 'zatím vyčkává', en: 'still waiting to see' },
   'crew.trust3': { cs: 'dobrá', en: 'good' },
   'crew.trust4': { cs: 'velká', en: 'deep' },
+  'crew.fromSickbay': { cs: ' (z ošetřovny)', en: ' (from sickbay)' },
   'crew.wounded': { cs: 'Zranění – chybí v misi {m}', en: 'Wounded – out for {m}' },
   'crew.inBattle': { cs: 'V boji', en: 'In battle' },
   'crew.noBonus': { cs: 'žádný číselný bonus', en: 'no numeric bonus' },

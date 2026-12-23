@@ -1,7 +1,7 @@
 # Postavy: karty stálé posádky a protivníka
 
 Schváleno v prosinci 2026. Platí pro hru i pro povídku.
-Rámec: březen 421 až říjen 422. Dialogy misí 1 a 6: [DIALOGY_M01_M06.md](DIALOGY_M01_M06.md).
+Rámec: březen 421 až říjen 422. Všechny dialogy ke čtení: [DIALOGY.md](DIALOGY.md).
 
 ## Podle čeho se poznají
 

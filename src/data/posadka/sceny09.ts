@@ -15,7 +15,7 @@ export const sceny09: MissionScenes = {
         r('xo', 'Že jste dostal metál, šéfinženýre.',
           'It means you have a medal, Chief.'),
         r('comms', 'Ze stanice nám volají děti, pane, asi čtyřicet, a každé chce vědět něco jiného. Jedno se ptá, jestli máme na lodi psa.',
-          'There are children calling from the station, sir, about forty, and each wants to know something different. One\'s asking if we have a dog aboard.'),
+          'There are children calling from the station, sir, about forty, and each wants to know something different. One\'s asking if we have a dog aboard.', { ownLossesMax: 0 }),
         r('tactical', 'Eskadra: ztráty žádné.',
           'Squadron: no losses.', { ownLossesMax: 0 }),
         r('tactical', 'Bastion. Čtyři sta deset lidí.',

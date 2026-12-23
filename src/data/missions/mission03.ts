@@ -151,7 +151,7 @@ export const mission03: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm03-c6', speaker: 'engineer', calm: true,
-          text: 'Argonaut nám nechal v doku bednu pomerančů, šéfe. Prý za to, že jste jim neřekl, že to bude dobrý.',
+          text: 'Kapitáni z konvoje nám nechali v doku bednu pomerančů, šéfe. Prý za to, že jste jim neřekl, že to bude dobrý.',
         },
       ],
     },
@@ -161,7 +161,7 @@ export const mission03: Scenario = {
       actions: [
         {
           kind: 'comm', vo: 'm03-c7', speaker: 'xo', calm: true,
-          text: 'Kapitán Argonautu si stěžoval Admiralitě, že jsme o pirátech věděli a mlčeli. Má pravdu, kapitáne.',
+          text: 'Kapitáni z konvoje si stěžovali Admiralitě, že jsme o pirátech věděli a mlčeli. Mají pravdu, kapitáne.',
         },
       ],
     },

@@ -168,12 +168,12 @@ a statická systémová hlášení. Vygenerováno ručně z
 - EN: I looked Mercator up in the registry, sir, and she isn't there, I mean not as a wreck, not even as a debt. Every ship has at least a debt.
 
 **`m03-c6` · engineer**
-- CS: Argonaut nám nechal v doku bednu pomerančů, šéfe. Prý za to, že jste jim neřekl, že to bude dobrý.
-- EN: Argonaut left us a crate of oranges at the dock, skipper. Says it's for not telling them it'd be fine.
+- CS: Kapitáni z konvoje nám nechali v doku bednu pomerančů, šéfe. Prý za to, že jste jim neřekl, že to bude dobrý.
+- EN: The convoy masters left us a crate of oranges at the dock, skipper. Say it's for not telling them it'd be fine.
 
 **`m03-c7` · xo**
-- CS: Kapitán Argonautu si stěžoval Admiralitě, že jsme o pirátech věděli a mlčeli. Má pravdu, kapitáne.
-- EN: The master of Argonaut has complained to the Admiralty that we knew about the pirates and said nothing. He is right, Captain.
+- CS: Kapitáni z konvoje si stěžovali Admiralitě, že jsme o pirátech věděli a mlčeli. Mají pravdu, kapitáne.
+- EN: The convoy masters have complained to the Admiralty that we knew about the pirates and said nothing. They are right, Captain.
 
 **`m03-c8` · engineer**
 - CS: Že mu kulhá prstenec, šéfe? Já kulhavej prstenec poznám po hlase a tenhle si zpívá.
