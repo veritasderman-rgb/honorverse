@@ -124,7 +124,9 @@ const CS = `<h2>NÁPOVĚDA</h2>
     <b>Panel nad logem</b><span>NAŠE PALBA: odpáleno / sestřeleno / zásahy / úspěšnost; PŘÍCHOZÍ: odpáleno na nás / pobráno obranou / zásahy do nás</span>
     <b>Šachty</b><span>panel vlastní lodi ukazuje „šachty N/M funkční" — poškozené šachty zmenšují salvu</span>
     <b>Nabíjení</b><span>bary „šachty nabití" a „energetika nabití" v panelu vlastní lodi — plný bar = zbraň připravena</span>
-  </div>`
+  </div>
+  <h4>Zásluhy</h4>
+  <p class="dim">Asteroidy v záběrech: „Asteroids Pack (rocky version)“, <a href="https://sketchfab.com/3d-models/asteroids-pack-rocky-version-adde1ecf129e4509be8af61b84bafa85" target="_blank" rel="noopener">SebastianSosnowski</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, upraveno.</p>`
 
 const EN = `<h2>HELP</h2>
   <h4>Keys</h4>
@@ -245,7 +247,9 @@ const EN = `<h2>HELP</h2>
     <b>Panel above the log</b><span>OUR FIRE: launched / shot down / hits / hit rate; INCOMING: launched at us / stopped by defense / hits on us</span>
     <b>Tubes</b><span>the own-ship panel shows "tubes N/M working" — damaged tubes shrink the volley</span>
     <b>Reloading</b><span>the "missile tubes" and "energy weapons" bars in the own-ship panel — a full bar = weapon ready</span>
-  </div>`
+  </div>
+  <h4>Credits</h4>
+  <p class="dim">Asteroids in the camera shots: "Asteroids Pack (rocky version)" by <a href="https://sketchfab.com/3d-models/asteroids-pack-rocky-version-adde1ecf129e4509be8af61b84bafa85" target="_blank" rel="noopener">SebastianSosnowski</a>, licensed under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, modified.</p>`
 
 /** vnitřní HTML boxu nápovědy v aktuálním jazyce + tlačítko ZAVŘÍT */
 export function helpBoxHtml(): string {

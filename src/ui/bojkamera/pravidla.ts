@@ -115,7 +115,8 @@ export class Rezie {
 
 /** událost, u které hráč musí vidět bojiště: komunikace, cíl mise, zpráva mise */
 export function utinaZaber(u: SimEvent): boolean {
-  return u.kind === 'comm' || u.kind === 'objective'
+  // klidná hláška (bez zpomalení času) záběr neruší, zůstane v komunikaci
+  return (u.kind === 'comm' && u.slowdown === true) || u.kind === 'objective'
     || (u.kind === 'message' && u.slowdown === true && !u.speaker)
 }
 

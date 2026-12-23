@@ -153,7 +153,8 @@ describe('pravidla spouštění', () => {
   })
 
   it('komunikace a zpráva mise záběr utnou, hláška posádky ne', () => {
-    expect(utinaZaber(uda({ kind: 'comm' }))).toBe(true)
+    expect(utinaZaber(uda({ kind: 'comm', slowdown: true }))).toBe(true)
+    expect(utinaZaber(uda({ kind: 'comm' }))).toBe(false)
     expect(utinaZaber(uda({ kind: 'objective' }))).toBe(true)
     expect(utinaZaber(uda({ kind: 'message', slowdown: true }))).toBe(true)
     expect(utinaZaber(uda({ kind: 'message', slowdown: true, speaker: 'tactical' }))).toBe(false)

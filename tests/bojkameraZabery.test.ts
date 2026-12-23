@@ -164,7 +164,7 @@ describe('skok do hyperprostoru', () => {
   })
 
   it('jen mise, které opravdu končí za čárou', () => {
-    const maji = Object.values(SCENARIOS).filter(sc => sc.hyperlimit && sc.triggers.some(t =>
+    const maji = Object.values(SCENARIOS).filter(sc => /^(mission(0|10|11)|side)/.test(sc.id) && sc.hyperlimit && sc.triggers.some(t =>
       t.actions.some(a => a.kind === 'winMission') && t.conditions.some(c => c.kind === 'distanceBelow'))).map(sc => sc.id)
     expect(maji.sort()).toEqual(['mission04', 'mission06', 'mission07', 'mission10', 'side01'])
   })

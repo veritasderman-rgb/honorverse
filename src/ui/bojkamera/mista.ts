@@ -140,13 +140,6 @@ export const SABLONY = {
   },
 } as const satisfies Record<string, Misto>
 
-/**
- * Mise bez vlastního místa → šablona. Podle docs/CAMPAIGN_30.md se nabízí:
- * 12 asteroidy, 15 poleVraku, 19 lodenice, 23 minovePole, 24 taborNaMesici,
- * 29 hlavniSvet; ostatní až s jejich zadáním.
- */
-export const PRIRAZENI: Readonly<Record<string, keyof typeof SABLONY>> = {}
-
 // ---- hotové mise ----
 
 export const MISTA: Readonly<Record<string, Misto>> = {
@@ -244,6 +237,112 @@ export const MISTA: Readonly<Record<string, Misto>> = {
     planeta: avalonPrime({ smer: [-22, -1], velikost: 15 }),
     mesic: { druh: 'mesic', smer: [36, 7], velikost: 2.4, barvy: ['#262a30', '#70767e', '#b0b8c0'] },
   },
+  // Lov na Krakena: kámen, ve kterém se dá schovat i křižník
+  mission12: { ...SABLONY.asteroidy, mlha: ['#1e5a4a', '#3a4a30', 0.8], mesic: { druh: 'kamen', smer: [-24, 5], velikost: 3, barvy: ['#14201c', '#4a6456', '#94b09c'], seed: 5 } },
+  // Tichá pošta: rtuťový Almadén a tma kolem
+  mission13: {
+    hvezda: { barva: '#cfdcff', smer: [-74, 8], sila: 0.75 },
+    mlha: ['#24305c', '#1c2440', 0.6],
+    planeta: { druh: 'mesic', smer: [-21, 0], velikost: 9, barvy: ['#20242c', '#6c7684', '#c4ccd8'], seed: 9 },
+    stavby: [{ model: 'stanice', smer: [36, 3], dalka: 420, meritko: 1.2, zar: 'civil' }],
+  },
+  // Karanténa: prázdná trasa, písečné světlo
+  mission14: {
+    hvezda: { barva: '#ffe2ae', smer: [70, 8], videt: true },
+    mlha: ['#7a6428', '#4a4630', 0.75],
+    mesic: { druh: 'kamen', smer: [-24, 4], velikost: 4.5, barvy: ['#2e2412', '#806a3c', '#d0b880'], seed: 11 },
+  },
+  // Hřbitov u Tharsis: táž rezavá planeta jako v misi 6, o pět let chladnější
+  mission15: {
+    ...SABLONY.poleVraku,
+    hvezda: { barva: '#d8c0ff', smer: [-68, 11], sila: 0.8 },
+    mlha: ['#4a2c4c', '#2c3048', 0.8],
+    planeta: { druh: 'kamen', ...OBZOR, barvy: ['#140c0c', '#4a3230', '#8a6c64'], vzduch: '#6a5468', seed: 3 },
+  },
+  // Incident Almadén: osada na povrchu a tribuna pro kamery
+  mission16: {
+    hvezda: { barva: '#ffd0b0', smer: [66, 14] },
+    mlha: ['#7a2c28', '#5a3a3c', 0.75],
+    planeta: { druh: 'mesic', smer: [4, -47], velikost: 43, barvy: ['#20242c', '#6c7684', '#c4ccd8'], seed: 9 },
+    stavby: [{ model: 'tabor', smer: [-29, -14], dalka: 0, meritko: 2, naPovrchu: true, zar: 'civil' }],
+  },
+  // První úder: neděle na avalonském kotvišti
+  mission17: {
+    hvezda: { barva: '#fff4e4', smer: [78, 28] },
+    mlha: ['#2c5478', '#3c5670', 0.5],
+    planeta: { druh: 'led', ...OBZOR, barvy: ['#1c3040', '#6a90ac', '#e8f2fa'], vzduch: '#90c8ff', seed: 6 },
+    stavby: [
+      { model: 'krizovatka', smer: [-25, 3], dalka: 330, meritko: 1, natoceni: -18, zar: 'avalon' },
+      { model: 'stanice', smer: [37, 4], dalka: 360, meritko: 1.4, naklon: 10, zar: 'avalon' },
+    ],
+  },
+  // Konvoj smrti: nikde nic, jen prach a daleká hvězda
+  mission18: {
+    hvezda: { barva: '#ffc8a0', smer: [-66, 6], videt: true, sila: 0.9 },
+    mlha: ['#6a4430', '#3a3444', 0.95],
+    pole: [{ druh: 'vraky', pocet: 4 }],
+  },
+  // Meteorický déšť: loděnice za clonou padajícího kamení
+  mission19: { ...SABLONY.lodenice, mlha: ['#1c6a68', '#2c4a5a', 0.75], pole: [{ druh: 'asteroidy', pocet: 150, barva: '#5a7476' }] },
+  // Bratrská pomoc: zelená obloha Kaledonu
+  mission20: {
+    hvezda: { barva: '#f0ffe8', smer: [72, 20], sila: 1.05 },
+    mlha: ['#1e6a44', '#2c5a5c', 0.75],
+    planeta: { druh: 'ocean', ...OBZOR, barvy: ['#08241c', '#30482a', '#cfe0d4'], vzduch: '#a8d8c4', seed: 12 },
+    mesic: { druh: 'mesic', smer: [-25, 6], velikost: 2.4, barvy: ['#2c3238', '#7a8490', '#c0c8d0'] },
+  },
+  // Ztracená stěna: krvavý Vesper a trosky vlastní stěny
+  mission21: {
+    hvezda: { barva: '#ff9a78', smer: [-70, 5], videt: true, sila: 0.95 },
+    mlha: ['#8a1c2c', '#4a1c34', 1],
+    planeta: { druh: 'plyn', smer: [-23, 1], velikost: 12, barvy: ['#2c0c12', '#7a2a30', '#c87868'], vzduch: '#ff5a58', seed: 13 },
+    pole: [{ druh: 'vraky', pocet: 14 }],
+    odraz: '#a02c34',
+  },
+  // Past na lovce: olivové šero mezi prstenci
+  mission22: {
+    hvezda: { barva: '#f6ffd0', smer: [80, 24], sila: 0.9 },
+    mlha: ['#5a6a24', '#34482c', 0.7],
+    planeta: { druh: 'plyn', smer: [-23, 2], velikost: 8, barvy: ['#2a3014', '#74803c', '#ccd490'], vzduch: '#c0e060', prstenec: '#a8b468', seed: 14 },
+    pole: [{ druh: 'asteroidy', pocet: 40, barva: '#6e7450' }],
+  },
+  // Pevnost Sevilla: minové pole před branou
+  mission23: { ...SABLONY.minovePole, hvezda: { barva: '#ffe4a8', smer: [82, 12], videt: true }, mlha: ['#7a5a1c', '#5a2c24', 0.8] },
+  // Záchrana Hermes II: tábor na měsíci
+  mission24: SABLONY.taborNaMesici,
+  // Souboj admirálů: dvě lodě, prázdno a zlatý obzor
+  mission25: {
+    hvezda: { barva: '#ffd890', smer: [76, 6], videt: true, sila: 1.1 },
+    mlha: ['#8a5c18', '#4a3024', 0.7],
+    planeta: { druh: 'plyn', ...OBZOR, barvy: ['#4a3010', '#a87830', '#ecd08c'], vzduch: '#ffc458', seed: 15 },
+  },
+  // Přeběhlík: miny ve fialovém šeru
+  mission26: { ...SABLONY.minovePole, stavby: [], pole: [{ druh: 'miny', pocet: 40 }, { druh: 'asteroidy', pocet: 30, barva: '#5c4a6c' }] },
+  // Dlouhá noc: žádné slunce, jen světla lodí a měst
+  mission27: {
+    hvezda: { barva: '#b8c4ff', smer: [-80, 12], sila: 0.7 },
+    mlha: ['#5a1c1c', '#1c2040', 0.7],
+    planeta: { druh: 'noc', smer: [-22, -1], velikost: 13, barvy: ['#0a0c14', '#1c1c24', '#4a4a58'], vzduch: '#5868a0', seed: 16 },
+  },
+  // Spálená země: vlastní kolonie v plamenech
+  mission28: {
+    hvezda: { barva: '#ffc088', smer: [70, 10], sila: 0.95 },
+    mlha: ['#9a3c18', '#4a2420', 0.95],
+    planeta: { druh: 'lava', ...OBZOR, barvy: ['#181410', '#4a3826', '#8a7050'], vzduch: '#ff8a40', seed: 17 },
+    stavby: [{ model: 'stanice', smer: [36, 4], dalka: 360, meritko: 1.3, naklon: 24, zar: 'civil' }],
+    odraz: '#b04c1c',
+  },
+  // Dorada: hlavní svět Impéria
+  mission29: SABLONY.hlavniSvet,
+  // Poslední hlídka: táž obloha jako v misi 1, jen klidnější a s Křižovatkou
+  mission30: {
+    hvezda: { barva: '#fff2dc', smer: [-62, 16], sila: 1.05 },
+    mlha: ['#2c5688', '#6a5a7a', 0.6],
+    planeta: { druh: 'plyn', smer: [-23, 2], velikost: 8.5, barvy: ['#1c3048', '#4a6a8a', '#a8c4dc'], vzduch: '#7ab0ff', prstenec: '#8fb0d0' },
+    mesic: { druh: 'mesic', smer: [35, 7], velikost: 1.8, barvy: ['#24282e', '#5a6470', '#a0aab4'] },
+    stavby: [{ model: 'krizovatka', smer: [66, 4], dalka: 420, meritko: 1, natoceni: 24, zar: 'avalon' }],
+    pole: [{ druh: 'asteroidy', pocet: 50, barva: '#6a7684' }],
+  },
   side01: {
     hvezda: { barva: '#dce8ff', smer: [76, 20], sila: 0.95 },
     mlha: ['#2c4664', '#3a4a5a', 0.7],
@@ -266,12 +365,11 @@ export const MISTA: Readonly<Record<string, Misto>> = {
 }
 
 /**
- * Místo mise. Mise bez řádku: šablona z PRIRAZENI, jinak výchozí obloha v barvě
+ * Místo mise. Mise bez řádku: výchozí obloha v barvě
  * jejího `ambient` a s kamením, když ho má na mapě.
  */
 export function mistoMise(id: string, ambient?: string, decor?: readonly DecorField[]): Misto {
-  const m = MISTA[id] ?? (id in PRIRAZENI ? SABLONY[PRIRAZENI[id]] : null)
-  if (m) return m
+  if (MISTA[id]) return MISTA[id]
   if (!ambient && !decor?.length) return VYCHOZI
   return {
     ...VYCHOZI,

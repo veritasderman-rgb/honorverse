@@ -213,6 +213,9 @@ const lossBreakdown = (loss: Record<string, number>): string =>
 /** rozpracovaný souhrn osudu jedné naší salvy (kompletace → řádek do logu) */
 interface SalvoTally { launched: number; resolved: number; hits: number; loss: Record<string, number> }
 
+/** nejkratší doba, po kterou je toast vidět, než ho vytlačí další (ms) */
+const TOAST_MIN_MS = 3500
+
 /** localStorage klíč sbalených panelů ({klíč panelu: true}) */
 const FOLDS_KEY = 'wob-hud-folds'
 
@@ -347,17 +350,40 @@ export class Panels implements HudView {
     x.addEventListener('pointerdown', e => e.stopPropagation())
     x.addEventListener('click', e => { e.stopPropagation(); el.remove() })
     el.appendChild(x)
-    this.toasts.appendChild(el)
-    // strop toastů (telefon jen 2 — obrazovka je malá a karty velké); při
-    // úklidu přednostně obětuj běžné zprávy — intro karty postav se ukazují
-    // jen jednou za misi a nesmí zmizet neviděné
-    const cap = document.body.classList.contains('phone') ? 2 : 4
-    while (this.toasts.children.length > cap) {
-      const kids = [...this.toasts.children]
-      const victim = kids.find(k => !k.classList.contains('toast-intro')) ?? kids[0]
-      victim.remove()
+    this.toastQueue.push({ el, ms })
+    // zahlcení: nejstarší čekající běžná zpráva ustoupí (v komunikaci zůstane)
+    while (this.toastQueue.length > 6) {
+      const i = this.toastQueue.findIndex(q => !q.el.classList.contains('toast-intro'))
+      this.toastQueue.splice(Math.max(0, i), 1)
     }
-    setTimeout(() => { el.classList.add('fade'); setTimeout(() => el.remove(), 600) }, ms)
+    this.pumpToasts()
+  }
+
+  private toastQueue: { el: HTMLElement; ms: number }[] = []
+  private toastTimer = 0
+
+  /**
+   * Strop toastů (telefon jen 2, obrazovka je malá). Když přijde víc hlášek
+   * naráz, další počká, až ta nejstarší byla vidět aspoň TOAST_MIN_MS, takže
+   * žádná replika nezmizí nepřečtená.
+   */
+  private pumpToasts(): void {
+    const box = this.toasts
+    if (!box) return
+    clearTimeout(this.toastTimer)
+    const cap = document.body.classList.contains('phone') ? 2 : 4
+    while (this.toastQueue.length > 0) {
+      if (box.children.length >= cap) {
+        const old = box.children[0] as HTMLElement
+        const wait = TOAST_MIN_MS - (performance.now() - Number(old.dataset.at))
+        if (wait > 0) { this.toastTimer = window.setTimeout(() => this.pumpToasts(), wait); return }
+        old.remove()
+      }
+      const { el, ms } = this.toastQueue.shift()!
+      el.dataset.at = String(performance.now())
+      box.appendChild(el)
+      setTimeout(() => { el.classList.add('fade'); setTimeout(() => el.remove(), 600) }, ms)
+    }
   }
 
   /** reset HUD logů a rozpracovaných salv — volat při startu nové mise.
@@ -367,6 +393,7 @@ export class Panels implements HudView {
     this.log = []
     this.commLog = []
     this.introduced.clear()
+    this.toastQueue = []
     this.flags = {}
   }
 

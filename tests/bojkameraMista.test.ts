@@ -2,7 +2,7 @@
 import { existsSync, readdirSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { SCENARIOS } from '../src/data/missions'
-import { MISTA, mistoMise, modelyMista, PRIRAZENI, SABLONY, VYCHOZI, type Misto } from '../src/ui/bojkamera/mista'
+import { MISTA, mistoMise, modelyMista, SABLONY, VYCHOZI, type Misto } from '../src/ui/bojkamera/mista'
 
 const slozka = new URL('../public/models/', import.meta.url)
 const vsechna: [string, Misto][] = [['vychozi', VYCHOZI], ...Object.entries(MISTA), ...Object.entries<Misto>(SABLONY)]
@@ -31,7 +31,6 @@ describe('místa misí', () => {
     const m = mistoMise('mission99', '#0f2438', [{ kind: 'asteroids', center: { x: 0, y: 0 }, radius: 1, count: 70 }])
     expect(m.mlha[0]).toBe('#0f2438')
     expect(m.pole).toEqual([{ druh: 'asteroidy', pocet: 70 }])
-    for (const s of Object.values(PRIRAZENI)) expect(SABLONY[s]).toBeDefined()
   })
 
   it('údaje jsou v mezích a stavby stojí za loděmi', () => {
