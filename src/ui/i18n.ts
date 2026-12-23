@@ -5,6 +5,11 @@
  * klíčích; `t(key)` vrací text aktuálního jazyka (zdrojová mutace slovníku
  * je česká, výchozí jazyk hry je ale angličtina).
  */
+import { TEXTY as KAMERA } from './texty/kamera'
+import { TEXTY as MANEVRY } from './texty/manevry'
+import { TEXTY as MEZIMISE } from './texty/mezimise'
+import { TEXTY as MAPA } from './texty/mapa'
+
 export type Lang = 'cs' | 'en'
 
 const LANG_KEY = 'wob-lang'
@@ -40,6 +45,7 @@ export function toggleLang(): Lang {
 
 /** slovník: klíč → { cs, en } */
 const DICT: Record<string, { cs: string; en: string }> = {
+  ...KAMERA, ...MANEVRY, ...MEZIMISE, ...MAPA,
   // posádka
   'menu.crew': { cs: '👥 POSÁDKA', en: '👥 CREW' },
   'crew.title': { cs: 'POSÁDKA', en: 'CREW' },
