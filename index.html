@@ -23,7 +23,8 @@
     #hud-tl { top: 30px; left: 8px; width: 336px; bottom: 96px; overflow-y: auto; }
     #hud-tr { top: 30px; right: 8px; width: 340px; bottom: 96px; overflow-y: auto; }
     #hud-bottom { left: 8px; right: 364px; bottom: 8px; flex-direction: row; align-items: flex-end; }
-    #hud-br { right: 8px; bottom: 8px; width: 340px; max-height: 46vh; overflow-y: auto; justify-content: flex-end; }
+    #hud-br { right: 8px; bottom: 8px; width: 340px; max-height: 46vh; overflow-y: auto; }
+    #hud-br.uzky { max-height: 27vh; }
     /* sloupce jen jako fallback scrollují, panely samotné se nesmí roztahovat */
     .hud > * { flex-shrink: 0; }
     .panel { border: 1px solid #1c3a1e; padding: 4px 6px; background: #05080ac0; backdrop-filter: blur(2px); pointer-events: auto; }
@@ -253,7 +254,7 @@
     .comm-body { flex: 1; min-width: 0; }
     .comm-name { color: #d8b34f; font-size: 11px; }
     .comm-text { color: #9fd8a0; font-size: 11px; line-height: 1.4; }
-    #toasts { position: absolute; left: 12px; bottom: 96px; z-index: 10; display: flex; flex-direction: column; gap: 6px; max-width: 420px; pointer-events: none; }
+    #toasts { position: absolute; left: 352px; bottom: 122px; z-index: 10; display: flex; flex-direction: column; gap: 6px; max-width: 420px; pointer-events: none; }
     .toast { position: relative; display: flex; gap: 8px; align-items: flex-start; border: 1px solid #2a5a2e; background: #081008ee; padding: 6px 28px 6px 10px; font-size: 12px; box-shadow: 0 0 18px #0f5a1430; transition: opacity .5s; }
     .toast.fade { opacity: 0; }
     /* zavírací křížek — jediný klikací prvek toastu (#toasts má pointer-events: none) */
@@ -269,7 +270,7 @@
     .toast-intro .intro-bio { color: #9fd8a0; font-size: 11px; line-height: 1.45; max-width: 320px; }
     /* telefon: toasty kompaktní — medailonek postavy se nevejde, karta nese
        jen jméno, roli a repliku; menší avatar a písmo */
-    body.phone .toast { font-size: 11px; padding: 4px 30px 4px 8px; max-width: calc(78vw - 120px); }
+    body.phone .toast { font-size: 11px; padding: 4px 30px 4px 8px; max-width: calc(100vw - 190px); }
     body.phone .toast-x { width: 30px; height: 30px; font-size: 18px; opacity: .85; }
     body.phone .toast-intro .intro-bio { display: none; }
     body.phone .toast-intro .comm-ava { flex-basis: 36px; width: 36px; height: 36px; }
@@ -342,13 +343,13 @@
     body.phone .lbl-sm { display: inline; }
     body.phone #hud-bottom { left: 0; right: 0; bottom: 0; padding: 2px calc(2px + env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) calc(2px + env(safe-area-inset-left)); }
     body.phone #hud-bottom .panel { width: 100%; box-sizing: border-box; }
-    body.phone #hud-bottom button { min-height: 34px; padding: 4px 8px; font-size: 13px; }
+    body.phone #hud-bottom button { min-height: 38px; padding: 4px 8px; font-size: 13px; }
     body.phone #hud-bottom .panel h3 { display: none; } /* hlavička „Rozkazy" jen bere místo */
     body.phone .ob { flex-wrap: wrap; row-gap: 4px; }
     body.phone .ob .obg { padding: 0 4px; }
     body.phone #hud-br { display: none; } /* komunikaci nesou toasty, log netřeba */
-    /* vlevo stojí stavový prstenec lodi — toast vedle něj, jinak zakryje portrét a jméno mluvčího */
-    body.phone #toasts { bottom: 100px; left: 132px; max-width: calc(86vw - 120px); }
+    /* pod horní lištou mezi záložkami panelů: dole by hláška zakryla rozkazy, uprostřed vlastní loď */
+    body.phone #toasts { bottom: auto; top: 46px; left: 52px; max-width: calc(100vw - 150px); }
 
     /* M1: stavový prstenec vlastní lodi (mobil) — infografika místo textu.
        Zobrazuje ho jen MobileHud na body.phone; palcová zóna vlevo dole. */

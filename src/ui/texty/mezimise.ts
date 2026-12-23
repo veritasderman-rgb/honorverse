@@ -34,7 +34,7 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
   'mezimise.dok.posilaPopis': { cs: '{trida} poletí po tvém boku.', en: 'A {trida} will sail at your side.' },
   'mezimise.dok.volno': { cs: 'Volno: {kdo}', en: 'Leave: {kdo}' },
   'mezimise.dok.volnoPopis': { cs: 'Zranění se zahojí dřív a v příští misi slouží.', en: 'The wound heals early and they serve next mission.' },
-  'mezimise.dok.hned': { cs: 'VYPLOUT HNED', en: 'SAIL NOW' },
+  'mezimise.dok.hned': { cs: 'BEZ ÚPRAV', en: 'NO CHANGES' },
   'mezimise.dok.hotovo': { cs: 'HOTOVO', en: 'DONE' },
   'mezimise.dok.zDoku': { cs: 'Z DOKU', en: 'FROM DOCK' },
 

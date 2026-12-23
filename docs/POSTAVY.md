@@ -41,7 +41,7 @@ Zkouška z každé repliky: zakryj jméno. Nejrychlejší vodítko je oslovení.
 
 **Vztahy.** Havel ji má za inspekci. Okafora učí říkat krátká slova. Reyes je jediná, s kým si nemusí nic vysvětlovat.
 
-## Tomáš „Chief" Havel, šéfinženýr
+## Tomáš „Chief“ Havel, šéfinženýr
 
 **Kdo je.** Slouží na lodích déle, než je Rowan u námořnictva. Mluví na ně a ony mu odpovídají, tedy aspoň on to tvrdí.
 

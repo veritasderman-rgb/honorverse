@@ -45,7 +45,8 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     },
   },
   engineer: {
-    name: 'Tomáš „Chief" Havel',
+    name: 'Tomáš „Chief“ Havel',
+    nameEn: 'Tomáš “Chief” Havel',
     signed: true,
     roleKey: 'speaker.engineer',
     bio: {

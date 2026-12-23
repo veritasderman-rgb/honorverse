@@ -259,7 +259,7 @@ describe('vliv na boj', () => {
 
   it('hlášení posádky se v logu podepíše jménem bez funkční předpony', () => {
     expect(crewLogText('engineer', 'Inženýr: impeler znovu online', false))
-      .toBe('Tomáš „Chief" Havel: impeler znovu online')
+      .toBe('Tomáš „Chief“ Havel: impeler znovu online')
     expect(crewLogText('tactical', 'Tactical officer: target locked', true)).toBe('Dana Reyes: target locked')
     expect(crewLogText('engineer', 'Engineer: ring back', true, { 'crew:wounded:engineer': true }))
       .toBe('Nora Lindqvist: ring back')

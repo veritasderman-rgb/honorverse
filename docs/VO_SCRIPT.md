@@ -953,7 +953,7 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 
 ### `mission19-prolog-cs.mp3`
 
-> Praporec si tě pamatuje. Kdysi jsi s ním u Keravu přepadl zlatou flotilu a v tvojí kajutě pořád nejde dovřít skříň. Teď letíš vedle deseti tisíc kamenů, které v téhle soustavě padají jednou za jedenáct let, a snažíš se být desetitisící první. Klín je vypnutý, světla také. Dole ve strojovně sedí Havel s Viktorem Soamesem u jedné termosky, a i když si nemají moc co říct, ani jeden zatím neodešel.
+> Praporec si tě pamatuje. Kdysi jsi s ním u Keravu přepadl zlatou flotilu a tvoje kajuta má pořád skříň, která nejde dovřít. Teď letíš vedle deseti tisíc kamenů, které v téhle soustavě padají jednou za jedenáct let, a snažíš se být desetitisící první. Klín je vypnutý, světla také. Dole ve strojovně sedí Havel s Viktorem Soamesem u jedné termosky, a i když si nemají moc co říct, ani jeden zatím neodešel.
 
 ### `mission19-prolog-en.mp3`
 
@@ -1083,7 +1083,7 @@ Vygenerováno z `src/data/story.ts` — needituj ručně, spusť
 
 ### `mission23-prolog-cs.mp3`
 
-> Dva dreadnoughty, jeden bitevní křižník a plošiny, které Admiralita posbírala po celém Avalonu, včetně dvou z muzea. Tak velkou stěnu jsi nevedl od Cádizu. Na tvojí mapě je Sevilla kolečko s číslem čtyřicet, to jsou roky. Postavil ji muž, který předtím stavěl katedrály, a Lindqvistová má jeho výkresy rozložené po celé strojovně. Hned vedle pevnosti je druhé kolečko, menší, a u něj nikdo nenapsal nic. To jsou civilní doky.
+> Dva dreadnoughty, jeden bitevní křižník a plošiny, které Admiralita posbírala po celém Avalonu, včetně dvou z muzea. Tak velkou stěnu jsi nevedl od Cádizu. Tvoje mapa má u Sevilly kolečko s číslem čtyřicet, to jsou roky. Postavil ji muž, který předtím stavěl katedrály, a Lindqvistová má jeho výkresy rozložené po celé strojovně. Hned vedle pevnosti je druhé kolečko, menší, a u něj nikdo nenapsal nic. To jsou civilní doky.
 
 ### `mission23-prolog-en.mp3`
 

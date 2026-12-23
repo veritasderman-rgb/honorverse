@@ -59,6 +59,7 @@ import { dokNabizi, shrnutiDoku, ukazDok } from './ui/mezimise/dokObrazovka'
 import { aplikujPostoj, POSTOJE, postojKlic, type Postoj } from './ui/mezimise/postoj'
 import { PrevahaPruh } from './ui/mezimise/prevahaPruh'
 import { denniScenar, jeDenni, jeVolnaBitva } from './ui/mezimise/denniScenar'
+import { POSLEDNI_MISE, ukazZaver } from './ui/mezimise/zaver'
 import { ukazDenni, type StartDenni } from './ui/mezimise/denniObrazovka'
 import { bitvaBezi, bitvaSkoncila, novaBitva, sledujBitvu, vyzvyVolneBitvy } from './ui/mezimise/bitva'
 
@@ -453,6 +454,8 @@ function showStarMap(): void {
       },
     ],
     zaznamy: [
+      ...(loadCleared().includes(POSLEDNI_MISE)
+        ? [{ id: 'btn-zaver', text: t('zaver.tlacitko'), akce: jinam(() => ukazZaver(uiDeps, loadCleared(), showStarMap)) }] : []),
       { id: 'btn-crew', text: t('mapa.posadka'), akce: jinam(() => showCrewScreen(uiDeps, loadCleared(), showStarMap)) },
       { id: 'btn-fleet', text: t('mapa.flotila'), akce: jinam(showFleetHall) },
     ],
@@ -1075,6 +1078,7 @@ function decisiveFactor(
     if (ownLoss === 0) return 'aa.v.winClean'
     return 'aa.v.winFast'
   }
+  if (r.incLaunched === 0 && ownLoss === 0) return 'aa.v.loseOrders'
   if (r.incHits >= 3) return 'aa.v.loseLeaks'
   if (succ < 12 && r.ourLaunched >= 6) return 'aa.v.loseRange'
   if (ownLoss > 0) return 'aa.v.loseLosses'
@@ -1187,6 +1191,7 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
     + (epilog ? `<div class="brief story story-epilog">${esc(epilog)}</div>` : '')
     + `<div style="margin-top:14px">`
     + (win && !jeVolnaBitva(currentMissionId) && nactiDok() ? `<button id="btn-dok" class="active">${t('mezimise.dok.tlacitko')}</button> ` : '')
+    + (win && currentMissionId === POSLEDNI_MISE ? `<button id="btn-zaver" class="active">${t('zaver.tlacitko')}</button> ` : '')
     + (talk ? `<button id="btn-talk">${t('crew.talk')}</button> ` : '')
     + `<button id="btn-again">${t('outcome.again')}</button> `
     + `<button id="btn-menu">${t('outcome.missionSelect')}</button>`
@@ -1257,6 +1262,10 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
   onTap(el.querySelector('#btn-dok'), () => {
     el.style.display = 'none'
     ukazDok(uiDeps, () => { el.style.display = '' })
+  })
+  onTap(el.querySelector('#btn-zaver'), () => {
+    el.style.display = 'none'
+    ukazZaver(uiDeps, loadCleared(), () => { el.style.display = '' })
   })
   // rozhovor posádky po misi: nepřečtený se pustí sám nad výsledkem
   onTap(el.querySelector('#btn-talk'), () => talk?.open())

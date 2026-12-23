@@ -8,6 +8,7 @@
 import { TEXTY as KAMERA } from './texty/kamera'
 import { TEXTY as MANEVRY } from './texty/manevry'
 import { TEXTY as MEZIMISE } from './texty/mezimise'
+import { TEXTY as ZAVER } from './texty/zaver'
 import { TEXTY as MAPA } from './texty/mapa'
 
 export type Lang = 'cs' | 'en'
@@ -45,7 +46,7 @@ export function toggleLang(): Lang {
 
 /** slovník: klíč → { cs, en } */
 const DICT: Record<string, { cs: string; en: string }> = {
-  ...KAMERA, ...MANEVRY, ...MEZIMISE, ...MAPA,
+  ...KAMERA, ...MANEVRY, ...MEZIMISE, ...MAPA, ...ZAVER,
   // posádka
   'menu.crew': { cs: '👥 POSÁDKA', en: '👥 CREW' },
   'crew.title': { cs: 'POSÁDKA', en: 'CREW' },
@@ -424,6 +425,7 @@ const DICT: Record<string, { cs: string; en: string }> = {
     cs: 'ztráty rozhodly — chraňte lodě rolováním a bočními štíty',
     en: 'losses decided it — protect your ships by rolling and with sidewalls',
   },
+  'aa.v.loseOrders': { cs: 'mise skončila rozkazem, ne bojem: selhal cíl', en: 'an objective failed; no battle decided this' },
   'aa.v.loseOdds': { cs: 'rozhodla přesila nepřítele', en: 'the enemy\'s superior numbers decided it' },
   'loss.fizzle': { cs: 'minula', en: 'missed' },
   // síň flotily

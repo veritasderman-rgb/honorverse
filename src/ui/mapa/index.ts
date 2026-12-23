@@ -122,7 +122,7 @@ class Mapa {
     this.m = postavModel(this.uzly, hotove, n =>
       v.vseOdemceno || hotove.has(n.id) || !n.requires || hotove.has(n.requires))
     const posledni = [...this.m.soustavy].reverse().find(s => !s.bocni)!
-    this.vyber = v.rozehrana && this.najdi(v.rozehrana.missionId) ? v.rozehrana.missionId : (this.m.ted ?? posledni).id
+    this.vyber = v.rozehrana && this.najdi(v.rozehrana.missionId) ? v.rozehrana.missionId : (posledni.stav === 'hotovo' ? posledni : this.m.ted ?? posledni).id
     this.dejstvi = this.najdi(this.vyber)!.dejstvi
     const barvy = this.m.soustavy.map(s => {
       const sc = sceneFor(s.id, SCENARIOS[s.id]?.ambient)

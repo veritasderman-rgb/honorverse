@@ -24,3 +24,12 @@ body.phone #prevaha { top: calc(46px + env(safe-area-inset-top)); font-size: 9px
 body.phone #prevaha .pv-pruh { width: 90px; height: 4px; }
 @media (prefers-reduced-motion: reduce) { #prevaha .pv-pruh i { transition: none; } }
 .dok-volba.active .dim { color: inherit; opacity: .8; }
+
+/* závěr tažení */
+.overlay.zaver { z-index: 36; background: linear-gradient(#05080a99, #05080aee), url('/img/scene-mission30.jpg') center / cover; }
+.overlay.zaver .box { background: #060d08d9; }
+.zaver-osudy p { margin: 0 0 10px; line-height: 1.5; font-size: 14px; color: #c5dcc6; }
+.zaver-osudy b { display: block; color: #d8b34f; }
+.zaver-konec { margin: 14px 0; line-height: 1.5; font-size: 14px; color: #f2d97a; }
+.zaver-lista { position: sticky; bottom: -20px; margin: 12px -26px -20px; padding: 10px 26px; background: #060d08; }
+.zaver-lista button { min-height: 44px; min-width: 120px; }

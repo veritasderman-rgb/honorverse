@@ -8,6 +8,7 @@
  * Tento modul nese jen ČISTOU logiku (výběr + formát čipů) bez DOM, aby šla
  * testovat v node prostředí (vitest bez jsdom). Vlastní vykreslení dělá MobileHud.
  */
+import { znackaKontaktu } from './kontakt'
 import type { ShipState, SimState } from '../sim/types'
 import type { UiState } from './panels'
 import { contactEstPos } from './panels'
@@ -61,7 +62,7 @@ export function mobileContactChips(state: SimState, ui: UiState, max = 5): Mobil
     const ship: ShipState | undefined = state.ships.find(s => s.id === c.shipId)
     const code = c.idQuality === 0
       ? '?'
-      : (SHIP_CLASSES[c.classGuess]?.hullCode ?? c.classGuess)
+      : znackaKontaktu(c)
     return {
       shipId: c.shipId,
       code,

@@ -24,9 +24,9 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Cygnus's mass checks out to two percent. Her compensator is two classes stronger than that hull needs.*
 - **Elin Halvorsen**: To byla první užitečná věta, kterou od vás dnes slyším, praporčíku Okafore. Kapitáne, čekám na kurz.
   *That was the first useful sentence I have heard from you today, Ensign Okafor. Captain, I am waiting for a course.*
-- **Tomáš „Chief" Havel**: Štíty holce klidně odložte, stejně ji škrtí v ramenou. Jen mi ji nežeňte přes stovku, šéfe, to pak prstence zpívají a není to veselá písnička.
+- **Tomáš „Chief“ Havel**: Štíty holce klidně odložte, stejně ji škrtí v ramenou. Jen mi ji nežeňte přes stovku, šéfe, to pak prstence zpívají a není to veselá písnička.
   *Go on, let the old girl drop her shields, they pinch her shoulders anyway. Just don't run her past a hundred, skipper, the rings start singing and it's not a cheerful tune.*
-- **Tomáš „Chief" Havel**: Julesi, ta nová první důstojnice mi přeměřila vůli u ventilů. Seděla na mikron a ona se tvářila, že jsem ji zklamal.
+- **Tomáš „Chief“ Havel**: Julesi, ta nová první důstojnice mi přeměřila vůli u ventilů. Seděla na mikron a ona se tvářila, že jsem ji zklamal.
   *Jules, that new first officer re-measured the clearance on my valves. It was right to the micron, and she looked at me like I'd let her down.*
 - **Elin Halvorsen**: Máte otevřený interkom, šéfinženýre. Zklamal mě až ten hrnek na reaktoru.
   *Your intercom is open, Chief. What let me down was the mug on the reactor.*
@@ -37,7 +37,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 
 ### Po misi: Nákladový prostor Cygnusu, o tři hodiny později _(jen když: outcome win, surrendered 2)_
 
-- **Tomáš „Chief" Havel**: Zemědělské stroje. Šéfe, jestli je tohle pluh, tak já jsem baletka. Impelerové spojky, doradské, ještě v tovární mastnotě.
+- **Tomáš „Chief“ Havel**: Zemědělské stroje. Šéfe, jestli je tohle pluh, tak já jsem baletka. Impelerové spojky, doradské, ještě v tovární mastnotě.
   *Farm machinery. Skipper, if that's a plough, I'm a ballerina. Impeller couplings, Doradan, still in factory grease.*
 - **Jules Okafor**: A já to říkal! Teda já říkal šifrování, ne spojky, ale kdo by si pamatoval podrobnosti.
   *I said so! Well, I said encryption, not couplings, but who remembers details.*
@@ -47,7 +47,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *One hundred and sixty units. Four per hull, forty hulls.*
 - **Elin Halvorsen**: Na co je čtyřicet lodí, se zítra zeptá Admiralita. Poslední odpal byl čistý, kapitáne. Rozhodnutí před ním přišlo pozdě.
   *What forty ships are for, the Admiralty will ask tomorrow. The last launch was clean, Captain. The decision before it came late.*
-- **Tomáš „Chief" Havel**: Reyes, to byla pochvala?
+- **Tomáš „Chief“ Havel**: Reyes, to byla pochvala?
   *Reyes, was that a compliment?*
 - **Dana Reyes**: Polovina.
   *Half of one.*
@@ -60,11 +60,11 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *They were still transmitting, sir. When it… they were just transmitting. Not to us. Somebody was reading out a cabin number.*
 - **Dana Reyes**: Dvaadvacet lidí podle manifestu.
   *Twenty-two people on the manifest.*
-- **Tomáš „Chief" Havel**: Podle manifestu taky vezli pluhy.
+- **Tomáš „Chief“ Havel**: Podle manifestu taky vezli pluhy.
   *The manifest also said ploughs.*
 - **Elin Halvorsen**: Důkaz jsme rozstříleli na kusy menší než dlaň. Najděte mi kus s výrobním číslem, šéfinženýre.
   *We shot our evidence into pieces smaller than my hand. Find me one with a serial number, Chief.*
-- **Tomáš „Chief" Havel**: Mám ho v kapse. Doradské loděnice, letošní.
+- **Tomáš „Chief“ Havel**: Mám ho v kapse. Doradské loděnice, letošní.
   *It's in my pocket. Doradan yards, this year's.*
 - **Jules Okafor**: Pane, já ten záznam… mám ho smazat?
   *Sir, that recording… should I delete it?*
@@ -75,7 +75,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 
 - **Dana Reyes** _(jen když: notDestroyed 1)_: Jedna minuta. Tolik chybělo.
   *One minute. That was the difference.*
-- **Tomáš „Chief" Havel** _(jen když: notDestroyed 1)_: Holka by ho dala, šéfe. Kdybychom jí to řekli včas.
+- **Tomáš „Chief“ Havel** _(jen když: notDestroyed 1)_: Holka by ho dala, šéfe. Kdybychom jí to řekli včas.
   *The old girl would've had him, skipper. If we'd told her in time.*
 - **Jules Okafor** _(jen když: notDestroyed 1)_: Tak napíšem, co jsme slyšeli, ne? Vojenské šifrování, vojenský kompenzátor, to přece někdo musí číst!
   *So we write up what we heard, right? Military encryption, military compensator, somebody has to read that!*
@@ -92,7 +92,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Sir, I've picked something up and I hope I'm wrong. Pirates in the Marches are passing a list around and it's our cargo, crate by crate, and we haven't even left yet.*
 - **Dana Reyes**: Seznam souhlasí na sto procent. Včetně překlepu na straně tři.
   *The list matches one hundred percent. Including the typo on page three.*
-- **Tomáš „Chief" Havel**: To jim ho musel někdo opsat na celnici. Já jim říkal, ať tam neposílají toho s tím uhlazeným knírem.
+- **Tomáš „Chief“ Havel**: To jim ho musel někdo opsat na celnici. Já jim říkal, ať tam neposílají toho s tím uhlazeným knírem.
   *So somebody at customs copied it out for them. I told them not to send the fellow with the tidy moustache.*
 - **Elin Halvorsen**: Čtyři civilní kapitáni čekají na rozkazy k plavbě. Když to budou vědět, jeden z nich se může otočit. Když ne, budou se jednou ptát, proč to nevěděli.
   *Four civilian masters are waiting for sailing orders. If they know, one of them may turn back. If they do not, one day they will ask why they did not.*
@@ -114,20 +114,20 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Three targets, two vectors. The pod holds six missiles: for the first one, up close.*
 - **Elin Halvorsen**: Zůstaňte mezi nimi a konvojem, kapitáne. Kdo se nechá vytáhnout, přijde o náklad i o práci.
   *Stay between them and the convoy, Captain. Whoever lets himself be drawn out loses the cargo and the job.*
-- **Tomáš „Chief" Havel**: Ty bárky táhnou jak líná telata, šéfe. Holka se vedle nich stydí, že umí běhat.
+- **Tomáš „Chief“ Havel**: Ty bárky táhnou jak líná telata, šéfe. Holka se vedle nich stydí, že umí běhat.
   *Those scows pull like lazy calves, skipper. The old girl's embarrassed she knows how to run.*
 - **Dana Reyes**: Jeden kontakt. Na konvoj se čtyřmi loděmi a eskortou je to o dva míň, než dává smysl.
   *One contact. For a convoy of four with an escort, that is two fewer than makes sense.*
 - **Elin Halvorsen**: Zpět ke konvoji, kapitáne. Ať zkrátí vzdálenost oni.
   *Back to the convoy, Captain. Let them close the range.*
-- **Tomáš „Chief" Havel**: Boční štíty jsou nahoře a holka má vztek. Teď ji nechte kousat, šéfe.
+- **Tomáš „Chief“ Havel**: Boční štíty jsou nahoře a holka má vztek. Teď ji nechte kousat, šéfe.
   *Sidewalls are up and the old girl's angry. Let her bite now, skipper.*
 - **Jules Okafor**: Argonaut hlásí, že to čekali, pane, drží se u sebe a ten jejich kapitán mi normálně poděkoval!
   *Argonaut says they were expecting it, sir, they're holding together and that captain of theirs actually thanked me!*
 
 ### Po misi: Jídelna Dauntless, po příletu _(jen když: outcome win)_
 
-- **Tomáš „Chief" Havel**: V těch vracích je munice, šéfe. Imperiální, letošní série, ještě v konzervačním tuku. Piráti nefasují nové věci. Piráti kradou staré.
+- **Tomáš „Chief“ Havel**: V těch vracích je munice, šéfe. Imperiální, letošní série, ještě v konzervačním tuku. Piráti nefasují nové věci. Piráti kradou staré.
   *There's ordnance in those wrecks, skipper. Imperial, this year's run, still in preserving grease. Pirates don't get issued new kit. Pirates steal old kit.*
 - **Dana Reyes** _(jen když: ownLossesMax 0)_: Náklad doručen: čtyři lodě ze čtyř.
   *Cargo delivered: four ships out of four.*
@@ -141,7 +141,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Argonaut isn't answering, sir. I keep trying, his wife had this laugh in her voice.*
 - **Elin Halvorsen**: Zapište to celé, praporčíku. I to, co jste slyšel před vyplutím.
   *Put all of it in the log, Ensign. Including what you heard before we sailed.*
-- **Tomáš „Chief" Havel**: A za konzervu imperiálního tuku nám Admiralita pošle medaili, viďte.
+- **Tomáš „Chief“ Havel**: A za konzervu imperiálního tuku nám Admiralita pošle medaili, viďte.
   *And for a tin of Imperial grease the Admiralty'll send us a medal, won't it.*
 - **Elin Halvorsen**: Pošle nám větu: Pokračujte v hlídce.
   *It will send us a sentence: Continue the patrol.*
@@ -167,11 +167,11 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Open the range to two and a half million, now. We are faster, Captain, so let him shoot from far off until he runs dry.*
 - **Jules Okafor**: Hledal jsem Mercatora v rejstříku, pane, a on tam není, teda ani jako vrak, ani jako dluh. Každá loď má přece aspoň dluh.
   *I looked Mercator up in the registry, sir, and she isn't there, I mean not as a wreck, not even as a debt. Every ship has at least a debt.*
-- **Tomáš „Chief" Havel**: Kapitáni z konvoje nám nechali v doku bednu pomerančů, šéfe. Prý za to, že jste jim neřekl, že to bude dobrý.
+- **Tomáš „Chief“ Havel**: Kapitáni z konvoje nám nechali v doku bednu pomerančů, šéfe. Prý za to, že jste jim neřekl, že to bude dobrý.
   *The convoy masters left us a crate of oranges at the dock, skipper. Say it's for not telling them it'd be fine.*
 - **Elin Halvorsen**: Kapitáni z konvoje si stěžovali Admiralitě, že jsme o pirátech věděli a mlčeli. Mají pravdu, kapitáne.
   *The convoy masters have complained to the Admiralty that we knew about the pirates and said nothing. They are right, Captain.*
-- **Tomáš „Chief" Havel**: Že mu kulhá prstenec, šéfe? Já kulhavej prstenec poznám po hlase a tenhle si zpívá.
+- **Tomáš „Chief“ Havel**: Že mu kulhá prstenec, šéfe? Já kulhavej prstenec poznám po hlase a tenhle si zpívá.
   *Limping ring, my foot, skipper. I know a limping ring by its voice and that one's singing.*
 - **Dana Reyes**: Mercator: tři miliony tun. Obchodník té délky má mít čtyři.
   *Mercator: three million tons. A freighter that long should have four.*
@@ -182,13 +182,13 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 
 ### Po misi: Strojovna Dauntless, čtyři hodiny po boji _(jen když: outcome win)_
 
-- **Tomáš „Chief" Havel**: Boční štíty na kaši, dva kompenzátory na odpis a kafe na stropě. Jinak je holka v náladě, šéfe.
+- **Tomáš „Chief“ Havel**: Boční štíty na kaši, dva kompenzátory na odpis a kafe na stropě. Jinak je holka v náladě, šéfe.
   *Sidewalls are mush, two compensators for the bin and coffee on the ceiling. Otherwise the old girl's in fine spirits, skipper.*
 - **Jules Okafor**: V tom Mercatoru našli navigační jádro, pane, a je tam jedno místo pořád dokola, teda soustava, kde Impérium nic nemá. Cádiz.
   *They found the navigation core in Mercator, sir, and one place comes up over and over, a system where the Empire has nothing. Cádiz.*
 - **Dana Reyes**: Jedenáct letů za rok. Na nic se tolikrát nelétá.
   *Eleven runs in a year. Nobody flies to nothing that often.*
-- **Tomáš „Chief" Havel** _(jen když: surrendered 2)_: Podívejte, on se vzdal i s kuchařem. Ten chlap umí knedlíky, šéfe, nemohli bychom si ho nechat?
+- **Tomáš „Chief“ Havel** _(jen když: surrendered 2)_: Podívejte, on se vzdal i s kuchařem. Ten chlap umí knedlíky, šéfe, nemohli bychom si ho nechat?
   *He surrendered with his cook, skipper. The man can make dumplings, could we not keep him?*
 - **Elin Halvorsen**: Vzdálenost jste držel, i když vás prosil, abyste se přiblížil. Takových kapitánů jsem na Akademii měla málo.
   *You kept your distance although he begged you to come closer. I had few captains like that at the Academy.*
@@ -214,7 +214,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Intercepted distress call: "…this is courier Hermes, drive disabled, we're drifting… oxygen for two days… please, is anyone hearing us?"*
 - **Tadeo Arriaga**: IDS Rigel na všech frekvencích: „Neznámá lodi, jste v prostoru Doradského impéria, vypněte pohon a vzdejte se. Druhá výzva nebude."
   *IDS Rigel on all frequencies: "Unknown ship, you are in space of the Dorado Empire, cut your drive and surrender. There will be no second call."*
-- **Tomáš „Chief" Havel**: Reaktor jsem ztlumil, že si holka jenom pobrukuje. Kdo kýchne, šéfe, toho vysadím.
+- **Tomáš „Chief“ Havel**: Reaktor jsem ztlumil, že si holka jenom pobrukuje. Kdo kýchne, šéfe, toho vysadím.
   *I've turned the reactor down till the old girl's only humming. Anyone sneezes, skipper, I'm putting them off.*
 - **Elin Halvorsen**: Na trysky máme pět gé. Kurz opravujte s hodinovým předstihem, kapitáne.
   *On thrusters we have five gees. Correct your course an hour ahead, Captain.*
@@ -230,14 +230,14 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *The order says map and vanish. Hermes is not in it, Captain, so it will be your decision and your signature.*
 - **Jules Okafor**: Čtrnáct lidí, pane. Oni mi tam řekli všech čtrnáct jmen, já to ani nechtěl vědět.
   *Fourteen people, sir. They gave me all fourteen names, I didn't even want to know.*
-- **Tomáš „Chief" Havel**: Čtrnáct hladovejch krků na palubě, šéfe. Ať na nic nesahají a hlavně ať nikdo netancuje.
+- **Tomáš „Chief“ Havel**: Čtrnáct hladovejch krků na palubě, šéfe. Ať na nic nesahají a hlavně ať nikdo netancuje.
   *Fourteen hungry mouths aboard, skipper. They're to touch nothing, and nobody dances.*
 
 ### Po misi: Aurora, první hodina s rozsvíceným klínem _(jen když: outcome win)_
 
 - **Jules Okafor**: Už můžu mluvit nahlas? Já jsem dva dny šeptal, pane, mně už se i zdálo šeptem.
   *Can I talk out loud now? I've been whispering for two days, sir, I've been dreaming in whispers.*
-- **Tomáš „Chief" Havel** _(jen když: flag hermes-saved)_: Ti z Hermes mi snědli zásobu buchet na měsíc, šéfe. Ale jeden z nich mi opravil dávkovač, takže jsme si kvit.
+- **Tomáš „Chief“ Havel** _(jen když: flag hermes-saved)_: Ti z Hermes mi snědli zásobu buchet na měsíc, šéfe. Ale jeden z nich mi opravil dávkovač, takže jsme si kvit.
   *That Hermes lot ate a month's worth of buns, skipper. But one of them fixed my dispenser, so we're quits.*
 - **Elin Halvorsen** _(jen když: flag hermes-saved)_: Rozkaz jste porušil o šest hodin a čtrnáct lidí. Napsala jsem to do hlášení v tomhle pořadí.
   *You broke your orders by six hours and fourteen people. I put it in the report in that order.*
@@ -251,7 +251,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *And that captain on Rigel saw us, sir. Arriaga. He reported it four times and four times they told him to go to bed.*
 - **Elin Halvorsen** _(jen když: notFlag detected)_: To jméno si zapamatujte. Hlupáci nám škodit nebudou.
   *Remember that name. It is not the fools who will hurt us.*
-- **Tomáš „Chief" Havel** _(jen když: flag detected)_: A celá soustava kvůli nám rozsvítila klíny. Hezký ohňostroj, šéfe, jen jsme neměli být důvod.
+- **Tomáš „Chief“ Havel** _(jen když: flag detected)_: A celá soustava kvůli nám rozsvítila klíny. Hezký ohňostroj, šéfe, jen jsme neměli být důvod.
   *And the whole system lit up behind us. Lovely fireworks, skipper, only we weren't meant to be the occasion.*
 
 ### Po misi: Ticho _(jen když: outcome lose)_
@@ -277,7 +277,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *The radioman from Hermes sent me a picture his daughter drew, sir. It's Aurora, I mean she's got wheels and a chimney, but it's her.*
 - **Jules Okafor**: Hermes vysílal ještě dva dny, pane. Já ho poslouchal, někdo přece musel.
   *Hermes went on transmitting for two more days, sir. I listened, well, somebody had to.*
-- **Tomáš „Chief" Havel**: Tak tohle je Bastion, šéfe. Hrubá, široká a poslouchá na první slovo, s tou se dá zestárnout.
+- **Tomáš „Chief“ Havel**: Tak tohle je Bastion, šéfe. Hrubá, široká a poslouchá na první slovo, s tou se dá zestárnout.
   *So this is Bastion, skipper. Rough, wide, and she does what she's told first time; a man could grow old with her.*
 - **Dana Reyes**: Protirakety: 420. Vlny: nevíme.
   *Counter-missiles: 420. Waves: unknown.*
@@ -285,7 +285,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Stay with the station, Captain. One does not leave a defence to go looking for glory.*
 - **Dana Reyes**: Rozestupy drželi na kilometr přesně. Piráti takhle nelétají.
   *They held their spacing to the kilometre. Pirates do not fly like that.*
-- **Tomáš „Chief" Havel**: Záplatuju za jízdy, šéfe. To vydrží, slibuju, a kdyby ne, tak vám to osobně přijdu vysvětlit.
+- **Tomáš „Chief“ Havel**: Záplatuju za jízdy, šéfe. To vydrží, slibuju, a kdyby ne, tak vám to osobně přijdu vysvětlit.
   *I'm patching her on the run, skipper. She'll hold, that's a promise, and if she doesn't I'll come and explain in person.*
 - **Elin Halvorsen**: Cíle rozdělte ručně, kapitáne. Přesně na tu chybu čekají, i s titulkem.
   *Assign targets by hand, Captain. That is the mistake they are waiting for, headline and all.*
@@ -294,7 +294,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 
 - **Jules Okafor**: Dvě stě tři lidí, pane, já je viděl vystupovat. Jeden kluk mi dal papírovou loď a prý je to Bastion, má to komín.
   *Two hundred and three people, sir, I watched them come off. One boy gave me a paper ship and says it's Bastion, it's got a chimney.*
-- **Tomáš „Chief" Havel**: Holka komín nemá. Ale kdyby chtěla, tak jí ho udělám.
+- **Tomáš „Chief“ Havel**: Holka komín nemá. Ale kdyby chtěla, tak jí ho udělám.
   *The old girl hasn't got a chimney. But if she wants one, I'll make her one.*
 - **Dana Reyes**: Devět útočníků, z toho osm válečných lodí. Piráti: nula.
   *Nine attackers, eight of them warships. Pirates: none.*
@@ -304,7 +304,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *And is that better or worse?*
 - **Elin Halvorsen**: Přehlednější.
   *Clearer.*
-- **Tomáš „Chief" Havel**: To vydrží, šéfe. My, loď, všechno. Dejte na mě.
+- **Tomáš „Chief“ Havel**: To vydrží, šéfe. My, loď, všechno. Dejte na mě.
   *She'll hold, skipper. Us, the ship, the lot. Take it from me.*
 
 ### Po misi: Stanice Zeta, dok 2 _(jen když: outcome win)_
@@ -313,7 +313,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Two hundred and three.*
 - **Jules Okafor**: Oni zpívali, pane. Já to říkal, že zpívají.
   *They were singing, sir. I told you they were singing.*
-- **Tomáš „Chief" Havel**: Na stanici stojí tři tisíce lidí a všichni drží hrnek a nikdo nepije.
+- **Tomáš „Chief“ Havel**: Na stanici stojí tři tisíce lidí a všichni drží hrnek a nikdo nepije.
   *There's three thousand people out there holding mugs and nobody's drinking.*
 - **Elin Halvorsen**: Do zítřka to bude titulek. Bude v něm naše jméno a bude to pravda, kapitáne. Zbytek článku ne.
   *By tomorrow it will be a headline. It will have our name in it and it will be true, Captain. The rest of the article will not.*
@@ -331,15 +331,15 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 
 ### Před misí: Strojovna Bastionu, čtyři hodiny po Tharsis
 
-- **Tomáš „Chief" Havel**: Zadní prstenec jede sotva na třetinu. Čtyři moji odtamtud nevyšli. Brandt, Ilić, Soames a malá Vokounová.
+- **Tomáš „Chief“ Havel**: Zadní prstenec jede sotva na třetinu. Čtyři moji odtamtud nevyšli. Brandt, Ilić, Soames a malá Vokounová.
   *Aft ring's barely giving a third. Four of mine didn't come out of there. Brandt, Ilić, Soames and little Vokounová.*
 - **Dana Reyes**: Za zádí Vega, Deneb, Mizar. Přibližují se.
   *Astern: Vega, Deneb, Mizar. Closing.*
-- **Tomáš „Chief" Havel**: Dostanu z ní víc, šéfe, ale ručně a zevnitř, a tam to ještě svítí. Půjdu já.
+- **Tomáš „Chief“ Havel**: Dostanu z ní víc, šéfe, ale ručně a zevnitř, a tam to ještě svítí. Půjdu já.
   *I can get more out of her, skipper, but by hand and from inside, and it's still hot in there. I'll go.*
 - **Elin Halvorsen**: Ne.
   *No.*
-- **Tomáš „Chief" Havel**: Já se neptal vás.
+- **Tomáš „Chief“ Havel**: Já se neptal vás.
   *I wasn't asking you.*
 - **Elin Halvorsen**: Přesto odpovídám. Kdo povede strojovnu, až vás vynesou?
   *I am answering regardless. Who runs engineering once they carry you out?*
@@ -351,7 +351,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 
 ### V boji
 
-- **Tomáš „Chief" Havel**: Zadní prstenec kulhá a víc mi holka nedá. Nedivím se jí, šéfe, dneska už toho odnesla dost.
+- **Tomáš „Chief“ Havel**: Zadní prstenec kulhá a víc mi holka nedá. Nedivím se jí, šéfe, dneska už toho odnesla dost.
   *Aft ring's limping and that's all the old girl will give me. Can't blame her, skipper, she's carried enough for one day.*
 - **Dana Reyes**: Tři lodě za zádí, 35 milionů kilometrů. Přibližují se o tisíc za sekundu.
   *Three ships astern, 35 million kilometres. Closing at one thousand per second.*
@@ -361,7 +361,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *I keep calling the squadron, sir, Vytrvalá, Naděje, anybody. The only voice on that channel is mine.*
 - **Dana Reyes**: Eskadra měla sedm lodí. Počítám jednu.
   *The squadron had seven ships. I am counting one.*
-- **Tomáš „Chief" Havel**: Vokounová, podej mi ten… Nic. Prstenec drží.
+- **Tomáš „Chief“ Havel**: Vokounová, podej mi ten… Nic. Prstenec drží.
   *Vokounová, pass me the… Never mind. The ring is holding.*
 - **Jules Okafor**: Vytrvalá a Naděje, kódy sedí, pane, oni žijí! Jenom ten signál je 40 ms mimo protokol, a Vytrvalá nikdy nebyla mimo ani o jednu.
   *Vytrvalá and Naděje, the codes are good, sir, they're alive! It's just the signal's forty milliseconds off protocol, and Vytrvalá was never off by even one.*
@@ -369,7 +369,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Captain Arriaga, IDS Pollux. I have only borrowed the name Vytrvalá, Captain Rowan; her crew no longer needs it.*
 - **Jules Okafor**: Já to slyšel, pane. Slyšel jsem to a řekl jsem to moc potichu.
   *I heard it, sir. I heard it and I said it too quietly.*
-- **Tomáš „Chief" Havel**: Rozladěný vysílač má po takovém dni každý. Oni mají doktora, šéfe, a já dole pět lidí, co ho potřebujou.
+- **Tomáš „Chief“ Havel**: Rozladěný vysílač má po takovém dni každý. Oni mají doktora, šéfe, a já dole pět lidí, co ho potřebujou.
   *After a day like this everyone's transmitter is off. They've got a doctor, skipper, and I've got five people down here who need one.*
 - **Dana Reyes**: Dva lehké křižníky, klíny čisté. Poškození po Tharsis: nula.
   *Two light cruisers, clean wedges. Damage since Tharsis: zero.*
@@ -379,7 +379,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Captain Arriaga, IDS Pollux. Forty milliseconds, Captain Rowan; I shall make a note that someone over there is listening.*
 - **Jules Okafor**: On o té chybě věděl, pane. Věděl o ní a stejně ho tak poslali, tak… kdo koho tam vlastně neposlouchá?
   *He knew about it, sir. He knew it was off and they sent him in anyway, so… who is it over there that isn't listening?*
-- **Tomáš „Chief" Havel**: Ještě kousek, holka. Doma ti vyměním, co si řekneš, i kdybych to měl ukrást Admiralitě ze dveří.
+- **Tomáš „Chief“ Havel**: Ještě kousek, holka. Doma ti vyměním, co si řekneš, i kdybych to měl ukrást Admiralitě ze dveří.
   *Bit further, old girl. When we're home I'll swap out anything you ask for, even if I have to steal it off the Admiralty's front door.*
 
 ### Po misi: Dok u Křižovatky. Loď je konečně zticha. _(jen když: outcome win)_
@@ -394,9 +394,9 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Next time say "no". It is a short word, I will teach you.*
 - **Dana Reyes**: Ve strojovně čtyři. Na Vytrvalé… Dál jsem nepočítala.
   *Four in engineering. On Vytrvalá… I stopped counting.*
-- **Tomáš „Chief" Havel** _(jen když: notChoice m06:jdi)_: Říkal jsem jim, že to vydrží. Brandtovi ještě ráno, u kafe. Už to říkat nebudu.
+- **Tomáš „Chief“ Havel** _(jen když: notChoice m06:jdi)_: Říkal jsem jim, že to vydrží. Brandtovi ještě ráno, u kafe. Už to říkat nebudu.
   *I told them she'd hold. Told Brandt that same morning, over coffee. I won't be saying it again.*
-- **Tomáš „Chief" Havel** _(jen když: choice m06:jdi)_: (interkomem) Doktorka říká, že si mě tu nechá. Prý jsou na palubě horší případy, ale ti už doktora nepotřebujou.
+- **Tomáš „Chief“ Havel** _(jen když: choice m06:jdi)_: (interkomem) Doktorka říká, že si mě tu nechá. Prý jsou na palubě horší případy, ale ti už doktora nepotřebujou.
   *(over the intercom) Doc says she's keeping me. Says there are worse cases aboard, only they don't need a doctor any more.*
 - **Elin Halvorsen**: Velitele tří těch lodí jsem podepsala já. Jedním perem, za jedno odpoledne.
   *I signed off the captains of three of those ships. One pen, one afternoon.*
@@ -418,7 +418,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *IDS Centinela: "Avalonian vessel, the treasure fleet sails under the protection of the caudillo and it is not without teeth. Turn back while you can."*
 - **imperiální velitel**: IDS Centinela: „Máme pro tebe překvapení, avalonský pirátě."
   *IDS Centinela: "We have a surprise for you, Avalonian pirate."*
-- **Tomáš „Chief" Havel**: Prstence jedou na devadesát čtyři. Změřil jsem to, šéfe, neslibuju.
+- **Tomáš „Chief“ Havel**: Prstence jedou na devadesát čtyři. Změřil jsem to, šéfe, neslibuju.
   *Rings are at ninety-four. That's measured, skipper, not promised.*
 - **Nora Lindqvistová**: Prstence jsou v pořádku, kapitáne. Pan Havel volal z ošetřovny a chtěl je slyšet, tak jsem jim podržela sluchátko.
   *The rings are fine, Captain. Mr Havel called from sickbay and wanted to hear them, so I held the handset up to them.*
@@ -428,7 +428,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Escort: fourteen tubes a side between them. We have ten.*
 - **Dana Reyes**: Čtyřiadvacet raket. Křižník má šest šachet, zbytek táhl na plošinách.
   *Twenty-four missiles. The cruiser has six tubes; the rest came off towed pods.*
-- **Tomáš „Chief" Havel**: Loď drží. Víc vám k tomu neřeknu, dokud to nepřepočítám.
+- **Tomáš „Chief“ Havel**: Loď drží. Víc vám k tomu neřeknu, dokud to nepřepočítám.
   *She's holding. That's all you get, skipper, till I've counted twice.*
 - **Nora Lindqvistová**: Štíty se zlobí, kapitáne, ale drží. Omluvila jsem se jim.
   *The sidewalls are cross, Captain, but they are holding. I have apologised to them.*
@@ -447,7 +447,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *There were a hundred and eighty in the lifeboats, sir. I sent the Empire the coordinates, and I know I should have asked.*
 - **Elin Halvorsen**: Měl. Příště se zeptejte a já řeknu ano.
   *You should. Next time ask, and I shall say yes.*
-- **Tomáš „Chief" Havel** _(jen když: choice m06:nikdo)_: Prstence devadesát jedna, štíty šedesát. Tehdy jste mě tam nepustil, šéfe. Pořád nevím, jestli vám mám poděkovat.
+- **Tomáš „Chief“ Havel** _(jen když: choice m06:nikdo)_: Prstence devadesát jedna, štíty šedesát. Tehdy jste mě tam nepustil, šéfe. Pořád nevím, jestli vám mám poděkovat.
   *Rings ninety-one, sidewalls sixty. You didn't let me in there that time, skipper. I still don't know if I should thank you.*
 - **Nora Lindqvistová** _(jen když: wounded engineer)_: Pan Havel zítra nastupuje, kapitáne. Uklidila jsem mu hrnek přesně tam, kde vadí.
   *Mr Havel is back tomorrow, Captain. I have put his mug exactly where it gets in the way.*
@@ -477,7 +477,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *IDS Polaris: "Avalonian-Caledonian patrol, the Empire gives you a single chance: strike your wedges. Decline it, and we will carry your names in our report."*
 - **Elin Halvorsen**: Claymore se odtrhl a jde na jejich stěnu sám. Kryjte ho, nebo ho nechte, kapitáne, ale rozhodněte hned.
   *Claymore has broken away and is going at their wall alone. Cover him or leave him, Captain, but decide now.*
-- **Tomáš „Chief" Havel**: Holka je z doku jako nová, šéfe. Já míň, ale mě nikdo nelakoval.
+- **Tomáš „Chief“ Havel**: Holka je z doku jako nová, šéfe. Já míň, ale mě nikdo nelakoval.
   *The old girl's out of dock good as new, skipper. I'm less so, but nobody repainted me.*
 - **Dana Reyes**: Jejich tři lodě. Naše dvě.
   *Three of theirs. Two of ours.*
@@ -489,7 +489,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Two Burgoses, twenty tubes a side. First salvo in four minutes of closing.*
 - **Ewan MacAllan**: Bratře Rowane, dnes povečeřím s bratrem. Kterým z vás dvou, to nechám na Pánu.
   *Brother Rowan, tonight I shall dine with my brother. Which of the two of you, I leave to the Lord.*
-- **Tomáš „Chief" Havel**: Jestli za ním chcete, šéfe, dám vám sto procent. Naměřených.
+- **Tomáš „Chief“ Havel**: Jestli za ním chcete, šéfe, dám vám sto procent. Naměřených.
   *If you mean to go after him, skipper, you've a hundred percent. Measured.*
 - **Jules Okafor**: Claymore mlčí, pane. Ten žalm nedozpívali.
   *Claymore has gone quiet, sir. They never finished the psalm.*
@@ -504,7 +504,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *I did. And your captain broke it after me. Which of us is the worse?*
 - **Elin Halvorsen**: On. Věděl, co dělá.
   *He is. He knew what he was doing.*
-- **Tomáš „Chief" Havel**: To je dobrá láhev. Tohle na lodi nevydrží, a to je první věc za půl roku, kterou slibuju.
+- **Tomáš „Chief“ Havel**: To je dobrá láhev. Tohle na lodi nevydrží, a to je první věc za půl roku, kterou slibuju.
   *That's a good bottle. That won't last aboard, and it's the first promise I've made in half a year.*
 - **Dana Reyes**: Claymore: polovina šachet, celá posádka.
   *Claymore: half her tubes, all her crew.*
@@ -517,7 +517,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Caledon wants the recording, sir. The one with the psalm. I sent it with the place where it stops.*
 - **Dana Reyes**: Claymore: dvě stě devadesát lidí. Zapsala jsem je.
   *Claymore: two hundred and ninety people. I have written them down.*
-- **Tomáš „Chief" Havel**: Já s ním mluvil den předtím, půjčil si ode mě klíč. Tak ho teda mít nebudu.
+- **Tomáš „Chief“ Havel**: Já s ním mluvil den předtím, půjčil si ode mě klíč. Tak ho teda mít nebudu.
   *I spoke to him the day before, he borrowed a spanner off me. Well, I won't be getting it back.*
 - **Elin Halvorsen**: Mohli jsme se rozdělit a krýt ho. Vy jste se rozhodl jinak a stěna padla, kapitáne. Obojí je pravda.
   *We could have split and covered him. You decided otherwise and the wall fell, Captain. Both are true.*
@@ -543,7 +543,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *The first echelon is gone. Look at the geometry, Captain: we are far from the station and heading away from it.*
 - **řízení provozu**: Kontrola Křižovatka: „Nové translační stopy — mínus sto devadesát na mínus šedesát! Jsou za vámi, opakuji, druhý sled je MEZI vámi a stanicí! Vladaři, tady jsou tři tisíce lidí!"
   *Junction Control: "New translation footprints — minus one-ninety by minus sixty! They're behind you — I say again, the second echelon is BETWEEN you and the station! Vladař, there are three thousand people here!"*
-- **Tomáš „Chief" Havel**: Šest milionů tun, šéfe, a všechny na mě koukají. Naměřil jsem devadesát osm a víc ze mě nedostanete.
+- **Tomáš „Chief“ Havel**: Šest milionů tun, šéfe, a všechny na mě koukají. Naměřil jsem devadesát osm a víc ze mě nedostanete.
   *Six million tons, skipper, and all of it's looking at me. I measured ninety-eight and that's all you'll get out of me.*
 - **Ewan MacAllan**: Rowane, Kaledon hlídá vnější doky, o ty se nestarejte. Zpívat budeme, až bude po všem.
   *Rowan, Caledon has the outer docks; give them no thought. We shall sing when it is over.*
@@ -559,14 +559,14 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Turn the squadron, Captain. Now, at full throttle.*
 - **Dana Reyes**: Na stanici tři tisíce lidí. Na jejich lodích zhruba stejně.
   *Three thousand people on the station. About as many aboard their ships.*
-- **Tomáš „Chief" Havel**: Plný tah má, šéfe. Jestli vydrží, to se ptejte jí.
+- **Tomáš „Chief“ Havel**: Plný tah má, šéfe. Jestli vydrží, to se ptejte jí.
   *Full throttle's yours, skipper. Whether she'll hold, ask her.*
 
 ### Po misi: Vladař, vlajkový můstek. Venku svítí Křižovatka. _(jen když: outcome win)_
 
 - **Dame Alice Wessexová**: Kapitáne Rowane. Trůnní rada vzala výsledek na vědomí. Její Veličenstvo prý u toho přestalo psát.
   *Captain Rowan. The Council has noted the result. I am told Her Majesty put down her pen.*
-- **Tomáš „Chief" Havel**: Co to znamená, že přestala psát?
+- **Tomáš „Chief“ Havel**: Co to znamená, že přestala psát?
   *What does that mean, put down her pen?*
 - **Elin Halvorsen**: Že jste dostal metál, šéfinženýre.
   *It means you have a medal, Chief.*
@@ -576,7 +576,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Squadron: no losses.*
 - **Dana Reyes** _(jen když: destroyed 3)_: Bastion. Čtyři sta deset lidí.
   *Bastion. Four hundred and ten people.*
-- **Tomáš „Chief" Havel** _(jen když: destroyed 3)_: Byla to hodná holka.
+- **Tomáš „Chief“ Havel** _(jen když: destroyed 3)_: Byla to hodná holka.
   *She was a good girl.*
 - **Dame Alice Wessexová**: Odpočiňte si. V trezoru mám rok starou mapu a ráda bych ji viděla použitou.
   *Get some rest. There is a year-old map in my safe and I should like to see it used.*
@@ -594,7 +594,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 
 ### Před misí: Vladař, noc před Cádizem
 
-- **Tomáš „Chief" Havel**: Ptáte se, jestli to vydrží. Nevím, šéfe. Všechno jsem změřil a nevím, a je mi líto, že to nevíte ode mě poprvé až dneska.
+- **Tomáš „Chief“ Havel**: Ptáte se, jestli to vydrží. Nevím, šéfe. Všechno jsem změřil a nevím, a je mi líto, že to nevíte ode mě poprvé až dneska.
   *You're asking if she'll hold. I don't know, skipper. I've measured everything and I don't know, and I'm sorry tonight's the first time you hear that from me.*
 - **Jules Okafor**: Já už bych radši ty lodě neposlouchal, když končí. Ale když to neudělám já, tak to neuslyší nikdo, takže jo. Budu.
   *I'd rather not listen to ships any more when they end. But if I don't, nobody hears it, so yes. I will.*
@@ -619,18 +619,18 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *I do not hold Pollux against you, Captain. But a night in a lifeboat is long, and I had paper and a pencil.*
 - **Jules Okafor**: Jemu konečně někdo uvěřil, pane. Škoda že zrovna teď.
   *Somebody finally believed him, sir. Pity it had to be now.*
-- **Tomáš „Chief" Havel**: Nevím, šéfe. Ptal jste se, jestli to vydrží, a já pořád nevím.
+- **Tomáš „Chief“ Havel**: Nevím, šéfe. Ptal jste se, jestli to vydrží, a já pořád nevím.
   *I don't know, skipper. You asked if she'll hold and I still don't know.*
 - **Elin Halvorsen**: Poslechnete, a oni ji dostaví. Neposlechnete, a postaví vás před soud, kapitáne.
   *Obey, and they will finish it. Disobey, and they will finish you, Captain.*
-- **Tomáš „Chief" Havel**: Za rok stojí, šéfe. A poletěj sem ti, co dneska nosej kafe.
+- **Tomáš „Chief“ Havel**: Za rok stojí, šéfe. A poletěj sem ti, co dneska nosej kafe.
   *A year and she's built, skipper. And it'll be the kids who fetch the coffee who fly out here.*
 
 ### Po misi: Vladař, Cádiz za zádí _(jen když: outcome win, flag ending-clean)_
 
 - **Jules Okafor**: Příměří, pane! Přišlo teď, pozdě, teda včas, já nevím, prostě je podepsané!
   *The armistice, sir! It just came, too late, I mean in time, I don't know, it's signed!*
-- **Tomáš „Chief" Havel**: Vydržela. Nesliboval jsem to a vydržela.
+- **Tomáš „Chief“ Havel**: Vydržela. Nesliboval jsem to a vydržela.
   *She held. I didn't promise it and she held.*
 - **Dana Reyes**: Přestávám počítat.
   *I am stopping the count.*
@@ -651,7 +651,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Write the truth. With the time.*
 - **Dana Reyes**: Padesát devět minut před platností. Základna: pět set lidí.
   *Fifty-nine minutes before it took effect. The base: five hundred people.*
-- **Tomáš „Chief" Havel**: Já u soudu řeknu, že jsem měl puštěnou vrtačku a nic neslyšel. A bude to pravda, šéfe, já si ji pustil.
+- **Tomáš „Chief“ Havel**: Já u soudu řeknu, že jsem měl puštěnou vrtačku a nic neslyšel. A bude to pravda, šéfe, já si ji pustil.
   *I'll tell the court I had the drill running and heard nothing. And it'll be true, skipper, I switched it on.*
 - **Jules Okafor** _(jen když: destroyed 6)_: Arriaga vysílal do konce, pane. Poslední věta byla: Zapište, že jsem měl pravdu.
   *Arriaga was transmitting to the end, sir. The last sentence was: Log that I was right.*
@@ -662,7 +662,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 
 - **Jules Okafor**: Příměří platí, pane. Na všech kanálech je najednou slyšet, jak lidi dýchají.
   *The armistice holds, sir. On every channel you can suddenly hear people breathing.*
-- **Tomáš „Chief" Havel**: A ta základna tam stojí a svítí si.
+- **Tomáš „Chief“ Havel**: A ta základna tam stojí a svítí si.
   *And that base is sitting there with its lights on.*
 - **Dana Reyes**: Pět set lidí na ní dnes večer povečeří. To je taky číslo.
   *Five hundred people on it will have supper tonight. That is a number too.*
@@ -673,7 +673,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 
 ### Po misi: Ticho _(jen když: outcome lose)_
 
-- **Tomáš „Chief" Havel**: Tak teď už to vím, šéfe.
+- **Tomáš „Chief“ Havel**: Tak teď už to vím, šéfe.
   *Well, now I know, skipper.*
 - **Elin Halvorsen**: Znovu, kapitáne. Od začátku.
   *Again, Captain. From the top.*
@@ -688,11 +688,11 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *IDS Toledo: "Twenty hulls, Avalonian admiral, and a wall is not broken by elegance, it is broken by tonnage. Show me what you learned at Cádiz."*
 - **Dana Reyes**: Jejich stěna: šedesát procent tahu, plné štíty. Na sto procent máme boky z papíru.
   *Their wall: sixty percent throttle, full sidewalls. At a hundred our flanks are paper.*
-- **Tomáš „Chief" Havel**: Tenhle reaktor je namalovanej, šéfe. Stejně mu nevěřím.
+- **Tomáš „Chief“ Havel**: Tenhle reaktor je namalovanej, šéfe. Stejně mu nevěřím.
   *This reactor's painted on, skipper. I still don't trust it.*
 - **Jules Okafor**: Ten šum je moc čistý, pane. Doopravdy to šumí jinak, já jim to říkám každý rok.
   *The static is too clean, sir. The real thing sounds different; I tell them every year.*
-- **Tomáš „Chief" Havel**: Doopravdy bych teď držel ventil a klel. Takhle držím kafe.
+- **Tomáš „Chief“ Havel**: Doopravdy bych teď držel ventil a klel. Takhle držím kafe.
   *For real I'd be holding a valve and swearing. This way I'm holding a coffee.*
 - **Jules Okafor**: Kadeti se ptají, jestli to tak bylo, pane. Řekl jsem jim, že hlasitější.
   *The cadets want to know if it was like this, sir. I told them louder.*
@@ -705,11 +705,11 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 
 - **Jules Okafor**: Kadeti tleskají, pane. Můžu jim pustit tu dechovku?
   *The cadets are clapping, sir. Can I play them the brass band?*
-- **Tomáš „Chief" Havel**: Já jsem v penzi, šéfe, já tu mám být jenom na chlebíčky. A stejně jsem celou dobu poslouchal, jestli ta kulisa drží.
+- **Tomáš „Chief“ Havel**: Já jsem v penzi, šéfe, já tu mám být jenom na chlebíčky. A stejně jsem celou dobu poslouchal, jestli ta kulisa drží.
   *I'm retired, skipper, I'm only here for the sandwiches. And I still spent the whole time listening for whether the scenery would hold.*
 - **Elin Halvorsen** _(jen když: choice m10:spirit)_: Před soudem jste tehdy mlčel. Já ne, a stejně nás oba povýšili.
   *You said nothing in court back then. I did, and they promoted us both anyway.*
-- **Tomáš „Chief" Havel** _(jen když: choice m10:orders)_: Ta základna u Cádizu prý dneska vaří pro obě flotily. Slušná kuchyně, řekl bych, že jste udělal dobře.
+- **Tomáš „Chief“ Havel** _(jen když: choice m10:orders)_: Ta základna u Cádizu prý dneska vaří pro obě flotily. Slušná kuchyně, řekl bych, že jste udělal dobře.
   *They say that base at Cádiz cooks for both fleets now. Decent kitchen, I'd say you did right.*
 - **Jules Okafor** _(jen když: choice m10:clean)_: Příměří drží pět let, pane, a já už zase spím celou noc.
   *The armistice has held five years, sir, and I'm sleeping through the night again.*
@@ -724,7 +724,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 
 ### Po misi: Sál Královny Eleanor _(jen když: outcome lose)_
 
-- **Tomáš „Chief" Havel**: Aspoň že ty chlebíčky jsou skutečný.
+- **Tomáš „Chief“ Havel**: Aspoň že ty chlebíčky jsou skutečný.
   *At least the sandwiches are real.*
 - **Elin Halvorsen**: Znovu, admirále. Od začátku.
   *Again, Admiral. From the top.*
@@ -741,11 +741,11 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Two pursuers. Thirteen million kilometres behind the courier.*
 - **Elin Halvorsen**: Postavte se mezi ně, kapitáne. Honit je můžete potom.
   *Put yourself between them, Captain. You can chase them afterwards.*
-- **Tomáš „Chief" Havel**: Půjčená loď, šéfe. Cizí holka, studený ruce, ale běhat umí.
+- **Tomáš „Chief“ Havel**: Půjčená loď, šéfe. Cizí holka, studený ruce, ale běhat umí.
   *Borrowed ship, skipper. Somebody else's girl, cold hands, but she can run.*
 - **Dana Reyes**: Zbývá jeden.
   *One left.*
-- **Tomáš „Chief" Havel**: Slyšíte ji, šéfe? Ona se rozehřála.
+- **Tomáš „Chief“ Havel**: Slyšíte ji, šéfe? Ona se rozehřála.
   *Hear that, skipper? She's warmed up.*
 - **Jules Okafor**: Wren už vidí bóji, pane, a ti kluci tam křičí radostí, já je musel ztlumit.
   *Wren can see the buoy, sir, and those boys are cheering, I had to turn them down.*
@@ -762,7 +762,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Guards first, then the depot. Everyone I ever failed tried it the other way round, Captain.*
 - **Dana Reyes**: Depot: šest šachet na bok. Stráže: dvě lodě.
   *Depot: six tubes a side. Guards: two ships.*
-- **Tomáš „Chief" Havel**: Sklad plnej munice, šéfe. Střílejte zdaleka, já mám rád obočí.
+- **Tomáš „Chief“ Havel**: Sklad plnej munice, šéfe. Střílejte zdaleka, já mám rád obočí.
   *A depot full of munitions, skipper. Shoot from a distance, I'm fond of my eyebrows.*
 - **Jules Okafor**: Oni si tam čtou objednávku nahlas, pane. Normálně formulář, i s kolonkou pro razítko.
   *They're reading an order form out loud in there, sir. A proper form, with a box for the stamp.*
@@ -772,7 +772,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *The other one's telling the depot to shut the doors, sir. They won't shut, I can hear them swearing.*
 - **Elin Halvorsen**: Teď sklad, kapitáne. V klidu a po řadě.
   *Now the depot, Captain. Calmly, and in order.*
-- **Tomáš „Chief" Havel**: A to obočí, šéfe. Prosím.
+- **Tomáš „Chief“ Havel**: A to obočí, šéfe. Prosím.
   *And mind the eyebrows, skipper. Please.*
 
 ## Předsunutá hlídka
@@ -787,7 +787,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Two destroyers, four tubes a side. We have ten and five.*
 - **Jules Okafor**: Ruším je na třech pásmech, pane. Na čtvrtém jim pustím dechovku, ať mají co hlásit.
   *I'm jamming them on three bands, sir. On the fourth I'll play them a brass band, so they've something to report.*
-- **Tomáš „Chief" Havel**: Jede čistě, šéfe. Změřeno dvakrát.
+- **Tomáš „Chief“ Havel**: Jede čistě, šéfe. Změřeno dvakrát.
   *She's running clean, skipper. Measured twice.*
 - **Dana Reyes**: Jeden. Druhý má čas na jednu zprávu.
   *One. The other has time for one message.*
@@ -795,7 +795,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *He hasn't, sir. I've got him under the brass band.*
 - **Elin Halvorsen**: Teď, kapitáne.
   *Now, Captain.*
-- **Tomáš „Chief" Havel**: Šachty jsou teplé, šéfe, štíty celé. Víc nevím a víc neříkám.
+- **Tomáš „Chief“ Havel**: Šachty jsou teplé, šéfe, štíty celé. Víc nevím a víc neříkám.
   *Tubes are warm, skipper, sidewalls whole. That's all I know and all I'm saying.*
 
 ## Lov na Krakena
@@ -814,7 +814,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *The helm is over there.*
 - **Jules Okafor**: Já taky první den mluvil moc, Soamesi. Ono to přejde, teda nepřejde, ale začnou vás u toho poslouchat.
   *I talked too much on my first day too, Soames. It passes, well, it doesn't, but they start listening while you do it.*
-- **Tomáš „Chief" Havel**: Já jsem tady jenom civilní poradce, šéfe. Radím, aby mi nikdo nesahal na hrnek. Vítejte na palubě, pane Soamesi.
+- **Tomáš „Chief“ Havel**: Já jsem tady jenom civilní poradce, šéfe. Radím, aby mi nikdo nesahal na hrnek. Vítejte na palubě, pane Soamesi.
   *I'm only the civilian adviser here, skipper. My advice is nobody touches my mug. Welcome aboard, Mr Soames.*
 - **Jules Okafor**: Šéfe, vy někomu vykáte?
   *Chief, since when do you call anybody mister?*
@@ -829,7 +829,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *So we send two empty ships ahead and pretend we don't like it?*
 - **Elin Halvorsen**: Vy se tvářit nemusíte, praporčíku.
   *You need not pretend, Ensign.*
-- **Tomáš „Chief" Havel**: Na Pampelišce je šest dobrovolníků a osm tisíc prázdnejch plechovek, šéfe. Já je naložil, já je pak budu vykládat.
+- **Tomáš „Chief“ Havel**: Na Pampelišce je šest dobrovolníků a osm tisíc prázdnejch plechovek, šéfe. Já je naložil, já je pak budu vykládat.
   *There's six volunteers and eight thousand empty tins on Pampeliška, skipper. I loaded them and I'll be the one unloading.*
 - **Jules Okafor**: Pouštím do éteru náš manifest, pane: inzulin, čočky, náhradní díly. Na straně tři jsem nechal překlep, ať vypadá pravě.
   *I'm putting our manifest on the air, sir: insulin, lentils, spare parts. I left a typo on page three so it looks genuine.*
@@ -845,7 +845,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Fall back, Admiral. The sloops are faster than Kraken and will reach us before he does.*
 - **Dana Reyes**: Šest raket z plošiny. Zrychlení imperiální, výrobní série letošní.
   *Six missiles off a pod. Acceleration Imperial, production run this year's.*
-- **Tomáš „Chief" Havel**: Tohle nejsou pirátský rakety, šéfe. Pirátský kašlou.
+- **Tomáš „Chief“ Havel**: Tohle nejsou pirátský rakety, šéfe. Pirátský kašlou.
   *Those aren't pirate missiles, skipper. Pirate ones cough.*
 - **Viktor Soames**: Kolik lidí na té šalupě bylo?
   *How many people were on that sloop?*
@@ -862,7 +862,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 
 ### Po misi: Hangár Aurory. Na plachtě leží raketa, kterou Kraken nestihl odpálit. _(jen když: outcome win)_
 
-- **Tomáš „Chief" Havel**: Čichněte si, šéfe. Konzervační tuk, doradskej, letošní. Do loňskýho dávali víc parafínu.
+- **Tomáš „Chief“ Havel**: Čichněte si, šéfe. Konzervační tuk, doradskej, letošní. Do loňskýho dávali víc parafínu.
   *Have a sniff, skipper. Preserving grease, Doradan, this year's. Last year's had more paraffin in it.*
 - **Viktor Soames**: Takže Impérium nesmí pirátům nic prodávat, protože je to ve smlouvě. A my jsme nic nenašli, protože by jinak smlouva neplatila. Chápu to dobře?
   *So the Empire can't sell pirates anything, because it's in the treaty. And we haven't found anything, because then there wouldn't be a treaty. Have I got that right?*
@@ -874,9 +874,9 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Kraken was calling for help, sir. Not us, somebody on an Imperial channel, and that somebody picked up and didn't say a word.*
 - **Viktor Soames**: Ještě jedna věc. Pan Havel tyká Okaforovi, uklízečce i reaktoru. Proč mně ne?
   *One more thing. Mr Havel calls everyone by their first name, Jules, the cleaner, the reactor. Why am I Mr Soames?*
-- **Tomáš „Chief" Havel**: Musím jít něco přeměřit.
+- **Tomáš „Chief“ Havel**: Musím jít něco přeměřit.
   *I've got to go and measure something.*
-- **Tomáš „Chief" Havel** (mezi čtyřma očima): Viděl jste, jak se podepsal do palubního deníku, šéfe? To velký S dělá úplně stejně.
+- **Tomáš „Chief“ Havel** (mezi čtyřma očima): Viděl jste, jak se podepsal do palubního deníku, šéfe? To velký S dělá úplně stejně.
   *Did you see him sign the ship's log, skipper? He does the big S exactly the same way.*
 
 ### Po misi: Můstek Aurory _(jen když: outcome lose)_
@@ -900,7 +900,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *We are loading at night and quietly. In the Marches they know what that means, Ensign.*
 - **Dana Reyes**: Devět pytlů. Sto osmdesát kilogramů.
   *Nine sacks. One hundred and eighty kilograms.*
-- **Tomáš „Chief" Havel**: S tím bude kontejner jak pračka, šéfe. Ten nehodíte z dálky, s tím musíte skoro k oknu.
+- **Tomáš „Chief“ Havel**: S tím bude kontejner jak pračka, šéfe. Ten nehodíte z dálky, s tím musíte skoro k oknu.
   *That makes the container the size of a washing machine, skipper. You won't throw that from far off, you'll have to go nearly up to the window.*
 - **Jules Okafor**: V jedné obálce je zub, pane, mléčný. Teda já to nečetl, ono to chrastí a je na ní napsáno: tati, vypadl.
   *There's a tooth in one of the envelopes, sir, a milk tooth. I mean, I didn't read it, it rattles, and on the front it says: Dad, it came out.*
@@ -920,13 +920,13 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *That's the Imperial supply ship Burro puffing along over there, sir, making the racket of a whole herd. Within two million of her they wouldn't even hear our wedge.*
 - **Viktor Soames**: A když se ohlédne?
   *And if she looks back?*
-- **Tomáš „Chief" Havel**: Nákladní lodě se neohlížej, pane Soamesi. Maj vzadu náklad.
+- **Tomáš „Chief“ Havel**: Nákladní lodě se neohlížej, pane Soamesi. Maj vzadu náklad.
   *Freighters don't look back, Mr Soames. There's cargo in the way.*
 - **Viktor Soames**: Já v tom slyším jenom šum.
   *All I can hear is static.*
 - **Jules Okafor**: To nevadí, Soamesi. Poslouchejte, kde ten šum chybí, tam někdo stojí a drží pusu.
   *That's fine, Soames. Listen for where the static isn't, that's where somebody's standing with his mouth shut.*
-- **Tomáš „Chief" Havel**: Jsme jí za zadkem, šéfe. Teď si holka může odkašlat a nikdo se neotočí.
+- **Tomáš „Chief“ Havel**: Jsme jí za zadkem, šéfe. Teď si holka může odkašlat a nikdo se neotočí.
   *We're right up her backside, skipper. The old girl can cough all she likes now and nobody'll turn round.*
 - **Viktor Soames**: Ten křižník u osady mlčí jinak než ostatní. Je k nám zády a poslouchá osadu.
   *That cruiser by the settlement is quiet in a different way. He's got his back to us, he's listening to the settlement.*
@@ -946,7 +946,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *"Unknown courier, you have flown into General-Commodore Queipo's exercise. Shut down your drive and look natural, this is being filmed."*
 - **Elin Halvorsen**: Ticho skončilo. Plný tah k hyperlimitu, admirále.
   *So much for silence. Full throttle to the hyper limit, Admiral.*
-- **Tomáš „Chief" Havel**: Stěny má z papíru, šéfe, ale nohy až ke krku. Nechte ji běžet.
+- **Tomáš „Chief“ Havel**: Stěny má z papíru, šéfe, ale nohy až ke krku. Nechte ji běžet.
   *She's got paper walls, skipper, but she's all legs. Let her run.*
 
 ### Po misi: Vlaštovka, dvě hodiny za hyperlimitem. Šest lidí, tři lehátka. _(jen když: outcome win)_
@@ -967,7 +967,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *They saw us. There will be an article tomorrow, and in it we shall be pirates.*
 - **Viktor Soames**: Pane Havle, vy jste mi dvě noci po sobě nechal svoje lehátko.
   *Mr Havel, that's two nights running you've left me your bunk.*
-- **Tomáš „Chief" Havel**: Já na lodi moc nespím, pane Soamesi. To už bude pět let.
+- **Tomáš „Chief“ Havel**: Já na lodi moc nespím, pane Soamesi. To už bude pět let.
   *I don't sleep much aboard ship, Mr Soames. Going on five years now.*
 
 ### Po misi: Ticho _(jen když: outcome lose)_
@@ -981,7 +981,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 
 ### V boji
 
-- **Tomáš „Chief" Havel**: Slyšíte, jak vrže, šéfe? Ona nás poznala, a ten šroub v madle jsem utahoval ještě já.
+- **Tomáš „Chief“ Havel**: Slyšíte, jak vrže, šéfe? Ona nás poznala, a ten šroub v madle jsem utahoval ještě já.
   *Hear her creak, skipper? She knows us, and that screw in the handrail, I tightened it myself.*
 - **Nora Lindqvistová**: Já ho loni vyměnila, šéfe. Promiňte.
   *I replaced it last year, Chief. Sorry.*
@@ -1001,7 +1001,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *And she says that at home they know you knew about the pirates that time. She wanted me to tell you.*
 - **Dana Reyes**: Santa Rita: obilí, čtyřicet poutníků. Jedna bedna mimo manifest.
   *Santa Rita: grain, forty pilgrims. One crate not on the manifest.*
-- **Tomáš „Chief" Havel**: Vranka veze pračky, šéfe. Opravdický pračky, jednu jsem si zapnul.
+- **Tomáš „Chief“ Havel**: Vranka veze pračky, šéfe. Opravdický pračky, jednu jsem si zapnul.
   *Vranka's carrying washing machines, skipper. Real ones, I switched one on.*
 - **imperiální velitel**: „Dva torpédoborce, každý z jedné strany. Dobře, i na kapitulaci je formulář, pošlu vám ho vyplněný.“
   *"Two destroyers, one on either side. Very well, there is a form for surrender too, I shall send it to you completed."*
@@ -1038,7 +1038,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *And Captain Jelínková laughed when we signed off. That's exactly how her mum laughed on the radio, back in the convoy.*
 - **Nora Lindqvistová** _(jen když: ownLossesMin 1)_: Čtyřicet jedna lidí z Konipasu je v člunech, admirále. Osmnáct ne, a lodi jsem se tentokrát omluvila až po nich.
   *Forty-one people from Konipas are in the lifeboats, Admiral. Eighteen are not, and this time I apologised to them before I did to the ship.*
-- **Tomáš „Chief" Havel**: Z tý bedny na Santa Ritě koukaj anténní díly, šéfe, poslechový. Na víku je Tharsis.
+- **Tomáš „Chief“ Havel**: Z tý bedny na Santa Ritě koukaj anténní díly, šéfe, poslechový. Na víku je Tharsis.
   *That crate on Santa Rita's full of antenna parts, skipper, listening gear. The lid says Tharsis.*
 - **Viktor Soames**: A co je u Tharsis?
   *And what's at Tharsis?*
@@ -1087,11 +1087,11 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *They would have had to admit they were here.*
 - **Dana Reyes**: Odvaha. To číslo znám a neřeknu ho.
   *Odvaha. I know the number and I am not saying it.*
-- **Tomáš „Chief" Havel**: Tady někde jsme je pustili ven, šéfe, za jízdy, na zastavení nebyl čas. Brandt, Ilić, Vokounová.
+- **Tomáš „Chief“ Havel**: Tady někde jsme je pustili ven, šéfe, za jízdy, na zastavení nebyl čas. Brandt, Ilić, Vokounová.
   *Somewhere round here we let them out, skipper, under way, there was no time to stop. Brandt, Ilić, Vokounová.*
 - **Viktor Soames**: To jsou tři, pane Havle.
   *That's three, Mr Havel.*
-- **Tomáš „Chief" Havel**: Jsou.
+- **Tomáš „Chief“ Havel**: Jsou.
   *It is.*
 - **Viktor Soames**: Vraky jsou pět let studené. Vytrvalá je o čtyři stupně teplejší než ostatní, proč?
   *Wrecks have been cold for five years. Vytrvalá is four degrees warmer than the rest, why?*
@@ -1108,23 +1108,44 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 - **Jules Okafor**: Stanice mlčí, pane. A ta baterka na tísňovém kanálu taky, zrovna teď.
   *The station's silent, sir. And so's that battery on the distress channel, just this moment.*
 
-### Po misi: Hradba, zadní prstenec, po službě. Nechali pootevřeno a ty stojíš na chodbě. _(jen když: outcome win)_
+### Po misi: Bastion, zadní prstenec, po službě. Nechali pootevřeno a ty stojíš na chodbě. _(jen když: outcome win, choice m09b:zije)_
 
-- **Tomáš „Chief" Havel**: Sedněte si, pane Soamesi. Je to stejnej prstenec jako na Bastionu, má jenom jiný číslo.
-  *Sit down, Mr Soames. It's the same ring as on Bastion, only the number's different.*
+- **Tomáš „Chief“ Havel**: Sedněte si, pane Soamesi. Je to náš starej prstenec, Křižovatku ustál a stojí to na něm napsaný.
+  *Sit down, Mr Soames. It's our old ring, it stood the Junction and you can read it on her.*
 - **Viktor Soames**: Na desce v Akademii jsou čtyři jména. Dneska jste řekl tři a podíval se na mě a já od Krakena čekám, kdy to ze sebe dostanete.
   *There are four names on the plaque at the Academy. Today you said three and looked at me, and I've been waiting since Kraken for you to get it out.*
-- **Tomáš „Chief" Havel**: To ráno stál váš brácha přesně tam, co teď sedíte, jenom na jiný lodi, a ptal se, jestli ta spojka vydrží. Já jí poklepal na bok a řek, že vydrží, a na měřák jsem se nepodíval.
+- **Tomáš „Chief“ Havel**: To ráno stál váš brácha přesně tam, co teď sedíte, jenom na jiný lodi, a ptal se, jestli ta spojka vydrží. Já jí poklepal na bok a řek, že vydrží, a na měřák jsem se nepodíval.
   *That morning your brother stood right where you're sitting, only one ship over, and asked me if that coupling would hold. I gave her a pat and told him she'd hold, and I never looked at the gauge.*
 - **Viktor Soames**: Co na něm bylo?
   *What did it say?*
-- **Tomáš „Chief" Havel** _(jen když: choice m06:jdi)_: Když jsem tam pak vlez, byl roztavenej. Měl jsem na to deset minut a většinu z nich jsem koukal na ten měřák.
+- **Tomáš „Chief“ Havel** _(jen když: choice m06:jdi)_: Když jsem tam pak vlez, byl roztavenej. Měl jsem na to deset minut a většinu z nich jsem koukal na ten měřák.
   *By the time I crawled in there it had melted. I had ten minutes, and I spent most of them looking at that gauge.*
-- **Tomáš „Chief" Havel** _(jen když: notChoice m06:jdi)_: To už se nedozvím. Dovnitř se pak nesmělo a prstenec šel do šrotu i s měřákem.
+- **Tomáš „Chief“ Havel** _(jen když: notChoice m06:jdi)_: To už se nedozvím. Dovnitř se pak nesmělo a prstenec šel do šrotu i s měřákem.
   *I'll never know. Nobody was let in there afterwards, and the ring went for scrap with the gauge still in it.*
 - **Viktor Soames**: Večer předtím nám psal. Že má šéfa, co mluví na stroje, a že vedle něj nemá strach. Máma to má na ledničce.
   *He wrote to us the night before. That he had a chief who talks to the machines, and that he wasn't scared next to him. Mum's got it on the fridge.*
-- **Tomáš „Chief" Havel**: Jemu jsem tykal. U vás mi to nejde přes pusu.
+- **Tomáš „Chief“ Havel**: Jemu jsem tykal. U vás mi to nejde přes pusu.
+  *Him I called by his first name. Yours won't come out.*
+- **Viktor Soames**: Tak mi vykejte dál. Dneska vám to neodpustím, ale v šest mám službu a vy mě naučíte ten měřák číst.
+  *Then go on calling me Mr Soames. I'm not forgiving you today, but I'm on watch at six and you're going to teach me to read that gauge.*
+
+### Po misi: Hradba, zadní prstenec, po službě. Nechali pootevřeno a ty stojíš na chodbě. _(jen když: outcome win)_
+
+- **Tomáš „Chief“ Havel**: Sedněte si, pane Soamesi. Je to stejnej prstenec jako na Bastionu, má jenom jiný číslo.
+  *Sit down, Mr Soames. It's the same ring as on Bastion, only the number's different.*
+- **Viktor Soames**: Na desce v Akademii jsou čtyři jména. Dneska jste řekl tři a podíval se na mě a já od Krakena čekám, kdy to ze sebe dostanete.
+  *There are four names on the plaque at the Academy. Today you said three and looked at me, and I've been waiting since Kraken for you to get it out.*
+- **Tomáš „Chief“ Havel**: To ráno stál váš brácha přesně tam, co teď sedíte, jenom na jiný lodi, a ptal se, jestli ta spojka vydrží. Já jí poklepal na bok a řek, že vydrží, a na měřák jsem se nepodíval.
+  *That morning your brother stood right where you're sitting, only one ship over, and asked me if that coupling would hold. I gave her a pat and told him she'd hold, and I never looked at the gauge.*
+- **Viktor Soames**: Co na něm bylo?
+  *What did it say?*
+- **Tomáš „Chief“ Havel** _(jen když: choice m06:jdi)_: Když jsem tam pak vlez, byl roztavenej. Měl jsem na to deset minut a většinu z nich jsem koukal na ten měřák.
+  *By the time I crawled in there it had melted. I had ten minutes, and I spent most of them looking at that gauge.*
+- **Tomáš „Chief“ Havel** _(jen když: notChoice m06:jdi)_: To už se nedozvím. Dovnitř se pak nesmělo a prstenec šel do šrotu i s měřákem.
+  *I'll never know. Nobody was let in there afterwards, and the ring went for scrap with the gauge still in it.*
+- **Viktor Soames**: Večer předtím nám psal. Že má šéfa, co mluví na stroje, a že vedle něj nemá strach. Máma to má na ledničce.
+  *He wrote to us the night before. That he had a chief who talks to the machines, and that he wasn't scared next to him. Mum's got it on the fridge.*
+- **Tomáš „Chief“ Havel**: Jemu jsem tykal. U vás mi to nejde přes pusu.
   *Him I called by his first name. Yours won't come out.*
 - **Viktor Soames**: Tak mi vykejte dál. Dneska vám to neodpustím, ale v šest mám službu a vy mě naučíte ten měřák číst.
   *Then go on calling me Mr Soames. I'm not forgiving you today, but I'm on watch at six and you're going to teach me to read that gauge.*
@@ -1150,7 +1171,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Then put it out! Let everybody see who started it.*
 - **Elin Halvorsen**: Uvidí i to, co uděláte vy, praporčíku. Živě se nedá nic vzít zpátky.
   *They will also see what you do, Ensign. Nothing can be taken back live.*
-- **Tomáš „Chief" Havel**: Já bych se kvůli tomu musel oholit, šéfe.
+- **Tomáš „Chief“ Havel**: Já bych se kvůli tomu musel oholit, šéfe.
   *I'd have to shave for it, skipper.*
 
 - Volba: „Vysílejte. I kdyby nám to neslušelo.“ – Před kamerami bude jejich první salva slabší. Uvidí ale naši sestavu a pošlou loď do boku.
@@ -1176,7 +1197,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *"The General-Commodore remembers the fifty-three sailors of the merchant ship Kolchida. Their names will run beneath the picture."*
 - **Jules Okafor**: Kapitán Kolchidy se zrovna přihlásil jako svědek, pane. Poslal na to formulář, trojmo.
   *Kolchida's captain has just come forward as a witness, sir. He sent the form in triplicate.*
-- **Tomáš „Chief" Havel**: Z oken nám mávaj, šéfe. Nějaká paní drží ceduli, že máme zhasnuto levý poziční světlo.
+- **Tomáš „Chief“ Havel**: Z oken nám mávaj, šéfe. Nějaká paní drží ceduli, že máme zhasnuto levý poziční světlo.
   *They're waving at us from the windows, skipper. There's a lady holding up a sign that our port running light's out.*
 - **Viktor Soames**: Dvanáct raket, letí to na nás! Proč nestřílíme?
   *Twelve missiles, they're coming at us! Why aren't we shooting?*
@@ -1192,7 +1213,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Now, Admiral.*
 - **Jules Okafor**: Pane, to jejich prohlášení o našem útoku má časové razítko. Je o čtyři minuty starší než ten útok.
   *Sir, their statement about our attack carries a time stamp. It's four minutes older than the attack.*
-- **Tomáš „Chief" Havel**: Co ukazuje měřák, pane Soamesi?
+- **Tomáš „Chief“ Havel**: Co ukazuje měřák, pane Soamesi?
   *What does the gauge say, Mr Soames?*
 - **Viktor Soames**: Klesá, ale pomalu, pane Havle. Podíval jsem se dvakrát.
   *Falling, but slowly, Mr Havel. I looked twice.*
@@ -1252,7 +1273,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Helmsman Dušek is on the ferry, Admiral, sir, so I've got the helm. I'd ask if that's a problem, but nobody else made it up here.*
 - **Elin Halvorsen**: Šachty klín nepotřebují, admirále. Ty plošiny jde rozbít dřív, než vypálí všechny.
   *Tubes do not need a wedge, Admiral. Those pods can be broken before they have all fired.*
-- **Tomáš „Chief" Havel**: Bez štítů je holka nahá, šéfe. Pusťte za ni návnadu, ať mají na co koukat.
+- **Tomáš „Chief“ Havel**: Bez štítů je holka nahá, šéfe. Pusťte za ni návnadu, ať mají na co koukat.
   *No sidewalls, she's standing there naked, skipper. Stream a decoy, give them something else to look at.*
 - **Baltasar Queipo**: „Generál-komodor Queipo oznamuje, že dnes ráno předešel avalonskou agresi. Generál-komodor lituje, že to vyšlo na neděli.“
   *"General-Commodore Queipo announces that this morning he forestalled Avalonian aggression. The General-Commodore regrets that it fell on a Sunday."*
@@ -1287,7 +1308,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *So I'm back on sensors?*
 - **Elin Halvorsen**: Ne. Duškovi jsem prodloužila vycházku.
   *No. I have extended Dušek's liberty.*
-- **Tomáš „Chief" Havel**: Mladej ji točil přes červenou, šéfe. Příště mi to řekněte předem, pane Soamesi, ať se stihnu koukat jinam.
+- **Tomáš „Chief“ Havel**: Mladej ji točil přes červenou, šéfe. Příště mi to řekněte předem, pane Soamesi, ať se stihnu koukat jinam.
   *The lad took her past the red line in that turn, skipper. Next time tell me first, Mr Soames, so I can be looking the other way.*
 - **Viktor Soames**: Já to řekl. Panu admirálovi.
   *I did say. To the Admiral.*
@@ -1302,7 +1323,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *It was a brass band, sir. I've spent years playing that to people for a laugh.*
 - **Dana Reyes**: Seznam má třináct stran. Okafore, budu číst já.
   *The list is thirteen pages. I will do the reading, Okafor.*
-- **Tomáš „Chief" Havel**: Půlka strojovny byla na pivu, šéfe. Já je tam poslal, ať vypadnou na vzduch.
+- **Tomáš „Chief“ Havel**: Půlka strojovny byla na pivu, šéfe. Já je tam poslal, ať vypadnou na vzduch.
   *Half of engineering was out for a beer, skipper. I sent them, told them to get some air.*
 - **Viktor Soames**: Kormidelník Dušek mi v pátek říkal, že na tuhle židli si ještě pár let počkám.
   *Helmsman Dušek told me on Friday I'd be waiting a few years yet for this chair.*
@@ -1334,7 +1355,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Tereza. Forty, two of them passengers.*
 - **Dana Reyes**: Ludmila. Třicet jedna lidí.
   *Ludmila. Thirty-one people.*
-- **Tomáš „Chief" Havel**: Dauntless, šéfe. Ten šrám na poklopu strojovny je ještě od vás a nikdo si ho netroufl zatmelit.
+- **Tomáš „Chief“ Havel**: Dauntless, šéfe. Ten šrám na poklopu strojovny je ještě od vás a nikdo si ho netroufl zatmelit.
   *Dauntless, skipper. That dent in the engine room hatch is still one of yours and nobody's dared fill it in.*
 - **Elin Halvorsen**: Dva torpédoborce na všechny strany, admirále. Jeden ať zůstane u konvoje, i kdyby ten druhý hořel.
   *Two destroyers to cover every direction, Admiral. One stays with the convoy, even if the other is on fire.*
@@ -1342,7 +1363,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Ludmila's falling behind, sir, and her master says we're not to wait for her. He's being terribly polite about it.*
 - **Dana Reyes**: Dvě kaperské šalupy, letos s imperiálním klíčem k šifrám. Zaměřují obchodníky.
   *Two privateer sloops, this year with Imperial cipher keys. They are targeting the freighters.*
-- **Benno Krail**: Stella Maris: „Konvoji, vezeme mouku a jsme tu sami. Nevadilo by, kdybychom se přidali?“
+- **kapitán nákladní lodi**: Stella Maris: „Konvoji, vezeme mouku a jsme tu sami. Nevadilo by, kdybychom se přidali?“
   *Stella Maris: "Convoy, we're hauling flour and we're all alone out here. Would you mind if we tagged along?"*
 - **Elin Halvorsen**: Letí přesně tam, kam my, a právě o tolik pomaleji, abychom ji dohonili. Vyzvěte ji, dokud je daleko, admirále.
   *She is flying exactly our course, and just slowly enough for us to catch up. Challenge her while she is still far off, Admiral.*
@@ -1356,7 +1377,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *I asked her what she was carrying and she opened her tubes. At least she didn't lie for long.*
 - **Jules Okafor**: Další dva, pane, tentokrát zezadu. Ludmila je mezi nimi a námi a pořád se omlouvá.
   *Two more, sir, from astern this time. Ludmila's between them and us and she's still apologising.*
-- **Tomáš „Chief" Havel**: Ten její prstenec znám po hlase, šéfe. Jestli tam má někdo něco udělat, tak my.
+- **Tomáš „Chief“ Havel**: Ten její prstenec znám po hlase, šéfe. Jestli tam má někdo něco udělat, tak my.
   *I know the voice of that ring of hers, skipper. If somebody's going to do something about it, it's us.*
 - **Jules Okafor**: Reyes, ty jsi neřekla lodě. Tys řekla lidí.
   *Reyes, you didn't say ships. You said people.*
@@ -1379,11 +1400,11 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *How many?*
 - **Jules Okafor**: Tři. Ty je přece máš napsaný.
   *Three. You've got them written down.*
-- **Tomáš „Chief" Havel**: Na Sázavě nás čekali s guláškem, šéfe. Navařili pro šest posádek.
+- **Tomáš „Chief“ Havel**: Na Sázavě nás čekali s guláškem, šéfe. Navařili pro šest posádek.
   *They were waiting for us with goulash at Sázava, skipper. They'd cooked for six crews.*
 - **Viktor Soames**: A co se s tím dělá, když jich přiletí půlka?
   *And what do you do with it when half of them turn up?*
-- **Tomáš „Chief" Havel**: Sní se to, pane Soamesi. Sednete si a sníte to.
+- **Tomáš „Chief“ Havel**: Sní se to, pane Soamesi. Sednete si a sníte to.
   *You eat it, Mr Soames. You sit down and you eat it.*
 - **Elin Halvorsen** (mezi čtyřma očima): Reyes zase počítá. Tentokrát si všimněte, kdy skončí, admirále.
   *Reyes is counting again. This time, take note of when she stops, Admiral.*
@@ -1406,7 +1427,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Stella Maris wished us a pleasant voyage and I thanked her. I'd quite like to erase that recording.*
 - **Viktor Soames** _(jen když: flag stella-vyzvana)_: Zeptal jsem se jí na mouku a ona vystřelila. Od té doby se bojím ptát kuchaře.
   *I asked her about the flour and she opened fire. I've been scared to ask the cook anything since.*
-- **Tomáš „Chief" Havel**: Dva kontejnery byly kapusta, šéfe. Na Sázavě se seběhli napřed ke kapustě a až pak k lékům.
+- **Tomáš „Chief“ Havel**: Dva kontejnery byly kapusta, šéfe. Na Sázavě se seběhli napřed ke kapustě a až pak k lékům.
   *Two of the containers were cabbage, skipper. At Sázava they ran for the cabbage first and the medicine second.*
 
 ### Po misi: Ticho _(jen když: outcome lose)_
@@ -1432,11 +1453,11 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Three hulls on the slips. We are three short as well.*
 - **Viktor Soames**: Brácha mi psal, že jste u Cádizu dva dny šeptali a jedli studené, pane Havle.
   *My brother wrote that you lot whispered for two days at Cádiz and ate everything cold, Mr Havel.*
-- **Tomáš „Chief" Havel**: Psal. A co psal o mně?
+- **Tomáš „Chief“ Havel**: Psal. A co psal o mně?
   *He wrote. And what did he write about me?*
 - **Viktor Soames**: Že si u práce zpíváte a že je to na stížnost.
   *That you sing while you work and somebody ought to complain.*
-- **Tomáš „Chief" Havel**: To byl on, kdo zpíval. Já ho jenom doprovázel.
+- **Tomáš „Chief“ Havel**: Zpíval on. Já ho jenom doprovázel.
   *He was the one singing. I only did the harmony.*
 - **Viktor Soames**: Únikovou dráhu mám, pane admirále, k bóji Sever. Počítal jsem ji třikrát a jednou vyšla jinak.
   *I've got the exit track, Admiral, sir, out to the Sever buoy. I worked it out three times and one of them came out different.*
@@ -1446,7 +1467,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *She didn't correct it, Soames. Do you know I waited four years for that?*
 - **imperiální velitel**: IDS Ávila: „Loděnice, ten kámen má klín! Všechny stráže na něj a zavolejte reakční svaz.“
   *IDS Ávila: "Yard, that rock has a wedge! All guards on it, and get me the reaction squadron."*
-- **Tomáš „Chief" Havel**: Tak teď ji nechte zařvat, šéfe. Už jí to šeptání lezlo na nervy.
+- **Tomáš „Chief“ Havel**: Tak teď ji nechte zařvat, šéfe. Už jí to šeptání lezlo na nervy.
   *Now let her roar, skipper. All that whispering was getting on her nerves.*
 - **Elin Halvorsen**: Dva doky. Třetí by byl hezký, ale nikdo ho po nás nechce, admirále.
   *Two docks. A third would be pretty, but nobody has asked us for it, Admiral.*
@@ -1475,7 +1496,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *I did. You had also put in five minutes of reserve and nowhere written down why.*
 - **Viktor Soames**: Nebyl jsem si jistý, tak jsem přidal. Přišlo mi hloupé to psát.
   *I wasn't sure, so I added some. It felt stupid to write that down.*
-- **Tomáš „Chief" Havel**: Váš brácha dával ke všemu palec navíc, pane Soamesi. Taky se vždycky tvářil, že to tak vyšlo.
+- **Tomáš „Chief“ Havel**: Váš brácha dával ke všemu palec navíc, pane Soamesi. Taky se vždycky tvářil, že to tak vyšlo.
   *Your brother put an extra inch on everything, Mr Soames. He always made out it had just come out that way, too.*
 
 ### Po misi: Ticho _(jen když: outcome lose)_
@@ -1497,7 +1518,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Locks one sixth worse than ours. Twice the pods.*
 - **Jules Okafor**: Domluvil jsem se s jejich spojaři, pane. Místo „potvrzuji“ říkají „amen“, takže aspoň poznám, kde končí zpráva.
   *I've sorted things out with their comms people, sir. They say "amen" for "acknowledged", so at least I can tell where a message ends.*
-- **Tomáš „Chief" Havel**: Oni ty plošiny přivázali lanem, šéfe. Já ten uzel zkoušel povolit a nešlo to.
+- **Tomáš „Chief“ Havel**: Oni ty plošiny přivázali lanem, šéfe. Já ten uzel zkoušel povolit a nešlo to.
   *They've tied those pods on with rope, skipper. I had a go at undoing the knot and couldn't.*
 - **Elin Halvorsen**: Postavte je do stěny, nebo jim ukažte, kde je nepřítel, a uhněte. Něco mezi tím je zabije.
   *Put them in a wall, or show them where the enemy is and step aside. Anything in between will kill them.*
@@ -1513,7 +1534,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Admiral Rowan, Morag MacAllan. My brother never read your orders; I read them twice.*
 - **Dana Reyes**: Bitevní křižník, dva těžké, jeden lehký. Osmatřicet šachet na bok.
   *One battlecruiser, two heavy, one light. Thirty-eight tubes a side.*
-- **Tomáš „Chief" Havel**: Tyhle prstence dělal kovář, šéfe. To je poklona.
+- **Tomáš „Chief“ Havel**: Tyhle prstence dělal kovář, šéfe. To je poklona.
   *These rings were made by a blacksmith, skipper. That's a compliment.*
 - **Nora Lindqvistová**: Omluvila jsem se jejich reaktoru, admirále. Odpověděl mi za něj jejich šéfinženýr, a docela dlouze.
   *I apologised to their reactor, Admiral. Their chief engineer answered on its behalf, at some length.*
@@ -1562,7 +1583,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Of a hundred of their missiles, eight hit. They sent more than a thousand.*
 - **Viktor Soames**: Děkuju, já ve službě nepiju.
   *Thank you, I don't drink on duty.*
-- **Tomáš „Chief" Havel**: Služba skončila, pane Soamesi, a začala diplomacie. Do dna.
+- **Tomáš „Chief“ Havel**: Služba skončila, pane Soamesi, a začala diplomacie. Do dna.
   *Duty's over, Mr Soames, and diplomacy's begun. Drink up.*
 - **Jules Okafor**: Pane, volá Admiralita a chce mluvit jenom s vámi. Já… řekl bych, že radši hned.
   *Sir, it's the Admiralty and they'll only talk to you. I… I'd say now would be best.*
@@ -1586,13 +1607,15 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *It's Samaritán, sir. Her master's asking if he's allowed to go faster than he's allowed to, and I told him he is.*
 - **Elin Halvorsen**: Vladař a Samaritán za hyperlimit, admirále. O pořadí těch ostatních rozhodnete vy.
   *Vladař and Samaritán past the hyper limit, Admiral. The order of the others is for you to decide.*
+- **Viktor Soames**: Kormidlo táhne doleva, pane admirále. Nebo já doprava, po takové noci to nikdo nerozezná.
+  *The helm's pulling to port, Admiral, sir. Or I'm pulling to starboard; after a night like that nobody can tell.*
 - **Baltasar Queipo**: „Generál-komodor Queipo zaznamenal, že avalonská stěna mění své umístění směrem k domovu. Generál-komodor ji doprovodí.“
   *"General-Commodore Queipo has observed that the Avalonian wall is altering its position in the direction of home. The General-Commodore will see it to the door."*
 - **Jules Okafor**: Ze Skye hlásí, že cvičí stěnu i bez nás, pane. Přiletěli by, ale potřebují den.
   *Skye reports they're drilling the wall without us, sir. They'd come, but they need a day.*
 - **Jules Okafor**: Ze Skye už vypluli, pane. Nikdo jim to nepřikázal a dorazí zítra.
   *Skye's already sailed, sir. Nobody ordered them to, and they'll be here tomorrow.*
-- **Tomáš „Chief" Havel**: Stálice kulhá na zadní prstenec, šéfe. Takovej už jsem jednou slyšel.
+- **Tomáš „Chief“ Havel**: Stálice kulhá na zadní prstenec, šéfe. Takovej už jsem jednou slyšel.
   *Stálice's limping on her aft ring, skipper. I've heard one like that before.*
 - **Dana Reyes**: Předvoj nás dožene dvanáct minut před hyperlimitem. Všechny.
   *Their vanguard will catch us twelve minutes short of the hyper limit. All of us.*
@@ -1602,7 +1625,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Yes, ma'am.*
 - **Jules Okafor**: On se nezeptal proč, pane. Viktor se vždycky ptá proč.
   *He didn't ask why, sir. Viktor always asks why.*
-- **Tomáš „Chief" Havel**: Pane Soamesi, co ukazuje měřák u zadní spojky?
+- **Tomáš „Chief“ Havel**: Pane Soamesi, co ukazuje měřák u zadní spojky?
   *Mr Soames, what does the gauge on the aft coupling say?*
 - **Viktor Soames**: Osmdesát devět a leze. Poslal jsem všechny dopředu, pane Havle.
   *Eighty-nine and climbing. I've sent everybody forward, Mr Havel.*
@@ -1637,11 +1660,11 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *I can handle a helm and I wasn't needed anywhere else, ma'am. So I didn't ask.*
 - **Elin Halvorsen**: Byl jste potřeba jinde.
   *You were needed elsewhere.*
-- **Tomáš „Chief" Havel**: Zadní prstenec shořel prázdnej, Viktore. Pustil jsem si ten záznam dvakrát.
+- **Tomáš „Chief“ Havel**: Zadní prstenec shořel prázdnej, Viktore. Pustil jsem si ten záznam dvakrát.
   *The aft ring burned empty, Viktor. I played the recording twice.*
 - **Viktor Soames**: Měřák se nakonec roztavil. Ale do té doby šel přečíst.
   *The gauge melted in the end. But up till then you could read it.*
-- **Tomáš „Chief" Havel**: Dáš si kafe? Je hrozný.
+- **Tomáš „Chief“ Havel**: Dáš si kafe? Je hrozný.
   *Want a coffee? It's terrible.*
 - **Viktor Soames**: Dám.
   *I do.*
@@ -1665,7 +1688,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Kapusta, Mouka, Cibule. Cargo: foam, twelve volunteers, three decks of cards.*
 - **Elin Halvorsen**: Lovec musí být hluboko, než se ozveme, admirále. Kdo sklapne past brzy, má jen hlasitou krabici.
   *The hunter must be in deep before we call, Admiral. Spring a trap too soon and all you have is a loud box.*
-- **Tomáš „Chief" Havel**: Cibuli jsem rozladil prstenec, šéfe, aby vypadala bídně. Čtyřicet let je ladím a tohle bolelo.
+- **Tomáš „Chief“ Havel**: Cibuli jsem rozladil prstenec, šéfe, aby vypadala bídně. Čtyřicet let je ladím a tohle bolelo.
   *I put Cibule's ring out of tune so she'd look poorly, skipper. Forty years I've been tuning them, and that hurt.*
 - **Jules Okafor**: Na Mouku se přihlásil kapitán z našeho konvoje, pane. Omlouvá se předem, kdyby překážel.
   *One of the masters from our convoy's volunteered for Mouka, sir. He apologises in advance in case he's in the way.*
@@ -1689,10 +1712,10 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *So our bait has caught their bait. That one hadn't occurred to me in bed.*
 - **Elin Halvorsen**: Nejdřív jednu dvojici, potom druhou, admirále. Nenechte je, aby se sešly.
   *One pair first, then the other, Admiral. Do not let them meet.*
-- **Tomáš „Chief" Havel**: Halcón, šéfe. Ten má prstence seřízený líp než my, škoda ho.
+- **Tomáš „Chief“ Havel**: Halcón, šéfe. Ten má prstence seřízený líp než my, škoda ho.
   *Halcón, skipper. His rings are tuned better than ours, it's a shame.*
-- **Dana Reyes**: Jedna návnada pryč. Čtyři lidé ve člunu, dvě plné ruce karet.
-  *One bait gone. Four people in the boat, with their cards still in their hands.*
+- **Dana Reyes**: Jedna návnada pryč. Čtyři lidé ve člunu, karty zachráněny.
+  *One bait gone. Four people in the boat, cards saved.*
 - **Jules Okafor**: Cazador je hotový, pane! Viktor to slyšel přes interkom a sestra mu zakázala tleskat.
   *Cazador's done for, sir! Viktor heard it over the intercom and the nurse has forbidden him to clap.*
 
@@ -1704,9 +1727,9 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *From your bed. I was up on the bridge sweating into my headset.*
 - **Dana Reyes**: Zajatci chtějí vědět, kdo to vymyslel. Řekla jsem, že praporčík s rukou v sádře. Nevěří.
   *The prisoners want to know who thought of it. I told them an ensign with his arm in plaster. They do not believe me.*
-- **Tomáš „Chief" Havel** _(jen když: notFlag navnada-ztracena)_: Kapusta je celá, šéfe. Do kuchyně dostala kapustu a kluci z ní nechtěj vystoupit.
+- **Tomáš „Chief“ Havel** _(jen když: notFlag navnada-ztracena)_: Kapusta je celá, šéfe. Do kuchyně dostala kapustu a kluci z ní nechtěj vystoupit.
   *Kapusta's in one piece, skipper. We sent cabbage up to her galley and now the lads won't come off her.*
-- **Tomáš „Chief" Havel** _(jen když: flag navnada-ztracena)_: Pěna nehoří, ta se jenom urazí, šéfe. Kluci ze člunů si sebou vzali karty a zapomněli boty.
+- **Tomáš „Chief“ Havel** _(jen když: flag navnada-ztracena)_: Pěna nehoří, ta se jenom urazí, šéfe. Kluci ze člunů si sebou vzali karty a zapomněli boty.
   *Foam doesn't burn, skipper, it just takes offence. The lads in the boats took their cards and forgot their boots.*
 - **Viktor Soames**: Víš, že mi pan Havel tyká?
   *Did you know Mr Havel calls me Viktor?*
@@ -1734,8 +1757,8 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *The fortress will hear that sentence as well. The guards will wake, and within two hours there will be reinforcements.*
 - **Viktor Soames**: Queipo nechal u Vesperu naše čluny být, madam.
   *At Vesper Queipo left our boats alone, ma'am.*
-- **Elin Halvorsen**: Ano. A potom nám potopil zbytek stěny, protože mu to vyšlo časově.
-  *He did. And he had sunk the rest of our wall because his timing was good.*
+- **Elin Halvorsen**: Nechal. Stěnu nám předtím potopil celou, ale čluny nechal.
+  *He did. He had sunk our whole wall first, but he left the boats.*
 - **Nora Lindqvistová**: Prošla jsem výkresy té pevnosti třikrát, admirále. Je postavená krásně a chybu jsem nenašla.
   *I have been through that fortress's drawings three times, Admiral. She is beautifully built and I have not found a flaw.*
 
@@ -1759,7 +1782,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 - **Jules Okafor**: Kaledon poslal žalm na štěstí, pane. Má jedenáct slok a u osmé se prý má střílet.
   *Caledon's sent us a psalm for luck, sir. It has eleven verses, and apparently you're meant to open fire at the eighth.*
 - **Pilar Ortizová**: Komisařka Ortizová, civilní doky. Vaše varování jsem přečetla nahlas a generál-komodor se to dozví ode mě.
-  *Commissioner Ortiz, civilian docks. I have read your warning out loud, and the General-Commodore will hear about it from me.*
+  *Commissar Ortiz, civilian docks. I have read your warning out loud, and the General-Commodore will hear about it from me.*
 - **Viktor Soames**: Nejdřív se zeptat, potom střílet. Začíná z toho být zvyk, pane admirále.
   *Ask first, shoot later. It's turning into a habit, Admiral, sir.*
 - **imperiální velitel**: Pevnost Sevilla: „Tahle stanice stojí čtyřicet let a nikdy nemusela zvýšit hlas. Otočte se, prosím.“
@@ -1768,16 +1791,16 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *A mine has fired. The others have the same reach: just under two million kilometres.*
 - **Nora Lindqvistová**: Neomlouvám se jí, admirále. Omluvím se až těm, co ji postavili.
   *I am not apologising to her, Admiral. I shall apologise to the people who built her.*
-- **Tomáš „Chief" Havel**: Tohle jsem od tebe za jedenáct let neslyšel, Noro.
+- **Tomáš „Chief“ Havel**: Tohle jsem od tebe za jedenáct let neslyšel, Noro.
   *Eleven years and I've never heard that out of you, Nora.*
 - **Elin Halvorsen**: Všechny plošiny na jeden cíl a najednou, admirále. Po druhé už to nepůjde.
   *All the pods at one target and all together, Admiral. There will be no second time.*
-- **Tomáš „Chief" Havel**: Skořepina, šéfe. Rozestavěná je asi jako já svobodnej.
+- **Tomáš „Chief“ Havel**: Skořepina, šéfe. Rozestavěná je asi jako já svobodnej.
   *The Shell, skipper. She's about as unfinished as I am single.*
 - **Viktor Soames**: Na mapě ji rozvědka vybarvila šedě, pane admirále. Navrhuju jinou pastelku.
   *Intelligence coloured her in grey on the map, Admiral, sir. I'd like to suggest a different crayon.*
 - **Pilar Ortizová**: Komisařka Ortizová, civilní doky. Trosky dopadly na třetí dok a nikdo nám neřekl ani slovo, tak to říkám já vám.
-  *Commissioner Ortiz, civilian docks. The debris came down on dock three and nobody said a word to us, so I am saying it to you.*
+  *Commissar Ortiz, civilian docks. The debris came down on dock three and nobody said a word to us, so I am saying it to you.*
 - **Jules Okafor**: Trosky míří na doky, pane, a doky jsou prázdné. Svítí tam jenom školka, někdo nezhasnul.
   *The debris is heading for the docks, sir, and the docks are empty. There's only a light on in the nursery, somebody forgot to switch it off.*
 
@@ -1787,12 +1810,12 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Civilian docks: four thousand one hundred people. All out in time.*
 - **Nora Lindqvistová**: Našla jsem ho, admirále. Stavitel Ferreira, je mu osmdesát tři a seděl v evakuačním člunu s kočkou.
   *I found him, Admiral. The builder, Ferreira. He is eighty-three, and he was sitting in an evacuation boat with a cat.*
-- **Tomáš „Chief" Havel**: A omluvila ses?
+- **Tomáš „Chief“ Havel**: A omluvila ses?
   *And did you apologise?*
 - **Nora Lindqvistová**: Omluvila. Ptal se, jestli držely svary na jižní straně, a já řekla, že až do konce.
   *I did. He asked whether the welds on the south side had held, and I said right to the end.*
 - **Jules Okafor**: Komisařka Ortizová četla to varování v rozhlase, pane. Vypnuli jí mikrofon a ona ho dočetla po chodbách.
-  *Commissioner Ortiz read the warning over the tannoy, sir. They cut her microphone, so she finished it in the corridors.*
+  *Commissar Ortiz read the warning over the tannoy, sir. They cut her microphone, so she finished it in the corridors.*
 - **Viktor Soames**: Co s ní za to udělají?
   *What will they do to her for that?*
 - **Jules Okafor**: Nevím. Od té doby je její kanál prázdný a já ho mám pořád puštěný.
@@ -1814,7 +1837,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Everything counts.*
 - **Nora Lindqvistová**: Chtěla jsem se omluvit člověku, který ji postavil, admirále. Bydlel v docích.
   *I wanted to apologise to the man who built her, Admiral. He lived in the docks.*
-- **Tomáš „Chief" Havel**: Pojď dolů, Noro. Potřebuju přeměřit prstence a sám na to nevidím.
+- **Tomáš „Chief“ Havel**: Pojď dolů, Noro. Potřebuju přeměřit prstence a sám na to nevidím.
   *Come below, Nora. I need the rings measured and I can't see to do it on my own.*
 - **Elin Halvorsen** (mezi čtyřma očima): Varovat jsem vám nedoporučila. Nevarovat také ne, a to je horší, admirále.
   *I did not advise you to warn them. Nor did I advise you not to, and that is worse, Admiral.*
@@ -1858,7 +1881,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *One of them has a letter in his boot, sir, one that Vlaštovka smuggled out. He knows it by heart, but he wouldn't let us take the boot off.*
 - **Jules Okafor**: Jeden z nich se ptal, proč mu žena nepsala, pane. Psala, já ten pytel na molu viděl.
   *One of them asked why his wife never wrote, sir. She did, I saw that sack on the quay.*
-- **Tomáš „Chief" Havel**: Mám na palubě dvě stě hladovejch, šéfe, a ani jeden se nehrne do kuchyně. To jsem na lodi ještě nezažil.
+- **Tomáš „Chief“ Havel**: Mám na palubě dvě stě hladovejch, šéfe, a ani jeden se nehrne do kuchyně. To jsem na lodi ještě nezažil.
   *I've two hundred hungry men aboard, skipper, and not one of them's heading for the galley. Never seen that on a ship before.*
 - **imperiální velitel**: IDS Zaragoza: „Avalonské lodě, vezete majetek Impéria. Vraťte jej a necháme vás odletět.“
   *IDS Zaragoza: “Avalonian ships, you are carrying property of the Empire. Return it and we will let you go.”*
@@ -1871,7 +1894,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *They lined them up in alphabetical order, Admiral, sir. I'd have been nearly last, with the longest time to look at the ones in front.*
 - **Dana Reyes**: Čtyři sta dvanáct. Průměrná váha padesát jedna kilo.
   *Four hundred and twelve. Average weight, fifty-one kilos.*
-- **Tomáš „Chief" Havel**: Kuchař se zavřel ve spíži, šéfe. Prý pláče kvůli cibuli, jenže tu jsme snědli v úterý.
+- **Tomáš „Chief“ Havel**: Kuchař se zavřel ve spíži, šéfe. Prý pláče kvůli cibuli, jenže tu jsme snědli v úterý.
   *The cook's locked himself in the pantry, skipper. Says it's the onions making him cry, only we ate the onions on Tuesday.*
 - **Jules Okafor** _(jen když: choice m04:zachranil)_: Ten radista mě objal, pane, a pak se omlouval, že smrdí. Holce už je čtrnáct a Auroru prý kreslí bez komína.
   *That radioman hugged me, sir, and then apologised for the smell. His girl's fourteen now and draws Aurora without the chimney, he says.*
@@ -1915,7 +1938,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Forty missiles off pods. He announced them yesterday in a press release, page four.*
 - **Jules Okafor**: Já to četl, pane. Myslel jsem, že je to básnický obrat.
   *I read that, sir. I thought it was a figure of speech.*
-- **Tomáš „Chief" Havel**: Odtud už je to jenom o tom, kdo má tlustší kůži, šéfe. Naše holka má, přeměřil jsem ji včera i dneska.
+- **Tomáš „Chief“ Havel**: Odtud už je to jenom o tom, kdo má tlustší kůži, šéfe. Naše holka má, přeměřil jsem ji včera i dneska.
   *From here it's just who's got the thicker hide, skipper. Our girl has, I measured her yesterday and again today.*
 - **Nora Lindqvistová**: Levý bok vám půjčím ještě na čtvrt hodiny, admirále. Pak si ho vezmu zpátky a omluvím se mu.
   *You may borrow the port side for another quarter of an hour, Admiral. Then I am taking it back and apologising to it.*
@@ -1925,7 +1948,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *He said I, sir.*
 - **Elin Halvorsen**: Utíká a nekryje si záda. Máte patnáct minut na to rozhodnout, jestli mu stačila ostuda, admirále.
   *He is running and not covering his back. You have fifteen minutes to decide whether the disgrace was enough, Admiral.*
-- **Tomáš „Chief" Havel**: Šéfe, z toho jejich reaktoru leze kouř i přes vakuum. Ať si ten chlap pospíší s balením.
+- **Tomáš „Chief“ Havel**: Šéfe, z toho jejich reaktoru leze kouř i přes vakuum. Ať si ten chlap pospíší s balením.
   *Skipper, that reactor of theirs is smoking and it's in a vacuum. The fellow had better hurry his packing.*
 
 ### Po misi: Vladař, vlajkový můstek. Na obrazovce běží doradské zprávy. _(jen když: outcome win)_
@@ -1934,7 +1957,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *General-Commodore Queipo is said to have repelled the Avalonian offensive, sir, sustaining a slight injury to the elbow.*
 - **Viktor Soames**: Proč zrovna loket?
   *Why the elbow?*
-- **Tomáš „Chief" Havel**: Koleno měl minule.
+- **Tomáš „Chief“ Havel**: Koleno měl minule.
   *He had the knee last time.*
 - **Dana Reyes** _(jen když: flag caudillo-vrak)_: Na Caudillu bylo tisíc sto lidí. Queipo odletěl s pilotem a kameramanem.
   *There were eleven hundred people on Caudillo. Queipo left with a pilot and a cameraman.*
@@ -1982,7 +2005,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *We stopped that armed one at the quarantine without a shot too, sir. I'm just saying it has worked once.*
 - **Jules Okafor**: Toho ozbrojeného v karanténě jsme rozstříleli, pane. Já si doteďka říkám, co by nám byl řekl, kdyby to stihnul.
   *We shot that armed one at the quarantine to bits, sir. I still wonder what he'd have told us if he'd had the time.*
-- **Tomáš „Chief" Havel**: Ta jejich holka zpívá falešně, šéfe, já ji slyším až sem. Doveďte mi ji domů a já ji naučím noty.
+- **Tomáš „Chief“ Havel**: Ta jejich holka zpívá falešně, šéfe, já ji slyším až sem. Doveďte mi ji domů a já ji naučím noty.
   *That girl of theirs is singing flat, skipper, I can hear her from here. Get her home and I'll teach her the notes.*
 - **Elin Halvorsen**: Držte Auroru mezi Rigelem a těmi třemi. Hosta nenecháváme stát na prahu, ani když mu nevěříme.
   *Keep Aurora between Rigel and those three. One does not leave a guest on the doorstep, even one we do not trust.*
@@ -2058,11 +2081,11 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *I have inspected the rings, the sidewalls and whatever Mr Havel keeps behind panel three. It was plum brandy, Admiral, and it is in good order.*
 - **Viktor Soames**: Pane Havle, vydrží to?
   *Mr Havel, will she hold?*
-- **Tomáš „Chief" Havel**: Počkej s tím. Dojdu si pro měřák.
+- **Tomáš „Chief“ Havel**: Počkej s tím. Dojdu si pro měřák.
   *Hold that thought. I'll fetch my gauge.*
 - **Viktor Soames**: Já se neptal měřáku.
   *I wasn't asking the gauge.*
-- **Tomáš „Chief" Havel**: Já vím, kluku. Proto pro něj jdu.
+- **Tomáš „Chief“ Havel**: Já vím, kluku. Proto pro něj jdu.
   *I know, lad. That's why I'm fetching it.*
 - **Dana Reyes**: Jejich lodí dvacet pět. Našich dvacet pět i s Kaledonem.
   *Twenty-five ships of theirs. Twenty-five of ours, with Caledon.*
@@ -2105,7 +2128,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *The wall does not turn, Admiral. Turn only those you can afford to do without.*
 - **Viktor Soames**: Pane Havle, já se ptám znovu.
   *Mr Havel, I'm asking again.*
-- **Tomáš „Chief" Havel**: Vydrží, kluku. A než se zeptáš, ano, měřil jsem to.
+- **Tomáš „Chief“ Havel**: Vydrží, kluku. A než se zeptáš, ano, měřil jsem to.
   *She'll hold, lad. And before you ask, yes, I measured it.*
 - **Nora Lindqvistová**: Třetí paluba mi pořád odpovídá, admirále. Mluvím na ni potichu, aby se nelekla.
   *Deck three is still answering me, Admiral. I am keeping my voice down so as not to startle her.*
@@ -2124,15 +2147,15 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *She is holding. I would go to bed, Admiral, but she might think I did not care.*
 - **Viktor Soames**: Vy jste to měřil doopravdy.
   *You really did measure it.*
-- **Tomáš „Chief" Havel**: Třikrát. Tehdy jsem to řekl jen tak, u kafe.
+- **Tomáš „Chief“ Havel**: Třikrát. Tehdy jsem to řekl jen tak, u kafe.
   *Three times. That other day I just said it, over coffee.*
 - **Viktor Soames**: Já vím. Říkal jste mi to.
   *I know. You told me.*
-- **Tomáš „Chief" Havel**: Podej mi ten klíč, Viktore.
+- **Tomáš „Chief“ Havel**: Podej mi ten klíč, Viktore.
   *Pass me that spanner, Viktor.*
-- **Ewan MacAllan** _(jen když: choice m08:kryl, notDestroyed 21)_: Pán byl dnes v noci s námi, Rowane. Slyšel jsem ho klít u třetí baterie.
+- **Ewan MacAllan** _(jen když: notChoice m08:ztratil, notDestroyed 21)_: Pán byl dnes v noci s námi, Rowane. Slyšel jsem ho klít u třetí baterie.
   *The Lord was with us tonight, Rowan. I heard Him swearing at number three battery.*
-- **Morag MacAllanová** _(jen když: notChoice m08:kryl, notDestroyed 21)_: Dozpívali jsme to až do konce, admirále. Falešně, bratr by byl spokojený.
+- **Morag MacAllanová** _(jen když: choice m08:ztratil, notDestroyed 21)_: Dozpívali jsme to až do konce, admirále. Falešně, bratr by byl spokojený.
   *We sang it to the very end, Admiral. Out of tune; my brother would be pleased.*
 - **Jules Okafor** _(jen když: destroyed 21)_: Most Claymoru II vylovili celý, pane. Zpívali i v tom záchranném člunu, a že v něm bylo těsno.
   *They picked up the whole bridge crew of Claymore II, sir. They were singing in the lifeboat too, and it was a tight fit.*
@@ -2162,7 +2185,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Santa Rosalía: “Avalonian ships, they say that at Sevilla you called first. So this time we are calling you.”*
 - **řízení provozu**: Santa Rosalía: „Avalonské lodě, o Seville se tu ví. Řekněte rovnou, jestli letíte za námi, nebo na nás.“
   *Santa Rosalía: “Avalonian ships, we have heard about Sevilla. Tell us straight whether you are coming for us or at us.”*
-- **Tomáš „Chief" Havel**: Kdo tohle podepsal, šéfe, ten v životě nic nestavěl. Já bych mu nesvěřil ani kurník.
+- **Tomáš „Chief“ Havel**: Kdo tohle podepsal, šéfe, ten v životě nic nestavěl. Já bych mu nesvěřil ani kurník.
   *Whoever signed this never built a thing in his life, skipper. I wouldn't trust him with a henhouse.*
 - **imperiální velitel**: IDS Purgador: „Mám rozkaz nenechat nic stát, avalonská lodi. Líbit se mi nemusí.“
   *IDS Purgador: “My orders are to leave nothing standing, Avalonian ship. I am not required to like them.”*
@@ -2201,7 +2224,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
 - **Jules Okafor**: Čtvrtý maják zhasl, pane.
   *The fourth beacon's gone out, sir.*
 
-### Po misi: Santa Rosalía, shromaždiště. Stoly jsou prostřené. _(jen když: outcome win)_
+### Po misi: Rosalía, shromaždiště. Stoly jsou prostřené. _(jen když: outcome win)_
 
 - **Dana Reyes** _(jen když: flag vsichni)_: Padesát sedm tisíc tři sta osmdesát. Tenhle součet má smysl.
   *Fifty-seven thousand three hundred and eighty. That sum means something.*
@@ -2213,13 +2236,13 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *You did not shout. You said it in an ordinary voice and the whole squadron went quiet. I have waited eight years for that, Lieutenant.*
 - **Viktor Soames**: Proč nás tam dole objímali? Ještě předevčírem jsme jim stříleli po lodích.
   *Why were they hugging us down there? The day before yesterday we were shooting at their ships.*
-- **Tomáš „Chief" Havel**: Protože jsi stál nejblíž. A teď jez, nebo se urazí.
+- **Tomáš „Chief“ Havel**: Protože jsi stál nejblíž. A teď jez, nebo se urazí.
   *Because you were standing nearest. Now eat, or they'll take offence.*
 - **Tadeo Arriaga** _(jen když: notChoice m10a:mrtev)_: Ten rozkaz opravdu nikdo nepodepsal, kapitáne Rowane. Místo jména je tam číslo do tiskového oddělení.
   *Nobody did sign that order, Captain Rowan. Where the name should be there is a telephone number for the press office.*
 - **Pilar Ortizová** _(jen když: choice m10a:mrtev)_: Volala jsem na číslo, které je na tom rozkaze místo podpisu. Zvedli to v tiskovém oddělení.
   *I rang the number that stands where the signature should be. The press office picked up.*
-- **Tomáš „Chief" Havel** (mezi čtyřma očima) _(jen když: notFlag vsichni)_: Jeden kluk mi dal klíče od domu, šéfe. Dům už nemá, tak ať je prej pohlídám.
+- **Tomáš „Chief“ Havel** (mezi čtyřma očima) _(jen když: notFlag vsichni)_: Jeden kluk mi dal klíče od domu, šéfe. Dům už nemá, tak ať je prej pohlídám.
   *A boy gave me the keys to his house, skipper. He hasn't got the house any more, so would I look after them.*
 
 ### Po misi: Ticho _(jen když: outcome lose)_
@@ -2264,7 +2287,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Bannock sails with you, Rowan. Babylon should not have expected us on foot either.*
 - **Morag MacAllanová**: Bannock pluje s vámi, admirále. Knihu Zjevení jsem posádce zakázala, dokud neuvidíme, jak to dopadne.
   *Bannock sails with you, Admiral. I have forbidden the crew the Book of Revelation until we see how this turns out.*
-- **Tomáš „Chief" Havel**: Osm let se sem chystám, šéfe, a neměl jsem ani čas se oholit.
+- **Tomáš „Chief“ Havel**: Osm let se sem chystám, šéfe, a neměl jsem ani čas se oholit.
   *Eight years I've been getting ready to come here, skipper, and I never had time to shave.*
 - **Viktor Soames**: Proč se nevzdají? Musí to přece umět spočítat.
   *Why don't they surrender? They must be able to do the sum.*
@@ -2284,7 +2307,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *The capital's stopped broadcasting the news, sir. It's playing dance music and nobody will own up to putting it on.*
 - **Dana Reyes**: Pevnosti pálí z plošin, dvacet osm raket z každé. Podruhé už nemají z čeho.
   *The forts are firing pods, twenty-eight missiles each. They have nothing to do it with twice.*
-- **Tomáš „Chief" Havel**: Obě brány otevřený, šéfe. A pantama to nebylo.
+- **Tomáš „Chief“ Havel**: Obě brány otevřený, šéfe. A pantama to nebylo.
   *Both gates open, skipper. And it wasn't the hinges.*
 - **Baltasar Queipo**: „Tady Queipo, jenom Queipo. Zaručte mi volný odchod, admirále, a válka skončí ještě dnes.“
   *“This is Queipo, just Queipo. Guarantee me safe conduct, Admiral, and the war ends today.”*
@@ -2307,7 +2330,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Ortiz has taken over the capital without a shot, sir. She walked into the radio station and said one sentence: Go home, it's over.*
 - **Viktor Soames**: A on si odletěl. S kufrem.
   *And he just flew off. With a suitcase.*
-- **Tomáš „Chief" Havel**: Pojď sem ke sluchátku, kluku. Osm set chlapů volá domů, že přijdou pozdě na večeři.
+- **Tomáš „Chief“ Havel**: Pojď sem ke sluchátku, kluku. Osm set chlapů volá domů, že přijdou pozdě na večeři.
   *Come and listen to this, lad. Eight hundred fellows ringing home to say they'll be late for supper.*
 - **Dame Alice Wessexová**: Podepsala jsem to, admirále. Dala jsem tam včerejší datum, ať v tom nejste sám.
   *I have signed it, Admiral. I put yesterday's date on it, so that you are not alone in this.*
@@ -2322,7 +2345,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Eight hundred and twelve. Queipo is one of them.*
 - **Viktor Soames**: Já to chtěl. Celou dobu jsem chtěl, abyste vystřelil.
   *I wanted it. The whole time I was wanting you to fire.*
-- **Tomáš „Chief" Havel**: Já vím, kluku. Pusť to kormidlo, já ho chvíli podržím.
+- **Tomáš „Chief“ Havel**: Já vím, kluku. Pusť to kormidlo, já ho chvíli podržím.
   *I know, lad. Let go of the helm, I'll hold it for a bit.*
 - **Jules Okafor** _(jen když: notChoice m10a:mrtev)_: Arriaga převzal hlavní město bez výstřelu, pane. Posílá seznam posádky Invicta a prosí, jestli by ho u nás někdo přečetl nahlas.
   *Arriaga's taken over the capital without a shot, sir. He's sending Invicto's crew list and asks if someone here would read it aloud.*
@@ -2348,7 +2371,7 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Gate Control to Dauntless: “Three freighters, routine customs inspection. We wish you a nice dull watch.”*
 - **Viktor Soames**: Tady hlídka Dauntless, velí praporčík Soames. Pane admirále, když něco zkazím, řekněte mi to prosím až potom.
   *Dauntless picket here, Ensign Soames commanding. Admiral, sir, if I get anything wrong, please don't tell me until afterwards.*
-- **Tomáš „Chief" Havel**: Šéfe, ona mi zase přeměřuje ventily. Osm let, a pořád mi nevěří.
+- **Tomáš „Chief“ Havel**: Šéfe, ona mi zase přeměřuje ventily. Osm let, a pořád mi nevěří.
   *Skipper, she's re-measuring my valves again. Eight years and she still doesn't trust me.*
 - **Elin Halvorsen**: Máte otevřený interkom, šéfinženýre. A na reaktoru hrnek.
   *Your intercom is open, Chief. And there is a mug on the reactor.*
@@ -2358,15 +2381,15 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *I only dropped in to say hello, sir. Carmarthen isn't encrypting, somebody over there's playing the accordion, and mostly not managing it.*
 - **Viktor Soames**: Proč si nikdo nesedne?
   *Why isn't anybody sitting down?*
-- **Tomáš „Chief" Havel**: Protože to už bychom byli návštěva.
+- **Tomáš „Chief“ Havel**: Protože to už bychom byli návštěva.
   *Because then we'd be visitors.*
-- **Tomáš „Chief" Havel**: Má novej nátěr, holka jedna. Ve strojovně jsem jí nechal kousek starýho, ať ví, kdo je.
+- **Tomáš „Chief“ Havel**: Má novej nátěr, holka jedna. Ve strojovně jsem jí nechal kousek starýho, ať ví, kdo je.
   *New coat of paint on the old girl. I left her a patch of the old one in the engine room, so she knows who she is.*
 - **Jules Okafor**: Od pondělí mám vlastní loď, pane, a zjistil jsem, že kapitán celý den jenom poslouchá ostatní. Osm let na to trénuju a nikdo mi nic neřekl.
   *I've had my own ship since Monday, sir, and it turns out a captain spends all day listening to other people. Eight years I've been training for it and nobody said.*
 - **Viktor Soames**: Můj brácha by tady usnul.
   *My brother would have fallen asleep here.*
-- **Tomáš „Chief" Havel**: Na Bastionu usínal opřenej o ventil, kluku. Dvakrát do týdne.
+- **Tomáš „Chief“ Havel**: Na Bastionu usínal opřenej o ventil, kluku. Dvakrát do týdne.
   *On Bastion he used to nod off against a valve, lad. Twice a week.*
 - **Elin Halvorsen**: Držíte kormidlo dvěma prsty, praporčíku. Jedenáct let jsem za to strhávala body.
   *You are holding the helm with two fingers, Ensign. For eleven years I took marks off for that.*
@@ -2392,14 +2415,14 @@ Vygenerováno: `npx tsx scripts/gen-dialogy.mts`. Upravuj zdroj, ne tento soubor
   *Leave the weapons asleep. We'll ask him first, that's what we're here for.*
 - **Jules Okafor**: Minulý Cygnus mi zavěsil, pane. Tenhle se omlouvá pořád dokola a někdo se mu u toho směje do mikrofonu.
   *The last Cygnus hung up on me, sir. This one keeps apologising, and somebody's laughing into the microphone while he does it.*
-- **Tomáš „Chief" Havel**: Šéfe, tohle je pluh. Vážně, tady má radlici a tady cenovku.
+- **Tomáš „Chief“ Havel**: Šéfe, tohle je pluh. Vážně, tady má radlici a tady cenovku.
   *Skipper, this is a plough. Honestly, here's the blade and here's the price tag.*
 - **Viktor Soames**: Zapisuji zemědělské stroje. U kormidla je slečna, dvanáct let, a kurz jí opravovat nebudu.
   *I am writing down farm machinery. There's a young lady at the helm, aged twelve, and I'm not going to correct her course.*
 
 ### Po misi: Můstek Dauntless, konec hlídky _(jen když: outcome win)_
 
-- **Tomáš „Chief" Havel**: Zemědělské stroje. Osm let na ně čekám, šéfe, a teď nevím, co s rukama.
+- **Tomáš „Chief“ Havel**: Zemědělské stroje. Osm let na ně čekám, šéfe, a teď nevím, co s rukama.
   *Farm machinery. Eight years I've waited for it, skipper, and now I don't know what to do with my hands.*
 - **Jules Okafor** _(jen když: choice m29:kapitulace)_: Queipa zvolili do rady obchodní banky, pane. Na té fotce má loket pořád v šátku.
   *They've elected Queipo to the board of a merchant bank, sir. In the photograph he's still got that elbow in a sling.*

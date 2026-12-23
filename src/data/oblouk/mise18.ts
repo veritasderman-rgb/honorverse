@@ -43,8 +43,8 @@ const scenario: Scenario = {
     'Šest obchodníků veze palivo, léky a jídlo stanicím na Pomezí. Ty máš dva torpédoborce: '
     + 'Dauntless a Vánici. Imperiální nájezdníci přijdou víckrát a pokaždé odjinud. Drž aspoň '
     + 'jednu loď u konvoje, její protirakety chrání i obchodníky kolem. Ludmila má unavený '
-    + 'prstenec a zaostává. Cizí lodi, které se chtějí přidat, můžeš vyzvat k zastavení stejným '
-    + 'rozkazem jako ke kapitulaci. Doveď ke skokové bóji co nejvíc lodí. Čtyři ztracené '
+    + 'prstenec a zaostává. Cizí lodi, které se chtějí přidat, můžeš nejdřív '
+    + 'zastavit: vyber je a dej rozkaz Výzva k zastavení. Doveď ke skokové bóji co nejvíc lodí. Čtyři ztracené '
     + 'znamenají konec.',
   seed: 42710502,
   ambient: '#231a16',
@@ -191,8 +191,8 @@ export const mise18: BalikMise = {
       + 'two destroyers, Dauntless and Vánice. Imperial raiders will come more than once and from a '
       + 'different side each time. Keep at least one ship with the convoy; her counter-missiles '
       + 'protect the freighters around her as well. Ludmila has a tired ring and is falling behind. '
-      + 'A strange ship that wants to join can be ordered to heave to with the same order you use to '
-      + 'demand surrender. Bring as many ships as you can to the jump buoy. Four lost means the end.',
+      + 'A strange ship that wants to join can be stopped first: select it and give the '
+      + 'order Heave to! Bring as many ships as you can to the jump buoy. Four lost means the end.',
     objectives: {
       'obj-konvoj': 'Bring the convoy to the jump buoy (three ships lost at most)',
       'obj-ludmila': '(Optional) Ludmila makes it',

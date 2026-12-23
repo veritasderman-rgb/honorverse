@@ -4,6 +4,7 @@
  * vlastní loď (followId) + pan tažením, log-zoom kolečkem.
  * Mezi snapshoty extrapoluje pozice vel·(reálný čas · komprese).
  */
+import { jmenoKontaktu, jmenoLode } from './kontakt'
 import { SHIP_CLASSES } from '../data/defs'
 import { CM_INTERCEPT_RANGE, ENERGY_MAX_RANGE, THROAT_HALF_ANGLE } from '../sim/constants'
 import { crossingState } from '../sim/manevry'
@@ -1124,17 +1125,18 @@ export class TacticalPlot {
     if (!ship) return
     const p = this.worldToScreen(this.exPos(ship.pos, ship.vel))
     const sensorRange = SHIP_CLASSES[ship.classId]?.activeSensorRange ?? 0
+    const en = getLang() === 'en'
     const rings: { r: number; label: string; color?: string }[] = [
-      { r: MISSILE_ENVELOPE_LO, label: 'rakety LO ~7,3M km' },
-      { r: MISSILE_ENVELOPE_HI, label: 'rakety HI ~1,6M km' },
-      { r: CM_INTERCEPT_RANGE, label: 'CM 2,5M km' },
-      { r: ENERGY_MAX_RANGE, label: 'energie 500k km' },
+      { r: MISSILE_ENVELOPE_LO, label: en ? 'missiles LO ~7.3M km' : 'rakety LO ~7,3M km' },
+      { r: MISSILE_ENVELOPE_HI, label: en ? 'missiles HI ~1.6M km' : 'rakety HI ~1,6M km' },
+      { r: CM_INTERCEPT_RANGE, label: en ? 'CM 2.5M km' : 'CM 2,5M km' },
+      { r: ENERGY_MAX_RANGE, label: en ? 'energy 500k km' : 'energie 500k km' },
     ]
     // dosah aktivních senzorů (plná identifikace) — čárkovaně, vlastní barva
     if (sensorRange > 0) {
       rings.push({
         r: sensorRange,
-        label: `senzory ${(sensorRange / 1e6).toFixed(0)} M km`,
+        label: `${en ? 'sensors' : 'senzory'} ${(sensorRange / 1e6).toFixed(0)} M km`,
         color: CLR.sensorRing,
       })
     }
@@ -1231,7 +1233,7 @@ export class TacticalPlot {
     // tady zůstane jen popisek + pickable (bez malého kotouče).
     if (ship.classId === 'planet' && this.renderMode === 'hw') {
       ctx.fillStyle = CLR.label
-      ctx.fillText(ship.name, p.x + PLANET_R + 4, p.y + 3)
+      ctx.fillText(jmenoLode(ship.name), p.x + PLANET_R + 4, p.y + 3)
       // hitbox pokrývá celé vykreslené těleso (drawCelestials, poloměr PLANET_R)
       this.pickables.push({ id: ship.id, x: p.x, y: p.y, r: PLANET_R })
       return
@@ -1263,7 +1265,7 @@ export class TacticalPlot {
       ctx.stroke()
       ctx.globalAlpha = 1
       ctx.fillStyle = CLR.label
-      ctx.fillText(ship.name, p.x + R + 6, p.y + 3)
+      ctx.fillText(jmenoLode(ship.name), p.x + R + 6, p.y + 3)
       ctx.restore()
       // hitbox i výběrový kroužek dle SKUTEČNÉ velikosti kotouče (CIC ~13 px),
       // ne dle HW poloměru PLANET_R — jinak by kroužek trčel kolem drobné planety
@@ -1286,7 +1288,7 @@ export class TacticalPlot {
       ctx.stroke()
       ctx.globalAlpha = 0.55
       ctx.fillStyle = CLR.label
-      ctx.fillText(ship.name, p.x + 8, p.y + 3)
+      ctx.fillText(jmenoLode(ship.name), p.x + 8, p.y + 3)
       ctx.restore()
       this.pickables.push({ id: ship.id, x: p.x, y: p.y })
       return
@@ -1308,7 +1310,7 @@ export class TacticalPlot {
     ctx.lineTo(p.x, p.y + r + 3)
     ctx.stroke()
     ctx.fillStyle = CLR.label
-    ctx.fillText(ship.name, p.x + r + 5, p.y + 3)
+    ctx.fillText(jmenoLode(ship.name), p.x + r + 5, p.y + 3)
     this.pickables.push({ id: ship.id, x: p.x, y: p.y })
   }
 
@@ -1411,7 +1413,7 @@ export class TacticalPlot {
     ctx.restore()
 
     ctx.fillStyle = CLR.label
-    ctx.fillText(ship.name + (ship.activeSensors ? ' [AKT]' : ''), p.x + 12, p.y - 10)
+    ctx.fillText(ship.name + (ship.activeSensors ? (getLang() === 'en' ? ' [ACT]' : ' [AKT]') : ''), p.x + 12, p.y - 10)
     const note = (ship.wedgeSpinUp ?? 0) > 0
       ? tf('manevry.wedgeIn', { s: Math.ceil(ship.wedgeSpinUp!) })
       : this.state?.cover && inField(this.state.cover, ship.pos) ? t('manevry.hidden') : null
@@ -1530,7 +1532,7 @@ export class TacticalPlot {
       ctx.restore()
     }
 
-    const cls = guessHull ?? (c.idQuality === 0 ? '???' : c.classGuess)
+    const cls = jmenoKontaktu(this.state!, c) ?? guessHull ?? (c.idQuality === 0 || c.classGuess === 'neznámá' ? '???' : c.classGuess)
     ctx.fillStyle = color
     if (surrendered) {
       // vlajka kapitulace nad značkou

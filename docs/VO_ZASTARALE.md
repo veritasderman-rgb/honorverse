@@ -3,9 +3,9 @@
 Vygenerováno: `npx tsx scripts/vo-zastarale.mts`. Hra tyhle nahrávky nepouští
 (`src/data/voSilent.ts`), text se zobrazuje dál.
 
-K namluvení je 206 hlášek a 69 příběhových textů: 37337 znaků česky,
-43316 anglicky, dohromady 80653. Cena v kreditech závisí na modelu; při sazbě
-1 kredit za znak je to 80653 kreditů za jeden pokus.
+K namluvení je 206 hlášek a 69 příběhových textů: 37344 znaků česky,
+43316 anglicky, dohromady 80660. Cena v kreditech závisí na modelu; při sazbě
+1 kredit za znak je to 80660 kreditů za jeden pokus.
 
 | Nahrávka | Důvod | Znaků cs | Znaků en |
 | --- | --- | --- | --- |
@@ -245,7 +245,7 @@ K namluvení je 206 hlášek a 69 příběhových textů: 37337 znaků česky,
 | `mission18-prolog` | nová replika | 501 | 548 |
 | `mission18-epilog` | nová replika | 333 | 426 |
 | `mission18-epiloglose` | nová replika | 146 | 213 |
-| `mission19-prolog` | nová replika | 397 | 470 |
+| `mission19-prolog` | nová replika | 405 | 470 |
 | `mission19-epilog` | nová replika | 390 | 503 |
 | `mission19-epiloglose` | nová replika | 111 | 126 |
 | `mission20-prolog` | nová replika | 407 | 448 |
@@ -258,7 +258,7 @@ K namluvení je 206 hlášek a 69 příběhových textů: 37337 znaků česky,
 | `mission22-prolog` | nová replika | 402 | 470 |
 | `mission22-epilog` | nová replika | 406 | 472 |
 | `mission22-epiloglose` | nová replika | 122 | 150 |
-| `mission23-prolog` | nová replika | 425 | 506 |
+| `mission23-prolog` | nová replika | 424 | 506 |
 | `mission23-epilog` | nová replika | 341 | 423 |
 | `mission23-epiloglose` | nová replika | 119 | 149 |
 | `mission24-prolog` | nová replika | 546 | 642 |
