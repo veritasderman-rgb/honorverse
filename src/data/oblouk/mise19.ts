@@ -106,7 +106,7 @@ const scenario: Scenario = {
     kdyz('trg-dopis-3', [cas(470), bezFlagu('poplach')], rec('soames',
       'Že si u práce zpíváte a že je to na stížnost.', 'That you sing while you work and somebody ought to complain.')),
     kdyz('trg-dopis-4', [cas(500), bezFlagu('poplach')], rec('engineer',
-      'To byl on, kdo zpíval. Já ho jenom doprovázel.', 'He was the one singing. I only did the harmony.')),
+      'Zpíval on. Já ho jenom doprovázel.', 'He was the one singing. I only did the harmony.')),
     kdyz('trg-draha', 900, rec('soames',
       'Únikovou dráhu mám, pane admirále, k bóji Sever. Počítal jsem ji třikrát a jednou vyšla jinak.',
       'I\'ve got the exit track, Admiral, sir, out to the Sever buoy. I worked it out three times and one of them came out different.')),
@@ -170,7 +170,7 @@ const scenario: Scenario = {
         { kind: 'loseMission', text: p('Praporec proletěl soustavou a doky stojí dál. Příště už budou vzhůru.', 'Praporec flew through the system and the docks still stand. Next time they will be awake.') }),
     ]),
     kdyz('trg-prohra', [znicena(PRAPOREC)],
-      { kind: 'loseMission', text: p('ANS Praporec zůstal v roji, z kterého si půjčil jméno mise.', 'ANS Praporec stayed behind in the swarm that gave the mission its name.') }),
+      { kind: 'loseMission', text: p('ANS Praporec zůstal v roji, za který se schovával.', 'ANS Praporec stayed behind in the swarm she had been hiding in.') }),
     // kdo soustavu mine bez výsledku, nesmí letět navěky
     kdyz('trg-dlouho', 14_000,
       { kind: 'loseMission', text: p('Palivo na návrat došlo. Nájezd, který trvá čtyři hodiny, je návštěva.', 'There is no fuel left for the way home. A raid that takes four hours is a visit.') }),
@@ -199,8 +199,8 @@ export const mise19: BalikMise = {
   pribeh: {
     cs: {
       prolog:
-        'Praporec si tě pamatuje. Kdysi jsi s ním u Keravu přepadl zlatou flotilu a v tvojí '
-        + 'kajutě pořád nejde dovřít skříň. Teď letíš vedle deseti tisíc kamenů, které v téhle '
+        'Praporec si tě pamatuje. Kdysi jsi s ním u Keravu přepadl zlatou flotilu a tvoje '
+        + 'kajuta má pořád skříň, která nejde dovřít. Teď letíš vedle deseti tisíc kamenů, které v téhle '
         + 'soustavě padají jednou za jedenáct let, a snažíš se být desetitisící první. Klín je '
         + 'vypnutý, světla také. Dole ve strojovně sedí Havel s Viktorem Soamesem u jedné termosky, '
         + 'a i když si nemají moc co říct, ani jeden zatím neodešel.',
