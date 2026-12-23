@@ -46,6 +46,23 @@ function upec(r: T.WebGLRenderer, w: number, h: number, telo: string, uniforms: 
   return cil.texture
 }
 
+/** odrazy v kovu: teplá hvězda, studená planeta zdola */
+export function odrazy(r: T.WebGLRenderer, scena: T.Scene): void {
+  const o = new T.Scene()
+  o.background = new T.Color(0x0b131b)
+  const svitidlo = (c: number, k: number, x: number, y: number, z: number, s: number): void => {
+    const m = new T.Mesh(new T.SphereGeometry(s), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k) }))
+    m.position.set(x, y, z)
+    o.add(m)
+  }
+  svitidlo(0xffe2bd, 7, 6, 8, 7, 2.2)
+  svitidlo(0x3f7fc0, 2.4, 0, -12, -7, 7)
+  svitidlo(0x9fc4e6, 3, -9, 4, 6, 1.6)
+  const pm = new T.PMREMGenerator(r)
+  scena.environment = pm.fromScene(o, 0.05).texture
+  pm.dispose()
+}
+
 export interface Prostredi {
   /** vše, co se otáčí podle strany, ze které kamera točí */
   obloha: T.Group
@@ -127,20 +144,7 @@ float f=pow(clamp(dot(-N,V)*3.,0.,1.),2.2);gl_FragColor=vec4(vec3(.2,.5,1.)*f*sm
   planeta.position.copy(PLANETA)
   obloha.add(planeta)
 
-  // odrazy v kovu: teplá hvězda, studená planeta zdola
-  const o = new T.Scene()
-  o.background = new T.Color(0x0b131b)
-  const svitidlo = (c: number, k: number, x: number, y: number, z: number, s: number): void => {
-    const m = new T.Mesh(new T.SphereGeometry(s), new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k) }))
-    m.position.set(x, y, z)
-    o.add(m)
-  }
-  svitidlo(0xffe2bd, 7, 6, 8, 7, 2.2)
-  svitidlo(0x3f7fc0, 2.4, 0, -12, -7, 7)
-  svitidlo(0x9fc4e6, 3, -9, 4, 6, 1.6)
-  const pm = new T.PMREMGenerator(r)
-  scena.environment = pm.fromScene(o, 0.05).texture
-  pm.dispose()
+  odrazy(r, scena)
 
   return {
     obloha,

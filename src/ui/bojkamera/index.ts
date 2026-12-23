@@ -10,18 +10,21 @@
 import type { SimEvent, SimState } from '../../sim/types'
 import type { UiState } from '../panels'
 import { t } from '../i18n'
+import { jeTelefon, maGrafiku } from './grafika'
 import { Kvalita, NEUNOSNE } from './kvalita'
-import { titulek } from './popis'
-import { jeNaZaber, jeZapnuto, MODELY, Rezie, utinaZaber, type Duvod } from './pravidla'
-import { SberacSalv, type VysledekSalvy } from './salvy'
+import { titulek, titulekUdalosti, type Titulek } from './popis'
+import {
+  hlasiKapitulaci, jeNaZaber, jeZapnuto, MODELY, podlePrednosti, Rezie, utinaZaber, type Duvod,
+} from './pravidla'
+import { silnejsi, type Kandidat } from './rozhodujici'
+import { SberacSalv } from './salvy'
 import type { Obdelnik, Zaber3D } from './scena'
+import { SberacUdalosti } from './udalosti'
 
 /** '1' zapnuto, '0' vypnuto, jinak výchozí podle nastavení pohybu v systému */
 const KLIC = 'wob-bojkamera'
-/** ověřování bez grafické karty: '1' pustí i softwarové vykreslování a nic nevzdává */
-const KLIC_VYNUTIT = 'wob-bojkamera-vynutit'
 /** čas, kdy se v titulku objeví výsledek (s) */
-const VYSLEDEK_OD = 4.3
+const VYSLEDEK_OD = { salva: 4.3, zniceni: 2.9, kapitulace: 2.1, tezkyZasah: 0.8 } as const
 
 const cti = (k: string): string | null => {
   try { return localStorage.getItem(k) } catch { return null }
@@ -30,13 +33,16 @@ const cti = (k: string): string | null => {
 const STYL = `#bojkamera{position:absolute;inset:0;z-index:4;display:none;background:#020306;cursor:pointer}
 #bojkamera.on{display:block;animation:bkIn .18s ease-out}
 @keyframes bkIn{from{opacity:0}}
+#bojkamera.prehravka{position:fixed;z-index:40}
 #bojkamera canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #bojkamera .bk-titul{position:absolute;text-align:center;pointer-events:none;text-shadow:0 0 3px #000,0 1px 8px #000,0 0 18px #000;font-size:13px;line-height:1.45;color:#eaffea}
 #bojkamera .bk-titul b{display:block;color:#d8b34f;font-size:15px;letter-spacing:1px}
 #bojkamera .bk-titul small{display:block;font-size:11px;color:#b7dcb8}
 #bojkamera .bk-konec{position:absolute;min-height:34px;padding:4px 14px;background:#05080ad0}
 body.phone #bojkamera .bk-konec,body.tablet #bojkamera .bk-konec{min-height:44px}
-body.phone #bojkamera .bk-titul b{font-size:13px}`
+body.phone #bojkamera .bk-titul b{font-size:13px}
+.bk-okamzik{margin:12px 0 4px}
+.bk-okamzik span{display:block;margin-top:4px;color:#b7dcb8}`
 
 export class BojovaKamera {
   /** ověřování: snímky řídí test přes renderuj(t), smyčka neběží */
@@ -45,8 +51,11 @@ export class BojovaKamera {
   nadech: string | undefined
   private zapnuto: boolean
   private readonly klid = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-  private readonly vynutit = cti(KLIC_VYNUTIT) === '1'
+  private readonly vynutit = maGrafiku.vynutit()
   private sberac = new SberacSalv()
+  private sberacUdalosti = new SberacUdalosti()
+  /** nejsilnější okamžik mise — nabízí se k přehrání až na obrazovce výsledku */
+  private okamzik: Kandidat | null = null
   private rezie = new Rezie()
   private udalosti: SimEvent[] = []
   private mise = ''
@@ -59,11 +68,15 @@ export class BojovaKamera {
   private preskocit!: HTMLButtonElement
   private zaber: Zaber3D | null = null
   private priprava: Promise<void> | null = null
+  private stahuji = new Set<string>()
   private telefon = false
   /** zařízení to nezvládá nebo se něco nenačetlo → hra běží dál bez kamery */
   private nejde = false
 
-  private bezi: VysledekSalvy | null = null
+  private bezi: Kandidat | null = null
+  /** běží přehrávka z obrazovky výsledku, ne záběr ve hře */
+  private prehravka = false
+  private titulek: Titulek = { kdo: '', raket: '', proslo: '', obrana: '' }
   private t = 0
   private delka = 0
   private kvalita = new Kvalita(1)
@@ -88,7 +101,7 @@ export class BojovaKamera {
 
   addEvents(udalosti: SimEvent[]): void {
     this.udalosti.push(...udalosti)
-    if (this.bezi && udalosti.some(utinaZaber)) this.konec(false)
+    if (this.bezi && !this.prehravka && udalosti.some(utinaZaber)) this.konec(false)
   }
 
   update(stav: SimState, ui: UiState): void {
@@ -98,22 +111,36 @@ export class BojovaKamera {
       this.konec(false)
       this.mise = stav.scenarioId
       this.sberac = new SberacSalv()
+      this.sberacUdalosti = new SberacUdalosti()
       this.rezie = new Rezie()
+      this.okamzik = null
     }
     this.cas = stav.t
-    if (stav.outcome !== 'running') this.konec(false)
-    if (this.udalosti.length === 0 && stav.missiles.length === 0) return
+    if (stav.outcome !== 'running' && !this.prehravka) this.konec(false)
     const udalosti = this.udalosti
     this.udalosti = []
-    const hotove = this.sberac.zpracuj(udalosti, stav)
+    const nove = podlePrednosti(this.sberacUdalosti.zpracuj(udalosti, stav))
+    const hotove = udalosti.length === 0 && stav.missiles.length === 0 ? [] : this.sberac.zpracuj(udalosti, stav)
+    // kandidát se pamatuje i s vypnutou kamerou: přehraje se jen na přání
+    for (const salva of hotove) this.okamzik = silnejsi(this.okamzik, { typ: 'salva', salva })
+    for (const udalost of nove) this.okamzik = silnejsi(this.okamzik, { typ: 'udalost', udalost })
     if (!this.zapnuto || this.nejde || stav.outcome !== 'running') return
-    if (!this.zaber && udalosti.some(u => u.kind === 'launch')) this.mozna(stav)
-    if (hotove.length === 0 || this.bezi || udalosti.some(utinaZaber) || this.obsazeno()) return
+    if (udalosti.some(u => u.kind === 'launch')) this.mozna(stav)
+    if ((hotove.length === 0 && nove.length === 0) || this.bezi || this.obsazeno()) return
+    if (udalosti.some(u => utinaZaber(u) && !hlasiKapitulaci(u, nove))) return
     const ted = performance.now()
-    for (const v of hotove) {
-      const duvod = this.rezie.zvaz(v, ui.ownShipId, ted)
-      if (duvod && this.zaber) { this.spust(v, duvod); return }
+    for (const udalost of nove) {
+      const duvod = this.rezie.zvazUdalost(udalost, ui.ownShipId, ted)
+      if (duvod && this.pripraveno([udalost.lod.trida])) { this.spust({ typ: 'udalost', udalost }, duvod); return }
     }
+    for (const salva of hotove) {
+      const duvod = this.rezie.zvaz(salva, ui.ownShipId, ted)
+      if (duvod && this.pripraveno([salva.strelec.trida, salva.cil.trida])) { this.spust({ typ: 'salva', salva }, duvod); return }
+    }
+  }
+
+  private pripraveno(tridy: string[]): boolean {
+    return this.zaber?.maModely(tridy.map(x => MODELY[x])) ?? false
   }
 
   /** hráč zrovna něco vybírá nebo čte — obraz mu do toho nesmí skočit */
@@ -126,43 +153,49 @@ export class BojovaKamera {
   private mozna(stav: SimState): void {
     const trida = new Map(stav.ships.map(s => [s.id, s.classId]))
     const vlastni = this.ui?.ownShipId
-    const hodi = stav.missiles.some(m => {
+    for (const m of stav.missiles) {
       const s = m.shooterId ?? -1
-      return (s === vlastni || m.targetId === vlastni)
-        && jeNaZaber(trida.get(s) ?? '', trida.get(m.targetId) ?? '')
-    })
-    if (hodi) this.priprava ??= this.priprav().catch(() => { this.vzdat() })
+      if (s !== vlastni && m.targetId !== vlastni) continue
+      const dvojice = [trida.get(s) ?? '', trida.get(m.targetId) ?? '']
+      if (!jeNaZaber(dvojice[0], dvojice[1])) continue
+      const modely = dvojice.map(x => MODELY[x])
+      const klic = modely.join()
+      if (this.stahuji.has(klic) || this.zaber?.maModely(modely)) continue
+      this.stahuji.add(klic)
+      void this.pripravModely(modely).catch(() => { this.vzdat() }).finally(() => { this.stahuji.delete(klic) })
+    }
   }
 
-  private async priprav(): Promise<void> {
-    if (!this.maGrafiku()) { this.nejde = true; return }
-    this.telefon = document.body.classList.contains('phone') || Math.min(innerWidth, innerHeight) < 500
+  /** postaví scénu (jednou) a stáhne modely; po nezdaru zůstane `nejde` */
+  private async pripravModely(modely: string[]): Promise<void> {
+    await (this.priprava ??= this.priprav(modely[0]))
+    await this.zaber?.priprav(modely)
+  }
+
+  private async priprav(model: string): Promise<void> {
+    if (!maGrafiku()) { this.nejde = true; return }
+    this.telefon = jeTelefon()
     this.postavVrstvu()
-    const { Zaber3D, DELKA } = await import('./scena')
+    const { Zaber3D } = await import('./scena')
     const z = new Zaber3D(this.platno, { telefon: this.telefon, klid: this.klid, zaklad: import.meta.env.BASE_URL })
-    await z.priprav(Object.values(MODELY))
+    await z.priprav([model])
     const c = this.kontejner.getBoundingClientRect()
-    const ms = z.zkusRychlost(MODELY['ca-bastion'], Math.round(c.width), Math.round(c.height))
+    const ms = z.zkusRychlost(model, Math.round(c.width), Math.round(c.height))
     if (ms > NEUNOSNE && !this.vynutit) { this.vzdat(); z.zlikviduj(); return }
-    this.delka = DELKA
     this.kvalita = new Kvalita(this.telefon ? 2 : 0)
     this.zaber = z
   }
 
-  /** WebGL 2 s opravdovou grafikou; softwarové vykreslování by hru jen brzdilo */
-  private maGrafiku(): boolean {
-    const pamet = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
-    if (!this.vynutit && pamet !== undefined && pamet <= 2) return false
-    const gl = document.createElement('canvas')
-      .getContext('webgl2', { failIfMajorPerformanceCaveat: !this.vynutit })
-    gl?.getExtension('WEBGL_lose_context')?.loseContext()
-    return gl != null
+  private postavStyl(): void {
+    if (document.getElementById('bojkamera-styl')) return
+    const styl = document.createElement('style')
+    styl.id = 'bojkamera-styl'
+    styl.textContent = STYL
+    document.head.appendChild(styl)
   }
 
   private postavVrstvu(): void {
-    const styl = document.createElement('style')
-    styl.textContent = STYL
-    document.head.appendChild(styl)
+    this.postavStyl()
     const o = document.createElement('div')
     o.id = 'bojkamera'
     this.platno = document.createElement('canvas')
@@ -173,42 +206,96 @@ export class BojovaKamera {
     this.preskocit.className = 'bk-konec'
     o.append(this.platno, this.popisek, this.preskocit)
     o.addEventListener('click', () => this.konec(true))
-    this.platno.addEventListener('webglcontextlost', () => { this.vzdat() })
+    this.platno.addEventListener('webglcontextlost', () => { if (this.zaber) this.vzdat() })
     this.kontejner.appendChild(o)
     this.obal = o
   }
 
   private vzdat(): void {
-    this.nejde = true
     this.konec(true)
-    try { this.zaber?.zlikviduj() } catch { /* kontext už neexistuje */ }
+    this.nejde = true
+    const z = this.zaber
     this.zaber = null
+    try { z?.zlikviduj() } catch { /* kontext už neexistuje */ }
     this.obal?.remove()
     this.obal = null
   }
 
-  private spust(v: VysledekSalvy, duvod: Duvod): void {
+  private nastavZaber(k: Kandidat): void {
     const z = this.zaber!
+    if (k.typ === 'salva') z.nastav(k.salva, this.nadech)
+    else z.nastavUdalost(k.udalost, this.nadech)
+    this.delka = z.delka
+    this.bezi = k
+    this.t = 0
+    this.titulek = k.typ === 'salva' ? titulek(k.salva) : titulekUdalosti(k.udalost)
+    delete this.popisek.dataset.klic
+  }
+
+  private spust(k: Kandidat, duvod: Duvod): void {
     try {
       this.obal!.classList.add('on')
       this.rozvrzeni()
-      z.nastav(v, MODELY, this.nadech)
-      this.bezi = v
-      this.t = 0
+      this.nastavZaber(k)
       this.renderuj(0)
     } catch { this.vzdat(); return }
     this.rezie.spusteno(duvod, performance.now())
-    const k = this.ui?.compression ?? 1
-    this.vratitKompresi = k > 1 ? k : null
+    const f = this.ui?.compression ?? 1
+    this.vratitKompresi = f > 1 ? f : null
     // mimo právě běžící překreslení panelů
-    if (k > 1) queueMicrotask(() => { if (this.bezi === v) this.setKomprese(1) })
-    if (!this.rucne) this.smycka(v)
+    if (f > 1) queueMicrotask(() => { if (this.bezi === k) this.setKomprese(1) })
+    if (!this.rucne) this.smycka(k)
   }
 
-  private smycka(v: VysledekSalvy): void {
+  /**
+   * Obrazovka výsledku: tlačítko s nejdůležitějším okamžikem mise. Když žádný
+   * není nebo ho zařízení neukáže, nepřibude nic.
+   */
+  nabidniOkamzik(pred: Element | null): void {
+    const k = this.okamzik
+    if (!k || !pred || this.nejde || !maGrafiku()) return
+    const x = k.typ === 'salva' ? titulek(k.salva) : titulekUdalosti(k.udalost)
+    this.postavStyl()
+    const box = document.createElement('div')
+    box.className = 'bk-okamzik'
+    const b = document.createElement('button')
+    b.textContent = `▶ ${t('kamera.rozhodujici')}`
+    const s = document.createElement('span')
+    s.textContent = [x.kdo, x.raket, k.typ === 'udalost' && k.udalost.zasahu > 0 ? x.obrana : x.proslo].filter(Boolean).join(' · ')
+    box.append(b, s)
+    b.addEventListener('click', () => {
+      if (b.disabled) return
+      b.disabled = true
+      b.textContent = t('kamera.nacitam')
+      void this.prehraj(k).then(ok => {
+        b.disabled = !ok
+        b.textContent = ok ? `▶ ${t('kamera.rozhodujici')}` : t('kamera.nelze')
+      })
+    })
+    pred.before(box)
+  }
+
+  /** přehraje okamžik přes celou obrazovku; false = nepovedlo se */
+  private async prehraj(k: Kandidat): Promise<boolean> {
+    const tridy = k.typ === 'salva' ? [k.salva.strelec.trida, k.salva.cil.trida] : [k.udalost.lod.trida]
+    try {
+      await this.pripravModely(tridy.map(x => MODELY[x]))
+      if (!this.zaber) return false
+      this.prehravka = true
+      document.body.appendChild(this.obal!)
+      this.obal!.classList.add('on', 'prehravka')
+      this.rozvrzeni()
+      this.nastavZaber(k)
+      this.renderuj(0)
+      if (!this.rucne) this.smycka(k)
+      return true
+    } catch { this.vzdat(); return false }
+  }
+
+  private smycka(k: Kandidat): void {
     let minule = performance.now()
     const krok = (ted: number): void => {
-      if (this.bezi !== v || !this.zaber) return
+      if (this.bezi !== k || !this.zaber) return
       const dt = ted - minule
       minule = ted
       this.t += Math.min(0.12, dt / 1000)
@@ -226,24 +313,29 @@ export class BojovaKamera {
   renderuj(cas: number): void {
     if (!this.zaber || !this.bezi) return
     this.zaber.renderuj(cas)
-    const x = titulek(this.bezi)
-    const hotovo = cas >= VYSLEDEK_OD
-    const klic = `${this.bezi.salvoId}|${hotovo}|${x.raket}`
-    if (this.popisek.dataset.klic === klic) return
-    this.popisek.dataset.klic = klic
+    const x = this.titulek
+    const hotovo = cas >= VYSLEDEK_OD[this.bezi.typ === 'salva' ? 'salva' : this.bezi.udalost.druh]
+    if (this.popisek.dataset.klic === String(hotovo)) return
+    this.popisek.dataset.klic = String(hotovo)
     const [b, s, m] = ['b', 'span', 'small'].map(e => document.createElement(e))
     b.textContent = x.kdo
     s.textContent = hotovo ? `${x.raket} · ${x.proslo}` : x.raket
     m.textContent = hotovo ? x.obrana : ''
     this.popisek.replaceChildren(b, s, m)
-    this.preskocit.textContent = t('kamera.preskocit')
+    this.preskocit.textContent = t(this.prehravka ? 'kamera.zavrit' : 'kamera.preskocit')
   }
 
   /** `vratit` = obnovit kompresi času; po důležité události zůstává 1× */
   private konec(vratit: boolean): void {
     if (!this.bezi) return
     this.bezi = null
-    this.obal?.classList.remove('on')
+    this.obal?.classList.remove('on', 'prehravka')
+    if (this.prehravka) {
+      this.prehravka = false
+      this.vratitKompresi = null
+      if (this.obal) this.kontejner.appendChild(this.obal)
+      return
+    }
     const k = this.vratitKompresi
     this.vratitKompresi = null
     if (vratit && k !== null && this.ui?.compression === 1) queueMicrotask(() => this.setKomprese(k))
@@ -251,8 +343,9 @@ export class BojovaKamera {
 
   /** kompozice patří do volné plochy mezi panely, obraz pokračuje i pod nimi */
   private rozvrzeni(): void {
-    const c = this.kontejner.getBoundingClientRect()
-    const volno = volnaPlocha(c, id => document.getElementById(id)?.getBoundingClientRect() ?? null)
+    const c = (this.prehravka ? document.documentElement : this.kontejner).getBoundingClientRect()
+    // přehrávka leží nad vším, panely pod ní nic nezabírají
+    const volno = volnaPlocha(c, id => (this.prehravka ? null : document.getElementById(id)?.getBoundingClientRect() ?? null))
     this.zaber!.velikost(Math.round(c.width), Math.round(c.height), volno)
     Object.assign(this.popisek.style, { left: `${volno.x + 50}px`, width: `${volno.w - 100}px`, top: `${volno.y + 8}px` })
     Object.assign(this.preskocit.style, { right: `${c.width - volno.x - volno.w + 8}px`, bottom: `${c.height - volno.y - volno.h + 8}px` })

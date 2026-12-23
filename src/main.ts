@@ -11,6 +11,8 @@ import { Panels, SHIP_IMAGES, esc, fmtTime, type HudView } from './ui/panels'
 import { MobileHud } from './ui/mobileHud'
 import { TutorialView } from './ui/tutorialView'
 import { BojovaKamera } from './ui/bojkamera'
+import { hangarMise, vlozHangar } from './ui/bojkamera/hangar'
+import { ulozJizvy } from './ui/bojkamera/jizvy'
 import { track } from './ui/analytics'
 import { analyticsConfigured, initAnalytics, openConsentSettings, refreshConsentBanner } from './ui/consent'
 import { clearVoLinesQueue, configureVoLines, stopVoLines, voLinesOnEvents } from './ui/voLines'
@@ -790,7 +792,7 @@ function showClassCard(classId: string): void {
     [t('cls.sidewalls'), String(def.sidewallStrength)],
   ]
   const el = overlay(
-    (img ? `<img class="clscard-img" src="img/${esc(img)}.png" alt="" onerror="this.remove()">` : '')
+    (img ? `<div id="clscard-lod"><img class="clscard-img" src="img/${esc(img)}.png" alt="" onerror="this.remove()"></div>` : '')
     + `<h2>${esc(t(`hull.${def.hullCode}`))}</h2>`
     + `<div class="dim">${esc(shipClassName(def))} · ${esc(def.hullCode)}</div>`
     + `<div class="cls-table clscard-table">`
@@ -800,6 +802,7 @@ function showClassCard(classId: string): void {
     + `<div style="margin-top:12px"><button id="clscard-close">${t('clscard.close')}</button></div>`,
   )
   el.classList.add('clscard')
+  vlozHangar(el.querySelector('#clscard-lod'), { classId }, img)
   onTap(el.querySelector('#clscard-close'), () => el.remove())
 }
 
@@ -1092,6 +1095,7 @@ function showMissionPrep(id: string): void {
     + `<h2>${esc(missionTitle(id, sc.title))}</h2>`
     + (prolog ? `<div class="brief story">${esc(prolog)}</div>` : '')
     + `<div class="brief">${esc(missionBriefing(id, sc.briefing))}</div>`
+    + `<div id="prep-lod"></div>`
     + `<div class="ld-row"><span>${t('prep.arms')}:</span> ${btns}</div>`
     + `<div id="ld-desc" class="dim">${t(`loadout.${sel}.desc`)}</div>`
     + `<div style="margin-top:12px"><button id="btn-start">${t('prep.start')}</button> `
@@ -1103,6 +1107,7 @@ function showMissionPrep(id: string): void {
   // video briefing (nebo statická scéna jako fallback)
   const media = briefingMedia(id)
   if (media) el.querySelector('#prep-media')?.appendChild(media)
+  hangarMise(el.querySelector('#prep-lod'), sc, SHIP_IMAGES)
   // namluvený prolog (existuje-li nahrávka — viz docs/VO_SCRIPT.md)
   el.querySelector('h2')?.after(voPlayer(`${id}-prolog`))
   el.addEventListener('click', e => {
@@ -1429,13 +1434,14 @@ bridge.onSnapshot = (state, compression) => {
     // jako výhra a stopVoLines() by ji umlčel dřív, než zazní
     clearVoLinesQueue()
     // kariérní deník flotily (C1): jen kampaň, ne volná bitva
-    if (currentMissionId !== 'skirmish') recordMissionResult(state)
+    if (currentMissionId !== 'skirmish') { recordMissionResult(state); ulozJizvy(state) }
     // vyhraná kampaňová mise = +1 arkádová hra (trvalý bonus nad session limit)
     if (currentMissionId !== 'skirmish' && state.outcome === 'win') grantArcadeBonus()
     const talk = currentMissionId !== 'skirmish' && SCENARIOS[currentMissionId]
       ? afterMission(uiDeps, state, currentMissionId, loadCleared())
       : null
     showOutcome(state, talk)
+    bojkamera.nabidniOkamzik(document.querySelector('#btn-again')?.parentElement ?? null)
   }
 }
 

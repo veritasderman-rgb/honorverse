@@ -15,6 +15,7 @@ import {
   enginePlume, HULL_GEOM, hullLights, hullShadow, setLightDir, shipBody,
   type HullPalette,
 } from './hull3d'
+import { lodNaMape } from './mapaLode'
 import { sceneFor, type SceneDef } from './scenes'
 import { t, tf } from './i18n'
 import { bodyStyleFor, drawBody } from './celestial'
@@ -1216,7 +1217,7 @@ export class TacticalPlot {
         const stern = (HULL_GEOM[hull] ?? HULL_GEOM.DEFAULT).stern
         enginePlume(ctx, stern, ship.throttle, now, ship.id, '#eaffff', '#3fb0d8')
       }
-      shipBody(ctx, hull, ship.heading, pal, lod)
+      if (!lodNaMape(ctx, ship.classId, hull, ship.heading, pal, sc)) shipBody(ctx, hull, ship.heading, pal, lod)
       if (hullPct >= 0.5) hullLights(ctx, hull, pal, now, ship.id)
       ctx.restore()
     } else {
@@ -1322,7 +1323,7 @@ export class TacticalPlot {
           enginePlume(ctx, stern, 0.7, performance.now(), c.shipId, '#ffe6d8', '#c85a3a')
         }
       }
-      shipBody(ctx, guessHull, ang, pal, lod)
+      if (!lodNaMape(ctx, c.classGuess, guessHull, ang, pal, sc)) shipBody(ctx, guessHull, ang, pal, lod)
     } else if (guessHull) {
       ctx.scale(0.85, 0.85)
       shipSilhouette(ctx, guessHull)

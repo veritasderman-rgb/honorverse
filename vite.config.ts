@@ -52,7 +52,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 800,
     rollupOptions: {
       output: {
-        chunkFileNames: (chunk) => chunk.moduleIds.some((id) => id.includes('/bojkamera/scena'))
+        chunkFileNames: (chunk) => chunk.moduleIds.some((id) => /\/bojkamera\/scena|node_modules\/three\//.test(id))
           ? 'assets/bojkamera-[hash].js' : 'assets/[name]-[hash].js',
       },
       input: {
