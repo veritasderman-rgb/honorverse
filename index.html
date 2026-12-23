@@ -473,6 +473,11 @@
     body.phone #mobile-wheel { display: block; }
     /* okap pro FAB, ať pod ním nemizí tlačítka lišty rozkazů */
     body.phone #hud-bottom { padding-right: calc(64px + env(safe-area-inset-right)); }
+    /* na telefonu na šířku lišta uhne doprava, ať ji stavový prstenec nezakrývá */
+    @media (orientation: landscape) {
+      body.phone #hud-bottom { padding-left: calc(134px + env(safe-area-inset-left)); }
+      body.tablet.phone #hud-bottom { padding-left: calc(162px + env(safe-area-inset-left)); }
+    }
     .mw-fab { position: absolute; right: calc(8px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom));
       z-index: 14; width: 52px; height: 52px; border-radius: 50%; font-size: 22px;
       background: #0b1a0cf2; border: 2px solid #2a5a2e; color: #9fd8a0;

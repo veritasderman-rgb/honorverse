@@ -7,7 +7,7 @@ import { SHIP_CLASSES } from '../data/defs'
 import type { DriveMode, Order, ShipState, SimEvent, SimState, Vec2 } from '../sim/types'
 import type { SimBridge } from '../worker/bridge'
 import type { TacticalPlot } from './plot'
-import { contactEstPos, type HudView, type PanelAction, type UiState } from './panels'
+import { contactEstPos, hostileContacts, type HudView, type PanelAction, type UiState } from './panels'
 import { CombatStatsTracker } from './combatStats'
 import { helpBoxHtml } from './help'
 import {
@@ -452,6 +452,15 @@ export class UIController {
         // výzva ke kapitulaci — odpověď dorazí po 2·vzdálenost/c (sim čas)
         if (t != null) this.send({ kind: 'demandSurrender', shipId: own.id, targetId: t })
         break
+      case 'roll': {
+        // odvalit klínem k hrozbě / vrátit (sjednoceno dle primární lodi)
+        const back = own.rolledTo !== null
+        for (const sh of this.selectedShips()) {
+          const towards = back ? null : this.threatDir(sh)
+          if (back || towards !== null) this.send({ kind: 'roll', shipId: sh.id, towards })
+        }
+        break
+      }
       case 'wedge': {
         const on = !own.wedgeOn // sjednoceno dle primární lodi
         for (const sh of this.selectedShips()) {
@@ -491,24 +500,20 @@ export class UIController {
     this.refresh()
   }
 
-  /** směr k hrozbě: vybraný cíl, jinak nejbližší kontakt */
+  /** směr k hrozbě: vybraný cíl, jinak nejbližší nepřátelský kontakt */
   private threatDir(own: ShipState): number | null {
     const s = this.state
     if (!s) return null
     let p: Vec2 | null = null
     if (this.targetId != null) {
       const c = s.contacts.player.find(x => x.shipId === this.targetId)
-      if (c) p = contactEstPos(c)
-      else {
-        const sh = s.ships.find(x => x.id === this.targetId)
-        if (sh) p = sh.pos
-      }
+      p = c ? contactEstPos(c) : s.ships.find(x => x.id === this.targetId)?.pos ?? null
     }
     if (!p) {
       let best = Infinity
-      for (const c of s.contacts.player) {
+      for (const c of hostileContacts(s)) {
         const est = contactEstPos(c)
-        const d = Math.hypot(est.x - own.pos.x, est.y - own.pos.y)
+        const d = dist(est, own.pos)
         if (d < best) { best = d; p = est }
       }
     }
@@ -605,6 +610,10 @@ export class UIController {
         break
       case 'a': case 'A':
         this.doOrder('autoFire')
+        break
+      case 'r': case 'R':
+        // Ctrl/⌘+R patří prohlížeči (obnovení stránky)
+        if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) this.doOrder('roll')
         break
       case 'h': case 'H':
         this.toggleHelp()

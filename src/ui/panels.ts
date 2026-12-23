@@ -18,6 +18,7 @@ import { effectiveTubes, sidewallPowerFactor } from '../sim/damage'
 import { estimatePenetration } from '../sim/estimate'
 import { moraleFor, surrenderChance, weaponsOut } from '../sim/surrender'
 import { autoDriveMode, fireSolution, poweredEnvelope } from '../sim/weapons'
+import { crewLogText } from './posadka/podpis'
 import { controllableShips, fleetShips, isControllable, rosterVisible } from './roster'
 import type { Contact, ShipClassDef, ShipState, SimEvent, SimState, Subsystems } from '../sim/types'
 import type { AudioManager } from './audio'
@@ -154,6 +155,13 @@ const pctClass = (v: number): string => (v >= 0.995 ? 'ok' : v >= 0.5 ? 'amber' 
 export const contactEstPos = (c: Contact): { x: number; y: number } =>
   ({ x: c.pos.x + c.vel.x * c.age, y: c.pos.y + c.vel.y * c.age })
 
+/** kontakty na živé nepřátele, kteří se nevzdali (k nim má smysl odvalit klín) */
+export const hostileContacts = (state: SimState): Contact[] =>
+  state.contacts.player.filter(c => {
+    const s = state.ships.find(x => x.id === c.shipId)
+    return s?.side === 'enemy' && !s.destroyed && !s.surrendered
+  })
+
 /** avatar mluvčího: obrázek img/<speaker>.png, při chybě načtení iniciály */
 export const avatarHtml = (speaker: string): string => {
   const sp: { initials: string; img?: string | null } = SPEAKERS[speaker] ?? { initials: '??' }
@@ -214,6 +222,8 @@ export class Panels implements HudView {
   private log: { t: number; text: string; warn: boolean }[] = []
   private commLog: { t: number; speaker: string; text: string }[] = []
   private lastSidebarAt = 0
+  /** flagy z posledního snapshotu (kdo z posádky je zraněný) */
+  private flags: Record<string, boolean> = {}
   private toasts: HTMLElement | null = null
   /** přerenderovávaná část topbaru (audio ovládání se renderuje jen jednou) */
   private tbMain: HTMLElement
@@ -352,6 +362,7 @@ export class Panels implements HudView {
     this.log = []
     this.commLog = []
     this.introduced.clear()
+    this.flags = {}
   }
 
   /** kadetský HUD: vlajková loď DD a menší → bez statistik, salv a plné
@@ -401,7 +412,10 @@ export class Panels implements HudView {
     for (const ev of events) {
       this.tallySalvo(ev)
       const spk = ev.speaker ? speakerName(ev.speaker) : null
-      const logText = spk && ev.kind !== 'message' ? `${spk}: ${ev.text}` : ev.text
+      // hlášení z vlastní posádky v logu nese jméno, ne funkci
+      const signed = ev.kind === 'message' && ev.speaker
+        ? crewLogText(ev.speaker, ev.text, getLang() === 'en', this.flags) : null
+      const logText = signed ?? (spk && ev.kind !== 'message' ? `${spk}: ${ev.text}` : ev.text)
       this.log.unshift({ t: ev.t, text: logText, warn: !!ev.slowdown || ev.kind === 'shipDestroyed' })
 
       // komunikace → comm log vpravo VŽDY; výrazný toast vlevo jen pro
@@ -441,6 +455,7 @@ export class Panels implements HudView {
   }
 
   update(state: SimState, ui: UiState, force = false): void {
+    this.flags = state.flags
     this.lastState = state
     this.lastUi = ui
     this.renderTopbar(state, ui)
@@ -1035,6 +1050,8 @@ export class Panels implements HudView {
     const noShip = !own || own.destroyed
     const canFire = !noShip && hasTarget
     const rolled = own?.rolledTo != null
+    // rolovat jde jen proti něčemu: cíl, jinak nějaký nepřátelský kontakt
+    const canRoll = !noShip && (rolled || hasTarget || hostileContacts(state).length > 0)
     const def = SHIP_CLASSES[own?.classId ?? '']
     const tubes = def?.tubesPerBroadside ?? 4
     const hiC = Math.max(1, Math.round(tubes / 3))
@@ -1163,6 +1180,8 @@ export class Panels implements HudView {
       + `</span>`
       + `<span class="obg">`
       + `<button data-act="energy" title="${esc(tip.energy)}"${dis(canFire)}>${lbl(t('order.energy'), '⚡')}</button>`
+      + `<button data-act="roll" class="${rolled ? 'active' : ''}" title="${esc(t('tip.roll'))}"${dis(canRoll)}>`
+      + `${lbl(`${t('order.roll')}`, '⟳')}${xN}</button>`
       + `<button data-act="deployDecoy" title="${esc(tip.decoy)}"${dis(!noShip && (own?.decoys ?? 0) > 0)}>`
       + `${lbl(`${t('order.decoy')} (${own?.decoys ?? 0})`, `◎${own?.decoys ?? 0}`)}</button>`
       + `<button data-act="wedge" class="${own?.wedgeOn ? 'active' : ''}" title="${esc(tip.wedge)}"${dis(!noShip)}>${lbl(`${t('order.wedge')} ${own?.wedgeOn ? t('state.on') : t('state.off')}`, t('order.wedge'))}${xN}</button>`
