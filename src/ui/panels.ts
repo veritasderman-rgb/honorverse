@@ -16,7 +16,7 @@ import {
 } from '../sim/constants'
 import { effectiveTubes, sidewallPowerFactor } from '../sim/damage'
 import { holdRows } from '../sim/mechaniky'
-import { L } from '../sim/lang'
+import { L, setSimLang } from '../sim/lang'
 import { estimatePenetration } from '../sim/estimate'
 import { moraleFor, surrenderChance, weaponsOut } from '../sim/surrender'
 import { autoDriveMode, fireSolution, poweredEnvelope } from '../sim/weapons'
@@ -465,6 +465,7 @@ export class Panels implements HudView {
   }
 
   update(state: SimState, ui: UiState, force = false): void {
+    setSimLang(getLang()) // L() v hlavním vlákně jinak mluví vždy česky (jazyk dostává jen worker)
     this.flags = state.flags
     this.lastState = state
     this.lastUi = ui

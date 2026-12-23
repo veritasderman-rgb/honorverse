@@ -20,7 +20,8 @@ import {
 } from './hull3d'
 import { lodNaMape } from './mapaLode'
 import { sceneFor, type SceneDef } from './scenes'
-import { t, tf } from './i18n'
+import { getLang, t, tf } from './i18n'
+import { setSimLang } from '../sim/lang'
 import { bodyStyleFor, drawBody } from './celestial'
 import type {
   Contact, DecorField, Hyperlimit, MissileState, ShipState, SimState, Vec2,
@@ -831,6 +832,7 @@ export class TacticalPlot {
 
   /** kruhy „drž pozici“ s průběhem */
   private drawHolds(ctx: CanvasRenderingContext2D): void {
+    setSimLang(getLang())
     // víc kruhů kolem téže lodi: popisky pod sebe, ať se nepřekryjí
     const stacked = new Map<string, number>()
     for (const h of Object.values(this.state?.holds ?? {})) {
