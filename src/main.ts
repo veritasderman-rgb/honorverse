@@ -39,15 +39,13 @@ import {
   applyLoadout, LOADOUTS, loadPreset, presetById, savePreset, type LoadoutId,
 } from './data/loadout'
 import { applyBonusRewards } from './data/rewards'
-import { campaignIntro, cinematicLines, defeatGeneric, missionStory } from './data/story'
-import {
-  CAMPAIGN_NODES, GALAXY, GALAXY_TILT, isMissionUnlocked, NEBULAE, podReward,
-  shipRewards, type CampaignNode,
-} from './data/campaign'
+import { cinematicLines, defeatGeneric, missionStory } from './data/story'
+import { isMissionUnlocked } from './data/campaign'
+import { ukazMapu } from './ui/mapa'
 import { crossingBonus, scoreMission } from './sim/score'
 import { isValidMissionSave, SAVE_VERSION } from './sim/saveGuard'
 import {
-  fetchOverall, fetchRank, fetchTop, rankSummary, submitScore,
+  fetchRank, fetchTop, rankSummary, submitScore,
 } from './ui/leaderboard'
 import { checkNickname, isValidEmail } from './ui/leaderboardRules'
 import { leaderTable } from './ui/leaderboardView'
@@ -423,222 +421,62 @@ function showCinematicIntro(onDone: () => void): void {
   }
 }
 
-/** stav soustavy na mapě podle postupu kampaně */
-type SysState = 'done' | 'open' | 'locked'
-
-/** SVG hvězdné mapy kampaně (viewBox 1000×600): trasy, soustavy, „jsi zde" */
-function starMapSvg(cleared: ReadonlySet<string>): string {
-  const clearedArr = [...cleared]
-  const avail = (n: CampaignNode): boolean => missionAvailable(n.id, clearedArr)
-  const stateOf = (n: CampaignNode): SysState =>
-    cleared.has(n.id) ? 'done' : avail(n) ? 'open' : 'locked'
-  const byId = (id: string): CampaignNode | undefined => CAMPAIGN_NODES.find(n => n.id === id)
-
-  // pozadí — spirální galaxie: prachový disk + jádro + hvězdy v ramenech
-  const nebulae = NEBULAE.map(n =>
-    `<ellipse class="neb" cx="${n.x}" cy="${n.y}" rx="${n.rx}" ry="${n.ry}" `
-    + `style="fill:hsl(${n.hue} 60% 45%)"/>`).join('')
-  const galaxyStars = GALAXY.map(s =>
-    `<circle cx="${s.x}" cy="${s.y}" r="${s.r}" fill="hsl(${s.hue} 70% 82%)" fill-opacity="${s.b}"/>`
-  ).join('')
-  const core = `<ellipse class="gx-core" cx="500" cy="300" rx="150" ry="92"/>`
-    + `<ellipse class="gx-core2" cx="500" cy="300" rx="60" ry="40"/>`
-  // clip na vnější (neotočené) skupině ořeže do rámu; rotace uvnitř
-  const galaxy = `<g class="galaxy" clip-path="url(#gxClip)">`
-    + `<g transform="rotate(${GALAXY_TILT} 500 300)">`
-    + nebulae + core + galaxyStars + `</g></g>`
-
-  // hyperkoridory — čára z uzlu k jeho požadavku, obarvená podle stavu cíle
-  const lanes = CAMPAIGN_NODES.filter(n => n.requires).map(n => {
-    const from = byId(n.requires!)
-    if (!from) return ''
-    const cls = `lane ${stateOf(n)}${n.optional ? ' bonus' : ''}`
-    return `<line class="${cls}" x1="${from.x}" y1="${from.y}" x2="${n.x}" y2="${n.y}"/>`
-  }).join('')
-
-  // soustavy — číslujeme jen hlavní linii; bonusy dostanou ★
-  let mainNo = 0
-  const systems = CAMPAIGN_NODES.map(n => {
-    const st = stateOf(n)
-    const done = st === 'done'
-    const open = st !== 'locked'
-    const num = n.optional ? null : ++mainNo
-    const badge = done ? '✔' : n.optional ? '★' : String(num)
-    const title = missionTitle(n.id, SCENARIOS[n.id]?.title ?? n.id)
-    const tap = open ? ` data-mission="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(title)}"` : ''
-    const anchor = n.x > 860 ? 'end' : n.x < 140 ? 'start' : 'middle'
-    const tx = n.x > 860 ? n.x + 18 : n.x < 140 ? n.x - 18 : n.x
-    // průhledná hit-plocha: zvětší dotykový cíl (na telefonu je uzel jinak
-    // jen ~12–16 px) a překryje i popisek — celá skupina je aktivovatelná
-    const hit = open
-      ? `<rect class="hit" x="${n.x - 46}" y="${n.y - 24}" width="92" height="${68}" rx="8"/>`
-      : ''
-    return `<g class="sys ${st}${n.optional ? ' bonus' : ''}"${tap}>`
-      + hit
-      + `<circle class="glow" cx="${n.x}" cy="${n.y}" r="20"/>`
-      + `<circle class="node" cx="${n.x}" cy="${n.y}" r="13"/>`
-      + `<text class="badge" x="${n.x}" y="${n.y}">${badge}</text>`
-      + `<text class="title" x="${tx}" y="${n.y + 32}" text-anchor="${anchor}">${esc(title)}</text>`
-      + `</g>`
-  }).join('')
-
-  // „jsi zde" — první nevyčištěná dostupná soustava (kam skočit dál)
-  const here = CAMPAIGN_NODES.find(n => !cleared.has(n.id) && avail(n))
-  const hereMark = here
-    ? `<g class="here"><circle class="pulse" cx="${here.x}" cy="${here.y}" r="18"/>`
-      + `<path class="ship" d="M0,-9 L6,7 L0,3 L-6,7 Z" transform="translate(${here.x},${here.y - 34})"/>`
-      + `<text class="here-lbl" x="${here.x}" y="${here.y - 44}" text-anchor="middle">${t('map.youAreHere')}</text></g>`
-    : ''
-
-  return `<svg class="starmap-svg" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid meet" `
-    + `role="group" aria-label="${esc(t('map.aria'))}">`
-    + `<defs>`
-    + `<radialGradient id="gxCore" cx="50%" cy="50%" r="50%">`
-    + `<stop offset="0%" stop-color="#fff6e6" stop-opacity="0.95"/>`
-    + `<stop offset="28%" stop-color="#ffe6b0" stop-opacity="0.5"/>`
-    + `<stop offset="70%" stop-color="#d8b46a" stop-opacity="0.12"/>`
-    + `<stop offset="100%" stop-color="#d8b46a" stop-opacity="0"/>`
-    + `</radialGradient>`
-    + `<clipPath id="gxClip"><rect x="0" y="0" width="1000" height="600"/></clipPath>`
-    + `</defs>`
-    + galaxy
-    + `<g class="lanes">${lanes}</g>`
-    + `<g class="systems">${systems}</g>`
-    + hereMark
-    + `</svg>`
-}
-
-/** úvodní menu: hvězdná mapa kampaně (soustavy = mise) + příběh/žebříček/bitva */
+/** úvodní menu: hvězdná mapa kampaně (soustavy = mise), vše ostatní kolem ní */
 function showStarMap(): void {
-  const cleared = new Set(loadCleared())
-  const total = CAMPAIGN_NODES.filter(n => !n.optional).length
-  const doneCount = CAMPAIGN_NODES.filter(n => !n.optional && cleared.has(n.id)).length
-  // kořist z dokončených bočních operací (plošiny + lodě) — hlásíme na mapě
-  const pods = podReward([...cleared])
-  const prizeShips = shipRewards([...cleared])
-  const rewardBits: string[] = []
-  if (pods > 0) rewardBits.push(`+${pods} ${t('map.pods')}`)
-  for (const s of prizeShips) rewardBits.push(esc(s.name))
-  const rewardHint = rewardBits.length > 0
-    ? ` · <b class="ok">★ ${rewardBits.join(', ')}</b> ${t('map.fromSideops')}`
-    : ''
-  const unlocked = unlockAllOn()
-  const actions =
-    `<div class="sm-actions">`
-    + `<button id="btn-story-toggle">${t('menu.story')}</button>`
-    + `<button id="btn-hall-toggle">${t('menu.hall')}</button>`
-    + `<button id="btn-skirmish">${t('menu.skirmish')}</button>`
-    + `<button id="btn-daily">${t('mezimise.denni.tlacitko')}</button>`
-    + `<button id="btn-arcade" title="${esc(t('arcade.tip'))}">${t('menu.arcade')} (${arcadeLeft()})</button>`
-    + `<button id="btn-fleet">${t('menu.fleet')}</button>`
-    + `<button id="btn-crew">${t('menu.crew')}</button>`
-    + `<button id="btn-cine">${t('menu.intro')}</button>`
-    + `<button id="btn-lang" class="dim">${t('menu.lang')}</button>`
-    + (analyticsConfigured()
-      ? `<button id="btn-cookies" class="dim">${t('menu.cookies')}</button>` : '')
-    + (import.meta.env.DEV
-      ? `<button id="btn-unlock-all" class="${unlocked ? 'active' : 'dim'}">`
-        + `${unlocked ? t('menu.unlockedAll') : t('menu.unlockAll')}</button>`
-      : '')
-    + `</div>`
-    + `<div id="story-body" class="brief story" style="display:none">${esc(campaignIntro())}</div>`
-    + `<div id="hall-body" style="display:none" class="lb-box"><span class="dim">${t('hall.loading')}</span></div>`
-  const el = overlay(
-    `<h2>${t('map.title')}</h2>`
-    + `<div class="sm-progress">${t('map.progress')} <b>${doneCount}/${total}</b> ${t('map.systems')}${rewardHint} — `
-    + `${t('map.tapHint')} ${t('map.bonusHint')}</div>`
-    + `<div class="starmap">${starMapSvg(cleared)}</div>`
-    + actions,
-  )
-  el.classList.add('menu', 'menu-map')
-  setMenuBg(true)
-
-  // odchod z mapy: rozehrané vyprávění příběhu nesmí hrát přes další obrazovku
-  const leave = (): void => { stopVo(); el.remove() }
-  onTap(el.querySelector('#btn-skirmish'), () => { leave(); showSkirmishBuilder() })
-  onTap(el.querySelector('#btn-daily'), () => { leave(); ukazDenni(uiDeps, startDenni, showStarMap) })
-  // arkáda: limit her — bez zbývajících her jen vysvětlení, mapa zůstává
-  onTap(el.querySelector('#btn-arcade'), () => {
-    if (!consumeArcadePlay()) {
-      const info = overlay(
-        `<h2>${t('arcade.noneTitle')}</h2>`
-        + `<div class="brief">${esc(t('arcade.none'))}</div>`
-        + `<button id="arc-ok">${t('common.ok').toUpperCase()}</button>`,
-      )
-      info.classList.add('clscard')
-      onTap(info.querySelector('#arc-ok'), () => info.remove())
-      return
-    }
-    leave()
-    startArcade()
-  })
-  onTap(el.querySelector('#btn-fleet'), () => { leave(); showFleetHall() })
-  onTap(el.querySelector('#btn-crew'), () => { leave(); showCrewScreen(uiDeps, loadCleared(), showStarMap) })
-  // přehrát filmové intro znovu (mapa zůstává pod ním)
-  onTap(el.querySelector('#btn-cine'), () => showCinematicIntro(() => { /* zpět na mapu */ }))
-  // přepínač jazyka (CS ⟷ EN) — překreslí menu v novém jazyce
-  onTap(el.querySelector('#btn-lang'), () => {
-    track('lang_set', { to: toggleLang() })
-    bridge.lang = getLang() === 'en' ? 'en' : 'cs' // příští mise v novém jazyce
-    applyStaticI18n()
-    // lišta se souhlasem visí mimo menu, takže ji překreslení mapy mine
-    refreshConsentBanner()
-    leave()
-    showStarMap()
-  })
-  // testovací přepínač: odemkne/zamkne všechny soustavy a p��ekreslí mapu
-  // souhlas s cookies jde kdykoli změnit i odvolat
-  onTap(el.querySelector('#btn-cookies'), () => openConsentSettings())
-  onTap(el.querySelector('#btn-unlock-all'), () => {
-    setUnlockAll(!unlockAllOn())
-    leave()
-    showStarMap()
-  })
-
-  // Síň slávy: celkové pořadí (součet nejlepších skóre per mise)
-  const hallToggle = el.querySelector<HTMLButtonElement>('#btn-hall-toggle')
-  const hallBody = el.querySelector<HTMLElement>('#hall-body')
-  let hallLoaded = false
-  onTap(hallToggle, () => {
-    const open = hallBody!.style.display !== 'none'
-    hallBody!.style.display = open ? 'none' : 'block'
-    hallToggle!.textContent = open ? t('menu.hall') : t('menu.hallOpen')
-    if (open || hallLoaded) return
-    hallLoaded = true
-    void fetchOverall(10).then(rows => {
-      if (!rows || rows.length === 0) {
-        hallBody!.innerHTML = `<span class="dim">${rows ? t('hall.empty') : t('hall.offline')}</span>`
-        return
-      }
-      hallBody!.replaceChildren(leaderTable(
-        ['#', t('hall.captain'), t('hall.points'), t('hall.missions')],
-        rows.map((r, i) => [`${i + 1}.`, r.nickname, r.total, r.missions])))
-    })
-  })
-
-  const toggle = el.querySelector<HTMLButtonElement>('#btn-story-toggle')
-  const body = el.querySelector<HTMLElement>('#story-body')
-  let storyVoAdded = false
-  onTap(toggle, () => {
-    const open = body!.style.display !== 'none'
-    body!.style.display = open ? 'none' : 'block'
-    toggle!.textContent = open ? t('menu.story') : t('menu.storyOpen')
-    // namluvený úvod kampaně přehrávat s otevřeným textem (dřív první spuštění)
-    if (open) stopVo()
-    else if (!storyVoAdded) { storyVoAdded = true; body!.prepend(voPlayer('intro')) }
-  })
-
-  // klepnutí / Enter / mezerník na odemčené soustavě → příprava mise. SVG <g>
-  // (role=button) nemá nativní aktivaci klávesnicí, proto Enter/Space ručně.
-  el.querySelectorAll<SVGGElement>('g[data-mission]').forEach(g => {
-    const go = (): void => { leave(); showMissionPrep(g.dataset.mission!) }
-    onTap(g, go)
-    g.addEventListener('keydown', e => {
-      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-        e.preventDefault()
-        go()
-      }
-    })
+  setMenuBg(false) // mapa kryje celou obrazovku, flotila by se kreslila zbytečně
+  // odchod z mapy: další obrazovky mají za zády zase flotilu
+  const jinam = (kam: () => void) => (): void => { mapa.zavri(); setMenuBg(true); kam() }
+  const znovu = (): void => { mapa.zavri(); showStarMap() }
+  const save = loadMissionSave()
+  const mapa = ukazMapu({
+    splnene: loadCleared(),
+    vseOdemceno: unlockAllOn(),
+    rozehrana: save && { missionId: save.missionId, t: save.t },
+    hrat: [
+      { id: 'btn-skirmish', text: t('mapa.volna'), akce: jinam(showSkirmishBuilder) },
+      { id: 'btn-daily', text: t('mapa.denni'), akce: jinam(() => ukazDenni(uiDeps, startDenni, showStarMap)) },
+      {
+        id: 'btn-arcade', text: tf('mapa.arkada', { n: arcadeLeft() }), tip: t('arcade.tip'),
+        akce: () => {
+          // limit her: bez zbývajících jen vysvětlení, mapa zůstává
+          if (consumeArcadePlay()) { jinam(startArcade)(); return }
+          const info = overlay(
+            `<h2>${t('arcade.noneTitle')}</h2>`
+            + `<div class="brief">${esc(t('arcade.none'))}</div>`
+            + `<button id="arc-ok">${t('common.ok').toUpperCase()}</button>`,
+          )
+          info.classList.add('clscard')
+          onTap(info.querySelector('#arc-ok'), () => info.remove())
+        },
+      },
+    ],
+    zaznamy: [
+      { id: 'btn-crew', text: t('mapa.posadka'), akce: jinam(() => showCrewScreen(uiDeps, loadCleared(), showStarMap)) },
+      { id: 'btn-fleet', text: t('mapa.flotila'), akce: jinam(showFleetHall) },
+    ],
+    nastaveni: [
+      { id: 'btn-cine', text: t('mapa.intro'), akce: () => showCinematicIntro(() => { /* zpět na mapu */ }) },
+      {
+        id: 'btn-lang', text: getLang() === 'cs' ? 'English' : 'Čeština',
+        akce: () => {
+          track('lang_set', { to: toggleLang() })
+          bridge.lang = getLang() === 'en' ? 'en' : 'cs' // příští mise v novém jazyce
+          applyStaticI18n()
+          refreshConsentBanner() // lišta visí mimo mapu, překreslení ji mine
+          znovu()
+        },
+      },
+      ...(analyticsConfigured()
+        ? [{ id: 'btn-cookies', text: t('mapa.cookies'), akce: () => openConsentSettings() }] : []),
+      ...(import.meta.env.DEV
+        ? [{
+          id: 'btn-unlock-all', text: t(unlockAllOn() ? 'mapa.odemceno' : 'mapa.odemkni'),
+          akce: () => { setUnlockAll(!unlockAllOn()); znovu() },
+        }] : []),
+    ],
+    namluvenyUvod: () => voPlayer('intro'),
+    zastavHlas: stopVo,
+    vplout: id => { setMenuBg(true); showMissionPrep(id) },
   })
 }
 
