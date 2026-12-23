@@ -699,7 +699,7 @@ export class Panels implements HudView {
       : ''
     const status = own.destroyed
       ? `<div class="bad">${t('ownShip.destroyed')}</div>`
-      : `<div class="row"><span>${t('ownShip.wedge')} <b class="${own.wedgeOn ? 'ok' : 'amber'}">${own.wedgeOn ? t('state.on') : t('state.off')}</b></span>`
+      : `<div class="row"><span>${t('ownShip.wedge')} <b class="${own.wedgeOn ? 'ok' : 'amber'}">${(own.wedgeSpinUp ?? 0) > 0 ? tf('manevry.wedgeIn', { s: Math.ceil(own.wedgeSpinUp!) }) : own.wedgeOn ? t('state.on') : t('state.off')}</b></span>`
         + `<span>${t('ownShip.sensors')} <b class="${own.activeSensors ? 'amber' : 'ok'}">${own.activeSensors ? t('sensors.active') : t('sensors.passive')}</b></span></div>`
         + `<div class="row"><span>${t('ownShip.attitude')} <b class="${own.rolledTo != null ? 'amber' : 'ok'}">${own.rolledTo != null ? t('attitude.rolled') : t('attitude.normal')}</b></span>`
         + `<span>${t('ownShip.throttle')} ${Math.round(own.throttle * 100)} %</span></div>`
@@ -1074,6 +1074,16 @@ export class Panels implements HudView {
       + `${esc(tf('sv.retarget', { t: tgtLabel }))}</button></div>`)
   }
 
+  /** Tlačítko klínu; u studeného klínu ukazuje, za jak dlouho naskočí. */
+  private wedgeOrder(own: ShipState | null | undefined, enabled: boolean, xN: string): string {
+    const cold = Math.ceil(own?.wedgeSpinUp ?? 0)
+    const full = cold > 0 ? tf('manevry.wedgeIn', { s: cold })
+      : `${t('order.wedge')} ${own?.wedgeOn ? t('state.on') : t('state.off')}`
+    const short = cold > 0 ? `${t('order.wedge')} ${cold} s` : t('order.wedge')
+    return `<button data-act="wedge" class="${own?.wedgeOn ? 'active' : ''}" title="${esc(t('tip.wedge'))}"${enabled ? '' : ' disabled'}>`
+      + `${lbl(full, short)}${xN}</button>`
+  }
+
   /** výzva i v liště rozkazů: na telefonu je panel cíle schovaný v šuplíku */
   private challengeOrder(state: SimState, targetId: number | null): string {
     const tg = state.ships.find(s => s.id === targetId)
@@ -1224,7 +1234,7 @@ export class Panels implements HudView {
       + `${lbl(`${t('order.roll')}`, '⟳')}${xN}</button>`
       + `<button data-act="deployDecoy" title="${esc(tip.decoy)}"${dis(!noShip && (own?.decoys ?? 0) > 0)}>`
       + `${lbl(`${t('order.decoy')} (${own?.decoys ?? 0})`, `◎${own?.decoys ?? 0}`)}</button>`
-      + `<button data-act="wedge" class="${own?.wedgeOn ? 'active' : ''}" title="${esc(tip.wedge)}"${dis(!noShip)}>${lbl(`${t('order.wedge')} ${own?.wedgeOn ? t('state.on') : t('state.off')}`, t('order.wedge'))}${xN}</button>`
+      + this.wedgeOrder(own, !noShip, xN)
       + `<button data-act="sensors" class="${own?.activeSensors ? 'active' : ''}" title="${esc(tip.sensors)}"${dis(!noShip)}>${lbl(`${t('order.sensors')} ${own?.activeSensors ? t('state.on') : t('state.off')}`, t('order.sensorsShort'))}${xN}</button>`
       + `</span>`
       + formationSeg
