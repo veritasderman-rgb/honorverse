@@ -131,6 +131,36 @@ function past22(v: Velitel, zadniPrvni: boolean, brzy = false): void {
   v.kurz(1, -8e6, 3.5e7, true)
 }
 
+function sevilla23(v: Velitel, straze: boolean): void {
+  svit(v)
+  const stena = [1, 2, 3, 4, 5].filter(v.zije)
+  const vlajka = v.lod(1)!
+  const pevnost = v.lod(7)!
+  v.tah(stena, 0.6)
+  const kon = [7, 8].map(id => v.lod(id)!).filter(s => !s.destroyed && !s.surrendered && (s.id === 7 || v.state.flags.skorepina))
+  // průzkumník před stěnou odstřeluje miny
+  const krahujec = v.lod(6)!
+  const mina = v.cile(vlajka).find(s => s.mine)
+  if (v.zije(6)) {
+    v.tah([6], 0.5)
+    if (d(krahujec, pevnost) > 1.3e7) v.kurz(6, -1.4e7, straze ? -8e6 : 0, true)
+    v.palba([6], mina ? mina.id : 'nearest')
+  }
+  const lovci = v.cile(vlajka).filter(s => !s.mine && ![7, 8].includes(s.id))
+  const blizko = lovci.find(s => d(s, vlajka) < 7.5e6)
+  if (!v.zije(7)) v.kurz(1, -5e5, 2.2e6, true) // zbývá Skořepina
+  else if (straze && lovci.length && v.state.flags.poplach) v.kurz(1, -1.35e7, -8e6, true)
+  else v.kurz(1, straze ? -4e6 : -6.2e6, straze ? -5e6 : 0, true)
+  if (mina && d(mina, vlajka) < 4.5e6) v.palba(stena.slice(-2), mina.id)
+  else v.palba(stena.slice(-2), blizko ? blizko.id : 'nearest')
+  const cil = blizko ?? kon.sort((a, b) => d(a, vlajka) - d(b, vlajka))[0]
+  v.palba(stena.slice(0, -2), cil && d(cil, vlajka) < 7.5e6 ? cil.id : 'hold')
+  const terc = v.zije(7) ? pevnost : v.lod(8)!
+  if (d(terc, vlajka) < 6.6e6) {
+    for (const id of stena) if (v.lod(id)!.pods) v.rozkaz({ kind: 'launchPods', shipId: id, targetId: terc.id })
+  }
+}
+
 export const TAKTIKY: Record<string, Record<string, (v: Velitel) => void>> = {
   17: {
     // nejdřív plošiny, pak stěna u stanice; na druhý nájezd dvě lodě k trajektu
@@ -192,5 +222,11 @@ export const TAKTIKY: Record<string, Record<string, (v: Velitel) => void>> = {
     // posily se otočí nejdřív proti druhé dvojici, lovec se zatím zdrží s pěnou
     'druhá dvojice první': v => past22(v, true),
     'brzy': v => past22(v, false, true),
+  },
+  23: {
+    // Krahujec čistí miny, stěna zastaví na dostřel a všechny plošiny naráz na pevnost
+    'jedna vlna': v => sevilla23(v, false),
+    // obejít minové pole jihem a nejdřív vylákat stráže
+    'nejdřív stráže': v => sevilla23(v, true),
   },
 }

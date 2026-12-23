@@ -216,15 +216,15 @@ export const mise21: BalikMise = {
       epilog:
         'Generál-komodor Queipo vydal o Vesperu zprávu na šest stran a vítězství v ní popsal '
         + 'střízlivě, což je na tom nejhorší. Naši četli jen seznam lodí, které se vrátily. Vladař '
-        + 'zůstane v doku dva měsíce a impérium to ví. Jeho bitevní křižníky teď loví po dvojicích '
-        + 'na trasách, které nemá kdo hlídat, a na Admiralitě si toho všiml jen jeden člověk. Leží '
+        + 'zůstane v doku dva měsíce a Impérium to ví. Jeho bitevní křižníky teď loví po dvojicích '
+        + 'na trasách, které nemá kdo hlídat, a všiml si toho jen jeden člověk. Leží '
         + 'na ošetřovně, píše levou rukou a svůj nápad nazval Past na lovce.',
       epilogByFlag: {
         klid:
         'Generál-komodor Queipo vydal o Vesperu zprávu na šest stran a o čtyřech minutách ticha '
         + 'v ní není ani slovo. Napsal je Okafor do tvého hlášení, s časem začátku a konce. Vladař '
-        + 'zůstane v doku dva měsíce a impérium to ví. Jeho bitevní křižníky teď loví po dvojicích '
-        + 'na trasách, které nemá kdo hlídat, a na Admiralitě si toho všiml jen jeden člověk. Leží '
+        + 'zůstane v doku dva měsíce a Impérium to ví. Jeho bitevní křižníky teď loví po dvojicích '
+        + 'na trasách, které nemá kdo hlídat, a všiml si toho jen jeden člověk. Leží '
         + 'na ošetřovně, píše levou rukou a svůj nápad nazval Past na lovce.',
       },
       epilogLose:
@@ -245,7 +245,7 @@ export const mise21: BalikMise = {
         + 'soberly, which is the worst thing about it. Our people read only the list of ships that '
         + 'came back. Vladař will be in dock for two months, and the Empire '
         + 'knows it. Its battlecruisers are now hunting in pairs along routes that nobody is left '
-        + 'to guard, and at the Admiralty only one person has noticed. He is lying in sickbay, '
+        + 'to guard, and only one person has noticed. He is lying in sickbay, '
         + 'writing with his left hand, and he has called his idea the Hunter\'s Trap.',
       epilogByFlag: {
         klid:
@@ -253,7 +253,7 @@ export const mise21: BalikMise = {
         + 'word about four minutes of silence. Okafor put them in your report, with the time they '
         + 'began and the time they ended. Vladař will be in dock for two months, and the Empire '
         + 'knows it. Its battlecruisers are now hunting in pairs along routes that nobody is left '
-        + 'to guard, and at the Admiralty only one person has noticed. He is lying in sickbay, '
+        + 'to guard, and only one person has noticed. He is lying in sickbay, '
         + 'writing with his left hand, and he has called his idea the Hunter\'s Trap.',
       },
       epilogLose:

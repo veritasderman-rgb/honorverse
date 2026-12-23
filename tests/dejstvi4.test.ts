@@ -10,8 +10,9 @@ import { TAKTIKY } from './dejstvi4.taktiky'
 
 for (const b of DEJSTVI4) {
   const cislo = b.scenario.id.slice(-2)
-  // druhé řešení mise 20 patří k druhé volbě před misí
-  const flagy: Record<string, boolean> = cislo === '20' ? { 'choice:m20:posvem': true } : {}
+  // druhé řešení se u misí s volbou hraje v opačné větvi, ať jsou ověřené obě
+  const flagy: Record<string, boolean> = cislo === '20' ? { 'choice:m20:posvem': true }
+    : cislo === '23' ? { 'choice:m23:varovat': true } : {}
   describe(`${b.scenario.id} ${b.scenario.title}`, () => {
     const taktiky = Object.entries(TAKTIKY[cislo])
 
