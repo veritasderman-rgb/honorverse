@@ -12,7 +12,7 @@
 import { r, sami, t } from '../posadka/pomucky'
 import type { BalikMise } from './typy'
 import {
-  bez, bliz, bod, cas, dej, EWAN, flag, kdyz, MRTEV, slovnik, splneno, trupPod, ztraty, znicena, type Lod,
+  bez, bliz, bod, cas, dej, flag, kdyz, MRTEV, PADL_EWAN, slovnik, splneno, trupPod, ztraty, znicena, type Lod,
 } from './pomucky5'
 
 const VLADAR = 1
@@ -122,10 +122,10 @@ export const mise27: BalikMise = {
       kdyz('r-queipo', [cas(60)],
         hlas('queipo', '„Vojáci Impéria, generál-komodor Queipo stojí dnes v noci po vašem boku. Tělem v Doradě, jinak všude.“',
           '“Soldiers of the Empire, tonight General-Commodore Queipo stands at your side. His body is in Dorada, the rest of him is everywhere.”')),
-      kdyz('r-ewan', [cas(120), flag(EWAN)],
+      kdyz('r-ewan', [cas(120), bez(PADL_EWAN)],
         rekni('claymore', 'Rowane, Kaledon drží levé křídlo. Ptal jsem se Pána, proč zrovna levé, a řekl, ať se zeptám vás.',
           'Rowan, Caledon holds the left wing. I asked the Lord why the left, and He told me to ask you.')),
-      kdyz('r-morag', [cas(120), bez(EWAN)],
+      kdyz('r-morag', [cas(120), flag(PADL_EWAN)],
         rekni('morag', 'Kaledon má levé křídlo, admirále. Rozkaz jsem četla dvakrát, protože napoprvé mi připadal rozumný.',
           'Caledon has the left wing, Admiral. I read the order twice, because the first time it struck me as sensible.')),
       kdyz('r-avalonsky', [cas(170), flag('choice:m20:avalonsky')],
@@ -282,9 +282,9 @@ export const mise27: BalikMise = {
           r('soames', 'Já vím. Říkal jste mi to.', 'I know. You told me.'),
           r('engineer', 'Podej mi ten klíč, Viktore.', 'Pass me that spanner, Viktor.'),
           r('claymore', 'Pán byl dnes v noci s námi, Rowane. Slyšel jsem ho klít u třetí baterie.',
-            'The Lord was with us tonight, Rowan. I heard Him swearing at number three battery.', { choice: EWAN.slice(7), notDestroyed: CLAYMORE }),
+            'The Lord was with us tonight, Rowan. I heard Him swearing at number three battery.', { notChoice: PADL_EWAN.slice(7), notDestroyed: CLAYMORE }),
           r('morag', 'Dozpívali jsme to až do konce, admirále. Falešně, bratr by byl spokojený.',
-            'We sang it to the very end, Admiral. Out of tune; my brother would be pleased.', { notChoice: EWAN.slice(7), notDestroyed: CLAYMORE }),
+            'We sang it to the very end, Admiral. Out of tune; my brother would be pleased.', { choice: PADL_EWAN.slice(7), notDestroyed: CLAYMORE }),
           r('comms', 'Most Claymoru II vylovili celý, pane. Zpívali i v tom záchranném člunu, a že v něm bylo těsno.',
             'They picked up the whole bridge crew of Claymore II, sir. They were singing in the lifeboat too, and it was a tight fit.', { destroyed: CLAYMORE }),
           sami('xo', 'Celou noc jste se ani jednou neotočil. Nesouhlasila jsem dvakrát.',

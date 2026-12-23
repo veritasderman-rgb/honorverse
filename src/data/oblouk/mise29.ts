@@ -13,7 +13,7 @@
 import { r, sami, t } from '../posadka/pomucky'
 import type { BalikMise } from './typy'
 import {
-  bez, bliz, bod, cas, dej, doktrina, EWAN, flag, kdyz, MRTEV, priletne, slovnik, splneno, trupPod, vzdala, znicena, ztraty, type Lod,
+  bez, bliz, bod, cas, dej, doktrina, flag, kdyz, MRTEV, PADL_EWAN, priletne, slovnik, splneno, trupPod, vzdala, znicena, ztraty, type Lod,
 } from './pomucky5'
 
 const VLADAR = 1
@@ -113,10 +113,10 @@ export const mise29: BalikMise = {
       kdyz('r-miny-nevime', [cas(110), bez('choice:m26:veril')],
         hlas('tactical', 'Osm min na přístupu. Heslo k nim v zápisníku je, naši šifranti ho ještě ověřují.',
           'Eight mines on the approach. The password is in the notebook; our cipher people are still verifying it.')),
-      kdyz('r-kaledon-ewan', [cas(190), flag(EWAN)],
+      kdyz('r-kaledon-ewan', [cas(190), bez(PADL_EWAN)],
         rekni('claymore', 'Bannock pluje s vámi, Rowane. Babylon taky neměl čekat, že přijdeme pěšky.',
           'Bannock sails with you, Rowan. Babylon should not have expected us on foot either.')),
-      kdyz('r-kaledon-morag', [cas(190), bez(EWAN)],
+      kdyz('r-kaledon-morag', [cas(190), flag(PADL_EWAN)],
         rekni('morag', 'Bannock pluje s vámi, admirále. Knihu Zjevení jsem posádce zakázala, dokud neuvidíme, jak to dopadne.',
           'Bannock sails with you, Admiral. I have forbidden the crew the Book of Revelation until we see how this turns out.')),
       kdyz('r-havel', [cas(300)],
