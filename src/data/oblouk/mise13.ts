@@ -11,6 +11,7 @@
  * Id lodí: 1 = ANS Vlaštovka, 2 = IDS Lince, 3 = IDS Garza, 4 = IDS Tejón,
  * 5 = Almadén, 6 = hyperlimit, 7 = Burro; za běhu 9001 = IDS Gavilán.
  */
+import { ZONE_ONLY } from '../../sim/mechaniky'
 import type { Scenario, TriggerCondition } from '../../sim/types'
 import { r, t } from '../posadka/pomucky'
 import { bliz, cas, dal, flag, kdyz, nastav, neni, zapisnik, znicena, type Lod } from './dejstvi3.pomucky'
@@ -27,6 +28,11 @@ const HLIDKY = [2, 3, 4, GAVILAN]
 const STIN = 2_000_000
 const mimoStin: TriggerCondition = dal(VLASTOVKA, BURRO, STIN)
 const klin: TriggerCondition = { kind: 'wedgeOn', shipId: VLASTOVKA }
+
+const shoz = (distance: number): TriggerCondition => ({
+  kind: 'holdZone', shipId: VLASTOVKA, shipA: ALMADEN, distance, t: 1,
+  label: { cs: 'Shoz kontejneru', en: 'Container drop' },
+})
 
 const { texty, x, rekne, rec, zprava, vyhra, prohra } = zapisnik()
 
@@ -105,9 +111,14 @@ const scenario: Scenario = {
         'That cruiser by the settlement is quiet in a different way. He\'s got his back to us, he\'s listening to the settlement.'],
       ['comms', 'No vidíte. A řekl jste to šeptem.', 'There you go. And you said it in a whisper.']),
 
-    // shoz: těžký kontejner s poštou jen zblízka
-    kdyz('trg-shoz-posta', [flag('choice:m13:posta'), bliz(VLASTOVKA, ALMADEN, 1_000_000)], nastav('doruceno')),
-    kdyz('trg-shoz-nalehko', [neni('choice:m13:posta'), bliz(VLASTOVKA, ALMADEN, 2_000_000)], nastav('doruceno')),
+    // stín Burra na mapě (jen oblast, nic se neodpočítává)
+    kdyz('trg-stin-kruh', [cas(160), {
+      kind: 'holdZone', shipId: VLASTOVKA, shipA: BURRO, distance: STIN, t: ZONE_ONLY,
+      label: { cs: 'Stín Burra', en: 'Burro\'s shadow' },
+    }]),
+    // shoz: těžký kontejner s poštou jen zblízka; kruh ukazuje, kam až doletět
+    kdyz('trg-shoz-posta', [neni('doruceno'), flag('choice:m13:posta'), shoz(1_000_000)], nastav('doruceno')),
+    kdyz('trg-shoz-nalehko', [neni('doruceno'), neni('choice:m13:posta'), shoz(2_000_000)], nastav('doruceno')),
     kdyz('trg-doruceno', [flag('doruceno')],
       zprava('Kontejner je venku. Almadén ho chytá do sítě na rudu.', 'Container away. Almadén is catching it in an ore net.'),
       { kind: 'objectiveComplete', objectiveId: 'obj-shoz' }),
