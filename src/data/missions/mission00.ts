@@ -73,7 +73,7 @@ export const mission00: Scenario = {
       conditions: [{ kind: 'time', t: 2 }],
       actions: [{
         kind: 'message',
-        text: 'Instruktorka Sarnow: „Vítej na okruhu, kadete. Bez nervů — dnes '
+        text: 'Instruktorka Halvorsen: „Vítej na okruhu, kadete. Bez nervů — dnes '
           + 'po tobě nikdo nestřílí. Nejdřív letecké základy: doleť k bóji Alfa. '
           + 'Displej tě povede."',
       }],
@@ -85,7 +85,7 @@ export const mission00: Scenario = {
         { kind: 'objectiveComplete', objectiveId: 'obj-buoy' },
         {
           kind: 'message',
-          text: 'Instruktorka Sarnow: „Čistý průlet, kadete. Teď ostrá část: '
+          text: 'Instruktorka Halvorsen: „Čistý průlet, kadete. Teď ostrá část: '
             + 'na okruhu stojí cvičný kýl Beta. Zapni aktivní senzory, '
             + 'klasifikuj ho a pošli mu první ostrou salvu tvé kariéry."',
         },

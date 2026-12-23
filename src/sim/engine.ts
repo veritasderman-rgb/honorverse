@@ -249,7 +249,7 @@ export const sim: SimApi = {
       contacts: { player: [], enemy: [], neutral: [] },
       events: [],
       pendingComms: [],
-      flags: {},
+      flags: { ...scenario.flags },
       objectives: scenario.objectives.map(o => ({ ...o })),
       outcome: 'running',
       firedTriggers: [],

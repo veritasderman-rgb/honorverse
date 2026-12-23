@@ -115,10 +115,13 @@ const SPEAKERS: Record<string, { name: string; initials: string; img?: string | 
   'captain': { name: 'speaker.captain', initials: 'KPT' },
   'xo': { name: 'speaker.xo', initials: 'XO' },
   'engineer': { name: 'speaker.engineer', initials: 'INŽ' },
-  'tactical': { name: 'speaker.tactical', initials: 'TAK' },
-  'comms': { name: 'speaker.comms', initials: 'SPO' },
+  'tactical': { name: 'speaker.tactical', initials: 'TAK', img: 'reyes' },
+  'comms': { name: 'speaker.comms', initials: 'SPO', img: 'okafor' },
   'enemy-captain': { name: 'speaker.enemy', initials: 'NPŘ' },
   'rival': { name: 'speaker.rival', initials: 'ARR', img: 'enemy-captain' },
+  'lindqvist': { name: 'speaker.lindqvist', initials: 'LIN', img: null },
+  'admiral': { name: 'speaker.admiral', initials: 'ADM', img: null },
+  'claymore': { name: 'speaker.claymore', initials: 'KNS', img: null },
   'skipper': { name: 'speaker.skipper', initials: 'CYG', img: null },
   'pirate': { name: 'speaker.pirate', initials: 'PIR' },
   'station': { name: 'speaker.station', initials: 'STN' },
@@ -152,7 +155,7 @@ export const contactEstPos = (c: Contact): { x: number; y: number } =>
   ({ x: c.pos.x + c.vel.x * c.age, y: c.pos.y + c.vel.y * c.age })
 
 /** avatar mluvčího: obrázek img/<speaker>.png, při chybě načtení iniciály */
-const avatarHtml = (speaker: string): string => {
+export const avatarHtml = (speaker: string): string => {
   const sp: { initials: string; img?: string | null } = SPEAKERS[speaker] ?? { initials: '??' }
   if (sp.img === null) return `<span class="comm-ava noimg"><i>${esc(sp.initials)}</i></span>`
   return `<span class="comm-ava">`
@@ -163,7 +166,7 @@ const avatarHtml = (speaker: string): string => {
 /** podpis mluvčího: stálá postava jménem i rolí, ostatní rolí (fallback: id) */
 const speakerName = (id: string): string => {
   const sp = SPEAKERS[id]
-  return sp ? signature(id, t(sp.name)) : id
+  return sp ? signature(id, t(sp.name), getLang() === 'en') : id
 }
 
 // ---------- panely ----------

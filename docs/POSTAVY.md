@@ -1,6 +1,6 @@
 # Postavy: karty stálé posádky a protivníka
 
-Návrh ke schválení (STOP 1), prosinec 2026. Platí pro hru i pro povídku.
+Schváleno v prosinci 2026. Platí pro hru i pro povídku.
 Rámec: březen 421 až říjen 422. Dialogy misí 1 a 6: [DIALOGY_M01_M06.md](DIALOGY_M01_M06.md).
 
 ## Podle čeho se poznají
@@ -9,7 +9,7 @@ Zkouška z každé repliky: zakryj jméno. Nejrychlejší vodítko je oslovení.
 
 | Kdo | Oslovuje kapitána | Věta | Co nikdy neřekne |
 |---|---|---|---|
-| Sarnow | „kapitáne" | krátká, hotová, bez „asi" | útěchu, „doporučuju" |
+| Halvorsen | „kapitáne" | krátká, hotová, bez „asi" | útěchu, „doporučuju" |
 | Havel | „šéfe" | hovorová, loď je „holka" | číslo, když nemusí |
 | Reyes | nijak | údaj, údaj, tečka | co si o tom myslí |
 | Okafor | „pane" | dlouhá, zadrhává se, opravuje se | „nevím" bez dalších deseti slov |
@@ -18,7 +18,7 @@ Zkouška z každé repliky: zakryj jméno. Nejrychlejší vodítko je oslovení.
 ```
                  kapitán Alex Rowan (hráč)
                           │
-              Elin Sarnow, první důstojnice
+              Elin Halvorsen, první důstojnice
         ┌─────────────────┼──────────────────┐
   Tomáš Havel        Dana Reyes         Jules Okafor
   strojovna          taktika            spojení
@@ -26,7 +26,7 @@ Zkouška z každé repliky: zakryj jméno. Nejrychlejší vodítko je oslovení.
   Nora Lindqvistová, zástupkyně (zaskočí, když je Havel zraněný)
 ```
 
-## Elin Sarnow, první důstojnice
+## Elin Halvorsen, první důstojnice
 
 **Kdo je.** Jedenáct let učila na Akademii a nikdo tam neznámkoval přísněji. Rowanovi řekla, že ho hlídka u Brány naučí pokoře, nebo zabije nudou. Pak si vyžádala službu na jeho lodi.
 
@@ -53,7 +53,7 @@ Zkouška z každé repliky: zakryj jméno. Nejrychlejší vodítko je oslovení.
 - Mise 7–9: hlásí jen to, co změřil. Vtipy zčernají a prořídnou.
 - Mise 10: kapitán se ho zeptá, jestli to vydrží. Odpověď je „nevím" a je to nejupřímnější hlášení za celou válku.
 
-**Vztahy.** Okafor je jediný, komu tyká na interkomu. Sarnow mu přeměřuje ventily.
+**Vztahy.** Okafor je jediný, komu tyká na interkomu. Halvorsen mu přeměřuje ventily.
 
 ## Dana Reyes, taktická důstojnice
 
@@ -67,7 +67,7 @@ Zkouška z každé repliky: zakryj jméno. Nejrychlejší vodítko je oslovení.
 - Mise 7–9: začne počítat znovu, tentokrát i cizí mrtvé. Nikomu to neřekne, najde to Okafor.
 - Před misí 10: dá kapitánovi jedno číslo a zeptá se, jestli má smysl. Je to její jediná otázka v kampani.
 
-**Vztahy.** Se Sarnow si rozumí beze slov. Okaforovi opravuje počty, on jí občas dořekne větu.
+**Vztahy.** Se Halvorsen si rozumí beze slov. Okaforovi opravuje počty, on jí občas dořekne větu.
 
 ## Jules Okafor, spojař
 
@@ -114,7 +114,7 @@ Když hráč v misi 6 Pollux zničí, Arriaga se v misi 10 zmíní, že ho vylov
 | 7 | Praporec | Bastion je po Tharsis v doku |
 | 9, 10 | Vladař | Bastion letí v eskadře |
 
-## K rozhodnutí
+## Rozhodnuto 23. 12. 2026
 
-1. **Portréty Reyes a Okafora neodpovídají.** Na obrázku taktika je muž, na obrázku spojaře žena. Jména a oblouky mluví o ženě a mladém muži. Buď dva nové portréty, nebo prohodit pohlaví obou postav.
-2. **Příjmení Sarnow** má i admirál Mark Sarnow v knihách Davida Webera. Zadání zakazuje přidávat Weberova jména, tohle ve hře už bylo. Nejlevnější je přejmenovat ji teď, před novým dabingem.
+- Příjmení první důstojnice je Halvorsen. Původní jméno nosí admirál v knihách Davida Webera.
+- Reyes a Okafor si vyměnili portréty (`reyes.png`, `okafor.png`), aby odpovídali jménům. Nové portréty na míru by byly placené, zatím se nedělaly.

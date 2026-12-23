@@ -13,6 +13,7 @@ afterEach(() => setLang('cs'))
 const SPEAKER_IDS = [
   'captain', 'xo', 'engineer', 'tactical', 'comms',
   'enemy-captain', 'pirate', 'station', 'governor', 'rival', 'skipper',
+  'lindqvist', 'admiral', 'claymore',
 ]
 
 describe('postavy (intro karty)', () => {

@@ -47,7 +47,7 @@ trestalo ambice.
 
 Poručík Alex Rowan, dočasně velící torpédoborci ANS Dauntless, to věděl
 naprosto přesně, protože mu to na Akademii řekla do očí instruktorka Elin
-Sarnow, nejpřísnější ze všech: *„Rok budete počítat obchodníky, Rowane.
+Halvorsen, nejpřísnější ze všech: *„Rok budete počítat obchodníky, Rowane.
 Naučí vás to pokoře, nebo vás to zabije nudou. Admiralita je spokojená s
 oběma výsledky."*
 
@@ -60,7 +60,7 @@ mýto a mysleli si, že jsou první, koho to napadlo.
 Jedenáctý měsíc přiletěl Cygnus.
 
 Téhož rána nastoupila na Dauntless nová první důstojnice. Nadporučík Elin
-Sarnow přišla s jedním kufrem a rozkazem, o který si sama požádala. Proč,
+Halvorsen přišla s jedním kufrem a rozkazem, o který si sama požádala. Proč,
 to neřekla.
 
 „Pane, Kontrola Brány hlásí podezřelý manifest," vyhrkl spojař, praporčík
@@ -255,7 +255,7 @@ pohraniční stanice a Rowan měl od vyplutí nepříjemný pocit mezi lopatkami
 „Kontakt," ohlásila Reyes. „Impelerový klín, stálý kurz, šalupa. Jde přímo
 po konvoji."
 
-„Jeden pirát na čtyři lodě a eskortu?" Sarnow se zamračila na plot.
+„Jeden pirát na čtyři lodě a eskortu?" Halvorsen se zamračila na plot.
 „Návnada, kapitáne."
 
 Bylo. Rowan nechal Karakala — tak se šalupa ohlašovala, vulgární
@@ -271,11 +271,11 @@ vzdala, Šakal utekl s hořícím zadním prstencem.
 
 Zajímavé přišlo potom.
 
-„Kapitáne, munice z vraku Hyeny," řekla Sarnow nad hlášením výsadkové čety.
+„Kapitáne, munice z vraku Hyeny," řekla Halvorsen nad hlášením výsadkové čety.
 „Imperiální výroba. Aktuální série, konzervační tuk z továrny. Tihle piráti
 fasují."
 
-Rowan se díval na sériová čísla a slyšel instruktorku Sarnow z Akademie,
+Rowan se díval na sériová čísla a slyšel instruktorku Halvorsen z Akademie,
 ačkoli ta stála dva kroky od něj a mlčela: *rok budete počítat
 obchodníky.* Počítal. Impelerové komponenty v Cygnusu.
 Čerstvá munice v pirátských zásobnících. Někdo destabilizoval Pomezí
@@ -304,10 +304,10 @@ Třicet minut pluli bok po boku, dva a půl milionu kilometrů od sebe,
 a Rowan čtyři hodiny předtím udělal jedinou věc, která mu později zachránila
 loď: rozhodl se tomu dojemnému příběhu nevěřit celý.
 
-„Sarnow. Kdyby ta loď nebyla to, co tvrdí — co by byla?"
+„Halvorsen. Kdyby ta loď nebyla to, co tvrdí — co by byla?"
 
 „Q-ship, kapitáne. Pomocný křižník, raketová lůžka pod kontejnery.
-Imperiální program přestavby. Komponenty z Cygnusu." Sarnow to řekla klidně,
+Imperiální program přestavby. Komponenty z Cygnusu." Halvorsen to řekla klidně,
 jako by četla předpověď počasí. „Pak nechci být blíž než dva miliony
 kilometrů. Zblízka obrana nestihne ani jeden protiraketový odpal."
 
@@ -383,7 +383,7 @@ Aurora nesla v záznamech budoucnost celé války; Hermes nesl čtrnáct lidí.
 
 „Spočítejte korekci," řekl Rowan.
 
-Sarnow se na něj podívala. „Kapitáne. Rozkazy říkají—"
+Halvorsen se na něj podívala. „Kapitáne. Rozkazy říkají—"
 
 „Rozkazy říkají zmapovat a vrátit se. Neříkají, kdy." Rowan se opřel
 v křesle. „A já nehodlám velet lodi, která poslouchá umírající lidi
@@ -420,7 +420,7 @@ z trosek titulek: AVALONSKÉ NÁMOŘNICTVO STŘÍLÍ DO CIVILISTŮ.
 „Třetí vlna, sedm kontaktů," hlásila Reyes. „Šest bojových profilů…
 a jeden nákladní trup. Letí uprostřed jejich sestavy. Transpondér mrtvý."
 
-„Nákladní loď v útočné sestavě." Sarnow se naklonila nad plot. „Buď nejhůř
+„Nákladní loď v útočné sestavě." Halvorsen se naklonila nad plot. „Buď nejhůř
 maskovaný zásobovací trup v dějinách, nebo—"
 
 „Nebo nás někdo potřebuje dostat na titulní stranu," řekl Rowan. Vzorec
@@ -458,7 +458,7 @@ hyperlimitu přistála imperiální úderná skupina a otevřela palbu bez
 výzvy, bez vyhlášení, bez pardonu. York padl s vlajkovou lodí v první
 salvě. Zbytek eskadry se rozpadl na hořící jednotlivce.
 
-Velitele tří lodí z Yorkovy eskadry podepsala na Akademii Sarnow a o místo
+Velitele tří lodí z Yorkovy eskadry podepsala na Akademii Halvorsen a o místo
 na Dauntless si kdysi požádala proto, že chtěla jednou vidět, co se stane
 potom.
 
@@ -492,7 +492,7 @@ Léčka. Vymyslel ji a z paluby IDS Pollux, která se vydávala za Vytrvalou,
 řídil imperiální kapitán Tadeo Arriaga, zdvořilý a přesný důstojník, který
 si všechno zapisoval. Byl to poslední Salazarův pokus zachytit záznamy dřív,
 než doletí domů. Bastion prošel kolem „zachránců" na vzdálenost, ze které se
-nedalo střílet, a Rowan jim popřál šťastnou cestu hlasem, o kterém mu Sarnow
+nedalo střílet, a Rowan jim popřál šťastnou cestu hlasem, o kterém mu Halvorsen
 později řekla, že by se jím dal řezat pancíř.
 
 Záznamy dorazily.
@@ -769,7 +769,7 @@ PŘÍMĚŘÍ PODEPSÁNO STOP VEŠKERÉ ÚTOČNÉ OPERACE OKAMŽITĚ PŘERUŠIT S
 
 Můstek Vladaře ztichl.
 
-„Kapitáne," řekla Sarnow velmi opatrně, „za rok ji dostaví. Podruhé tu
+„Kapitáne," řekla Halvorsen velmi opatrně, „za rok ji dostaví. Podruhé tu
 nebudeme."
 
 „Litera rozkazu: všechny útočné operace přerušit okamžitě," řekla Reyes.

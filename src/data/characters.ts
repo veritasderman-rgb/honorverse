@@ -33,7 +33,7 @@ export const CHARACTERS: Record<string, CharacterDef> = {
     },
   },
   xo: {
-    name: 'Elin Sarnow',
+    name: 'Elin Halvorsen',
     signed: true,
     roleKey: 'speaker.xo',
     bio: {
@@ -138,6 +138,41 @@ export const CHARACTERS: Record<string, CharacterDef> = {
         + 'learned to win on his own.',
     },
   },
+  lindqvist: {
+    name: 'Nora Lindqvistová',
+    nameEn: 'Nora Lindqvist',
+    signed: true,
+    roleKey: 'speaker.lindqvist',
+    bio: {
+      cs: 'Havlova zástupkyně. Zaskakuje, když je Chief na ošetřovně. Mluví '
+        + 'tiše a trochu se strojům omlouvá.',
+      en: 'Havel\'s deputy. Steps in when the Chief is in sickbay. Speaks '
+        + 'softly and apologises to the machinery a little.',
+    },
+  },
+  admiral: {
+    name: 'Dame Alice Wessexová',
+    nameEn: 'Dame Alice Wessex',
+    signed: true,
+    roleKey: 'speaker.admiral',
+    bio: {
+      cs: 'První námořní lordka. Třicet let služby ji naučilo říkat nejhorší '
+        + 'věci nejklidnějším hlasem.',
+      en: 'First Naval Lord. Thirty years in the service taught her to say '
+        + 'the worst things in the calmest voice.',
+    },
+  },
+  claymore: {
+    name: 'Ewan MacAllan',
+    signed: true,
+    roleKey: 'speaker.claymore',
+    bio: {
+      cs: 'Kapitán KNS Claymore. Cituje žalmy, rozkaz bere jako doporučení '
+        + 'a Impériu nezapomněl bratra.',
+      en: 'Captain of KNS Claymore. Quotes psalms, takes orders as advice '
+        + 'and has not forgiven the Empire for his brother.',
+    },
+  },
   skipper: {
     name: 'Benno Krail',
     signed: true,
@@ -155,7 +190,7 @@ export const CHARACTERS: Record<string, CharacterDef> = {
  * Podpis repliky v komunikaci: stálé postavy jménem i rolí, ostatní rolí.
  * `role` je už přeložený název role.
  */
-export function signature(id: string, role: string): string {
+export function signature(id: string, role: string, en = false): string {
   const ch = CHARACTERS[id]
-  return ch?.signed ? `${ch.name} · ${role.toLocaleLowerCase()}` : role
+  return ch?.signed ? `${en ? ch.nameEn ?? ch.name : ch.name} · ${role.toLocaleLowerCase()}` : role
 }

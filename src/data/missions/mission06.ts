@@ -102,7 +102,7 @@ export const mission06: Scenario = {
       ],
     },
     {
-      // Sarnow: čím se dá bránit
+      // Halvorsen: čím se dá bránit
       id: 'trg-talk-roll', once: true,
       conditions: [{ kind: 'time', t: 75 }],
       actions: [
@@ -228,7 +228,7 @@ export const mission06: Scenario = {
       ],
     },
     {
-      // Sarnow nerozhodne za hráče
+      // Halvorsen nerozhodne za hráče
       id: 'trg-talk-decide', once: true,
       conditions: [{ kind: 'time', t: 1860 }],
       actions: [
