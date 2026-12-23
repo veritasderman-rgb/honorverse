@@ -54,6 +54,13 @@ import { leaderTable } from './ui/leaderboardView'
 import type { Scenario, SimEvent, SimState } from './sim/types'
 import { VO_SILENT } from './data/voSilent'
 import { localizeEventText } from './data/localizeEvent'
+import { applyDok, dokZeStavu, nactiDok, ulozDok, zrusDok } from './ui/mezimise/dok'
+import { dokNabizi, shrnutiDoku, ukazDok } from './ui/mezimise/dokObrazovka'
+import { aplikujPostoj, POSTOJE, postojeViditelne, type Postoj } from './ui/mezimise/postoj'
+import { PrevahaPruh } from './ui/mezimise/prevahaPruh'
+import { denniScenar, jeDenni, jeVolnaBitva } from './ui/mezimise/denniScenar'
+import { ukazDenni, type StartDenni } from './ui/mezimise/denniObrazovka'
+import { bitvaBezi, bitvaSkoncila, novaBitva, sledujBitvu, vyzvyVolneBitvy } from './ui/mezimise/bitva'
 
 // Initialize Vercel Web Analytics
 inject()
@@ -80,13 +87,14 @@ const mobileHud = new MobileHud(plotContainer)
 const tutorial = new TutorialView(plotContainer)
 // 3D záběr významné salvy; three.js si stáhne sama, až když je co ukázat
 const bojkamera = new BojovaKamera(plotContainer, f => controller.setCompression(f))
+const prevahaPruh = new PrevahaPruh(plotContainer)
 const hud: HudView = {
   addEvents: e => {
     const evs = localizeEvents(e)
     panels.addEvents(evs); mobileHud.addEvents(evs); tutorial.addEvents(evs); voLinesOnEvents(evs)
     bojkamera.addEvents(evs)
   },
-  update: (s, ui, f) => { panels.update(s, ui, f); mobileHud.update(s, ui, f); tutorial.update(s, ui, f); bojkamera.update(s, ui) },
+  update: (s, ui, f) => { panels.update(s, ui, f); mobileHud.update(s, ui, f); tutorial.update(s, ui, f); bojkamera.update(s, ui); prevahaPruh.update(s) },
 }
 /** EN mutace textů eventů (viz data/localizeEvent) — aplikuje se centrálně
  *  před rozdáním do HUD, toastů, logů i tutorialu */
@@ -250,6 +258,9 @@ const uiDeps = { overlay, onTap }
 /** onReady po kampaňové přípravě rovnou spustí (briefing byl v přípravě) */
 let skipBriefing = false
 
+/** výchozí postoj flotily zvolený v přípravě mise */
+let postoj: Postoj = 'beze'
+
 /** spustí kampaňovou misi s veteránstvím flotily (C1), loadoutem (B1) a posádkou */
 function startCampaignMission(id: string, preset?: LoadoutId): void {
   const sc = SCENARIOS[id]
@@ -257,7 +268,8 @@ function startCampaignMission(id: string, preset?: LoadoutId): void {
   const clone = applyVeterancy(sc)         // klon s buffy veteránů
   applyLoadout(clone, preset ?? loadPreset()) // + zvolená výzbroj
   applyBonusRewards(clone, loadCleared())  // + kořist z bočních operací (plošiny + lodě)
-  bridge.startScenario(applyCrew(clone, loadCrew())) // volby, zranění, zkušenost
+  const vstup = applyCrew(applyDok(clone, nactiDok()), loadCrew()) // dok, volby, zranění, zkušenost
+  bridge.startScenario(aplikujPostoj(vstup, postoj))
   tutorial.start(id)                       // guided steps (má-li je mise a nebyl dokončen)
   track('mission_start', { loadout: preset ?? loadPreset() }, id)
 }
@@ -516,6 +528,7 @@ function showStarMap(): void {
     + `<button id="btn-story-toggle">${t('menu.story')}</button>`
     + `<button id="btn-hall-toggle">${t('menu.hall')}</button>`
     + `<button id="btn-skirmish">${t('menu.skirmish')}</button>`
+    + `<button id="btn-daily">${t('mezimise.denni.tlacitko')}</button>`
     + `<button id="btn-arcade" title="${esc(t('arcade.tip'))}">${t('menu.arcade')} (${arcadeLeft()})</button>`
     + `<button id="btn-fleet">${t('menu.fleet')}</button>`
     + `<button id="btn-crew">${t('menu.crew')}</button>`
@@ -543,6 +556,7 @@ function showStarMap(): void {
   // odchod z mapy: rozehrané vyprávění příběhu nesmí hrát přes další obrazovku
   const leave = (): void => { stopVo(); el.remove() }
   onTap(el.querySelector('#btn-skirmish'), () => { leave(); showSkirmishBuilder() })
+  onTap(el.querySelector('#btn-daily'), () => { leave(); ukazDenni(uiDeps, startDenni, showStarMap) })
   // arkáda: limit her — bez zbývajících her jen vysvětlení, mapa zůstává
   onTap(el.querySelector('#btn-arcade'), () => {
     if (!consumeArcadePlay()) {
@@ -659,6 +673,7 @@ function showFleetHall(): void {
   onTap(el.querySelector('#fl-reset'), () => {
     resetFleet()
     resetCrew() // restart kariéry maže i posádku
+    zrusDok()
     el.remove()
     showFleetHall()
   })
@@ -701,7 +716,7 @@ let runningState: SimState | null = null
 let lastAutosaveAt = 0
 
 function autosaveMission(state: SimState): void {
-  if (currentMissionId === 'skirmish' || currentMissionId === '' || state.outcome !== 'running') return
+  if (jeVolnaBitva(currentMissionId) || currentMissionId === '' || state.outcome !== 'running') return
   try {
     // events vyprázdnit: snapshotová dávka už je započtená ve statistice
     // i zobrazená — po obnově by se počítala (a ukazovala) podruhé
@@ -806,6 +821,14 @@ function showClassCard(classId: string): void {
   onTap(el.querySelector('#clscard-close'), () => el.remove())
 }
 
+/** start denní bitvy (stejné složení pro všechny, viz data/skirmish) */
+function startDenni(s: StartDenni): void {
+  setMenuBg(false)
+  const sc = novaBitva(denniScenar(s.bitva), s)
+  bridge.startScenario(sc)
+  track('mission_start', {}, 'skirmish')
+}
+
 function showSkirmishBuilder(): void {
   const cfg: SkirmishConfig = {
     player: { 'ca-bastion': 1, 'dd-vichr': 2 },
@@ -840,6 +863,7 @@ function showSkirmishBuilder(): void {
     + `<div class="sk-opts"><span>${t('sk.distance')}</span> ${ranges}</div>`
     + `<div class="sk-opts"><span>Seed:</span> <b id="sk-seed">${cfg.seed}</b> `
     + `<button id="sk-dice" title="${esc(t('sk.dice'))}">🎲</button></div>`
+    + `<div id="sk-vyzva"></div>`
     + `<div style="margin-top:14px">`
     + `<button id="sk-fight">${t('sk.fight')}</button> `
     + `<button id="sk-back">${t('prep.back')}</button></div>`
@@ -887,12 +911,13 @@ function showSkirmishBuilder(): void {
     cfg.seed = Math.floor(Math.random() * 1e9)
     el.querySelector('#sk-seed')!.textContent = String(cfg.seed)
   })
+  const vyzvy = vyzvyVolneBitvy(el.querySelector<HTMLElement>('#sk-vyzva')!, () => cfg.rangeKm)
   onTap(el.querySelector('#sk-back'), () => { el.remove(); showStarMap() })
   onTap(el.querySelector('#sk-fight'), () => {
     if (fleetTotal(cfg.player) === 0 || fleetTotal(cfg.enemy) === 0) return
     el.remove()
     setMenuBg(false)
-    bridge.startScenario(buildSkirmish(cfg))
+    bridge.startScenario(vyzvy.start(cfg))
     track('mission_start', {}, 'skirmish')
   })
   refresh()
@@ -1098,12 +1123,34 @@ function showMissionPrep(id: string): void {
     + `<div id="prep-lod"></div>`
     + `<div class="ld-row"><span>${t('prep.arms')}:</span> ${btns}</div>`
     + `<div id="ld-desc" class="dim">${t(`loadout.${sel}.desc`)}</div>`
+    + (postojeViditelne()
+      ? `<div class="mz-radek"><span>${t('mezimise.postoj.titul')}:</span> ` + POSTOJE.map(p =>
+        `<button class="${p === postoj ? 'active' : ''}" data-postoj="${p}">${t(`mezimise.postoj.${p}`)}</button>`).join('')
+        + `</div>` : '')
+    + `<div id="prep-dok"></div>`
     + `<div style="margin-top:12px"><button id="btn-start">${t('prep.start')}</button> `
     + (loadMissionSave()?.missionId === id
       ? `<button id="btn-resume" class="active">${t('prep.resume')} (${fmtTime(loadMissionSave()!.t)})</button> `
       : '')
     + `<button id="btn-prep-back">${t('prep.back')}</button></div>`,
   )
+  // co letí z doku; nevyužitý přídel jde ještě utratit
+  const dokRadek = (): void => {
+    const d = nactiDok()
+    const radek = el.querySelector<HTMLElement>('#prep-dok')!
+    const co = shrnutiDoku(d)
+    radek.innerHTML = co || dokNabizi(d)
+      ? `<div class="mz-radek"><span>${t('mezimise.dok.zDoku')}:</span> ${esc(co || '—')} `
+        + `<button id="btn-dok">${t('mezimise.dok.tlacitko')}</button></div>` : ''
+    onTap(radek.querySelector('#btn-dok'), () => ukazDok(uiDeps, dokRadek))
+  }
+  dokRadek()
+  el.addEventListener('click', e => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-postoj]')
+    if (!b) return
+    postoj = b.dataset.postoj as Postoj
+    el.querySelectorAll('[data-postoj]').forEach(x => x.classList.toggle('active', x === b))
+  })
   // video briefing (nebo statická scéna jako fallback)
   const media = briefingMedia(id)
   if (media) el.querySelector('#prep-media')?.appendChild(media)
@@ -1212,7 +1259,7 @@ function afterActionHtml(state: SimState, r: CombatStats): string {
 function showOutcome(state: SimState, talk: AfterScene | null = null): void {
   const win = state.outcome === 'win'
   // vyčištěná kampaňová mise odemkne další soustavu na mapě (ne volná bitva)
-  if (win && currentMissionId && currentMissionId !== 'skirmish') markCleared(currentMissionId)
+  if (win && currentMissionId && !jeVolnaBitva(currentMissionId)) markCleared(currentMissionId)
   const objs = state.objectives.map(o => {
     const mark = o.state === 'done' ? '■' : o.state === 'failed' ? '✗' : '□'
     return `<div class="obj ${o.state}">${mark} ${esc(objectiveText(currentMissionId, o.id, o.text))}</div>`
@@ -1229,6 +1276,9 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
     launched: stats.ourLaunched,
     hits: stats.ourHits,
   })
+  // výzva volné/denní bitvy: násobič a zápis pokusu (kampaně se netýká)
+  const bitva = jeVolnaBitva(currentMissionId) ? bitvaSkoncila(state, score.total) : null
+  if (bitva) score.total = bitva.skore
   // analytika: výsledek mise (anonymně — viz docs/ANALYTICS.md)
   track('mission_end', {
     win,
@@ -1237,10 +1287,13 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
     launched: stats.ourLaunched,
     hits: stats.ourHits,
     own_losses: state.ships.filter(s => s.side === 'player' && s.destroyed).length,
-  }, currentMissionId)
+  }, jeDenni(currentMissionId) ? 'skirmish' : currentMissionId)
 
   // volná bitva nemá skóre do žebříčku (jen rozbor + skóre pro info)
   const isSkirmish = currentMissionId === 'skirmish'
+  const denni = jeDenni(currentMissionId)
+  // do žebříčku z denní bitvy jen započítaný pokus
+  const bezZebricku = isSkirmish || (denni && !bitva?.zapocitany)
   // řádek skóre: překlad dle stabilního klíče složky (fallback český label)
   const scoreLine = (l: (typeof score.breakdown)[number]): string =>
     tf(`score.${l.key}`, { n: l.key === 'difficulty' ? fmtDec(l.n ?? 1) : l.n ?? 0 })
@@ -1249,7 +1302,7 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
       + `<div class="score-total">${t('outcome.score')}: <b>${score.total}</b></div>`
       + score.breakdown.map(l =>
         `<div class="row"><span>${esc(scoreLine(l))}</span><span class="${l.points >= 0 ? 'ok' : 'bad'}">${l.points >= 0 ? '+' : ''}${l.points}</span></div>`).join('')
-      + (isSkirmish ? '' :
+      + (bezZebricku ? '' :
         `<div class="lb-form">`
         + `<input id="lb-nick" maxlength="24" placeholder="${esc(t('lb.nickPh'))}" value="${esc(loadPref(NICK_KEY))}">`
         + `<input id="lb-email" maxlength="254" placeholder="${esc(t('lb.emailPh'))}" value="${esc(loadPref(EMAIL_KEY))}">`
@@ -1276,8 +1329,10 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
     + objs
     + afterActionHtml(state, controller.stats.report)
     + scoreHtml
+    + (bitva?.html ?? '')
     + (epilog ? `<div class="brief story story-epilog">${esc(epilog)}</div>` : '')
     + `<div style="margin-top:14px">`
+    + (win && !jeVolnaBitva(currentMissionId) && nactiDok() ? `<button id="btn-dok" class="active">${t('mezimise.dok.tlacitko')}</button> ` : '')
     + (talk ? `<button id="btn-talk">${t('crew.talk')}</button> ` : '')
     + `<button id="btn-again">${t('outcome.again')}</button> `
     + `<button id="btn-menu">${t('outcome.missionSelect')}</button>`
@@ -1318,6 +1373,11 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
         losses: state.ships.filter(s => s.side === 'player' && s.destroyed).length,
         launched: stats.ourLaunched, hits: stats.ourHits,
       })
+      if (sent !== 'ok' && denni && sent !== 'limit') {
+        // server denní bitvu (zatím) nepřijímá: místní výsledek stačí
+        result.innerHTML = `<span class="dim">${esc(t('mezimise.denni.bezServeru'))}</span>`
+        return
+      }
       if (sent !== 'ok') {
         submitBtn!.disabled = false
         const key = sent === 'limit' ? 'lb.limit' : sent === 'invalid' ? 'lb.invalid' : 'lb.failed'
@@ -1340,6 +1400,10 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
       }
     })()
   })
+  onTap(el.querySelector('#btn-dok'), () => {
+    el.style.display = 'none'
+    ukazDok(uiDeps, () => { el.style.display = '' })
+  })
   // rozhovor posádky po misi: nepřečtený se pustí sám nad výsledkem
   onTap(el.querySelector('#btn-talk'), () => talk?.open())
   if (talk?.unread) talk.open()
@@ -1347,6 +1411,7 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
   // VÝBĚR MISE = reload bez parametru → menu
   onTap(el.querySelector('#btn-again'), () => {
     if (isSkirmish) { el.remove(); showSkirmishBuilder(); return }
+    if (denni) { el.remove(); ukazDenni(uiDeps, startDenni, showStarMap); return }
     location.href = `${location.pathname}?mission=${encodeURIComponent(currentMissionId)}`
   })
   onTap(el.querySelector('#btn-menu'), () => {
@@ -1379,9 +1444,11 @@ bridge.onError = reason => {
 
 bridge.onReady = scenario => {
   errorShown = false
+  outcomeShown = false
   currentMissionId = scenario.id
+  bitvaBezi(scenario.id)
   // hudební sada mise (amb/battle-<id>.mp3); skirmish jede na výchozích stopách
-  audio.setMissionMusic(scenario.id === 'skirmish' ? null : scenario.id)
+  audio.setMissionMusic(jeVolnaBitva(scenario.id) ? null : scenario.id)
   // kadetský HUD: řídí ho NEJVĚTŠÍ hráčův trup — torpédoborce jedou
   // nalehko, od lehkého křižníku výš plná taktická výbava
   const maxRank = Math.max(0, ...scenario.ships
@@ -1417,7 +1484,8 @@ bridge.onSnapshot = (state, compression) => {
   }
   controller.handleSnapshot(state, compression)
   // autosave kampaně (~30 s) + stav pro okamžitý save při zavření stránky
-  if (state.outcome === 'running' && currentMissionId !== 'skirmish' && currentMissionId !== '') {
+  sledujBitvu(state)
+  if (state.outcome === 'running' && !jeVolnaBitva(currentMissionId) && currentMissionId !== '') {
     runningState = state
     if (performance.now() - lastAutosaveAt > 30_000) {
       lastAutosaveAt = performance.now()
@@ -1434,12 +1502,14 @@ bridge.onSnapshot = (state, compression) => {
     // jako výhra a stopVoLines() by ji umlčel dřív, než zazní
     clearVoLinesQueue()
     // kariérní deník flotily (C1): jen kampaň, ne volná bitva
-    if (currentMissionId !== 'skirmish') { recordMissionResult(state); ulozJizvy(state) }
+    if (!jeVolnaBitva(currentMissionId)) { recordMissionResult(state); ulozJizvy(state) }
     // vyhraná kampaňová mise = +1 arkádová hra (trvalý bonus nad session limit)
-    if (currentMissionId !== 'skirmish' && state.outcome === 'win') grantArcadeBonus()
-    const talk = currentMissionId !== 'skirmish' && SCENARIOS[currentMissionId]
+    if (!jeVolnaBitva(currentMissionId) && state.outcome === 'win') grantArcadeBonus()
+    const talk = !jeVolnaBitva(currentMissionId) && SCENARIOS[currentMissionId]
       ? afterMission(uiDeps, state, currentMissionId, loadCleared())
       : null
+    // po vyhrané kampaňové misi nový přídel do doku (starý tím končí)
+    if (state.outcome === 'win' && SCENARIOS[currentMissionId]) ulozDok(dokZeStavu(state, currentMissionId))
     showOutcome(state, talk)
     bojkamera.nabidniOkamzik(document.querySelector('#btn-again')?.parentElement ?? null)
   }
