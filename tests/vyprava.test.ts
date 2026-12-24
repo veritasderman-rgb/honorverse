@@ -1,0 +1,121 @@
+/** Výprava: mapa, ztráty, rozhodnutí a to, že cesta domů jde projít, ale ne zadarmo. */
+import { describe, expect, it } from 'vitest'
+import { HODNOTY } from '../src/bitva/data'
+import { dohraj, type Hrac } from '../src/bitva/rychle'
+import { STYL } from '../src/bitva/souper'
+import { LODE } from '../src/pomezi/data'
+import { TEXTY } from '../src/ui/texty/vyprava'
+import { platna, textZapisu } from '../src/ui/vyprava/obrazovka'
+import * as V from '../src/vyprava/pravidla'
+import type { StavVypravy } from '../src/vyprava/typy'
+import { lzeVolba, ROZHODNUTI, rozhodnuti, zvol } from '../src/vyprava/udalosti'
+
+/** jednoduchý velitel výpravy: opravuje, staví, těží a volí klidnější cestu */
+function projed(seed: number, obt: 0 | 1 | 2, hrac: Hrac, vidi: boolean): StavVypravy {
+  const s = V.novaVyprava(seed, obt)
+  for (let i = 0; i < 250 && !s.konec; i++) {
+    if (s.korist.length) { const k = s.korist[0]; if (V.korist(s, k.id, 'posadka')) V.korist(s, k.id, 'srot'); continue }
+    const c = V.cekaPovyseni(s)
+    if (c) { V.povys(s, c.lod.id, c.nabidka[0]); continue }
+    if (s.bitva) { V.poBitve(s, dohraj(V.bitvaVypravy(s), hrac, V.stylVypravy(s), vidi), vidi); continue }
+    if (s.udalost) { zvol(s, rozhodnuti(s.udalost)!.volby.find(v => lzeVolba(s, v))!.id); continue }
+    for (const l of s.lode) if (l.trup < HODNOTY[l.trida].trupMax * 0.7) V.oprav(s, l.id)
+    if (s.archa < 20) V.oprav(s, 'archa')
+    for (const t of ['ca-bastion', 'cl-sokol', 'dd-vichr']) if (s.ruda >= LODE[t].ruda + 25 && !V.postav(s, t)) break
+    if (V.uzel(s).zasoba && s.naskok > 1) { V.tez(s); continue }
+    if (s.palivo < V.cenaSkoku(s)) { V.sbirej(s); continue }
+    V.skoc(s, V.uzel(s).dal[i % V.uzel(s).dal.length])
+  }
+  return s
+}
+
+describe('Výprava: mapa a pravidla', () => {
+  it('z každého místa vede cesta k bráně a do každého se dá dostat', () => {
+    for (let i = 0; i < 40; i++) {
+      const s = V.novaVyprava(i * 77, 1)
+      expect(platna(JSON.parse(JSON.stringify(s)))).toBe(true)
+      for (const u of s.uzly) {
+        if (u.druh !== 'brana') expect(u.dal.length).toBeGreaterThan(0)
+        for (const j of u.dal) expect(s.uzly[j].sloupec).toBe(u.sloupec + 1)
+        if (u.sloupec) expect(s.uzly.some(x => x.dal.includes(u.id))).toBe(true)
+      }
+      expect(s.uzly.filter(u => u.sloupec === 5).some(u => u.druh === 'pristav')).toBe(true)
+    }
+  })
+  it('zdržování přivolá stíhače', () => {
+    const s = V.novaVyprava(3, 1)
+    while (!s.bitva) V.sbirej(s)
+    expect(s.bitva.druh).toBe('stihaci')
+    expect(V.obejdi(s)).toBe('nejde')
+    expect(V.skoc(s, V.uzel(s).dal[0])).toBe('ceka')
+  })
+  it('ztracená loď se nevrátí, kapitán se schopností ano', () => {
+    const s = V.novaVyprava(9, 1), l = s.lode[1]
+    l.kapitan.perky = ['hlidka']
+    s.bitva = { druh: 'boj' }
+    const t = V.bitvaVypravy(s), lide = s.lide
+    t.lode.find(a => a.id === l.id)!.stav = 'znicena'
+    t.vysledek = { vitez: 'my', jak: 'zniceni' }
+    const v = V.poBitve(s, t, true)
+    expect(v.ztraceno).toEqual([l.jmeno])
+    expect(s.padli).toContain(l.jmeno)
+    expect(s.lide).toBeGreaterThan(lide)
+    expect(s.volni.map(k => k.jmeno)).toContain(l.kapitan.jmeno)
+    s.ruda = 500
+    expect(V.postav(s, 'dd-vichr')).toBeNull()
+    expect(s.lode.at(-1)!.kapitan.jmeno).toBe(l.kapitan.jmeno)
+    expect(s.lode.at(-1)!.jmeno).not.toBe(l.jmeno)
+  })
+  it('zničená Kolébka znamená konec', () => {
+    const s = V.novaVyprava(4, 1)
+    s.bitva = { druh: 'obrana' }
+    const t = V.bitvaVypravy(s)
+    expect(t.ukol).toMatchObject({ druh: 'ochrana', lod: V.ID_ARCHY })
+    t.lode.find(a => a.id === V.ID_ARCHY)!.stav = 'znicena'
+    t.vysledek = { vitez: 'oni', jak: 'ukol' }
+    V.poBitve(s, t, true)
+    expect(s.konec).toEqual({ vyhra: false, jak: 'archa' })
+  })
+  it('výsledek bitvy bez velitele je pokaždé stejný', () => {
+    const s = V.novaVyprava(12, 1)
+    s.bitva = { druh: 'boj' }
+    expect(V.bezVelitele(s)).toEqual(V.bezVelitele(s))
+  })
+  it('dřívější volby se vracejí u brány', () => {
+    const s = V.novaVyprava(21, 1), sila = (): number => V.nepritel(s).reduce((n, l) => n + HODNOTY[l.trida].trupMax, 0)
+    s.kde = s.uzly.find(u => u.druh === 'brana')!.id
+    s.bitva = { druh: 'brana' }
+    const bez = sila()
+    s.stopy = ['klic', 'spojenci']
+    expect(sila()).toBeLessThan(bez)
+    expect(V.bitvaVypravy(s).posily[0].lode.length).toBe(2)
+  })
+})
+
+describe('Výprava: rozhodnutí', () => {
+  it('každé jde provést, má dva hlasy a texty v obou jazycích', () => {
+    for (const r of ROZHODNUTI) {
+      expect(r.hlasy[0]).not.toBe(r.hlasy[1])
+      for (const k of ['t', 'a', 'b']) expect(TEXTY[`vy.u.${r.id}.${k}`], `${r.id}.${k}`).toBeTruthy()
+      for (const v of r.volby) {
+        const s = V.novaVyprava(2, 1)
+        Object.assign(s, { ruda: 300, palivo: 60, lide: 90, udalost: r.id, padli: ['Rorýs'] })
+        while (s.lode.length < 4) V.pridejLod(s, 'dd-vichr')
+        expect(zvol(s, v.id), `${r.id}.${v.id}`).toBe(true)
+        expect(TEXTY[`vy.u.${r.id}.${v.id}`] && TEXTY[`vy.d.u.${r.id}.${v.id}.log`], `${r.id}.${v.id}`).toBeTruthy()
+        expect(textZapisu(s.denik.at(-1)!)).not.toMatch(/^vy\./)
+      }
+    }
+    for (const [k, v] of Object.entries(TEXTY)) { expect(v.cs, k).toBeTruthy(); expect(v.en, k).toBeTruthy() }
+  })
+})
+
+describe('Výprava: cesta domů', () => {
+  const doma = (obt: 0 | 1 | 2, h: Hrac, vidi: boolean): number => Array.from({ length: 6 }, (_, i) => projed(300 + i * 41, obt, h, vidi)).filter(s => s.konec?.vyhra).length
+  it('kdo jen posílá lodě proti sobě, nedoletí', () => { expect(doma(1, 'naivni', false)).toBeLessThanOrEqual(1) }, 120_000)
+  it('schopný velitel doletí většinou a deník vždy dává smysl', () => {
+    expect(doma(1, { um: 1, sum: 0 }, true)).toBeGreaterThanOrEqual(4)
+    const s = projed(77, 0, STYL.kapitani, false)
+    for (const z of s.denik) expect(textZapisu(z), z.klic).not.toMatch(/^vy\.|\{\w\}/)
+  }, 180_000)
+})

@@ -23,7 +23,7 @@ import { avatarHtml, esc, SHIP_IMAGES } from '../panels'
 import type { UiDeps } from '../posadka/rozhovor'
 import { casovani } from './casovani'
 import { filmovyZaber } from './film'
-import { rohy, SMER_Y, svet } from './prostor'
+import { rohy, ROZTEC, SMER_Y, svet } from './prostor'
 import type { Bojiste3D, HoloM, PoleM, Prehravka, SipkaM, VzhledMista } from './scena'
 import { ZvukBitvy } from './zvuk'
 
@@ -85,6 +85,10 @@ class Boj {
   private minule = performance.now()
   private zavreno = false
   private uceni = 0
+  private senzory = false
+  /** loď, kterou plán posílá na smrt: první stisk jen varuje */
+  private varovano = false
+  private poplach = false
   private rady = [t('tb.uceni1'), t('tb.uceni2'), t('tb.uceni3')]
   private kvalita = new Kvalita(jeTelefon() ? 1 : 0)
   private uklid: (() => void)[] = []
@@ -157,7 +161,12 @@ class Boj {
 
   /** po každé změně rozkazu: přepočítat předpověď a překreslit všechno */
   private srovnej(): void {
+    this.varovano = false
     this.predpoved = this.s.vysledek ? { s: this.s, u: [] } : proved(this.s, { ...this.videne(), ...this.plan }, this.navic)
+    const ohrozena = this.ohrozene().length > 0
+    if (ohrozena && !this.poplach) this.zvuk.poplach()
+    this.poplach = ohrozena
+    this.el.classList.toggle('poplach', ohrozena)
     this.sestavObraz()
     this.scena?.pole(this.pole)
     this.scena?.sipky(this.sipky)
@@ -285,7 +294,11 @@ class Boj {
       this.zadej(l, m.co === 'rusit' ? { a: 'rusit', koho: c.id } : { a: m.co, cil: c.id }, m.druha)
       return
     }
-    if (c.strana === 'my') { this.vyber = c.id; this.patro = this.tah(c).kam.l; this.zvuk.ui(0); this.srovnej(); return }
+    if (c.strana === 'my') {
+      // druhé klepnutí na vybranou loď její rozkaz zahodí
+      if (c.id === this.vyber && this.plan[c.id]) { delete this.plan[c.id]; this.rucne.delete(c.id) }
+      this.vyber = c.id; this.patro = this.tah(c).kam.l; this.zvuk.ui(0); this.srovnej(); return
+    }
     this.nad = c.id
     if (!l || l.civil) { this.srovnej(); return }
     // klepnutí na nepřítele: zblízka energie, jinak rakety
@@ -294,8 +307,12 @@ class Boj {
     this.zadej(l, { a: blizko ? 'energie' : 'salva', cil: c.id }, false)
   }
 
+  /** naše lodě, které podle předpovědi tohle kolo nepřežijí */
+  private ohrozene(): BLod[] { return this.s.vysledek ? [] : zive(this.s, 'my').filter(l => lodId(this.predpoved.s, l.id)?.stav === 'znicena') }
   private proved(): void {
     if (this.hra || this.film || this.s.vysledek) return
+    const o = this.ohrozene()
+    if (o.length && !this.varovano) { this.varovano = true; this.hlaska = tf('tb.varovani', { l: o.map(jm).join(', ') }); this.zvuk.ui(2); this.rozkazy(); return }
     const s0 = this.s
     s0.velitele.xo -= this.navic.druha ? 1 : 0
     s0.velitele.engineer -= this.navic.tah?.length ?? 0
@@ -406,6 +423,7 @@ class Boj {
     const g = this.kontext(), s = this.s, pred = this.predpoved.s, tel = document.body.classList.contains('phone')
     if (!this.scena) this.plocha(g)
     if (s.vysledek) return
+    if (this.senzory) this.dostrely(g)
     // štítky letících salv; ty, co by se překryly, se rozestoupí
     const stitky = s.salvy.map(v => ({ v, q: this.kdeSalva(v) })).filter(a => a.q.m > 0).sort((a, b) => a.q.y - b.q.y)
     const hotove: { x: number; y: number }[] = []
@@ -446,6 +464,20 @@ class Boj {
         this.napis(g, o.kratky, q.x, q.y - 22, o.lze ? '#7dffb0' : '#8ba0ab')
         if (o.lze) { g.strokeStyle = '#7dffb0'; g.lineWidth = 1.5; g.setLineDash([5, 4]); g.beginPath(); g.arc(q.x, q.y, 11 + 9 * q.m, cas, cas + 6.3); g.stroke(); g.setLineDash([]) }
       }
+    }
+  }
+
+  /** kruhy dostřelu kolem místa, kam vybraná loď letí: energie, jedno kolo, dolet */
+  private dostrely(g: CanvasRenderingContext2D): void {
+    const l = this.nad !== null ? lodId(this.s, this.nad) : this.lod()
+    if (!l || l.stav !== 'boj') return
+    const kam = l.strana === 'my' ? this.tah(l).kam : this.videne()[l.id]?.kam ?? l, [x, y, z] = svet(kam)
+    for (const [d, barva, popis] of [[2.5, '#ff8d78', t('tb.a.energie')], [4.5, '#ffd98a', t('tb.jednoKolo')], [9.5, '#8fd2ff', t('tb.dolet')]] as const) {
+      g.strokeStyle = barva; g.globalAlpha = 0.75; g.lineWidth = 1.3; g.setLineDash([6, 6]); g.beginPath()
+      for (let i = 0; i <= 72; i++) { const a = i / 72 * 6.2832, q = promitni(this.ted, this.p, [x + Math.cos(a) * d * ROZTEC, y, z + Math.sin(a) * d * ROZTEC]); if (i) g.lineTo(q.x, q.y); else g.moveTo(q.x, q.y) }
+      g.stroke(); g.setLineDash([])
+      const q = promitni(this.ted, this.p, [x + Math.cos(-1.1) * d * ROZTEC, y, z + Math.sin(-1.1) * d * ROZTEC])
+      g.globalAlpha = 1; this.pismo(g, 11); this.napis(g, popis, q.x, q.y - 8, barva)
     }
   }
 
@@ -521,7 +553,7 @@ class Boj {
       + `<span title="${esc(t('tb.ztratyTip'))}"><small>${t('tb.ztraty')}</small><i class="my">${t('tb.my')} ${ztrata(s, 'my')}</i> <i class="oni">${t('tb.oni')} ${ztrata(s, 'oni')}</i></span>`
       + (zal('my') + zal('oni') ? `<span><small>${tf('tb.zaloha', { n: '' }).trim()}</small><i class="my">${zal('my')}</i> <i class="oni">${zal('oni')}</i></span>` : '')
       + s.posily.map(a => `<span class="${a.lode[0]?.strana ?? 'my'}">${tf('tb.posily', { n: a.kolo })}</span>`).join('')
-      + `<button data-a="pohled">${t('tb.pohled')}</button><button data-a="nechat">${t('tb.nechat')}</button>`
+      + `<button data-a="senzory" class="${this.senzory ? 'active' : ''}" title="${esc(t('tb.senzoryTip'))}">${t('tb.senzory')}</button><button data-a="pohled">${t('tb.pohled')}</button><button data-a="nechat">${t('tb.nechat')}</button>`
   }
   private popisAkce(a: Akce): string {
     const c = 'cil' in a ? lodId(this.s, a.cil) : a.a === 'rusit' ? lodId(this.s, a.koho) : undefined
@@ -555,7 +587,7 @@ class Boj {
   private provest(): void {
     const bezi = !!this.hra
     this.el.querySelector('.tb-provest')!.innerHTML = this.s.vysledek ? '' : bezi ? `<button data-a="preskoc">${t('tb.rychlost')}</button>`
-      : `<button data-a="navrh" title="${esc(t('tb.navrhTip'))}">${t('tb.navrh')}</button><button class="tb-go" data-a="proved">${t('tb.provest')}</button>`
+      : `<button data-a="navrh" title="${esc(t('tb.navrhTip'))}">${t('tb.navrh')}</button><button class="tb-go${this.varovano ? ' pozor' : ''}" data-a="proved">${t(this.varovano ? 'tb.presto' : 'tb.provest')}</button>`
   }
 
   /** co na loď v tomhle kole čeká, slovy a čísly */
@@ -694,10 +726,12 @@ class Boj {
       if (this.film) { if (e.key === 'Escape') this.prehraj(); else return }
       else if (this.hra) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') this.hra.t = this.hra.p.c.delka; else return }
       else if (n >= 1 && n <= moje.length) { this.miri = null; this.klikLod(moje[n - 1]) }
+      else if (e.key === 'Tab') { const i = moje.findIndex(l => l.id === this.vyber), d = moje[(i + (e.shiftKey ? moje.length - 1 : 1)) % moje.length]; if (d) { this.miri = null; this.klikLod(d) } }
       else if (e.key === 'q' || e.key === 'Q') this.otoc(-1)
       else if (e.key === 'e' || e.key === 'E') this.otoc(1)
       else if (e.key === 'r' || e.key === 'R') this.vyska(1)
       else if (e.key === 'f' || e.key === 'F') this.vyska(-1)
+      else if (e.key === ' ') this.prepniSenzory()
       else if (e.key === 'Escape') { this.miri = null; this.srovnej() }
       else if (e.key === 'Enter' && (e.target as Element).tagName !== 'BUTTON') this.proved()
       else return
@@ -738,11 +772,20 @@ class Boj {
       case 'nahoru': this.vyska(1); break
       case 'dolu': this.vyska(-1); break
       case 'zrusit': this.miri = null; this.srovnej(); break
-      case 'pohled': this.cil = this.celek(); break
+      case 'pohled': this.senzory = false; this.el.classList.remove('senzory'); this.cil = this.celek(); this.srovnej(); break
+      case 'senzory': this.prepniSenzory(); break
       case 'nechat': this.nechat(); break
       case 'film': this.prehraj(); break
       case 'uceni': this.uceni++; if (!this.v.rady) try { localStorage.setItem(KLIC_UCENI, String(this.uceni)) } catch { /* bez úložiště */ } this.srovnej(); break
     }
+  }
+  /** velitelský přehled: kolmo shora, potlačený obraz, dostřely vybrané lodi */
+  private prepniSenzory(): void {
+    this.senzory = !this.senzory
+    this.el.classList.toggle('senzory', this.senzory)
+    this.cil = this.senzory ? { ...this.celek(), yaw: 0, sklon: 1.45, d: this.celek().d * 1.02 } : this.celek()
+    this.zvuk.ui(0)
+    this.srovnej()
   }
   private nechat(): void {
     if (this.hra || this.s.vysledek) return

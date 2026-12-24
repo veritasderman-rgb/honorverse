@@ -369,6 +369,9 @@ export function nasad(s: Bitva, u?: Udalost[]): void {
 export const ztrata = (s: Bitva, k: Str): number => s.lode.filter(l => l.strana === k)
   .reduce((n, l) => n + (l.stav === 'boj' || l.stav === 'odletela' ? Math.max(0, l.trup0 - l.trup) : l.trup0), 0)
 
+/** co straně zbývá k boji: trup a salvy lodí, které ještě stojí */
+export const zbyvaSily = (s: Bitva, k: Str): number => [...zive(s, k), ...s.zaloha.filter(l => l.strana === k)].filter(l => !l.civil).reduce((n, l) => n + l.trup + salvaLodi(l), 0)
+
 function rozhodni(s: Bitva): Bitva['vysledek'] {
   const boj = (k: Str): BLod[] => zive(s, k).filter(l => !l.civil)
   if (s.ukol.druh === 'ochrana') {
@@ -396,7 +399,9 @@ function rozhodni(s: Bitva): Bitva['vysledek'] {
     if (s.ukol.druh === 'zajeti' || s.ukol.druh === 'prulom') return { vitez: 'oni', jak: 'cas' }
     // po posledním kole ustupuje, kdo je na tom hůř; při podobných ztrátách útočník
     const u = s.utocnik, o = druha(u)
-    return { vitez: ztrata(s, o) > 1.5 * ztrata(s, u) && ztrata(s, o) > 3 ? u : o, jak: 'cas' }
+    // proti drtivé přesile se obránce neudrží jen tím, že uhýbá
+    const drti = zbyvaSily(s, u) >= 2.2 * zbyvaSily(s, o)
+    return { vitez: drti || (ztrata(s, o) > 1.5 * ztrata(s, u) && ztrata(s, o) > 3) ? u : o, jak: 'cas' }
   }
   return null
 }

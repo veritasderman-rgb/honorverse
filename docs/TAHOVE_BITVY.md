@@ -1,0 +1,74 @@
+# Tahové bitvy, Výprava a Dobývání Pomezí
+
+Tři režimy z prosince 2026. Vznikly z jedné výtky: hráč pošle lodě proti sobě a vyhraje větší flotila.
+
+## Co ukázalo měření staré bitvy
+
+`scripts/audit-vliv.mts` pustí každou misi kampaně s nečinným hráčem, s „línou“ taktikou (všichni na nejbližšího) a s jednoduchým taktikem.
+
+- Nečinný hráč vyhrál jen misi 8 a vedlejší operaci 1, obě pokaždé. V misi 8 rozkazy dokonce škodily (nečinný 100 %, taktik 40 %).
+- Ve většině porovnatelných misí dopadl líný stejně jako taktik, lišily se jen ztráty.
+- Část misí automatičtí hráči neumí vůbec, tam audit nic neříká.
+
+Kampaň se tu neměnila. Nové režimy mají vlastní bitvu.
+
+## Z čeho jsme se učili
+
+| Hra | Co si bereme |
+|---|---|
+| Into the Breach | nepřítel ukáže záměr předem, nic nehází kostkou, předpověď je přesná |
+| BattleStar Galactica Deadlock, Frozen Synapse | obě strany táhnou naráz, rozhoduje odhad místa |
+| Homeworld | třetí rozměr, putující flotila, zajímání lodí, malovaná obloha, pohled senzorů |
+| FTL | cesta s volbou, stíhači v zádech, každá oprava něco stojí |
+| Star Trek | rada na můstku, dva hlasy proti sobě, velitelský deník, štíty |
+
+Bereme principy. Jména, lodě, tvary ani texty cizích děl ve hře nejsou a nesmějí být.
+
+## Tahová bitva (`src/bitva`, `src/ui/bitva`)
+
+Deska z šestiúhelníků ve třech výškách, nejvýš 9 kol. Každá loď dostane pole, výšku, natočení a jednu akci. Pak se provede: pohyb, energetické zbraně, dopad raket, nové salvy.
+
+Co rozhoduje víc než počet lodí:
+
+1. **Natočení.** Plnou salvu pálí bok a jen bok má štít. Příď a záď dostávají dvojnásob.
+2. **Souběh.** Obrana sestřelí za kolo jen určitý počet raket. Salva zdálky letí dvě kola, zblízka jedno, a tak se dá načasovat společný dopad.
+3. **Odvalení.** Klín zastaví vše z vlastní výšky, třikrát za bitvu. Shora a zdola je loď naopak odkrytá.
+4. **Místo.** Oběžná dráha (zlatá pole) dává body, měsíce kryjí zblízka, asteroidy půlí salvy.
+5. **Posádka.** Druhá akce, přesměrování salvy, nouzový tah, zahlcení kanálů.
+
+`proved(stav, tahy)` je čistá funkce. Stejná počítá předpověď u lodí i skutečné kolo, takže se nikdy nerozejdou.
+
+Pravidla, která při měření jen brzdila a jsou pryč: planeta uprostřed desky (schovávačka), skrytá ochrana klínem při strmé palbě, zákaz odvalit se dvakrát po sobě, výjimka pro energii strmě nahoru.
+
+### Kolik záleží na hráči (automatičtí hráči, vyrovnané i slabší sestavy)
+
+| Hráč | Výhry |
+|---|---|
+| pošle lodě proti sobě | 0 až 7 % |
+| kapitáni bez velitele | asi 35 % |
+| velitel, který čte záměry nepřítele | asi 75 % |
+
+Čísla jsou z desítek bitev na sestavu, ne z hraní lidí. Hlídají je `tests/bitva.test.ts` a `tests/vyprava.test.ts`.
+
+## Výprava (`src/vyprava`, `src/ui/vyprava`)
+
+Archa Kolébka letí devíti skoky domů. Flotila, škody i kapitáni přecházejí z bitvy do bitvy. Náskok před stíhači ubývá těžbou a zdržováním. Šestnáct rozhodnutí na můstku má vždy dva hlasy proti sobě a cenu složenou z dat, ne z textu. Některá se vrátí u brány (`stopy`). Deník se píše ze skutečných událostí.
+
+## Operace (`src/bitva/operace.ts`)
+
+Osm ručně postavených bitev, každá na jeden trik. Test hlídá, že žádnou nevyhraje útok „všichni dopředu“ a že každou jde vyhrát.
+
+## Dobývání Pomezí (`src/pomezi`, `src/ui/pomezi`)
+
+Stavba a boj o sektor. Bitvy se hrají stejnou tahovou bitvou. Před bitvou hráč vidí přesný výsledek bez sebe, po bitvě rozdíl. Moduly, kapitáni se schopnostmi, odříznutá soustava vyrábí polovinu, na pomoc letí lodě ze sousedství.
+
+## Grafika
+
+- Planeta pod bojištěm se jednou spočítá na grafice do dvou textur a pak se jen osvětluje (`src/ui/bitva/planeta.ts`): oceán, poušť, skála, láva, led, plyn, u části noční strana.
+- Modely `kolebka`, `dul`, `rafinerie`, `habitat`, `laborator`, `pevnost` staví Blender (`tools/blender/stavby.py`).
+- Bez WebGL se stejná data kreslí na plochu.
+
+## Co není ověřené
+
+- Plynulost na skutečné grafické kartě a na telefonu. Testovalo se softwarovým vykreslováním.
+- Obtížnost pro živé hráče.

@@ -62,12 +62,15 @@ describe('Pomezí: na hráči záleží', () => {
   it('nečinný ani ten, kdo jen staví doma, nevyhraje ani proti chudším soupeřům', () => {
     expect(vyher('necinny', 'lehka')).toBe(0)
     expect(vyher('stavitel', 'lehka')).toBe(0)
-  })
+  }, 60_000)
   it('rozumný velitel proti rovnocenným většinou vyhraje a proti bohatším má šanci', () => {
     expect(vyher('rozumny', 'stredni')).toBeGreaterThanOrEqual(8)
     const t = vyher('rozumny', 'tezka')
     expect(t).toBeGreaterThanOrEqual(3)
-  })
+  }, 180_000)
+  it('velení v bitvách pomáhá: kdo je vede sám, vyhrává aspoň stejně často', () => {
+    expect(vyher('velitel', 'stredni')).toBeGreaterThanOrEqual(vyher('rozumny', 'stredni'))
+  }, 240_000)
 })
 
 describe('Pomezí: pravidla', () => {

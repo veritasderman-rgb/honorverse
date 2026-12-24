@@ -37,6 +37,8 @@ export class ZvukBitvy {
   }
   /** skok hyperprostorem */
   skok(): void { this.sum(80, 2400, 1.1, 0.3, 0.6); this.ton(55, 440, 1.0, 0.12, 'sawtooth'); this.sum(1800, 60, 1.6, 0.34, 0.4, 1.0); this.ton(180, 34, 1.5, 0.3, 'sine', 1.0) }
+  /** loď je v tomhle plánu odepsaná */
+  poplach(): void { for (let i = 0; i < 3; i++) { this.ton(392, 588, 0.42, 0.09, 'square', i * 0.52); this.ton(196, 294, 0.42, 0.06, 'sawtooth', i * 0.52) } }
   konec(vyhra: boolean): void {
     (vyhra ? [261.6, 329.6, 392, 523.3] : [220, 207.7, 174.6, 130.8]).forEach((f, i) => { this.ton(f, f, 1.4, 0.07, 'triangle', i * 0.16); this.ton(f / 2, f / 2, 1.6, 0.05, 'sawtooth', i * 0.16) })
   }
