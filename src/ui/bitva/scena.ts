@@ -1,0 +1,460 @@
+/**
+ * Bojiště tahové bitvy ve 3D. Stav bitvy jen zobrazuje: lodě stojí na polích
+ * ve třech výškách, mezi koly visí v prostoru letící salvy a provedené kolo
+ * se přehraje z událostí, které vrátila pravidla. Přehrávání je čistá funkce
+ * času, takže stejný kód pouští kolo naživo i filmový záznam.
+ */
+import * as T from 'three'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { lodId, planeta } from '../../bitva/pravidla'
+import type { Bitva, BLod, Bod, Salva, Udalost } from '../../bitva/typy'
+import { HVEZDA, OHEN, PRSTENEC, Stuhy, VLNA, Zare } from '../bojkamera/efekty'
+import { klinCas, nactiSablonu, nastavKlin, postavLod, vzhledModelu, zrusLod, type Lod3D, type Sablona } from '../bojkamera/lode'
+import { Povrchy } from '../bojkamera/materialy'
+import { STUPNE } from '../bojkamera/kvalita'
+import { MODELY, type Zar } from '../bojkamera/pravidla'
+import { odrazy } from '../bojkamera/prostredi'
+import { FOV, oko, posun, type Platno, type Pohled } from '../mapa/kamera'
+import { balvan, hmotaAtmosfery, hmotaHvezdy, planetaTextura, postavOblohu, zareTextura } from '../pomezi/telesa'
+import { hash } from '../pomezi/geometrie'
+import { ROZTEC, SMER_Y, svet } from './prostor'
+import { casovani, type Casy } from './casovani'
+
+export interface VzhledMista { hvezda: string; planeta: string; plyn: boolean; zivot: number; seed: number; zarOni: Zar }
+
+const VEL = 0.62
+const B = {
+  my: new T.Color(0x7fd0ff), oni: new T.Color(0xff8a55), bila: new T.Color(0xffffff), tepla: new T.Color(0xffc27a), stit: new T.Color(0x66b8ff),
+  klin: new T.Color(0x8fb8ff), zelena: new T.Color(0x7dffb0), zlata: new T.Color(0xffd070),
+}
+const V = (x = 0, y = 0, z = 0): T.Vector3 => new T.Vector3(x, y, z)
+const v3 = (b: Bod): T.Vector3 => { const [x, y, z] = svet(b); return V(x, y, z) }
+const hlad = (u: number): number => { const x = Math.min(1, Math.max(0, u)); return x * x * (3 - 2 * x) }
+const mezi01 = (u: number): number => Math.min(1, Math.max(0, u))
+
+interface Kus { l: Lod3D; odval: number; zhasla: number; otres: number }
+export interface Prehravka { s0: Bitva; s1: Bitva; u: Udalost[]; c: Casy }
+
+export class Bojiste3D {
+  private r: T.WebGLRenderer
+  private scena = new T.Scene()
+  readonly kamera = new T.PerspectiveCamera(FOV, 1, 1, 9000)
+  private skladac: EffectComposer
+  private zare = new Zare(1400)
+  private stuhy = new Stuhy(14000)
+  private povrchy: Povrchy
+  private nebe: T.Group
+  private planetaM: T.Object3D[] = []
+  private bedny = new Map<string, T.Mesh>()
+  private sablony = new Map<string, Sablona | null>()
+  private lode = new Map<number, Kus>()
+  private vraky: { p: T.Vector3; k: number; seed: number }[] = []
+  private zahodit: { dispose(): void }[] = []
+  private stupen = 0
+  private konec = false
+  private cas = 0
+  /** otřes obrazu po zásahu */
+  private otres = 0
+  hotovo: Promise<void>
+
+  constructor(platno: HTMLCanvasElement, private s: Bitva, private v: VzhledMista, private telefon: boolean) {
+    this.r = new T.WebGLRenderer({ canvas: platno, antialias: true, powerPreference: 'high-performance' })
+    this.r.toneMapping = T.ACESFilmicToneMapping
+    this.r.toneMappingExposure = 1.4
+    this.r.setClearColor(0x02050a, 1)
+    this.povrchy = new Povrchy(telefon, import.meta.env.BASE_URL)
+    this.nebe = postavOblohu(telefon, this.zahodit)
+    odrazy(this.r, this.scena, v.hvezda, v.planeta)
+    this.scena.environmentIntensity = 0.8
+    const slunce = new T.DirectionalLight(new T.Color(v.hvezda).lerp(new T.Color(0xffffff), 0.45), 3.6)
+    slunce.position.set(-1, 0.55, -0.75)
+    const druhe = new T.DirectionalLight(0x5f93d8, 1.1)
+    druhe.position.set(0.8, 0.5, 1)
+    this.scena.add(slunce, druhe, this.nebe, this.zare.mesh, this.stuhy.mesh)
+    this.mista()
+    const cil = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: telefon ? 0 : 4 })
+    this.skladac = new EffectComposer(this.r, cil)
+    this.skladac.addPass(new RenderPass(this.scena, this.kamera))
+    this.skladac.addPass(new UnrealBloomPass(new T.Vector2(4, 4), 0.55, 0.6, 0.92))
+    this.skladac.addPass(new OutputPass())
+    this.hotovo = this.nacti()
+  }
+
+  // ---------- stavba ----------
+
+  private mista(): void {
+    const koule = new T.SphereGeometry(1, 64, 40), zt = zareTextura()
+    this.zahodit.push(koule, zt)
+    // hvězda daleko za bojištěm
+    const mh = hmotaHvezdy(this.v.hvezda, hash(`${this.v.seed}`)), hv = new T.Mesh(koule, mh)
+    hv.position.set(-1500, 620, -1900)
+    hv.scale.setScalar(150)
+    const ms = new T.SpriteMaterial({ map: zt, color: this.v.hvezda, blending: T.AdditiveBlending, depthWrite: false })
+    const sp = new T.Sprite(ms)
+    sp.position.copy(hv.position)
+    sp.scale.setScalar(1500)
+    this.scena.add(hv, sp)
+    this.zahodit.push(mh, ms)
+    const p = planeta(this.s)
+    if (p) {
+      const velka = this.s.teren.filter(t => t.t === 'planeta').length > 1, k = velka ? ROZTEC * 1.32 : ROZTEC * 0.46
+      const tex = planetaTextura(this.v.planeta, this.v.seed % 1000, this.v.plyn)
+      const mp = new T.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0 })
+      const m = new T.Mesh(koule, mp), [x, , z] = svet({ ...p, l: 0 })
+      m.position.set(x, 0, z)
+      m.scale.setScalar(k)
+      m.rotation.z = 0.35
+      this.planetaM.push(m)
+      this.scena.add(m)
+      this.zahodit.push(tex, mp)
+      if (this.v.zivot > 0 || this.v.plyn) {
+        const ma = hmotaAtmosfery(this.v.plyn ? 1 : this.v.zivot), a = new T.Mesh(koule, ma)
+        a.position.copy(m.position)
+        a.scale.setScalar(k * 1.05)
+        this.scena.add(a)
+        this.zahodit.push(ma)
+      }
+      if (this.v.plyn || hash(`${this.v.seed}prsten`) < 0.3) this.prstenec(m.position, k)
+    }
+    const ast = this.s.teren.filter(t => t.t === 'asteroidy')
+    if (ast.length) {
+      const g = balvan(), m = new T.MeshStandardMaterial({ color: 0x9a8a76, roughness: 1, flatShading: true })
+      const n = this.telefon ? 14 : 26, im = new T.InstancedMesh(g, m, ast.length * n), o = new T.Object3D()
+      ast.forEach((t, i) => {
+        const [x, , z] = svet({ ...t, l: 0 })
+        for (let j = 0; j < n; j++) {
+          const k = `${t.q}|${t.r}|${j}`, a = hash(k) * 6.283, d = Math.sqrt(hash(`d${k}`)) * ROZTEC * 0.5
+          o.position.set(x + Math.cos(a) * d, (hash(`v${k}`) - 0.5) * 46, z + Math.sin(a) * d)
+          o.rotation.set(a * 5, a * 3, a)
+          o.scale.setScalar(0.5 + hash(`s${k}`) ** 3 * 4.2)
+          o.updateMatrix()
+          im.setMatrixAt(i * n + j, o.matrix)
+        }
+      })
+      this.scena.add(im)
+      this.zahodit.push(g, m, im)
+    }
+  }
+
+  private prstenec(p: T.Vector3, k: number): void {
+    const g = new T.RingGeometry(k * 1.35, k * 2.1, 128, 1)
+    const m = new T.ShaderMaterial({
+      transparent: true, side: T.DoubleSide, depthWrite: false, uniforms: { b: { value: new T.Color(this.v.planeta).lerp(new T.Color(0xffffff), 0.4) }, r: { value: new T.Vector2(k * 1.35, k * 2.1) } },
+      vertexShader: 'varying vec3 P;void main(){P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader: `varying vec3 P;uniform vec3 b;uniform vec2 r;float h(float x){return fract(sin(x*91.7)*4375.5);}
+float n(float x){float i=floor(x);return mix(h(i),h(i+1.),smoothstep(0.,1.,fract(x)));}
+void main(){float u=(length(P.xy)-r.x)/(r.y-r.x);float a=(n(u*14.)*.5+n(u*47.)*.35+n(u*130.)*.15);a*=smoothstep(0.,.06,u)*smoothstep(1.,.85,u)*(u>.58&&u<.64?.12:1.);gl_FragColor=vec4(b*.75,a*.42);}`,
+    })
+    const o = new T.Mesh(g, m)
+    o.position.copy(p)
+    o.rotation.set(-Math.PI / 2 + 0.28, 0.16, 0)
+    this.scena.add(o)
+    this.zahodit.push(g, m)
+  }
+
+  private async nacti(): Promise<void> {
+    const vse = [...this.s.lode, ...this.s.zaloha, ...this.s.posily.flatMap(p => p.lode)]
+    const modely = [...new Set(vse.map(l => (l.stanice ? 'pevnost' : MODELY[l.trida])))]
+    await Promise.all(modely.map(async m => {
+      try {
+        const [x] = await Promise.all([nactiSablonu(m, import.meta.env.BASE_URL, this.telefon), this.povrchy.priprav(vzhledModelu(m).styl)])
+        this.sablony.set(m, x)
+      } catch { this.sablony.set(m, null) }
+    }))
+    if (!this.konec) this.stav(this.s)
+  }
+
+  private kus(l: BLod): Kus | null {
+    let k = this.lode.get(l.id)
+    if (k) return k
+    const s = this.sablony.get(l.stanice ? 'pevnost' : MODELY[l.trida])
+    if (!s) return null
+    const zar: Zar = l.strana === 'my' ? 'avalon' : this.v.zarOni
+    const d = postavLod(s, zar, this.povrchy, this.telefon)
+    d.skupina.scale.setScalar(VEL * (l.stanice ? 0.85 : 1))
+    d.skupina.position.copy(v3(l))
+    d.skupina.rotation.y = SMER_Y(l.smer)
+    this.scena.add(d.skupina)
+    k = { l: d, odval: 0, zhasla: 0, otres: 0 }
+    this.lode.set(l.id, k)
+    return k
+  }
+
+  /** ustálený stav mezi koly */
+  stav(s: Bitva): void {
+    this.s = s
+    for (const l of s.lode) {
+      const k = this.kus(l)
+      if (!k) continue
+      const zije = l.stav === 'boj' || l.stav === 'zajata'
+      k.l.skupina.visible = zije
+      if (l.stav === 'znicena' && !this.vraky.some(w => w.seed === l.id)) this.vraky.push({ p: v3(l), k: k.l.meritko, seed: l.id })
+    }
+    const zbyle = new Set(s.bedny.map(b => `${b.q}|${b.r}|${b.l}`))
+    for (const b of s.bedny) {
+      const kl = `${b.q}|${b.r}|${b.l}`
+      if (this.bedny.has(kl)) continue
+      const g = new T.BoxGeometry(5, 3.4, 3.4), m = new T.MeshStandardMaterial({ color: 0xc89a3c, roughness: 0.6, metalness: 0.4 }), o = new T.Mesh(g, m)
+      o.position.copy(v3(b))
+      this.scena.add(o)
+      this.bedny.set(kl, o)
+      this.zahodit.push(g, m)
+    }
+    for (const [k, o] of this.bedny) o.visible = zbyle.has(k)
+  }
+
+  velikost(p: Platno, stupen: number): void {
+    this.stupen = stupen
+    const pr = Math.min(devicePixelRatio || 1, STUPNE[stupen].rozliseni)
+    this.r.setPixelRatio(pr)
+    this.r.setSize(p.w, p.h, false)
+    this.skladac.setPixelRatio(pr)
+    this.skladac.setSize(p.w, p.h)
+    this.kamera.aspect = p.w / p.h
+    const o = posun(p)
+    if (o.x || o.y) this.kamera.setViewOffset(p.w, p.h, -o.x, -o.y, p.w, p.h)
+    else this.kamera.clearViewOffset()
+    this.kamera.updateProjectionMatrix()
+  }
+
+  /** poloha lodi v čase přehrávky; mimo ni stojí na svém poli */
+  private pozice(l: BLod, p: Prehravka | null, t: number): { b: T.Vector3; y: number; tah: number } {
+    const e = p?.u.find(a => a.e === 'pohyb' && a.lod === l.id)
+    if (!p || !e || e.e !== 'pohyb') { const z = p ? lodId(p.s0, l.id) ?? l : l; return { b: v3(z), y: SMER_Y(z.smer), tah: 0 } }
+    const u = hlad((t - p.c.pohyb[0]) / (p.c.pohyb[1] - p.c.pohyb[0])), z = lodId(p.s0, l.id)!
+    const c = e.cesta.map(v3)
+    const y0 = SMER_Y(z.smer), y1 = SMER_Y(e.smer)
+    let dy = y1 - y0
+    while (dy > Math.PI) dy -= 2 * Math.PI
+    while (dy < -Math.PI) dy += 2 * Math.PI
+    if (c.length < 2) return { b: c[0], y: y0 + dy * u, tah: 0 }
+    const krivka = new T.CatmullRomCurve3(c, false, 'centripetal'), b = krivka.getPoint(u)
+    // příď jde po dráze letu a na konci se srovná do nařízeného směru
+    const d = krivka.getTangent(Math.min(0.999, u)), po = Math.atan2(-d.z, d.x), k = u < 0.75 ? hlad(u * 4) : 1 - hlad((u - 0.75) * 4)
+    let r = po - (y0 + dy * u)
+    while (r > Math.PI) r -= 2 * Math.PI
+    while (r < -Math.PI) r += 2 * Math.PI
+    return { b, y: y0 + dy * u + r * k, tah: Math.sin(Math.PI * mezi01(u)) }
+  }
+
+  /** letící salva: roj raket mezi místem odpalu a cílem */
+  private roj(v: Pick<Salva, 'id' | 'n' | 'strana'>, a: T.Vector3, b: T.Vector3, u: number, oci: T.Vector3, jas: number, sestrel = 0, pohasne = 1): void {
+    const n = Math.min(v.n, this.telefon ? 10 : 20), smer = b.clone().sub(a), d = smer.length()
+    smer.normalize()
+    const bok = V(-smer.z, 0, smer.x).normalize(), nahoru = V().crossVectors(bok, smer)
+    for (let i = 0; i < n; i++) {
+      const h = hash(`${v.id}r${i}`), h2 = hash(`${v.id}q${i}`), f = Math.sin(Math.PI * u)
+      const rozptyl = 3 + 9 * f
+      const w = mezi01(u + (h - 0.5) * 0.06)
+      const p = a.clone().addScaledVector(smer, d * w).addScaledVector(bok, (h - 0.5) * 2 * rozptyl).addScaledVector(nahoru, (h2 - 0.5) * rozptyl + 7 * f)
+      p.x += Math.sin(this.cas * 1.7 + i) * 0.35
+      p.y += Math.cos(this.cas * 1.3 + i * 2) * 0.35
+      const zije = i / n >= sestrel || u < 0.62 + h * 0.2
+      if (!zije) {
+        const s = (u - 0.62 - h * 0.2) * 7
+        if (s < 1) { this.zare.pridej(p, 2.6 * (0.5 + s), B.bila, 0.8 * (1 - s), OHEN, s); this.zare.pridej(p, 2.2, B.zelena, (1 - s) * 0.5, HVEZDA) }
+        continue
+      }
+      const c = B[v.strana], ohon = 5 + 13 * f
+      this.zare.pridej(p, 1.5, c, 1.1 * jas * pohasne)
+      this.stuhy.pridej([p, p.clone().addScaledVector(smer, -ohon * 0.5).addScaledVector(nahoru, -0.2 * f), p.clone().addScaledVector(smer, -ohon)], oci, c, x => 0.34 * (1 - x * 0.6), x => (1 - x) * 0.9 * jas * pohasne)
+    }
+  }
+
+  private vybuch(p: T.Vector3, s: number, k: number, seed: number): void {
+    if (s < 0 || s > 3.4) return
+    const z = Math.exp(-s * 5)
+    this.zare.pridej(p, 34 * k, B.bila, z * 1.5, HVEZDA)
+    this.zare.pridej(p, 26 * k * (0.4 + s), B.tepla, z * 0.8)
+    for (let i = 0; i < 7; i++) {
+      const h = hash(`${seed}v${i}`), t0 = i * 0.11, u = (s - t0) / 1.9
+      if (u < 0 || u > 1) continue
+      const o = V(hash(`${seed}x${i}`) - 0.5, (h - 0.5) * 0.6, hash(`${seed}z${i}`) - 0.5).multiplyScalar(15 * k)
+      this.zare.pridej(o.add(p), (6 + 9 * h) * k * (0.5 + 0.8 * u ** 0.5), B.bila, 1.5 * (1 - u), OHEN, u)
+    }
+    const u = s / 2.6
+    if (u < 1) { this.zare.pridej(p, 95 * k * u ** 0.6, B.tepla, 0.55 * (1 - u) ** 2, VLNA, 0.3); this.zare.pridej(p, 70 * k * u ** 0.7, B.my, 0.25 * (1 - u) ** 2, PRSTENEC) }
+    for (let i = 0; i < 26; i++) {
+      const a = hash(`${seed}a${i}`) * 6.283, e = (hash(`${seed}e${i}`) - 0.5) * 2, r = (6 + 34 * hash(`${seed}r${i}`)) * k * s ** 0.75
+      this.zare.pridej(V(Math.cos(a) * r, e * r * 0.5, Math.sin(a) * r).add(p), 0.9 * k, B.tepla, 1.6 * (1 - s / 3.4) ** 2)
+    }
+  }
+
+  /** nakreslí okamžik; `t` = sekundy přehrávky */
+  snimek(pohled: Pohled | { oko: T.Vector3; cil: T.Vector3 }, dt: number, p: Prehravka | null = null, t = 0): void {
+    this.cas += dt
+    klinCas.value = this.cas
+    this.zare.zacni()
+    this.stuhy.zacni()
+    const s = p ? p.s1 : this.s, poloha = new Map<number, T.Vector3>()
+    this.otres = 0
+    for (const m of this.planetaM) m.rotation.y += dt * 0.01
+    for (const o of this.bedny.values()) { o.rotation.x += dt * 0.3; o.rotation.y += dt * 0.4; if (o.visible) this.zare.pridej(o.position, 9, B.zlata, 0.35 + 0.25 * Math.sin(this.cas * 4)) }
+
+    for (const l of s.lode) {
+      const k = this.kus(l)
+      if (!k) continue
+      const q = this.pozice(l, p, t), g = k.l.skupina
+      const pred = p ? lodId(p.s0, l.id) : l
+      const posila = p && !pred ? p.c.posila : null
+      const konec = p ? p.c.konce.get(l.id) : undefined
+      const zije = p ? (pred ? pred.stav === 'boj' || pred.stav === 'zajata' : t >= (posila ?? 0)) && !(konec && t > konec.t + (konec.jak === 'znicena' ? 0.35 : konec.jak === 'odletela' ? 0.8 : 1e9)) : l.stav === 'boj' || l.stav === 'zajata'
+      g.visible = zije
+      poloha.set(l.id, q.b)
+      if (!zije) continue
+      const klid = Math.sin(this.cas * 0.6 + l.id) * 0.35
+      g.position.copy(q.b)
+      g.position.y += klid
+      g.rotation.y = q.y
+      // odvalení: loď se položí na bok a klín se rozsvítí
+      const odv = p ? (p.c.odval.has(l.id) ? hlad((t - p.c.pohyb[1] + 0.5) / 0.6) : pred?.odvalena ? 1 - hlad(t / 0.6) : 0) : l.odvalena ? 1 : 0
+      k.odval = odv
+      k.l.trup.rotation.x = odv * Math.PI / 2
+      const zajata = l.stav === 'zajata' && (!konec || t > konec.t)
+      if (!l.stanice) nastavKlin(k.l, zajata ? 0 : 0.28 + odv * 0.9 + q.tah * 0.2)
+      const zdr = (p && t < p.c.dopady[0] ? pred?.trup ?? l.trup : l.trup) / l.trupMax
+      const poh = l.poruchy.includes('pohon') ? 0.3 : 1
+      if (!zajata && !l.stanice) for (const u of k.l.uchyty.trysky) this.zare.pridej(k.l.trup.localToWorld(u.clone()), 2.6 * k.l.meritko * (0.6 + q.tah), k.l.zar === 'avalon' ? B.my : B.tepla, (0.45 + q.tah * 1.6) * poh)
+      // poškozená loď hoří
+      if (zdr < 0.75) for (let i = 0; i < Math.ceil((1 - zdr) * 6); i++) {
+        const h = hash(`${l.id}o${i}`), u = (this.cas * 0.5 + h) % 1, m = k.l.obal
+        const b = k.l.trup.localToWorld(V(m.min.x + (m.max.x - m.min.x) * (0.2 + 0.6 * h), m.max.y * 0.55, (hash(`${l.id}w${i}`) - 0.5) * (m.max.z - m.min.z) * 0.6))
+        this.zare.pridej(b.add(V(0, u * 2.4, 0)), 1.2 + u * 1.8, B.bila, 0.55 * (1 - u), OHEN, 0.2 + u * 0.7)
+      }
+      if (posila !== null) {
+        // příchod z hyperprostoru
+        const u = (t - posila) / 1.2
+        if (u < 1) { this.zare.pridej(q.b, 60 * (1 - u), B.my, 1.6 * (1 - u), HVEZDA); this.zare.pridej(q.b, 50 * u, B.my, (1 - u) ** 2, PRSTENEC) }
+      }
+    }
+    for (const w of this.vraky) {
+      if (p && lodId(p.s0, w.seed)?.stav === 'boj') continue
+      for (let i = 0; i < 5; i++) { const h = hash(`${w.seed}k${i}`), u = (this.cas * 0.13 + h) % 1; this.zare.pridej(V((h - 0.5) * 14, (hash(`${w.seed}l${i}`) - 0.5) * 6, (hash(`${w.seed}m${i}`) - 0.5) * 12).multiplyScalar(w.k).add(w.p), 2.2 + u * 2, B.bila, 0.28 * (1 - u), OHEN, 0.45 + u * 0.5) }
+    }
+
+    const oci = 'oko' in pohled ? pohled.oko.clone() : V(...oko(pohled))
+    if (p) this.udalosti(p, t, poloha, oci)
+    else for (const v of this.s.salvy) {
+      const c = lodId(this.s, v.cil)
+      if (c) this.roj(v, v3(v.od), v3(c), v.zbyva > 1 ? 0.3 : 0.58, oci, 0.85)
+    }
+    this.zare.konec()
+    this.stuhy.konec()
+
+    if ('oko' in pohled) { this.kamera.position.copy(oci); this.kamera.lookAt(pohled.cil) } else { this.kamera.position.copy(oci); this.kamera.lookAt(pohled.x, pohled.y, pohled.z) }
+    if (this.otres > 0.01) this.kamera.position.add(V(Math.sin(this.cas * 71), Math.sin(this.cas * 83 + 1), Math.sin(this.cas * 67 + 2)).multiplyScalar(this.otres))
+    this.nebe.position.copy(this.kamera.position)
+    if (STUPNE[this.stupen].zare) this.skladac.render()
+    else this.r.render(this.scena, this.kamera)
+  }
+
+  private udalosti(p: Prehravka, t: number, poloha: Map<number, T.Vector3>, oci: T.Vector3): void {
+    const c = p.c, kde = (id: number): T.Vector3 => poloha.get(id) ?? V()
+    // salvy, které v tomhle kole nedopadnou, popoletí
+    for (const v of p.s0.salvy) {
+      const cil = lodId(p.s1, v.cil)
+      if (!cil) continue
+      const d = c.salvy.get(v.id), z = v.zbyva > 1 ? 0.3 : 0.58
+      if (!d) { if (p.s1.salvy.some(a => a.id === v.id)) this.roj(v, v3(v.od), kde(v.cil), z + (0.58 - 0.3) * hlad(t / c.delka), oci, 0.85); continue }
+      const e = d.e, u = t < d.t0 ? z : z + (1 - z) * mezi01((t - d.t0) / (d.t1 - d.t0)) ** 1.6
+      const cilP = kde(v.cil), odP = v3(v.od)
+      if (t < d.t1) {
+        const pryc = e.proc === 'daleko' || e.proc === 'pryc'
+        if (e.proc === 'navnada') cilP.clone().add(V(0, 0, 22))
+        this.roj(v, odP, e.proc === 'navnada' ? cilP.clone().add(V(6, 14, 24)) : cilP, u, oci, 1, v.n ? (e.sestreleno + (e.proc ? 0 : e.ztraceno)) / v.n : 0, pryc ? 1 - u : 1)
+        // protirakety vylétají proti roji
+        if (e.sestreleno && u > 0.6) for (let i = 0; i < Math.min(8, e.sestreleno); i++) {
+          const h = hash(`${v.id}pr${i}`), w = mezi01((u - 0.6 - h * 0.12) * 5)
+          if (w <= 0 || w >= 1) continue
+          const m = odP.clone().lerp(cilP, 0.74 + 0.1 * h).add(V((h - 0.5) * 12, 7 * h, (hash(`${v.id}ps${i}`) - 0.5) * 12))
+          const x = cilP.clone().lerp(m, w)
+          this.stuhy.pridej([x, cilP.clone().lerp(m, Math.max(0, w - 0.35))], oci, B.zelena, () => 0.3, y => 1 - y)
+        }
+        continue
+      }
+      const po = t - d.t1
+      if (po > 1.5) continue
+      const smer = odP.clone().sub(cilP).normalize()
+      if (e.proc === 'klin') {
+        const m = cilP.clone().addScaledVector(smer, 7)
+        this.zare.pridej(m, 34 * po ** 0.5, B.klin, 1.1 * (1 - po / 1.5) ** 2, VLNA, 0.2)
+        for (let i = 0; i < 10; i++) this.zare.pridej(m.clone().add(V((hash(`${v.id}w${i}`) - 0.5) * 24, (hash(`${v.id}y${i}`) - 0.5) * 10, (hash(`${v.id}z${i}`) - 0.5) * 24)), 4, B.klin, Math.max(0, 0.9 - po * 2.4 + hash(`${v.id}g${i}`) * 0.5), HVEZDA)
+        continue
+      }
+      if (e.proc === 'planeta') { this.zare.pridej(odP.clone().lerp(cilP, 0.5), 10 + po * 14, B.bila, Math.max(0, 1.2 - po), OHEN, mezi01(po / 1.5)); continue }
+      if (e.proc === 'navnada') { this.zare.pridej(cilP.clone().add(V(6, 14, 24)), 9 + po * 10, B.bila, Math.max(0, 1.4 - po), OHEN, mezi01(po / 1.4)); continue }
+      if (e.stit) this.zare.pridej(cilP.clone().addScaledVector(smer, 6), 12 + po * 16, B.stit, 1.3 * Math.max(0, 1 - po) ** 2, VLNA, 0.6)
+      if (e.poskozeni) {
+        this.otres = Math.max(this.otres, Math.max(0, 0.5 - po) * Math.min(5, e.poskozeni) * 0.9)
+        for (let i = 0; i < Math.min(9, e.zasahy); i++) {
+          const h = hash(`${v.id}z${i}`), a = po - i * 0.07, m = cilP.clone().add(V((h - 0.5) * 15, (hash(`${v.id}h${i}`) - 0.3) * 5, (hash(`${v.id}d${i}`) - 0.5) * 9))
+          if (a < 0) continue
+          // laserová hlavice: tenký paprsek z místa detonace
+          if (a < 0.16) this.stuhy.pridej([m, m.clone().addScaledVector(smer, 26).add(V(0, 6 * h, 0))], oci, B[v.strana], () => 0.5, () => 2.2 * (1 - a / 0.16))
+          this.zare.pridej(m, 4 + a * 9, B.bila, 1.5 * Math.max(0, 1 - a / 1.1), OHEN, mezi01(a / 1.1))
+          this.zare.pridej(m, 11, B.tepla, Math.max(0, 0.9 - a * 4), HVEZDA)
+        }
+      }
+    }
+    // energetické salvy
+    for (const { e, t: t0 } of c.energie) {
+      const a = t - t0
+      if (a < 0 || a > 0.95 || e.e !== 'energie') continue
+      const od = kde(e.od), cil = kde(e.cil), k = Math.sin(Math.PI * Math.min(1, a / 0.75)), st = lodId(p.s1, e.od)
+      if (!st || e.proc === 'daleko') continue
+      const konec = e.proc === 'klin' ? cil.clone().add(od.clone().sub(cil).normalize().multiplyScalar(6)) : cil
+      for (let i = 0; i < 4; i++) {
+        const o = V((i - 1.5) * 3.2, 0, 0).applyAxisAngle(V(0, 1, 0), SMER_Y(st.smer))
+        const bl = 0.7 + 0.3 * Math.sin(this.cas * 60 + i * 2)
+        this.stuhy.pridej([od.clone().add(o), konec.clone().add(o.multiplyScalar(0.5))], oci, B[st.strana], () => 1.0, () => 2.6 * k * bl)
+      }
+      this.zare.pridej(konec, 13 + a * 10, e.proc === 'klin' ? B.klin : B.bila, k * 1.6, e.n ? OHEN : VLNA, mezi01(a / 0.95))
+      this.zare.pridej(konec, 22, B[st.strana], k * 0.9, HVEZDA)
+      if (e.n) this.otres = Math.max(this.otres, k * Math.min(5, e.n) * 0.5)
+    }
+    // rušení, návnady, clona
+    for (const { e, t: t0 } of c.postoje) {
+      const a = t - t0
+      if (e.e !== 'postoj' || a < 0 || a > 1.4) continue
+      const m = kde(e.co === 'rusit' && e.n !== undefined ? e.n : e.lod), z = (1 - a / 1.4) ** 1.5
+      if (e.co === 'rusit') { for (let i = 0; i < 3; i++) this.zare.pridej(m, 14 + ((a * 1.6 + i * 0.4) % 1.2) * 26, B.zelena, z * 0.7, PRSTENEC); this.stuhy.pridej([kde(e.lod), m], oci, B.zelena, () => 0.35, () => z) }
+      else if (e.co === 'clona') this.zare.pridej(m, 30, B.stit, z * 0.8, VLNA, 0.4)
+      else if (e.co === 'navnada') { const n = m.clone().add(V(6, 14, 24).multiplyScalar(mezi01(a * 2))); this.zare.pridej(n, 7, B.zlata, 1.2 * z, HVEZDA) }
+      else if (e.co === 'oprava') for (let i = 0; i < 8; i++) this.zare.pridej(m.clone().add(V((hash(`${e.lod}s${i}`) - 0.5) * 14, 2, (hash(`${e.lod}t${i}`) - 0.5) * 6)), 2, B.zlata, z * (0.4 + 0.6 * Math.abs(Math.sin(this.cas * 20 + i * 3))), HVEZDA)
+    }
+    // odpaly
+    for (const { e, t: t0 } of c.odpaly) {
+      if (e.e !== 'odpal') continue
+      const a = t - t0
+      if (a < 0) continue
+      const od = kde(e.od), v = p.s1.salvy.find(x => x.id === e.salva)
+      if (!v) continue
+      const cil = kde(e.cil), z = e.zbyva > 1 ? 0.3 : 0.58
+      this.roj(v, od, cil, z * (1 - Math.exp(-a * 1.7)), oci, 1)
+      if (a < 0.5) { this.zare.pridej(od, 18, B[v.strana], 1 - a * 2, HVEZDA); this.zare.pridej(od, 9 + a * 12, B.bila, 0.9 - a * 1.8, OHEN, a * 2) }
+    }
+    for (const [id, k] of c.konce) {
+      const l = lodId(p.s1, id), a = t - k.t
+      if (!l || a < 0) continue
+      const m = kde(id), q = this.lode.get(id)?.l.meritko ?? 0.7
+      if (k.jak === 'znicena') { this.vybuch(m, a, q, id); this.otres = Math.max(this.otres, Math.max(0, 1 - a) * 4 * q) }
+      else if (k.jak === 'odletela' && a < 1.6) { this.zare.pridej(m, 70 * (1 - a / 1.6), B.my, 2 * (1 - a / 1.6), HVEZDA); this.zare.pridej(m, 60 * a, B.my, (1 - a / 1.6) ** 2, PRSTENEC) }
+      else if (k.jak === 'zajata' && a < 1.4) this.zare.pridej(m, 26 * a + 6, B.zlata, 1 - a / 1.4, PRSTENEC)
+    }
+  }
+
+  zlikviduj(): void {
+    this.konec = true
+    for (const k of this.lode.values()) zrusLod(k.l)
+    for (const s of this.sablony.values()) if (s) for (const d of s.dily) d.geometrie.dispose()
+    for (const x of this.zahodit) x.dispose()
+    this.scena.environment?.dispose()
+    this.povrchy.zlikviduj()
+    this.skladac.dispose()
+    this.r.dispose()
+  }
+}
+export { casovani }

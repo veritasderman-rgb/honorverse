@@ -11,53 +11,17 @@ import { odrazy } from '../bojkamera/prostredi'
 import { FOV, oko, posun, type Bod, type Platno, type Pohled } from '../mapa/kamera'
 import type { Budova, Lod, Soustava, StavPomezi } from '../../pomezi/typy'
 import { hash } from './geometrie'
+import { balvan, barvaHvezdy, barvaPlanety, hmotaAtmosfery, hmotaHvezdy, planetaTextura, postavOblohu, zareTextura } from './telesa'
 
 /** pod touto vzdáleností kamery jsou vidět modely */
 export const BLIZKO = 330
 const ZAR: Record<string, Zar> = { hrac: 'avalon', liga: 'civil', dorada: 'imperium', korzari: 'imperium', nikdo: 'civil' }
-const HVEZDY = ['#ffd9a0', '#ffb070', '#bcd4ff', '#fff1d6', '#ff9a78', '#dfe8ff']
 /** planeta stojí vedle hvězdy, stavby a lodě kolem ní */
 const PLANETA: Bod = [17, -1, 7]
 const MISTA_STAVEB: Record<Budova, Bod> = {
   habitat: [9, 3.5, 17], lodenice: [21, 1.5, 19], dul: [31, 5, 10], rafinerie: [30, 0.5, -1], laborator: [19, 9, 1], pevnost: [9, 7, 8],
 }
 const VEL_STAVBY: Record<Budova, number> = { habitat: 0.2, lodenice: 0.17, dul: 0.17, rafinerie: 0.17, laborator: 0.16, pevnost: 0.19 }
-
-function planetaTextura(barva: string, seed: number, plyn: boolean): T.CanvasTexture {
-  const W = 256, H = 128, c = document.createElement('canvas')
-  c.width = W; c.height = H
-  const g = c.getContext('2d')!, o = g.createImageData(W, H), z = new T.Color(barva)
-  const n3 = (x: number, y: number, k: number): number => hash(`${Math.floor(x)}|${Math.floor(y)}|${k}|${seed}`)
-  const mek = (x: number, y: number, per: number, k: number): number => {
-    const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi
-    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), a = (i: number, j: number): number => n3((xi + i) % per, yi + j, k)
-    return (a(0, 0) * (1 - sx) + a(1, 0) * sx) * (1 - sy) + (a(0, 1) * (1 - sx) + a(1, 1) * sx) * sy
-  }
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    let v = 0, a = 0.5, f = plyn ? 2 : 6
-    for (let k = 0; k < 5; k++) { v += a * mek(x / W * f, y / H * f * (plyn ? 6 : 0.6), f, k); f *= 2; a *= 0.5 }
-    const led = !plyn && Math.abs(y / H - 0.5) > 0.42 + v * 0.06
-    const m = led ? 1.7 : plyn ? 0.6 + v * 0.9 : v > 0.5 ? 0.75 + (v - 0.5) * 2.2 : 0.35 + v * 0.35
-    const i = (y * W + x) * 4
-    o.data[i] = Math.min(255, 255 * (led ? 0.55 : z.r ** 0.45) * m); o.data[i + 1] = Math.min(255, 255 * (led ? 0.58 : z.g ** 0.45) * m)
-    o.data[i + 2] = Math.min(255, 255 * (led ? 0.62 : z.b ** 0.45) * m); o.data[i + 3] = 255
-  }
-  g.putImageData(o, 0, 0)
-  const t = new T.CanvasTexture(c)
-  t.colorSpace = T.SRGBColorSpace
-  t.wrapS = T.RepeatWrapping
-  return t
-}
-
-function zareTextura(): T.CanvasTexture {
-  const c = document.createElement('canvas')
-  c.width = c.height = 128
-  const g = c.getContext('2d')!, r = g.createRadialGradient(64, 64, 0, 64, 64, 64)
-  for (const [k, a] of [[0, 1], [0.12, 0.75], [0.3, 0.22], [0.6, 0.05], [1, 0]]) r.addColorStop(k, `rgba(255,255,255,${a})`)
-  g.fillStyle = r
-  g.fillRect(0, 0, 128, 128)
-  return new T.CanvasTexture(c)
-}
 
 interface Zivy { l: Lod3D; cil: T.Vector3; model: string }
 
@@ -70,7 +34,7 @@ export class Sektor3D {
   private stavby = new Map<string, Zivy>()
   private lode = new Map<number, Zivy>()
   private planety: T.Mesh[] = []
-  private nebe = new T.Group()
+  private nebe: T.Group
   private zahodit: { dispose(): void }[] = []
   private konec = false
   /** kresli znovu, i když se kamera nehýbe */
@@ -82,6 +46,7 @@ export class Sektor3D {
     this.r.toneMappingExposure = 1.35
     this.r.setClearColor(0x03060b, 1)
     this.povrchy = new Povrchy(telefon, import.meta.env.BASE_URL)
+    this.nebe = postavOblohu(telefon, this.zahodit)
     odrazy(this.r, this.scena)
     this.scena.environmentIntensity = 0.95
     const slunce = new T.DirectionalLight(0xffe4c0, 3.4)
@@ -89,59 +54,23 @@ export class Sektor3D {
     const protisvetlo = new T.DirectionalLight(0x5f93d8, 0.7)
     protisvetlo.position.set(1, -0.3, -0.7)
     this.scena.add(slunce, protisvetlo, this.nebe)
-    this.obloha()
     this.telesa()
-  }
-
-  private obloha(): void {
-    const g = new T.SphereGeometry(4500, 32, 20)
-    const m = new T.ShaderMaterial({
-      side: T.BackSide, depthWrite: false,
-      vertexShader: 'varying vec3 D;void main(){D=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 D;float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float f(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p*=2.1;a*=.5;}return s;}
-void main(){vec3 p=D*2.2+7.;float a=f(p+f(p*1.7)*1.1),b=f(p*2.3+4.);
-vec3 c=vec3(.006,.010,.018)+vec3(.022,.060,.075)*smoothstep(.42,.8,a)+vec3(.12,.055,.03)*smoothstep(.55,.85,a*b*2.);gl_FragColor=vec4(c,1.);}`,
-    })
-    const n = this.telefon ? 1400 : 3600, p: number[] = [], b: number[] = []
-    for (let i = 0; i < n; i++) {
-      const a = hash(`a${i}`) * Math.PI * 2, w = hash(`w${i}`) * 2 - 1, q = Math.sqrt(1 - w * w), j = 0.25 + hash(`j${i}`) ** 5
-      p.push(q * Math.cos(a) * 4200, w * 4200, q * Math.sin(a) * 4200)
-      b.push(j, j * 0.95, j * (0.85 + hash(`t${i}`) * 0.3))
-    }
-    const hg = new T.BufferGeometry()
-    hg.setAttribute('position', new T.Float32BufferAttribute(p, 3))
-    hg.setAttribute('color', new T.Float32BufferAttribute(b, 3))
-    const hm = new T.PointsMaterial({ size: this.telefon ? 1.6 : 2, sizeAttenuation: false, vertexColors: true, depthWrite: false })
-    const body = new T.Points(hg, hm)
-    this.nebe.add(new T.Mesh(g, m), body)
-    this.nebe.traverse(o => { o.frustumCulled = false; o.renderOrder = -1 })
-    this.zahodit.push(g, m, hg, hm)
   }
 
   private telesa(): void {
     const zare = zareTextura(), koule = new T.SphereGeometry(1, 40, 24)
     this.zahodit.push(zare, koule)
     for (const x of this.s.soustavy) {
-      const p = this.poloha(x), h = hash(`${this.s.seed}h${x.id}`), barva = HVEZDY[Math.floor(h * HVEZDY.length)]
+      const p = this.poloha(x), h = hash(`${this.s.seed}h${x.id}`), barva = barvaHvezdy(this.s.seed, x.id)
       const skupina = new T.Group()
       skupina.position.set(...p)
-      const mh = new T.ShaderMaterial({
-        uniforms: { b: { value: new T.Color(barva) }, o: { value: h * 50 } },
-        vertexShader: 'varying float k;varying vec3 P;void main(){P=position;vec4 v=modelViewMatrix*vec4(position,1.);k=abs(dot(normalize(normalMatrix*normal),normalize(v.xyz)));gl_Position=projectionMatrix*v;}',
-        fragmentShader: `varying float k;varying vec3 P;uniform vec3 b;uniform float o;
-float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
-void main(){float z=n(P*9.+o)*.6+n(P*23.+o)*.4;vec3 c=mix(b*b*.75,b*1.05,pow(k,.55))*(.72+.5*z);gl_FragColor=vec4(c,1.);}`,
-      })
+      const mh = hmotaHvezdy(barva, h)
       const hv = new T.Mesh(koule, mh)
       hv.scale.setScalar(3 + h * 2)
       const ms = new T.SpriteMaterial({ map: zare, color: barva, blending: T.AdditiveBlending, depthWrite: false })
       const sp = new T.Sprite(ms)
       sp.scale.setScalar(34 + h * 16)
-      const plyn = x.zivot === 0 && x.plyn === 3
-      const barvaP = plyn ? '#b98a55' : ['#7d7468', '#8f5f43', '#4b7a78', '#2f6f9f'][x.zivot]
+      const { barva: barvaP, plyn } = barvaPlanety(x)
       const tex = planetaTextura(barvaP, x.id + this.s.seed % 1000, plyn)
       const mp = new T.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0 })
       const pl = new T.Mesh(koule, mp)
@@ -150,11 +79,7 @@ void main(){float z=n(P*9.+o)*.6+n(P*23.+o)*.4;vec3 c=mix(b*b*.75,b*1.05,pow(k,.
       pl.rotation.z = 0.3 * h
       skupina.add(hv, sp, pl)
       if (x.zivot > 0) {
-        const ma = new T.ShaderMaterial({
-          transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { b: { value: new T.Color(x.zivot > 1 ? 0x5fb0ff : 0xd8a070) } },
-          vertexShader: 'varying float k;void main(){vec4 v=modelViewMatrix*vec4(position,1.);vec3 n=normalize(normalMatrix*normal);k=1.-abs(dot(n,normalize(v.xyz)));gl_Position=projectionMatrix*v;}',
-          fragmentShader: 'varying float k;uniform vec3 b;void main(){gl_FragColor=vec4(b*(smoothstep(.45,.85,k)*(1.-smoothstep(.85,1.,k)))*.55,1.);}',
-        })
+        const ma = hmotaAtmosfery(x.zivot)
         const at = new T.Mesh(koule, ma)
         at.position.copy(pl.position)
         at.scale.copy(pl.scale).multiplyScalar(1.07)
@@ -162,9 +87,7 @@ void main(){float z=n(P*9.+o)*.6+n(P*23.+o)*.4;vec3 c=mix(b*b*.75,b*1.05,pow(k,.
         this.zahodit.push(ma)
       }
       if (x.asteroidy) {
-        const ga = new T.IcosahedronGeometry(1, 1), v = ga.getAttribute('position')
-        for (let i = 0; i < v.count; i++) { const k = 0.75 + hash(`${v.getX(i).toFixed(2)}${v.getY(i).toFixed(2)}${v.getZ(i).toFixed(2)}`) * 0.5; v.setXYZ(i, v.getX(i) * k, v.getY(i) * k, v.getZ(i) * k) }
-        ga.computeVertexNormals()
+        const ga = balvan()
         const ma = new T.MeshStandardMaterial({ color: 0x8a7a68, roughness: 1, flatShading: true })
         const im = new T.InstancedMesh(ga, ma, 130), mt = new T.Object3D()
         for (let i = 0; i < 130; i++) {

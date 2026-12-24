@@ -10,6 +10,7 @@ import { TEXTY as MANEVRY } from './texty/manevry'
 import { TEXTY as MEZIMISE } from './texty/mezimise'
 import { TEXTY as ZAVER } from './texty/zaver'
 import { TEXTY as MAPA } from './texty/mapa'
+import { TEXTY as TB } from './texty/bitva'
 import { TEXTY as POMEZI } from './texty/pomezi'
 
 export type Lang = 'cs' | 'en'
@@ -47,7 +48,7 @@ export function toggleLang(): Lang {
 
 /** slovník: klíč → { cs, en } */
 const DICT: Record<string, { cs: string; en: string }> = {
-  ...KAMERA, ...MANEVRY, ...MEZIMISE, ...MAPA, ...ZAVER, ...POMEZI,
+  ...KAMERA, ...MANEVRY, ...MEZIMISE, ...MAPA, ...ZAVER, ...POMEZI, ...TB,
   // posádka
   'menu.crew': { cs: '👥 POSÁDKA', en: '👥 CREW' },
   'crew.title': { cs: 'POSÁDKA', en: 'CREW' },
