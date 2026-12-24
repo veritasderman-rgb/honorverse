@@ -42,6 +42,11 @@ export interface Tazeni {
   trasa: { mise: string; id: string } | null
   /** s čím flotila naposled opravdu vyplula */
   vyplulo: { mise: string; id: string } | null
+  /**
+   * Soustavy, jejichž sklad při vyplutí opravdu někdo hlídal. O přepadu rozhoduje
+   * tohle, ne pozdější přehození: rozehraná mise se načítá i se svými loděmi.
+   */
+  hlidane?: { mise: string; kde: string[] }
   /** přepadené sklady po poslední misi */
   prepady: { kde: string; dily: number }[]
 }
@@ -71,6 +76,12 @@ const ctiVolbu = (x: unknown): Tazeni['trasa'] => {
     ? { mise: s.mise, id: s.id as string } : null
 }
 
+const ctiHlidane = (x: unknown): Pick<Tazeni, 'hlidane'> => {
+  const h = x as Tazeni['hlidane'] | null
+  return h && typeof h.mise === 'string' && Array.isArray(h.kde)
+    ? { hlidane: { mise: h.mise, kde: h.kde.filter(k => UZLY.has(k)) } } : {}
+}
+
 /** poškozený nebo cizí záznam = tažení, na které nikdo nesáhl */
 export function parseTazeni(raw: string | null): Tazeni {
   if (!raw) return prazdne()
@@ -79,7 +90,7 @@ export function parseTazeni(raw: string | null): Tazeni {
     if (!p || p.v !== 1) return prazdne()
     return {
       v: 1, sklady: ctiDvojici(p.sklady), vychozi: ctiDvojici(p.vychozi),
-      trasa: ctiVolbu(p.trasa), vyplulo: ctiVolbu(p.vyplulo),
+      trasa: ctiVolbu(p.trasa), vyplulo: ctiVolbu(p.vyplulo), ...ctiHlidane(p.hlidane),
       prepady: Array.isArray(p.prepady) ? p.prepady.filter(x => !!x && UZLY.has(x.kde) && Number.isInteger(x.dily)) : [],
     }
   } catch { return prazdne() }
@@ -227,11 +238,13 @@ export function poVyhre(t: Tazeni, mise: string, cleared: readonly string[], dok
   const tr = t.vyplulo?.mise === mise ? najdiTrasu(mise, t.vyplulo.id) : null
   const dily = dojdeKeStretu(mise, tr, cleared.length) ? tr!.zmena!.stret!.dily : 0
   const k = eskorty(cleared, dok)
+  const vHrozbe = (s: Sklad): boolean => (t.hlidane?.mise === mise
+    ? s.kde !== null && jePredsunuta(s.kde) && !t.hlidane.kde.includes(s.kde) : jeOhrozeny(s, k))
   const prepady: Tazeni['prepady'] = []
   const sklady = t.sklady.map(s => {
     // povolaná posila odplouvá s koncem mise, stráž z ní dál nebude
     const dal = { ...s, straz: s.straz && s.straz !== POSILA.name ? s.straz : null }
-    if (!jeOhrozeny(s, k) || s.dily === 0 || podil(`prepad|${mise}|${s.kde}|${cleared.length}`) >= PREPAD) return dal
+    if (!vHrozbe(s) || s.dily === 0 || podil(`prepad|${mise}|${s.kde}|${cleared.length}`) >= PREPAD) return dal
     const ztrata = Math.ceil(s.dily / 2)
     prepady.push({ kde: s.kde!, dily: ztrata })
     return { ...dal, dily: s.dily - ztrata }
@@ -248,11 +261,17 @@ export function uzavriMisi(state: SimState, mise: string, cleared: readonly stri
 }
 
 /** zapíše, s jakou trasou se vyplouvá (po výhře podle ní přijde kořist), a vrátí stav tažení */
-export function vypluj(mise: string): Tazeni {
+export function vypluj(mise: string, cleared: readonly string[] = [], dok: Dok | null = null): Tazeni {
   const t = nactiTazeni()
   const tr = trasaMise(t, mise)
-  const nove: Tazeni = { ...t, vyplulo: tr?.zmena ? { mise, id: tr.id } : null }
+  const { hlidane: _, ...bez } = t
+  const venku = t.sklady.filter(s => s.kde !== null)
+  const k = eskorty(cleared, dok)
+  const nove: Tazeni = {
+    ...bez, vyplulo: tr?.zmena ? { mise, id: tr.id } : null,
+    ...(venku.length ? { hlidane: { mise, kde: venku.filter(s => s.straz && k.includes(s.straz)).map(s => s.kde!) } } : {}),
+  }
   // hráč, který na mapu nesáhl, nemá v úložišti nic navíc
-  if (nove.vyplulo || t.vyplulo) ulozTazeni(nove)
+  if (nove.vyplulo || t.vyplulo || nove.hlidane || t.hlidane) ulozTazeni(nove)
   return nove
 }

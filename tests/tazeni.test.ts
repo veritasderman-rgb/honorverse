@@ -8,7 +8,7 @@ import { sim } from '../src/sim/engine'
 import { applyDok, cena, nactiDok, POSILA, prepni, ulozDok, zbyva, type Dok, type Volba } from '../src/ui/mezimise/dok'
 import {
   cenik, dokProMisi, eskorty, jeOhrozeny, jePredsunuta, KAPACITA, mimoDok, nactiTazeni, parseTazeni, polohaFlotily, postavStraz, poVyhre, prazdne,
-  presunSklad, prevedDil, skoky, ulozTazeni, uzavriMisi, vypluj, vyprav, zbytek, zvolTrasu, type Tazeni,
+  presunSklad, prevedDil, skoky, ulozTazeni, uzavriMisi, vypluj, vyprav, zbytek, zrusTazeni, zvolTrasu, type Tazeni,
 } from '../src/ui/mezimise/tazeni'
 import { nactiTrosky, parseTrosky, troskyZeStavu, zapisTrosky } from '../src/ui/mapa/trosky'
 
@@ -194,6 +194,25 @@ describe('průběh a uložení', () => {
     expect(polohaFlotily(CLEARED, dok({ po: 'side02' }))).toBe('side02')
     expect(polohaFlotily(CLEARED, null)).toBe('mission09')
     expect(polohaFlotily([], null)).toBe('mission00')
+  })
+
+  it('stráž přehozená po uložení rozehrané mise o přepadu nerozhoduje', () => {
+    // [stráž při vyplutí, stráž po načtení] → přepaden aspoň v jednom postupu?
+    const zkus = (pred: string | null, po: string | null): boolean => Array.from({ length: 27 }, (_, i) => {
+      const mise = id(4 + i), cleared = [...prvnich(3 + i), 'side02']
+      const t = venku('mission05', 3)
+      t.sklady[0].straz = pred
+      ulozTazeni(t)
+      vypluj(mise, cleared, dok())
+      const n = nactiTazeni()
+      n.sklady[0].straz = po
+      ulozTazeni(n)
+      return poVyhre(nactiTazeni(), mise, cleared, dok()).t.prepady.length > 0
+    }).some(Boolean)
+    expect(zkus(null, 'ANS Kaper')).toBe(true) // Kaper bojuje, sklad nikdo nehlídal
+    expect(zkus('ANS Kaper', null)).toBe(false) // Kaper zůstal u skladu
+    expect(zkus('ANS Kaper', 'ANS Kaper')).toBe(false)
+    zrusTazeni()
   })
 
   it('výhra zapíše nový dok, kořist ze střetu a zruší trasu', () => {

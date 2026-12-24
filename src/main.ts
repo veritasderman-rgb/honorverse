@@ -274,7 +274,7 @@ function startCampaignMission(id: string, preset?: LoadoutId): void {
   const clone = applyVeterancy(sc)         // klon s buffy veteránů
   applyLoadout(clone, preset ?? loadPreset()) // + zvolená výzbroj
   applyBonusRewards(clone, loadCleared())  // + kořist z bočních operací (plošiny + lodě)
-  const dok = nactiDok(), tazeni = vypluj(id)
+  const dok = nactiDok(), tazeni = vypluj(id, loadCleared(), dok)
   const vstup = applyCrew(applyDok(clone, dokProMisi(dok, tazeni)), loadCrew()) // dok, volby, zranění, zkušenost
   bridge.startScenario(aplikujPostoj(vyprav(vstup, tazeni, loadCleared(), dok), postoj)) // + trasa a stráže skladů
   tutorial.start(id)                       // guided steps (má-li je mise a nebyl dokončen)
