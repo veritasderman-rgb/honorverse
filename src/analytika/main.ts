@@ -144,7 +144,7 @@ function renderTutorial(rows: TutorialRow[]): void {
       + `<table><tr><th>krok</th><th>dosáhlo</th><th></th><th>% z 1. kroku</th><th>přeskočilo tady</th></tr>`
       // kroky jsou už jedničkové (tutorialView trackuje idx + 1)
       + steps.map(s =>
-        `<tr><td>${s.step}</td><td>${num(s.reached)}</td><td>${bar(s.pctOfFirst, 'b-tut')}</td>`
+        `<tr><td>${Number(s.step)}</td><td>${num(s.reached)}</td><td>${bar(s.pctOfFirst, 'b-tut')}</td>`
         + `<td>${s.pctOfFirst} %</td><td class="${s.skipped > 0 ? 'amber' : 'dim'}">${num(s.skipped)}</td></tr>`).join('')
       + `</table></div>`
   }).join('')
