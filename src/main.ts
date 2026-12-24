@@ -61,6 +61,7 @@ import { PrevahaPruh } from './ui/mezimise/prevahaPruh'
 import { denniScenar, jeDenni, jeVolnaBitva } from './ui/mezimise/denniScenar'
 import { POSLEDNI_MISE, ukazZaver } from './ui/mezimise/zaver'
 import { ukazPomezi } from './ui/pomezi/obrazovka'
+import { ukazOperace } from './ui/bitva/operaceObrazovka'
 import { ukazDenni, type StartDenni } from './ui/mezimise/denniObrazovka'
 import { bitvaBezi, bitvaSkoncila, novaBitva, sledujBitvu, vyzvyVolneBitvy } from './ui/mezimise/bitva'
 
@@ -438,6 +439,7 @@ function showStarMap(): void {
     rozehrana: save && { missionId: save.missionId, t: save.t },
     hrat: [
       { id: 'btn-pomezi', text: t('pomezi.menu'), akce: jinam(() => ukazPomezi({ ui: uiDeps, zpet: showStarMap })) },
+      { id: 'btn-operace', text: t('op.menu'), akce: jinam(() => ukazOperace({ ui: uiDeps, zpet: showStarMap })) },
       { id: 'btn-skirmish', text: t('mapa.volna'), akce: jinam(showSkirmishBuilder) },
       { id: 'btn-daily', text: t('mapa.denni'), akce: jinam(() => ukazDenni(uiDeps, startDenni, showStarMap)) },
       {

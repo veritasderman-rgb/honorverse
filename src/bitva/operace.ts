@@ -26,7 +26,7 @@ export const OPERACE: Operace[] = [
   {
     id: 'bok', mluvci: 'tactical', styl: STYL.snadny, vzhled: { ...OCEAN, seed: 5 }, zarOni: 'civil', doKol: 6, rad: 3,
     bitva: {
-      seed: 11, utocnik: 'my', kol: 9, my: [{ id: 1, trida: 'cl-sokol', jmeno: 'Rorýs' }], oni: [{ id: 50, trida: 'cl-korzar', jmeno: 'Křivák', povaha: 'utocna' }, { id: 51, trida: 'dd-korzar', jmeno: 'Hyena', povaha: 'utocna' }],
+      seed: 11, utocnik: 'my', kol: 9, my: [{ id: 1, trida: 'cl-sokol', jmeno: 'Rorýs', o: { opravy: 2 } }], oni: [{ id: 50, trida: 'cl-korzar', jmeno: 'Křivák', povaha: 'utocna', o: { trup: 6, munice: 4, odvaly: 0 } }, { id: 51, trida: 'dd-korzar', jmeno: 'Hyena', povaha: 'opatrna', o: { trup: 3, munice: 3, odvaly: 0 } }],
       teren: [mesic(1, 2)], stred: { q: 0, r: 0 }, pozice: { 1: { q: -4, r: 1, l: 0, smer: 0 }, 50: { q: 4, r: -1, l: 0, smer: 3 }, 51: { q: 3, r: 1, l: 0, smer: 3 } },
     },
   },
@@ -34,7 +34,7 @@ export const OPERACE: Operace[] = [
     id: 'vlny', mluvci: 'tactical', styl: STYL.bezny, vzhled: { hvezda: '#ffd9a0', planeta: '#8f5f43', plyn: false, zivot: 1, seed: 9 }, zarOni: 'imperium', doKol: 7, rad: 2,
     bitva: {
       seed: 23, utocnik: 'my', kol: 9, my: [{ id: 1, trida: 'cl-sokol', jmeno: 'Rorýs' }, { id: 2, trida: 'dd-vichr', jmeno: 'Kormorán' }, { id: 3, trida: 'dd-vichr', jmeno: 'Ledňáček' }],
-      oni: [{ id: 50, trida: 'ca-burgos', jmeno: 'Toledo', povaha: 'palebna', o: { po: 6, stit: 3 } }], teren: [mesic(-1, 3), ...kameni([2, -4], [3, -4], [2, -3])], stred: { q: 0, r: 0 },
+      oni: [{ id: 50, trida: 'ca-burgos', jmeno: 'Toledo', povaha: 'palebna', o: { po: 6, stit: 3, odvaly: 1 } }, { id: 51, trida: 'dd-cadiz', jmeno: 'Hyena', povaha: 'utocna' }], teren: [mesic(-1, 3), ...kameni([2, -4], [3, -4], [2, -3])], stred: { q: 0, r: 0 },
     },
   },
   {
@@ -48,9 +48,9 @@ export const OPERACE: Operace[] = [
   {
     id: 'konvoj', mluvci: 'comms', styl: STYL.bezny, vzhled: { hvezda: '#ffb070', planeta: '#b98a55', plyn: true, zivot: 0, seed: 7 }, zarOni: 'civil', doKol: 7, rad: 2,
     bitva: {
-      seed: 47, utocnik: 'oni', kol: 9, my: [{ id: 1, trida: 'cl-sokol', jmeno: 'Rorýs' }, { id: 2, trida: 'dd-vichr', jmeno: 'Kormorán' }, { id: 3, trida: 'merch-freighter', jmeno: 'Slavnost' }],
-      oni: [{ id: 50, trida: 'cl-korzar', jmeno: 'Zubatá', povaha: 'utocna' }, { id: 51, trida: 'dd-korzar', jmeno: 'Kudla', povaha: 'utocna' }, { id: 52, trida: 'dd-korzar', jmeno: 'Šidlo', povaha: 'lstiva' }, { id: 53, trida: 'cl-korzar', jmeno: 'Rezavá', povaha: 'palebna' }],
-      teren: [mesic(1, 0), ...kameni([-1, 3], [0, 3], [2, -3], [1, -3])], stred: { q: 0, r: 0 }, ukol: { druh: 'ochrana', lod: 3, kol: 7 },
+      seed: 47, utocnik: 'oni', kol: 9, my: [{ id: 1, trida: 'cl-sokol', jmeno: 'Rorýs' }, { id: 2, trida: 'dd-vichr', jmeno: 'Kormorán' }, { id: 3, trida: 'merch-freighter', jmeno: 'Slavnost', o: { trup: 14, trupMax: 14, po: 3, stit: 1, navnady: 1, odvaly: 2 } }],
+      oni: [{ id: 50, trida: 'cl-korzar', jmeno: 'Zubatá', povaha: 'utocna' }, { id: 51, trida: 'dd-korzar', jmeno: 'Kudla', povaha: 'utocna' }, { id: 52, trida: 'dd-korzar', jmeno: 'Šidlo', povaha: 'lstiva' }],
+      teren: [mesic(1, 0), ...kameni([-1, 3], [0, 3], [2, -3], [1, -3])], stred: { q: 0, r: 0 }, ukol: { druh: 'ochrana', lod: 3, kol: 6 },
       pozice: { 3: { q: -5, r: 0, l: 0, smer: 0 }, 1: { q: -4, r: -1, l: 0, smer: 0 }, 2: { q: -5, r: 2, l: 0, smer: 0 } },
     },
   },
@@ -66,7 +66,7 @@ export const OPERACE: Operace[] = [
     id: 'pruchod', mluvci: 'engineer', styl: STYL.bezny, vzhled: { ...OCEAN, seed: 30, hvezda: '#ffd9a0' }, zarOni: 'imperium', doKol: 6, rad: 2,
     bitva: {
       seed: 67, utocnik: 'my', kol: 8, my: [{ id: 1, trida: 'cl-sokol', jmeno: 'Rorýs' }, { id: 2, trida: 'dd-vichr', jmeno: 'Kormorán' }, { id: 3, trida: 'dd-vichr', jmeno: 'Ledňáček' }, { id: 4, trida: 'dd-vichr', jmeno: 'Bludička' }],
-      oni: [{ id: 50, trida: 'bc-aragon', jmeno: 'Zaragoza', povaha: 'palebna' }, { id: 51, trida: 'ca-burgos', jmeno: 'Murcia', povaha: 'utocna' }, { id: 52, trida: 'cl-sevilla', jmeno: 'Granada', povaha: 'utocna' }],
+      oni: [{ id: 50, trida: 'bc-aragon', jmeno: 'Zaragoza', povaha: 'palebna' }, { id: 51, trida: 'cl-sevilla', jmeno: 'Granada', povaha: 'utocna' }],
       teren: [mesic(0, 0), mesic(1, -4), ...kameni([-1, 3], [0, 3], [1, 2], [-1, -2])], stred: { q: 0, r: 0 }, ukol: { druh: 'prulom', kolik: 3 },
     },
   },

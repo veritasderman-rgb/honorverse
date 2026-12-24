@@ -162,13 +162,16 @@ export function vzdaSe(s: Bitva, a: BLod, c: BLod): boolean {
   return kolem(a.strana) > kolem(c.strana)
 }
 
+/** loď, která se má dostat ven, musí na druhou stranu desky; couvnout domů není průlom */
+export const zaNepritelem = (b: { q: number; r: number }): boolean => b.q + b.r / 2 > 1
+export const jenZaNepritele = (s: Bitva, l: BLod): boolean => l.strana === 'my' && (s.ukol.druh === 'prulom' || (s.ukol.druh === 'ochrana' && s.ukol.lod === l.id))
 /** může loď akci zadat z místa, kam doletí? null = ano, jinak důvod */
 export function lzeAkce(s: Bitva, l: BLod, t: Tah): string | null {
   const a = t.akce, tam: BLod = { ...l, ...t.kam, smer: t.smer }
   if (a.a === 'nic') return null
   if (l.civil && a.a !== 'odlet') return 'civil'
   if (l.stanice && (a.a === 'odval' || a.a === 'odlet')) return 'stanice'
-  if (a.a === 'odlet') return naOkraji(s, t.kam) ? null : 'okraj'
+  if (a.a === 'odlet') return !naOkraji(s, t.kam) ? 'okraj' : jenZaNepritele(s, l) && !zaNepritelem(t.kam) ? 'okraj2' : null
   if (a.a === 'odval') return l.odvaly < 1 ? 'odval' : null
   if (a.a === 'navnada') return l.navnady > 0 ? null : 'navnady'
   if (a.a === 'oprava') return l.opravy > 0 && (l.trup < l.trupMax || l.poruchy.length) ? null : 'oprava'
@@ -307,7 +310,7 @@ export function proved(s0: Bitva, tahy: Tahy, navic: Navic = {}): { s: Bitva; u:
       const n = Math.min(l.trupMax - l.trup, Math.ceil(l.trupMax * 0.2))
       l.trup += n
       u.push({ e: 'postoj', lod: l.id, co: 'oprava', n })
-    } else if (a.a === 'odlet' && naOkraji(s, l) && !l.stanice) {
+    } else if (a.a === 'odlet' && naOkraji(s, l) && !l.stanice && (!jenZaNepritele(s, l) || zaNepritelem(l))) {
       l.stav = 'odletela'
       u.push({ e: 'konec', lod: l.id, jak: 'odletela' })
     } else if ((a.a === 'salva' || a.a === 'plosiny') && !l.odvalena) {

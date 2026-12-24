@@ -9,7 +9,7 @@ import { shipClassName } from '../../data/shipsEn'
 import { KOL, ORBITA_VYHRA } from '../../bitva/data'
 import { daleko, klic, stejne, vzdal } from '../../bitva/hex'
 import {
-  cesta, dopad, dosah, klin, letKol, lodId, lzeAkce, lzeNatocit, naOrbite, Obrana, prekazkaRaket, presmeruj, proved, ranaEnergie, raketNa, teren, vidimeZamer, zive, ztrata,
+  cesta, dopad, dosah, jenZaNepritele, klin, letKol, lodId, lzeAkce, lzeNatocit, naOkraji, naOrbite, Obrana, prekazkaRaket, presmeruj, proved, ranaEnergie, raketNa, teren, vidimeZamer, zaNepritelem, zive, ztrata,
   type Navic,
 } from '../../bitva/pravidla'
 import { dohraj } from '../../bitva/rychle'
@@ -185,7 +185,8 @@ class Boj {
       if (ter === 'planeta') continue
       const lze = d?.has(klic(b)) && !obs.has(klic(b))
       if (v !== this.patro) { if (lze) pole.push({ b, barva: MY, jas: 0.07 }); continue }
-      const orb = naOrbite(s, b)
+      const orb = s.ukol.druh === 'boj' && naOrbite(s, b), ven = !!l && jenZaNepritele(s, l) && naOkraji(s, b) && zaNepritelem(b)
+      if (ven) { pole.push({ b, barva: ZELENA, jas: 0.6, plne: 0.6 }); continue }
       if (lze) pole.push({ b, barva: ter ? 0xc08a5a : orb ? ZLATA : MY, jas: 0.55, plne: 0.32 })
       else pole.push({ b, barva: orb ? ZLATA : SEDA, jas: orb ? 0.2 : 0.1, plne: orb ? 0.25 : 0 })
     }
@@ -516,7 +517,7 @@ class Boj {
     const s = this.s, tecky = (k: Str): string => `<i class="${k}">${'●'.repeat(s.orbita[k])}${'○'.repeat(Math.max(0, ORBITA_VYHRA - s.orbita[k]))}</i>`
     const zal = (k: Str): number => s.zaloha.filter(l => l.strana === k).length
     this.el.querySelector('.tb-lista')!.innerHTML = `<b class="tb-kolo">${tf('tb.kolo', { n: Math.min(s.kolo, s.kol ?? KOL), c: s.kol })}</b><span class="tb-tit">${esc(this.v.titul)}</span>${this.v.ukol ? `<span class="tb-ukol">${esc(this.v.ukol)}</span>` : ''}`
-      + `<span title="${esc(t('tb.orbitaTip'))}"><small>${t('tb.orbita')}</small>${tecky('my')} ${tecky('oni')}</span>`
+      + (s.ukol.druh === 'boj' ? `<span title="${esc(t('tb.orbitaTip'))}"><small>${t('tb.orbita')}</small>${tecky('my')} ${tecky('oni')}</span>` : '')
       + `<span title="${esc(t('tb.ztratyTip'))}"><small>${t('tb.ztraty')}</small><i class="my">${t('tb.my')} ${ztrata(s, 'my')}</i> <i class="oni">${t('tb.oni')} ${ztrata(s, 'oni')}</i></span>`
       + (zal('my') + zal('oni') ? `<span><small>${tf('tb.zaloha', { n: '' }).trim()}</small><i class="my">${zal('my')}</i> <i class="oni">${zal('oni')}</i></span>` : '')
       + s.posily.map(a => `<span class="${a.lode[0]?.strana ?? 'my'}">${tf('tb.posily', { n: a.kolo })}</span>`).join('')

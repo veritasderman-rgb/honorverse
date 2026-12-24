@@ -39,3 +39,5 @@ body.phone .tb-provest { right: 4px; bottom: 4px; width: 168px; gap: 3px; } body
   body.phone .tb-provest { left: 4px; right: 4px; width: auto; grid-template-columns: 1fr 1.4fr; } body.phone .tb-uceni { bottom: 262px; width: 94vw; }
 }
 .tb-ukol { color: #ffd98a; white-space: normal !important; max-width: 34vw; line-height: 1.2; }
+.op-seznam { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 12px 0; } .op-seznam button { position: relative; text-align: left; padding: 9px 62px 9px 11px; } .op-seznam b, .op-seznam small { display: block; } .op-seznam small { color: #8ba0ab; font-size: 11px; margin-top: 3px; text-transform: none; letter-spacing: 0; }
+.op-hv { position: absolute; right: 10px; top: 8px; color: #ffd98a; letter-spacing: 1px; } .op-hv i { color: #2c4450; font-style: normal; } .op-okno .box { width: 700px; } body.phone .op-seznam { grid-template-columns: 1fr; }

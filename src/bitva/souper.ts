@@ -148,8 +148,10 @@ export function naplanuj(s: Bitva, k: Str, styl: Styl, znamy: Tahy | null = null
         }
         for (const c of oni) {
           if (c.civil && bojovi.length && hlidana !== c) continue
+          // loď, kterou máme dostat celou, se nedorazí: od půlky trupu už jen výzva
+          const setrit = k === 'my' && s.ukol.druh === 'zajeti' && s.ukol.lod === c.id
           const dd = daleko(kr.b, c)
-          if (dd <= DOLET && l.munice > 0) {
+          if (dd <= DOLET && l.munice > 0 && !(setrit && c.trup <= c.trupMax * 0.55)) {
             const n = raketNa(t, c), kol = letKol(kr.b, c), je = vlna.get(vk(c.id, kol)) ?? 0
             const cizi = nasi.filter(a => a !== l && !plan[a.id] && c === hlavni).reduce((m, a) => m + a.salva * 0.6, 0)
             const pr = prekazkaRaket(w, kr.b, c), kl = klin({ ...c, odvalena: false }, kr.b)
@@ -163,8 +165,8 @@ export function naplanuj(s: Bitva, k: Str, styl: Styl, znamy: Tahy | null = null
             if (l.plosiny > 0 && je + n + l.salva > c.po) zkus({ a: 'plosiny', cil: c.id }, h * 1.6 - 0.5, [vk(c.id, kol), n + l.salva])
           }
           const re = ranaEnergie(w, t, c)
-          if (re.n > 0) zkus({ a: 'energie', cil: c.id }, re.n * (znamy ? 1.25 : 0.95) * (0.7 + cena(c) * 0.3) + (re.n >= c.trup ? 5 : 0))
-          if (styl.um > 0.5 && vzdaSe({ ...w, lode: w.lode.map(a => (a.id === l.id ? t : a)) }, t, c)) zkus({ a: 'vyzva', cil: c.id }, k === 'my' ? 6 : 4)
+          if (re.n > 0 && !(setrit && re.n * 2 >= c.trup)) zkus({ a: 'energie', cil: c.id }, re.n * (znamy ? 1.25 : 0.95) * (0.7 + cena(c) * 0.3) + (re.n >= c.trup ? 5 : 0))
+          if (styl.um > 0.5 && vzdaSe({ ...w, lode: w.lode.map(a => (a.id === l.id ? t : a)) }, t, c)) zkus({ a: 'vyzva', cil: c.id }, setrit ? 30 : k === 'my' ? 6 : 4)
         }
       }
     }
