@@ -9,7 +9,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
-import { lodId, planeta } from '../../bitva/pravidla'
+import { lodId } from '../../bitva/pravidla'
 import type { Bitva, BLod, Bod, Salva, Udalost } from '../../bitva/typy'
 import { HVEZDA, OHEN, PRSTENEC, Stuhy, VLNA, Zare } from '../bojkamera/efekty'
 import { klinCas, nactiSablonu, nastavKlin, postavLod, vzhledModelu, zrusLod, type Lod3D, type Sablona } from '../bojkamera/lode'
@@ -18,17 +18,18 @@ import { STUPNE } from '../bojkamera/kvalita'
 import { MODELY, type Zar } from '../bojkamera/pravidla'
 import { odrazy } from '../bojkamera/prostredi'
 import { FOV, oko, posun, type Platno, type Pohled } from '../mapa/kamera'
-import { balvan, hmotaAtmosfery, hmotaHvezdy, planetaTextura, postavOblohu, zareTextura } from '../pomezi/telesa'
+import { balvan, hmotaHvezdy, postavOblohu, zareTextura } from '../pomezi/telesa'
+import { mesic, PlanetaPod } from './planeta'
 import { hash } from '../pomezi/geometrie'
 import { ROZTEC, SMER_Y, svet } from './prostor'
 import { casovani, type Casy } from './casovani'
 
 export interface VzhledMista { hvezda: string; planeta: string; plyn: boolean; zivot: number; seed: number; zarOni: Zar }
 
-const VEL = 0.62
+const VEL = 0.72
 const MAX_POLI = 460
 const B = {
-  my: new T.Color(0x7fd0ff), oni: new T.Color(0xff8a55), bila: new T.Color(0xffffff), tepla: new T.Color(0xffc27a), stit: new T.Color(0x66b8ff),
+  my: new T.Color(0x7fd0ff), oni: new T.Color(0xff5a4a), bila: new T.Color(0xffffff), tepla: new T.Color(0xffc27a), stit: new T.Color(0x66b8ff),
   klin: new T.Color(0x8fb8ff), zelena: new T.Color(0x7dffb0), zlata: new T.Color(0xffd070),
 }
 const V = (x = 0, y = 0, z = 0): T.Vector3 => new T.Vector3(x, y, z)
@@ -58,18 +59,20 @@ export interface Prehravka { s0: Bitva; s1: Bitva; u: Udalost[]; c: Casy }
 export class Bojiste3D {
   private r: T.WebGLRenderer
   private scena = new T.Scene()
-  readonly kamera = new T.PerspectiveCamera(FOV, 1, 1, 9000)
+  readonly kamera = new T.PerspectiveCamera(FOV, 1, 2, 14000)
   private skladac: EffectComposer
   private zare = new Zare(1400)
   private stuhy = new Stuhy(14000)
   private povrchy: Povrchy
   private nebe: T.Group
+  private pod: PlanetaPod
   private planetaM: T.Object3D[] = []
   private bedny = new Map<string, T.Mesh>()
   private sablony = new Map<string, Sablona | null>()
   private lode = new Map<number, Kus>()
   private mriz: T.InstancedMesh
   private mrizV: T.InstancedBufferAttribute
+  private mrizZa: T.InstancedMesh
   private hola = new Map<string, { g: T.Group; m: T.ShaderMaterial; podle: string }>()
   private sipkyM: SipkaM[] = []
   private barvy = new Map<number, T.Color>()
@@ -95,7 +98,9 @@ export class Bojiste3D {
     slunce.position.set(-1, 0.55, -0.75)
     const druhe = new T.DirectionalLight(0x5f93d8, 1.1)
     druhe.position.set(0.8, 0.5, 1)
-    this.scena.add(slunce, druhe, this.nebe, this.zare.mesh, this.stuhy.mesh)
+    this.pod = new PlanetaPod(this.r, v, slunce.position, telefon, this.zahodit)
+    if (this.pod.noc) { slunce.position.y = 0.12; druhe.intensity = 1.5 }
+    this.scena.add(this.pod.skupina, slunce, druhe, this.nebe, this.zare.mesh, this.stuhy.mesh)
     this.mista()
     const hg = new T.CircleGeometry(1, 6, Math.PI / 6).rotateX(-Math.PI / 2)
     this.mrizV = new T.InstancedBufferAttribute(new Float32Array(MAX_POLI * 4), 4)
@@ -104,8 +109,17 @@ export class Bojiste3D {
     this.mriz = new T.InstancedMesh(hg, hm, MAX_POLI)
     this.mriz.frustumCulled = false
     this.mriz.count = 0
-    this.scena.add(this.mriz)
-    this.zahodit.push(hg, hm, this.mriz)
+    // pole za měsícem prosvítají: i na ně jde letět
+    const hz = hm.clone()
+    hz.uniforms = { cas: klinCas, k: { value: 0.3 } }
+    hz.fragmentShader = POLE_FS.replace('uniform float cas;', 'uniform float cas,k;').replace('(hrana+vnitrek)', '(hrana+vnitrek)*k')
+    hz.depthFunc = T.GreaterDepth
+    this.mrizZa = new T.InstancedMesh(hg, hz, MAX_POLI)
+    this.mrizZa.instanceMatrix = this.mriz.instanceMatrix
+    this.mrizZa.frustumCulled = false
+    this.mrizZa.renderOrder = 3
+    this.scena.add(this.mriz, this.mrizZa)
+    this.zahodit.push(hg, hm, hz, this.mriz, this.mrizZa)
     const cil = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: telefon ? 0 : 4 })
     this.skladac = new EffectComposer(this.r, cil)
     this.skladac.addPass(new RenderPass(this.scena, this.kamera))
@@ -121,34 +135,21 @@ export class Bojiste3D {
     this.zahodit.push(koule, zt)
     // hvězda daleko za bojištěm
     const mh = hmotaHvezdy(this.v.hvezda, hash(`${this.v.seed}`)), hv = new T.Mesh(koule, mh)
-    hv.position.set(-1500, 620, -1900)
-    hv.scale.setScalar(150)
+    hv.position.set(-4700, this.pod.noc ? 60 : 2300, -3600)
+    hv.scale.setScalar(260)
     const ms = new T.SpriteMaterial({ map: zt, color: this.v.hvezda, blending: T.AdditiveBlending, depthWrite: false })
     const sp = new T.Sprite(ms)
     sp.position.copy(hv.position)
-    sp.scale.setScalar(1500)
+    sp.scale.setScalar(3400)
     this.scena.add(hv, sp)
     this.zahodit.push(mh, ms)
-    const p = planeta(this.s)
-    if (p) {
-      const velka = this.s.teren.filter(t => t.t === 'planeta').length > 1, k = velka ? ROZTEC * 1.32 : ROZTEC * 0.46
-      const tex = planetaTextura(this.v.planeta, this.v.seed % 1000, this.v.plyn)
-      const mp = new T.MeshStandardMaterial({ map: tex, roughness: 0.92, metalness: 0 })
-      const m = new T.Mesh(koule, mp), [x, , z] = svet({ ...p, l: 0 })
+    for (const t of this.s.teren) {
+      if (t.t !== 'planeta') continue
+      const m = mesic(Math.floor(hash(`${this.v.seed}m${t.q}|${t.r}`) * 900), this.zahodit), [x, , z] = svet({ ...t, l: 0 })
       m.position.set(x, 0, z)
-      m.scale.setScalar(k)
-      m.rotation.z = 0.35
+      m.scale.setScalar(ROZTEC * 0.47)
       this.planetaM.push(m)
       this.scena.add(m)
-      this.zahodit.push(tex, mp)
-      if (this.v.zivot > 0 || this.v.plyn) {
-        const ma = hmotaAtmosfery(this.v.plyn ? 1 : this.v.zivot), a = new T.Mesh(koule, ma)
-        a.position.copy(m.position)
-        a.scale.setScalar(k * 1.05)
-        this.scena.add(a)
-        this.zahodit.push(ma)
-      }
-      if (this.v.plyn || hash(`${this.v.seed}prsten`) < 0.3) this.prstenec(m.position, k)
     }
     const ast = this.s.teren.filter(t => t.t === 'asteroidy')
     if (ast.length) {
@@ -168,22 +169,6 @@ export class Bojiste3D {
       this.scena.add(im)
       this.zahodit.push(g, m, im)
     }
-  }
-
-  private prstenec(p: T.Vector3, k: number): void {
-    const g = new T.RingGeometry(k * 1.35, k * 2.1, 128, 1)
-    const m = new T.ShaderMaterial({
-      transparent: true, side: T.DoubleSide, depthWrite: false, uniforms: { b: { value: new T.Color(this.v.planeta).lerp(new T.Color(0xffffff), 0.4) }, r: { value: new T.Vector2(k * 1.35, k * 2.1) } },
-      vertexShader: 'varying vec3 P;void main(){P=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: `varying vec3 P;uniform vec3 b;uniform vec2 r;float h(float x){return fract(sin(x*91.7)*4375.5);}
-float n(float x){float i=floor(x);return mix(h(i),h(i+1.),smoothstep(0.,1.,fract(x)));}
-void main(){float u=(length(P.xy)-r.x)/(r.y-r.x);float a=(n(u*14.)*.5+n(u*47.)*.35+n(u*130.)*.15);a*=smoothstep(0.,.06,u)*smoothstep(1.,.85,u)*(u>.58&&u<.64?.12:1.);gl_FragColor=vec4(b*.75,a*.42);}`,
-    })
-    const o = new T.Mesh(g, m)
-    o.position.copy(p)
-    o.rotation.set(-Math.PI / 2 + 0.28, 0.16, 0)
-    this.scena.add(o)
-    this.zahodit.push(g, m)
   }
 
   private async nacti(): Promise<void> {
@@ -251,7 +236,7 @@ void main(){float u=(length(P.xy)-r.x)/(r.y-r.x);float a=(n(u*14.)*.5+n(u*47.)*.
       this.mriz.setMatrixAt(i, m)
       this.mrizV.setXYZW(i, c.r * a.jas, c.g * a.jas, c.b * a.jas, a.plne ?? 0)
     })
-    this.mriz.count = Math.min(MAX_POLI, p.length)
+    this.mriz.count = this.mrizZa.count = Math.min(MAX_POLI, p.length)
     this.mriz.instanceMatrix.needsUpdate = this.mrizV.needsUpdate = true
   }
   sipky(p: readonly SipkaM[]): void { this.sipkyM = [...p] }
@@ -382,7 +367,7 @@ void main(){float u=(length(P.xy)-r.x)/(r.y-r.x);float a=(n(u*14.)*.5+n(u*47.)*.
     this.stuhy.zacni()
     const s = p ? p.s1 : this.s, poloha = new Map<number, T.Vector3>()
     this.otres = 0
-    this.mriz.visible = !p
+    this.mriz.visible = this.mrizZa.visible = !p
     if (p) for (const h of this.hola.values()) h.g.visible = false
     for (const m of this.planetaM) m.rotation.y += dt * 0.01
     for (const o of this.bedny.values()) { o.rotation.x += dt * 0.3; o.rotation.y += dt * 0.4; if (o.visible) this.zare.pridej(o.position, 9, B.zlata, 0.35 + 0.25 * Math.sin(this.cas * 4)) }
@@ -441,6 +426,7 @@ void main(){float u=(length(P.xy)-r.x)/(r.y-r.x);float a=(n(u*14.)*.5+n(u*47.)*.
     if ('oko' in pohled) { this.kamera.position.copy(oci); this.kamera.lookAt(pohled.cil) } else { this.kamera.position.copy(oci); this.kamera.lookAt(pohled.x, pohled.y, pohled.z) }
     if (this.otres > 0.01) this.kamera.position.add(V(Math.sin(this.cas * 71), Math.sin(this.cas * 83 + 1), Math.sin(this.cas * 67 + 2)).multiplyScalar(this.otres))
     this.nebe.position.copy(this.kamera.position)
+    this.pod.snimek(this.kamera.position, this.cas)
     if (STUPNE[this.stupen].zare) this.skladac.render()
     else this.r.render(this.scena, this.kamera)
   }

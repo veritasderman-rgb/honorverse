@@ -51,6 +51,15 @@ export const volniLide = (s: StavPomezi, k: Strana): number => frakce(s, k).lide
 
 export interface Bilance { ruda: number; palivo: number; vyzkum: number; lide: number; vykon: number; provoz: number }
 
+/** soustavy spojené s domovem (nebo s loděnicí, když domov padl) po vlastním území */
+export function zasobovane(s: StavPomezi, k: Strana): Set<number> {
+  const moje = vlastni(s, k), doma = moje.filter(x => x.domov === k), start = doma.length ? doma : moje.filter(x => uroven(x, 'lodenice')), out = new Set(start.map(x => x.id)), fr = [...out]
+  while (fr.length) for (const j of s.soustavy[fr.shift()!].sousedi) if (!out.has(j) && s.soustavy[j].vlastnik === k) { out.add(j); fr.push(j) }
+  return out
+}
+/** odříznutá soustava vyrábí polovinu */
+export const ODRIZNUTA = 0.5
+
 /** co přinese konec kola; `vykon` < 1, když budovám a lodím chybějí lidé */
 export function bilance(s: StavPomezi, k: Strana): Bilance {
   const f = frakce(s, k)
@@ -58,10 +67,12 @@ export function bilance(s: StavPomezi, k: Strana): Bilance {
   const m = (k === 'hrac' ? 1 : NASKOK[s.obtiznost]) * vykon
   const t = 1 + 0.15 * f.tech.tezba
   let ruda = 0, palivo = 0, vyzkum = 0
+  const spojene = zasobovane(s, k)
   for (const x of vlastni(s, k)) {
-    ruda += VYNOS.zakladRuda + VYNOS.dul * uroven(x, 'dul') * VYDATNOST[x.ruda] * t
-    palivo += VYNOS.zakladPalivo + VYNOS.rafinerie * uroven(x, 'rafinerie') * VYDATNOST[x.plyn] * t
-    vyzkum += VYNOS.laborator * uroven(x, 'laborator')
+    const z = spojene.has(x.id) ? 1 : ODRIZNUTA
+    ruda += z * (VYNOS.zakladRuda + VYNOS.dul * uroven(x, 'dul') * VYDATNOST[x.ruda] * t)
+    palivo += z * (VYNOS.zakladPalivo + VYNOS.rafinerie * uroven(x, 'rafinerie') * VYDATNOST[x.plyn] * t)
+    vyzkum += z * VYNOS.laborator * uroven(x, 'laborator')
   }
   const provoz = s.lode.filter(l => l.strana === k).reduce((n, l) => n + LODE[l.trida].vaha, 0) * PROVOZ_PALIVO
   const misto = kapacitaLidi(s, k) - f.lide
@@ -265,6 +276,12 @@ const pevnostProti = (s: StavPomezi, kde: number, k: Majitel): number => {
   return x.vlastnik && nepratele(s, k, x.vlastnik) ? uroven(x, 'pevnost') : ZADNA_PEVNOST
 }
 
+/** kdo soustavě přijde na pomoc: lodě, které stojí v sousední vlastní soustavě a nikam neletí */
+export const POSILY_LODI = 3
+export const posilyObrance = (s: StavPomezi, kde: number, k: Strana): Lod[] => s.lode
+  .filter(l => l.strana === k && l.cil === null && s.soustavy[kde].sousedi.includes(l.kde) && s.soustavy[l.kde].vlastnik === k && l.trup > 0.4 && l.zasoby > 0.25 && !protivnici(s, l.kde, k).length)
+  .sort((a, b) => LODE[b.trida].vaha - LODE[a.trida].vaha).slice(0, POSILY_LODI)
+
 /** další střet po příletu strany k; null = žádný */
 function najdiBitvu(s: StavPomezi, k: Strana): Bitva | null {
   for (const x of s.soustavy) {
@@ -278,6 +295,7 @@ function najdiBitvu(s: StavPomezi, k: Strana): Bitva | null {
     return {
       kde: x.id, utocnik: k, obrance, utoci: moje.map(l => l.id),
       brani: oni.filter(l => l.strana === obrance).map(l => l.id), pevnost: obrance === x.vlastnik ? pevnost : 0,
+      ...(obrance === x.vlastnik && (k === 'hrac' || obrance === 'hrac') ? { posily: posilyObrance(s, x.id, x.vlastnik).map(l => l.id) } : {}),
     }
   }
   return null
@@ -307,7 +325,11 @@ function pohrbi(s: StavPomezi, mrtve: readonly Lod[]): void {
   for (const l of mrtve) {
     if (l.strana === 'nikdo') continue
     frakce(s, l.strana).lide -= Math.round(LODE[l.trida].lide * 0.6)
-    if (l.strana === 'hrac') s.statistika.ztracenych++
+    if (l.strana === 'hrac') {
+      s.statistika.ztracenych++
+      // zkušený kapitán se z vraku dostane a počká na novou loď
+      if (l.kapitan?.perky.length) s.volni = [...(s.volni ?? []), l.kapitan].slice(-4)
+    }
   }
   s.lode = s.lode.filter(l => !mrtve.includes(l))
 }
@@ -344,6 +366,7 @@ function uzavriBitvu(s: StavPomezi, b: Bitva, v: VysledekBitvy, velel: boolean):
     l.trup = Math.max(0, Math.min(1, n.trup))
     l.zasoby = Math.max(0, Math.min(1, n.zasoby))
     l.bitvy++
+    if (l.kapitan) l.kapitan.bitvy += velel ? 2 : 1
   }
   const zajate = pred.filter(l => v.lode[l.id].konec === 'zajata')
   const mrtve = pred.filter(l => v.lode[l.id].konec === 'znicena' || l.trup <= 0)

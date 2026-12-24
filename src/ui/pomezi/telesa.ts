@@ -46,7 +46,7 @@ export const hmotaHvezdy = (barva: string, h: number): T.ShaderMaterial => new T
         fragmentShader: `varying float k;varying vec3 P;uniform vec3 b;uniform float o;
 float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
-void main(){float z=n(P*9.+o)*.6+n(P*23.+o)*.4;vec3 c=mix(b*b*.75,b*1.05,pow(k,.55))*(.72+.5*z);gl_FragColor=vec4(c,1.);}`,
+void main(){float z=n(P*9.+o)*.6+n(P*23.+o)*.4;vec3 c=mix(b*b*.75,b*1.05,pow(clamp(k,0.,1.),.55))*(.72+.5*z);gl_FragColor=vec4(c,1.);}`,
       })
 
 export const hmotaAtmosfery = (zivot: number): T.ShaderMaterial => new T.ShaderMaterial({

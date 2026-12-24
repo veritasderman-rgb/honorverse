@@ -9,9 +9,9 @@
  *    zdola má naopak obnažené boky. Neodvalenou kryje klín před strmou palbou.
  *  - SOUBĚH. Obrana sestřelí za kolo jen určitý počet raket, ať je salv kolik chce.
  */
-import { DOLET, DOSAH_ENERGIE, DOSAH_RUSENI, DOSAH_VYZVY, DVE_KOLA, HODNOTY, NARAZ, ORBITA, ORBITA_VYHRA } from './data'
+import { ODVALY, DOLET, DOSAH_ENERGIE, DOSAH_RUSENI, DOSAH_VYZVY, DVE_KOLA, HODNOTY, NARAZ, ORBITA, ORBITA_VYHRA } from './data'
 import { bokK, daleko, klic, klic2, mezi, SMERY, stejne, vzdal } from './hex'
-import type { Akce, Bitva, BLod, Bod, Bok, Proc, Salva, Str, Tah, Tahy, Udalost, Velitel } from './typy'
+import type { Akce, Bitva, BLod, Bod, Bok, Perk, Proc, Salva, Str, Tah, Tahy, Udalost, Velitel } from './typy'
 
 export const zive = (s: Bitva, k?: Str): BLod[] => s.lode.filter(l => l.stav === 'boj' && (!k || l.strana === k))
 export const lodId = (s: Bitva, id: number): BLod | undefined => s.lode.find(l => l.id === id)
@@ -22,8 +22,7 @@ export const teren = (s: Bitva, b: { q: number; r: number }): 'planeta' | 'aster
 }
 export const naDesce = (s: Bitva, b: { q: number; r: number }): boolean => vzdal(b, { q: 0, r: 0 }) <= s.polomer
 export const naOkraji = (s: Bitva, b: { q: number; r: number }): boolean => vzdal(b, { q: 0, r: 0 }) === s.polomer
-export const planeta = (s: Bitva): { q: number; r: number } | null => s.teren.find(p => p.t === 'planeta') ?? null
-export const naOrbite = (s: Bitva, b: { q: number; r: number }): boolean => { const p = planeta(s); return !!p && vzdal(b, p) <= ORBITA }
+export const naOrbite = (s: Bitva, b: { q: number; r: number }): boolean => vzdal(b, s.stred) <= ORBITA
 
 export const salvaLodi = (l: BLod): number => Math.max(1, Math.round(l.salva * (l.poruchy.includes('sachty') ? 0.6 : 1)))
 export const pohybLodi = (l: BLod): number => (l.stanice ? 0 : Math.max(1, l.pohyb - (l.poruchy.includes('pohon') ? 2 : 0)))
@@ -32,7 +31,7 @@ export const senzoryLodi = (l: BLod): number => l.senzory - (l.poruchy.includes(
 export function postavLod(id: number, strana: Str, trida: string, jmeno: string, b: Bod, smer: number, o: Partial<BLod> = {}): BLod {
   const x = HODNOTY[trida]
   return {
-    id, strana, trida, jmeno, ...b, smer, trup: x.trupMax, ...x, opravy: 1, poruchy: [], odvalena: false, odvalCeka: false, clona: false, stav: 'boj',
+    id, strana, trida, jmeno, ...b, smer, trup: x.trupMax, ...x, opravy: 1, poruchy: [], odvalena: false, odvaly: ODVALY, clona: false, stav: 'boj',
     ...(trida === 'station-zeta' ? { stanice: true } : {}), ...(x.salva === 0 ? { civil: true } : {}), ...o,
   }
 }
@@ -64,9 +63,10 @@ export function dosah(s: Bitva, l: BLod, navic = 0): Map<number, Krok> {
   }
   return out
 }
+const umi = (l: BLod, p: Perk): boolean => !!l.perky?.includes(p)
 /** natočit loď jinak, než letí, stojí jeden bod pohybu */
 export const lzeNatocit = (l: BLod, k: Krok, smer: number, navic = 0): boolean =>
-  smer === k.smer || (!!l.stanice || k.cena + 1 <= pohybLodi(l) + navic)
+  smer === k.smer || (!!l.stanice || umi(l, 'otacka') || k.cena + 1 <= pohybLodi(l) + navic)
 export function cesta(d: Map<number, Krok>, kam: Bod): Bod[] {
   const out: Bod[] = []
   for (let k = d.get(klic(kam)); k; k = k.z === null ? undefined : d.get(k.z)) out.unshift(k.b)
@@ -79,7 +79,7 @@ export const letKol = (od: Bod, k: Bod): number => (daleko(od, k) < DVE_KOLA ? 1
 /** plnou salvu vypustí jen bok, příď a záď polovinu */
 export const raketNa = (l: BLod, k: Bod): number => {
   const b = bokK(l, k), n = salvaLodi(l)
-  return l.stanice || b === 'levy' || b === 'pravy' ? n : Math.ceil(n / 2)
+  return l.stanice || b === 'levy' || b === 'pravy' ? n : Math.ceil(n * (umi(l, 'strelec') ? 0.8 : 0.5))
 }
 /** překážka mezi body: planeta zastaví všechno, asteroidy půlku raket a celý paprsek */
 export function prekazka(s: Bitva, a: Bod, b: Bod): 'planeta' | 'asteroidy' | null {
@@ -96,16 +96,23 @@ export function klin(cil: Bod & { odvalena: boolean; stanice?: boolean }, od: Bo
   if (cil.stanice) return null
   const vys = Math.abs(cil.l - od.l)
   if (cil.odvalena) return vys === 0 ? 'kryje' : 'odkryta'
-  return vys > 0 && vzdal(cil, od) <= vys ? 'kryje' : null
+  return null
+}
+
+/** co stojí raketám v cestě: měsíc zastaví jen rány zblízka, z pěti a víc polí ho obletí */
+export const prekazkaRaket = (s: Bitva, od: Bod, c: Bod): 'planeta' | 'asteroidy' | null => {
+  const p = prekazka(s, od, c)
+  return p === 'planeta' && daleko(od, c) >= DVE_KOLA ? null : p
 }
 
 export interface Dopad { doletelo: number; sestreleno: number; ztraceno: number; zasahy: number; stit: number; poskozeni: number; bok: Bok; proc?: Proc }
 
+export const obranaLodi = (l: BLod): number => l.po + (umi(l, 'hlidka') ? 2 : 0)
 /** obrana jednoho kola: kolik raket ještě kdo sestřelí a pohltí */
 export class Obrana {
   private po = new Map<number, number>()
   private st = new Map<string, number>()
-  constructor(private s: Bitva) { for (const l of zive(s)) this.po.set(l.id, l.clona ? Math.ceil(l.po * 1.5) : l.po) }
+  constructor(private s: Bitva) { for (const l of zive(s)) this.po.set(l.id, l.clona ? Math.ceil(obranaLodi(l) * 1.5) : obranaLodi(l)) }
   sestrel(c: BLod, n: number): number {
     let zb = n
     const kryci = [c, ...zive(this.s, c.strana).filter(l => l !== c && l.clona && daleko(l, c) <= 1)]
@@ -127,7 +134,7 @@ export function dopad(s: Bitva, sv: Salva, c: BLod, o: Obrana, n = sv.n): Dopad 
   const bok = bokK(c, sv.od)
   const z = (proc: Proc): Dopad => ({ doletelo: 0, sestreleno: 0, ztraceno: n, zasahy: 0, stit: 0, poskozeni: 0, bok, proc })
   if (daleko(sv.od, c) > DOLET) return z('daleko')
-  const p = prekazka(s, sv.od, c), k = klin(c, sv.od)
+  const p = prekazkaRaket(s, sv.od, c), k = klin(c, sv.od)
   if (p === 'planeta') return z('planeta')
   if (k === 'kryje') return z('klin')
   const leti = p ? Math.floor(n / 2) : n
@@ -146,13 +153,13 @@ export function ranaEnergie(s: Bitva, a: BLod, c: BLod): { n: number; bok: Bok; 
   if (k === 'kryje') return { n: 0, bok, proc: 'klin' }
   // vlastní klín cloní i vlastní baterie: strmě nahoru a dolů se nestřílí
   if (!a.stanice && Math.abs(a.l - c.l) > 0 && vzdal(a, c) === 0) return { n: 0, bok, proc: 'klin' }
-  const m = a.stanice || ['levy', 'pravy'].includes(bokK(a, c)) ? a.energie : Math.ceil(a.energie / 2)
+  const m = a.stanice || umi(a, 'dravec') || ['levy', 'pravy'].includes(bokK(a, c)) ? a.energie : Math.ceil(a.energie / 2)
   return { n: k !== 'odkryta' && (bok === 'levy' || bok === 'pravy') ? Math.max(1, Math.ceil(m / 2)) : m, bok }
 }
 
 /** kapituluje jen loď na pokraji sil, kolem které je víc našich než jejich */
 export function vzdaSe(s: Bitva, a: BLod, c: BLod): boolean {
-  if (c.stanice || c.strana === a.strana || c.stav !== 'boj' || c.trup > c.trupMax / 3 || daleko(a, c) > DOSAH_VYZVY) return false
+  if (c.stanice || c.strana === a.strana || c.stav !== 'boj' || c.trup > c.trupMax / (a.vysadek ? 2 : 3) || daleko(a, c) > DOSAH_VYZVY) return false
   const kolem = (k: Str): number => zive(s, k).filter(l => !l.civil && l !== c && daleko(l, c) <= DOSAH_VYZVY).length
   return kolem(a.strana) > kolem(c.strana)
 }
@@ -164,7 +171,7 @@ export function lzeAkce(s: Bitva, l: BLod, t: Tah): string | null {
   if (l.civil && a.a !== 'odlet') return 'civil'
   if (l.stanice && (a.a === 'odval' || a.a === 'odlet')) return 'stanice'
   if (a.a === 'odlet') return naOkraji(s, t.kam) ? null : 'okraj'
-  if (a.a === 'odval') return l.odvalCeka ? 'odval' : null
+  if (a.a === 'odval') return l.odvaly < 1 ? 'odval' : null
   if (a.a === 'navnada') return l.navnady > 0 ? null : 'navnady'
   if (a.a === 'oprava') return l.opravy > 0 && (l.trup < l.trupMax || l.poruchy.length) ? null : 'oprava'
   if (a.a === 'salva' && l.munice < 1) return 'munice'
@@ -175,7 +182,7 @@ export function lzeAkce(s: Bitva, l: BLod, t: Tah): string | null {
     if (a.a === 'salva' || a.a === 'plosiny') return daleko(tam, c) > DOLET ? 'daleko' : null
     // na energii a výzvu se cíl teprve pohne, tady stačí šance
     if (a.a === 'energie') return daleko(tam, c) > DOSAH_ENERGIE + pohybLodi(c) ? 'daleko' : null
-    if (a.a === 'vyzva') return c.trup > c.trupMax / 3 || c.stanice ? 'silny' : daleko(tam, c) > DOSAH_VYZVY + pohybLodi(c) ? 'daleko' : null
+    if (a.a === 'vyzva') return c.trup > c.trupMax / (l.vysadek ? 2 : 3) || c.stanice ? 'silny' : daleko(tam, c) > DOSAH_VYZVY + pohybLodi(c) ? 'daleko' : null
   }
   if (a.a === 'rusit') { const c = lodId(s, a.koho); return c && c.strana === l.strana && c.stav === 'boj' ? null : 'cil' }
   return null
@@ -219,9 +226,7 @@ export function proved(s0: Bitva, tahy: Tahy, navic: Navic = {}): { s: Bitva; u:
     obsazeno.add(klic(l))
   }
   for (const l of vse) {
-    const smi = !l.odvalCeka
-    l.odvalCeka = false
-    if (smi && dela(l, 'odval') && !l.stanice) { l.odvalCeka = l.odvalena = true; u.push({ e: 'postoj', lod: l.id, co: 'odval' }) }
+    if (l.odvaly > 0 && dela(l, 'odval') && !l.stanice) { l.odvaly--; l.odvalena = true; u.push({ e: 'postoj', lod: l.id, co: 'odval' }) }
     if (dela(l, 'clona')) { l.clona = true; u.push({ e: 'postoj', lod: l.id, co: 'clona' }) }
   }
   const rany = new Map<number, Partial<Record<Bok, number>>>()
@@ -276,7 +281,7 @@ export function proved(s0: Bitva, tahy: Tahy, navic: Navic = {}): { s: Bitva; u:
     if (!c || c.stav !== 'boj') { u.push({ e: 'dopad', salva: v.id, cil: v.cil, doletelo: 0, sestreleno: 0, ztraceno: v.n, zasahy: 0, stit: 0, poskozeni: 0, bok: 'levy', proc: 'pryc' }); continue }
     // návnada i rušení berou největší salvu, které by jinak nic nebránilo
     let n = v.n
-    const jinak = daleko(v.od, c) <= DOLET && prekazka(s, v.od, c) !== 'planeta' && klin(c, v.od) !== 'kryje'
+    const jinak = daleko(v.od, c) <= DOLET && prekazkaRaket(s, v.od, c) !== 'planeta' && klin(c, v.od) !== 'kryje'
     if (jinak && (navnady.get(c.id) ?? 0) > 0) {
       navnady.set(c.id, 0)
       u.push({ e: 'dopad', salva: v.id, cil: c.id, doletelo: 0, sestreleno: 0, ztraceno: v.n, zasahy: 0, stit: 0, poskozeni: 0, bok: bokK(c, v.od), proc: 'navnada' })
@@ -288,6 +293,9 @@ export function proved(s0: Bitva, tahy: Tahy, navic: Navic = {}): { s: Bitva; u:
     zran(c, d.bok, d.poskozeni)
   }
   uctuj()
+
+  // mechanik: loď, na kterou v kole nic nepadlo, si zalátá díl trupu
+  for (const l of zive(s)) if (umi(l, 'mechanik') && l.trup < l.trupMax && l.trup === lodId(s0, l.id)?.trup) { l.trup++; u.push({ e: 'postoj', lod: l.id, co: 'oprava', n: 1 }) }
 
   // 4. výzvy, opravy, odlet a nové salvy
   for (const l of vse) for (const a of akce(l)) {
@@ -324,7 +332,7 @@ export function proved(s0: Bitva, tahy: Tahy, navic: Navic = {}): { s: Bitva; u:
   }
   const tam = (k: Str): number => zive(s, k).filter(l => !l.civil && naOrbite(s, l)).length
   for (const k of ['my', 'oni'] as const) {
-    if (tam(k) && !tam(druha(k))) { s.orbita[k]++; u.push({ e: 'orbita', strana: k, n: s.orbita[k] }) } else s.orbita[k] = 0
+    if (tam(k) && !tam(druha(k))) { s.orbita[k]++; u.push({ e: 'orbita', strana: k, n: s.orbita[k] }) }
   }
   for (const p of s.posily.filter(a => a.kolo === s.kolo)) s.zaloha = [...s.zaloha, ...p.lode]
   s.posily = s.posily.filter(a => a.kolo > s.kolo)

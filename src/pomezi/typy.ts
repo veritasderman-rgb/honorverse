@@ -3,6 +3,8 @@
  * data (JSON do localStorage), pravidla v pravidla.ts jsou bez DOM a náhoda
  * jde jen ze `stav.rng`, takže stejný seed a stejné tahy dají stejný výsledek.
  */
+import type { Perk } from '../bitva/typy'
+
 export type Strana = 'hrac' | 'dorada' | 'korzari' | 'liga'
 /** 'nikdo' = místní stráž neobsazené soustavy; stojí a brání se */
 export type Majitel = Strana | 'nikdo'
@@ -33,6 +35,9 @@ export interface Soustava {
   nalez: number
 }
 
+export type Modul = 'sachty' | 'protirakety' | 'stity' | 'laser' | 'pohon' | 'senzory' | 'plosiny' | 'dilna' | 'vysadek'
+export interface Kapitan { jmeno: string; perky: Perk[]; bitvy: number }
+
 export interface Lod {
   id: number
   strana: Majitel
@@ -46,6 +51,8 @@ export interface Lod {
   /** rakety a protirakety, 0–1 */
   zasoby: number
   bitvy: number
+  moduly?: Modul[]
+  kapitan?: Kapitan
 }
 
 export interface Frakce {
@@ -71,6 +78,8 @@ export interface Bitva {
   brani: number[]
   /** úroveň pevnosti obránce */
   pevnost: number
+  /** lodě obránce ze sousedních soustav, dorazí později */
+  posily?: number[]
 }
 
 export interface StavLodi { trup: number; zasoby: number; konec?: 'znicena' | 'zajata' }
@@ -101,6 +110,8 @@ export interface StavPomezi {
   dalsiId: number
   soustavy: Soustava[]
   lode: Lod[]
+  /** kapitáni, kteří přežili svou loď a čekají na novou */
+  volni?: Kapitan[]
   frakce: Frakce[]
   stavby: Stavba[]
   /** soustavy, které už hráč někdy viděl */

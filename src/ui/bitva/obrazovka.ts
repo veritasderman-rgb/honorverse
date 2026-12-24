@@ -9,7 +9,7 @@ import { shipClassName } from '../../data/shipsEn'
 import { KOL, ORBITA_VYHRA } from '../../bitva/data'
 import { daleko, klic, stejne, vzdal } from '../../bitva/hex'
 import {
-  cesta, dopad, dosah, klin, letKol, lodId, lzeAkce, lzeNatocit, naOrbite, Obrana, prekazka, presmeruj, proved, ranaEnergie, raketNa, teren, vidimeZamer, zive, ztrata,
+  cesta, dopad, dosah, klin, letKol, lodId, lzeAkce, lzeNatocit, naOrbite, Obrana, prekazkaRaket, presmeruj, proved, ranaEnergie, raketNa, teren, vidimeZamer, zive, ztrata,
   type Navic,
 } from '../../bitva/pravidla'
 import { dohraj } from '../../bitva/rychle'
@@ -40,7 +40,7 @@ export interface VolbyBoje {
 }
 
 type Miri = { co: 'salva' | 'plosiny' | 'energie' | 'vyzva' | 'rusit'; druha: boolean } | { co: 'ticho' } | { co: 'presmeruj'; salva: number | null }
-const MY = 0x6cc4ff, ONI = 0xff6a45, ZELENA = 0x7dffb0, ZLATA = 0xffc85a, SEDA = 0x4c7d99
+const MY = 0x6cc4ff, ONI = 0xff3f4c, ZELENA = 0x7dffb0, ZLATA = 0xffc85a, SEDA = 0x4c7d99
 const AKCE = ['salva', 'plosiny', 'energie', 'odval', 'clona', 'rusit', 'navnada', 'oprava', 'vyzva', 'odlet'] as const
 const NA_CIL = new Set(['salva', 'plosiny', 'energie', 'vyzva', 'rusit'])
 const IKONA: Record<string, string> = { salva: '➶', plosiny: '⇶', energie: '✦', odval: '⟳', clona: '◍', rusit: '≋', navnada: '◇', oprava: '✚', vyzva: '⚑', odlet: '⇥', nic: '·' }
@@ -320,7 +320,8 @@ class Boj {
     const ms = ted - this.minule
     if (document.hidden || ms < 13) return
     this.minule = ted
-    const dt = Math.min(0.1, ms / 1000), j = dojed(this.ted, this.cil, dt)
+    // softwarové vykreslování v testech smí skákat po delších krocích
+    const dt = Math.min(maGrafiku.vynutit() ? 0.4 : 0.1, ms / 1000), j = dojed(this.ted, this.cil, dt)
     this.ted = j.v
     const h = this.hra
     let zaber: { oko: import('three').Vector3; cil: import('three').Vector3; zpomal: number } | null = null
@@ -374,6 +375,11 @@ class Boj {
     g.textBaseline = 'middle'
     return g
   }
+  /** kde na obrazovce visí letící salva */
+  private kdeSalva(v: Bitva['salvy'][number]): { x: number; y: number; m: number } {
+    const c = lodId(this.s, v.cil), a = svet(v.od), b = c ? svet(c) : a, u = v.zbyva > 1 ? 0.3 : 0.58
+    return promitni(this.ted, this.p, [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 7, a[2] + (b[2] - a[2]) * u])
+  }
   private xy(b: Bod): { x: number; y: number; m: number } { return promitni(this.ted, this.p, svet(b)) }
   private pismo(g: CanvasRenderingContext2D, px: number, tuc = false): void { g.font = `${tuc ? 700 : 500} ${px}px "Segoe UI", system-ui, sans-serif` }
   private napis(g: CanvasRenderingContext2D, x: string, a: number, b: number, c: string): void {
@@ -393,15 +399,23 @@ class Boj {
     const g = this.kontext(), s = this.s, pred = this.predpoved.s, tel = document.body.classList.contains('phone')
     if (!this.scena) this.plocha(g)
     if (s.vysledek) return
-    for (const v of s.salvy) {
-      const c = lodId(s, v.cil), a = svet(v.od), b = c ? svet(c) : a, u = v.zbyva > 1 ? 0.3 : 0.58
-      const q = promitni(this.ted, this.p, [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 7, a[2] + (b[2] - a[2]) * u])
-      if (q.m <= 0) continue
-      const vyb = this.miri?.co === 'presmeruj' && v.strana === 'my'
-      this.pismo(g, 13, true)
-      if (vyb) { g.strokeStyle = '#7dffb0'; g.lineWidth = 2; g.beginPath(); g.arc(q.x, q.y, 20 + 2 * Math.sin(cas * 6), 0, 7); g.stroke() }
-      this.napis(g, `${v.n}`, q.x, q.y - 12, v.strana === 'my' ? '#a9dcff' : '#ffb59c')
-      for (let i = 0; i < v.zbyva; i++) { g.fillStyle = v.strana === 'my' ? '#a9dcff' : '#ffb59c'; g.beginPath(); g.arc(q.x + (i - (v.zbyva - 1) / 2) * 7, q.y - 1, 2.2, 0, 7); g.fill() }
+    // štítky letících salv; ty, co by se překryly, se rozestoupí
+    const stitky = s.salvy.map(v => ({ v, q: this.kdeSalva(v) })).filter(a => a.q.m > 0).sort((a, b) => a.q.y - b.q.y)
+    const hotove: { x: number; y: number }[] = []
+    for (const { v, q } of stitky) {
+      let y = q.y - 14
+      while (hotove.some(h => Math.abs(h.x - q.x) < 46 && Math.abs(h.y - y) < 18)) y -= 18
+      hotove.push({ x: q.x, y })
+      const barva = v.strana === 'my' ? '#a9dcff' : '#ffb59c', x = `➶${v.n}`
+      this.pismo(g, 12, true)
+      const w = g.measureText(x).width + 12 + v.zbyva * 6
+      if (y < q.y - 20) { g.strokeStyle = `${barva}66`; g.lineWidth = 1; g.beginPath(); g.moveTo(q.x, y + 8); g.lineTo(q.x, q.y); g.stroke() }
+      g.fillStyle = v.strana === 'my' ? '#06202fe6' : '#2c0f08e6'
+      g.strokeStyle = this.miri?.co === 'presmeruj' && v.strana === 'my' ? '#7dffb0' : barva
+      g.lineWidth = v.zbyva === 1 ? 1.6 : 0.8
+      g.beginPath(); g.roundRect(q.x - w / 2, y - 8, w, 16, 8); g.fill(); g.stroke()
+      g.fillStyle = barva; g.textAlign = 'left'; g.fillText(x, q.x - w / 2 + 5, y + 0.5); g.textAlign = 'center'
+      for (let i = 0; i < v.zbyva; i++) { g.beginPath(); g.arc(q.x + w / 2 - 6 - i * 6, y, 1.9, 0, 7); g.fill() }
     }
     for (const b of s.bedny) { const q = this.xy(b); if (q.m > 0) { this.pismo(g, 11, true); this.napis(g, `+${b.n}`, q.x, q.y - 12, '#ffd98a') } }
     const lode = zive(s).map(l => ({ l, q: this.xy(l) })).filter(a => a.q.m > 0).sort((a, b) => a.q.m - b.q.m)
@@ -438,7 +452,7 @@ class Boj {
     const ne = lzeAkce(this.s, l, { ...tah, akce: { a: co, cil: c.id } })
     if (ne) return { lze: false, kratky: t(`tb.ne.${ne}`), text: '' }
     const n = raketNa(tam, pc) + (co === 'plosiny' ? l.salva : 0), k = letKol(tam, pc), cil = { ...pc, odvalena: false }
-    if (prekazka(w, tam, cil) === 'planeta') return { lze: false, kratky: t('tb.odhadPlaneta'), text: '' }
+    if (prekazkaRaket(w, tam, cil) === 'planeta') return { lze: false, kratky: t('tb.odhadPlaneta'), text: '' }
     if (klin(cil, tam) === 'kryje') return { lze: false, kratky: t('tb.odhadKlin'), text: '' }
     const o = new Obrana({ ...w, lode: w.lode.map(a => ({ ...a, clona: false })) }), od = { ...tah.kam }
     const vlna = [...w.salvy.filter(v => v.cil === c.id && v.strana === 'my' && v.zbyva === k && v.strelec !== l.id), { id: -1, strana: 'my' as Str, strelec: l.id, cil: c.id, od, n, zbyva: k }].sort((a, b) => b.n - a.n)
@@ -457,7 +471,7 @@ class Boj {
       if (a.plne) { g.globalAlpha = a.plne * 0.22; g.fillStyle = c(a.barva); g.fill() }
     }
     g.globalAlpha = 1
-    for (const a of this.s.teren) { const q = this.xy({ ...a, l: 0 }); g.fillStyle = a.t === 'planeta' ? '#3d6a86' : '#6e6250'; g.beginPath(); g.arc(q.x, q.y, (a.t === 'planeta' ? 13 : 7) * q.m, 0, 7); g.fill() }
+    for (const a of this.s.teren) { const q = this.xy({ ...a, l: 0 }); g.fillStyle = a.t === 'planeta' ? '#8d8a84' : '#6e6250'; g.beginPath(); g.arc(q.x, q.y, (a.t === 'planeta' ? 13 : 7) * q.m, 0, 7); g.fill() }
     for (const a of this.sipky) { const m = this.xy(a.a), n = this.xy(a.b); g.globalAlpha = Math.min(1, a.jas); g.strokeStyle = c(a.barva); g.lineWidth = 1.6; if (a.tok) g.setLineDash([7, 5]); g.beginPath(); g.moveTo(m.x, m.y); g.lineTo(n.x, n.y); g.stroke(); g.setLineDash([]) }
     const sip = (b: Bod, smer: number, barva: string, a: number, plna: boolean): void => {
       const [x, y, z] = svet(b), u = SMER_Y(smer), bod = (d: number, s: number): { x: number; y: number } => promitni(this.ted, this.p, [x + Math.cos(u) * d + Math.sin(u) * s, y, z - Math.sin(u) * d + Math.cos(u) * s])
@@ -520,7 +534,7 @@ class Boj {
     this.provest()
     if (!l || this.s.vysledek) { el.innerHTML = ''; return }
     const tah = this.tah(l), druha = this.navic.druha?.[l.id], miriDruha = m !== null && 'druha' in m && m.druha
-    const pocet: Record<string, number> = { salva: l.munice, plosiny: l.plosiny, navnada: l.navnady, oprava: l.opravy }
+    const pocet: Record<string, number> = { salva: l.munice, plosiny: l.plosiny, navnada: l.navnady, oprava: l.opravy, odval: l.odvaly }
     const rada = m === null ? (this.hlaska ? '' : l.stanice ? '' : t('tb.vyberPole')) : m.co === 'rusit' ? t('tb.vyberSvou') : m.co === 'presmeruj' && m.salva === null ? t('tb.vyberSalvu') : miriDruha && m.co === 'salva' ? tf('tb.druha', { l: jm(l) }) : t('tb.vyberCil')
     el.innerHTML = `<p>${this.hlaska ? `<em>${esc(this.hlaska)}</em>` : esc(rada)}${m ? ` <button data-a="zrusit">${t('tb.zrusit')}</button>` : ''}</p>`
       + `<div class="tb-smer"><button data-a="vlevo" title="${esc(t('tb.vlevo'))} (Q)" aria-label="${esc(t('tb.vlevo'))}">↺</button><button data-a="vpravo" title="${esc(t('tb.vpravo'))} (E)" aria-label="${esc(t('tb.vpravo'))}">↻</button>`
@@ -565,6 +579,7 @@ class Boj {
     const zamer = !oni ? '' : `<h5>${t('tb.zamer')}</h5><p>${!vid ? t('tb.zamerNe') : this.navic.ticho?.includes(l.id) ? t('tb.umlcena') : `${t(pl && !stejne(pl.kam, l) ? 'tb.zamerLeti' : 'tb.zamerStoji')}, ${this.popisAkce(pl?.akce ?? { a: 'nic' })}`}</p>`
     const moje = this.lod(), od = oni && moje && !moje.civil && this.miri && ['salva', 'plosiny', 'energie'].includes(this.miri.co) ? this.odhad(moje, l, this.miri.co as 'salva') : null
     el.innerHTML = `<h4 class="${l.strana}">${esc(jm(l))} <small>${typ(l)}</small></h4><p>${tf('tb.trup', { n: l.trup, c: l.trupMax })}</p><p class="dim">${tf('tb.hodnoty', { s: l.salva, p: l.po, t: l.stit, e: l.energie, m: l.stanice ? 0 : l.pohyb })}</p>`
+      + (l.perky ?? []).map(a => `<p title="${esc(t(`tb.perkCo.${a}`))}">★ ${t(`tb.perk.${a}`)} <small>${t(`tb.perkCo.${a}`)}</small></p>`).join('')
       + l.poruchy.map(a => `<p class="zl">⚠ ${t(`tb.porucha.${a}`)}</p>`).join('') + zamer
       + (od?.text ? `<p class="ok">${od.text}</p>` : '') + `<h5>${t('tb.co')}</h5><ul>${this.radky(l).join('')}</ul>`
   }
@@ -597,7 +612,7 @@ class Boj {
   private najdi(x: number, y: number): { lod?: BLod; pole?: Bod; salva?: number } {
     if (this.miri?.co === 'presmeruj' && this.miri.salva === null) {
       for (const v of this.s.salvy.filter(a => a.strana === 'my')) {
-        const c = lodId(this.s, v.cil), a = svet(v.od), b = c ? svet(c) : a, u = v.zbyva > 1 ? 0.3 : 0.58, q = promitni(this.ted, this.p, [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 7, a[2] + (b[2] - a[2]) * u])
+        const q = this.kdeSalva(v)
         if (Math.hypot(q.x - x, q.y - y) < 30) return { salva: v.id }
       }
     }

@@ -7,6 +7,9 @@ export interface Bod { q: number; r: number; /** výška −1, 0, 1 */ l: number
 export type Bok = 'prid' | 'zad' | 'levy' | 'pravy'
 export type Porucha = 'sachty' | 'pohon' | 'senzory'
 
+/** schopnost kapitána: mění pravidlo, ne číslo */
+export type Perk = 'otacka' | 'kolibka' | 'dravec' | 'strelec' | 'hlidka' | 'mechanik'
+
 export interface BLod extends Bod {
   id: number
   strana: Str
@@ -33,8 +36,8 @@ export interface BLod extends Bod {
   opravy: number
   poruchy: Porucha[]
   odvalena: boolean
-  /** odvalit se nejde dvě kola po sobě: v tomhle kole musí loď zpátky */
-  odvalCeka: boolean
+  /** kolikrát se ještě smí odvalit: přetížené generátory klínu vydrží jen pár manévrů */
+  odvaly: number
   clona: boolean
   stanice?: boolean
   stav: 'boj' | 'znicena' | 'zajata' | 'odletela'
@@ -42,6 +45,9 @@ export interface BLod extends Bod {
   povaha?: Povaha
   /** nákladní loď a jiný cíl, který nebojuje */
   civil?: boolean
+  perky?: Perk[]
+  /** výsadek: vzdá se mu i loď s polovinou trupu */
+  vysadek?: boolean
 }
 export type Povaha = 'utocna' | 'opatrna' | 'lstiva' | 'palebna'
 
@@ -87,6 +93,8 @@ export interface Bitva {
   kol: number
   utocnik: Str
   polomer: number
+  /** střed oběžné dráhy, o kterou se bojuje */
+  stred: { q: number; r: number }
   teren: Pole[]
   lode: BLod[]
   /** lodě, které čekají na místo v bitvě */

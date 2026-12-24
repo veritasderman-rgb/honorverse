@@ -77,3 +77,6 @@ body.phone .pz-rada { font-size: 12px; } body.phone .pz-panel, body.phone .pz-ak
 }
 @media (prefers-reduced-motion: reduce) { #pomezi .pz-3d { transition: none; } }
 .pz-bez { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 10px 0; padding: 8px 10px; border-left: 2px solid #d8b34f; background: #0a1620; align-items: baseline; } .pz-okno .ok { color: #8fe39a; } .pz-okno .bad { color: #ff8d78; }
+.pz-karta { margin: 8px 0; padding: 8px 10px; background: #0a1620; border-left: 2px solid #58b8ff; } .pz-karta p { margin: 2px 0 6px; } .pz-karta em { color: #ffd98a; font-style: normal; }
+.pz-moduly { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 5px; } #pomezi .pz-moduly button { text-align: left; padding: 5px 7px; line-height: 1.25; } .pz-moduly b, .pz-moduly small { display: block; } .pz-moduly b { font-weight: 600; } .pz-moduly small { color: #8ba0ab; } .pz-moduly i { font-style: normal; font-size: 11px; color: #ffd98a; }
+.pz-kor.nizky { max-height: 130px; }

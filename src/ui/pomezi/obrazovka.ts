@@ -4,6 +4,7 @@
  * jen kreslí a předávají rozkazy. Bitvu vede tahová obrazovka v src/ui/bitva.
  */
 import './pomezi.css'
+import type { Perk } from '../../bitva/typy'
 import { SHIP_CLASSES } from '../../data/defs'
 import { shipClassName } from '../../data/shipsEn'
 import { silaLodi, silaPevnosti, silyBitvy } from '../../pomezi/boj'
@@ -11,12 +12,13 @@ import { BUDOVY, CENA_BUDOVY, CENA_OSADY, CENA_TECHU, KOL_CELKEM, LODE, OBSLUHA,
 import {
   bilance, body, cenaMiru, cenaSkoku, frakce, kapacitaLidi, konecKola, nepratele, obsazeniLide, osad, pokracuj, posli, potrebaSoustav,
   provedBitvu, rozhodniKorist, sesrotuj, silaStrany, trasa, uroven, ustupPredBojem, uzavriMir, vidi, vlastni, volniLide,
-  vyzkoumej, zadejLod, zadejStavbu, zbourej,
+  vyzkoumej, zadejLod, zadejStavbu, zasobovane, zbourej,
 } from '../../pomezi/pravidla'
 import { novaHra } from '../../pomezi/svet'
-import { bezVelitele, stylSoupere, tahovaBitva, vysledekTahove, ztraceno, type Odstup } from '../../pomezi/tahova'
-import type { Bitva, Budova, Lod, Majitel, Obtiznost, Soustava, StavPomezi, Strana, Tech, Velikost, VysledekBitvy, Zprava } from '../../pomezi/typy'
+import { bezVelitele, KOLO_POSIL, stylSoupere, tahovaBitva, vysledekTahove, ztraceno, type Odstup } from '../../pomezi/tahova'
+import type { Bitva, Budova, Lod, Majitel, Modul, Obtiznost, Soustava, StavPomezi, Strana, Tech, Velikost, VysledekBitvy, Zprava } from '../../pomezi/typy'
 import { udalostDle, zvol } from '../../pomezi/udalosti'
+import { cekaPovyseni, MISTA_MODULU, MODULY, osadModul, povys } from '../../pomezi/vyzbroj'
 import { track } from '../analytics'
 import { hrajBitvu } from '../bitva/obrazovka'
 import { jeTelefon, maGrafiku } from '../bojkamera/grafika'
@@ -250,6 +252,7 @@ class Obrazovka {
         g.globalAlpha = 1
       }
     }
+    const spoj = zasobovane(s, 'hrac')
     for (const x of s.soustavy) {
       const a = q[x.id]
       if (a.m <= 0) continue
@@ -263,7 +266,10 @@ class Obrazovka {
         g.beginPath(); g.ellipse(a.x, a.y, R, R * Math.sin(this.ted.sklon), 0, 0, 7); g.fill()
         g.strokeStyle = c
         g.lineWidth = 1.5
+        // odříznutá soustava má přetržený kruh
+        if (x.vlastnik === 'hrac' && !spoj.has(x.id)) { g.strokeStyle = '#ff8d78'; g.setLineDash([10, 9]) }
         g.beginPath(); g.ellipse(a.x, a.y, r, r * Math.sin(this.ted.sklon), 0, 0, 7); g.stroke()
+        g.setLineDash([])
         g.globalAlpha = 1
       }
       if ((x.id === this.vyber || x.id === this.nad) && this.ted.d > 170) {
@@ -441,6 +447,7 @@ class Obrazovka {
       case 'zrusit': this.mirim = false; break
       case 'stat': this.zkus(posli(s, 'hrac', [...this.lode], null)); this.lode.clear(); break
       case 'srot': for (const id of this.lode) this.zkus(sesrotuj(s, id)); this.lode.clear(); break
+      case 'modul': for (const id of this.lode) this.zkus(osadModul(s, id, h as Modul)); break
       case 'osad': this.zkus(osad(s, 'hrac', this.vyber)); break
       case 'tech': this.zkus(vyzkoumej(s, 'hrac', h as Tech)); break
       case 'mir': this.zkus(uzavriMir(s, h as Strana)); break
@@ -544,6 +551,7 @@ class Obrazovka {
       + `<button class="pz-mini" data-a="${this.ted.d < 200 ? 'sektor' : 'zblizka'}">${t(this.ted.d < 200 ? 'pomezi.sektor' : 'pomezi.prohlednout')}</button></div>`
       + `<div class="pz-boh">${tf('pomezi.bohatost', { r: tecky(x.ruda), p: tecky(x.plyn), z: tecky(x.zivot) })}</div>`
       + (x.asteroidy ? `<div class="dim">${t('pomezi.asteroidy')}</div>` : '')
+      + (moje && !zasobovane(s, 'hrac').has(x.id) ? `<div class="bad">${t('pomezi.odriznuta')}</div>` : '')
     if (!x.vlastnik) {
       if (x.nalez) o += `<div class="amber">${tf('pomezi.nalezZde', { n: x.nalez })}</div>`
       if (me.length) o += `<button class="pz-hlavni" data-a="osad" ${cizi.length ? 'disabled' : ''}>${tf('pomezi.osadit', { n: CENA_OSADY, l: SPRAVA })}</button>`
@@ -553,6 +561,7 @@ class Obrazovka {
       const n = this.lode.size
       o += `<div class="pz-tlac"><button data-a="poslat" ${n ? '' : 'disabled'} class="${n ? 'active' : ''}">${tf('pomezi.poslat', { n })}</button>`
         + `<button data-a="stat" ${n ? '' : 'disabled'}>${t('pomezi.zrusitLet')}</button><button data-a="srot" ${n && moje ? '' : 'disabled'}>${t('pomezi.srot')}</button></div>`
+      if (n === 1) o += this.kartaLodi(me.find(l => this.lode.has(l.id)) ?? me[0], moje && uroven(x, 'lodenice') > 0)
     }
     if (cizi.length) {
       const sila = cizi.reduce((a, l) => a + silaLodi(s, l), 0) + (x.vlastnik && !moje ? silaPevnosti(uroven(x, 'pevnost')) : 0)
@@ -597,6 +606,17 @@ class Obrazovka {
       + `<small>${tf('pomezi.trup', { n: pct(l.trup) })}${moje ? ` · ${tf('pomezi.zasoby', { n: pct(l.zasoby) })}${l.bitvy ? ` · ${tf('pomezi.zkusena', { n: l.bitvy })}` : ''}` : ''}</small>`
       + `<i class="pz-hp"><u style="width:${pct(l.trup)}%;background:${l.trup > 0.6 ? '#58e06a' : l.trup > 0.3 ? '#d8b34f' : '#e06c5a'}"></u></i></span>`
     return moje ? `<button class="pz-lod${vyb ? ' active' : ''}" data-a="vyber" data-h="${l.id}" aria-pressed="${vyb}">${uvnitr}</button>` : `<div class="pz-lod">${uvnitr}</div>`
+  }
+
+  /** kapitán a výzbroj jedné vybrané lodi */
+  private kartaLodi(l: Lod, dok: boolean): string {
+    const k = l.kapitan, m = l.moduly ?? [], mist = MISTA_MODULU[l.trida]
+    return `<div class="pz-karta">${k ? `<b>${tf('pomezi.kapitan', { j: esc(k.jmeno) })}</b>${k.perky.map(p => `<p><em>${t(`tb.perk.${p}`)}</em> ${t(`tb.perkCo.${p}`)}</p>`).join('') || `<p class="dim">${t('pomezi.kapitanNovy')}</p>`}` : ''}`
+      + `<b>${tf('pomezi.moduly', { n: m.length, c: mist })}</b>${dok ? '' : `<p class="dim">${t('pomezi.modulyKde')}</p>`}`
+      + `<div class="pz-moduly">${(Object.keys(MODULY) as Modul[]).filter(a => dok || m.includes(a)).map(a => {
+        const je = m.includes(a), ne = !dok || (!je && (m.length >= mist || frakce(this.s, 'hrac').ruda < MODULY[a]))
+        return `<button data-a="modul" data-h="${a}" class="${je ? 'active' : ''}" ${ne ? 'disabled' : ''}><b>${t(`pomezi.modul.${a}`)}</b><small>${t(`pomezi.modulCo.${a}`)}</small><i>${je ? t(dok ? 'pomezi.modulVen' : 'pomezi.modulMa') : `${t('pomezi.ruda')} ${MODULY[a]}`}</i></button>`
+      }).join('')}</div></div>`
   }
 
   private panelVyzkum(): string {
@@ -650,6 +670,8 @@ class Obrazovka {
     uloz(s)
     if (s.bitva) { this.predBitvou(s.bitva); return }
     if (s.korist.length) { this.korist(s.korist[0]); return }
+    const pov = cekaPovyseni(s)
+    if (pov) { this.povyseni(pov.lod, pov.nabidka); return }
     if (s.faze !== 'tah' && !s.konec) { pokracuj(s); this.poTahu(); return }
     if (s.konec) { this.konec(); return }
     if (s.udalost) { this.udalost(s.udalost); return }
@@ -685,6 +707,7 @@ class Obrazovka {
       `<h2>${tf('pomezi.bitva', { s: esc(x.jmeno) })}</h2><div class="brief">${t(utocim ? 'pomezi.bitva.utocis' : 'pomezi.bitva.branis')}${x.asteroidy ? ` ${t('pomezi.asteroidy')}` : ''}</div>`
       + `<div class="pz-proti">${ja}${oni}</div>`
       + `<div class="pz-bez"><small>${t('pomezi.bitva.bez')}</small><span>${predpoved()}</span></div>`
+      + (b.posily?.length ? `<div class="${utocim ? 'bad' : 'ok'}">${tf(utocim ? 'pomezi.bitva.posilyOni' : 'pomezi.bitva.posilyMy', { n: KOLO_POSIL + 1, l: s.lode.filter(l => b.posily!.includes(l.id)).map(l => `${esc(l.jmeno)} (${typ(l.trida)})`).join(', ') })}</div>` : '')
       + `<div class="mz-radek"><span>${t('pomezi.bitva.vzdal')}:</span> ${[0, 1, 2].map(i => `<button data-vzdal="${i}" class="${i === odstup ? 'active' : ''}">${t(`pomezi.bitva.vzdal${i}`)}</button>`).join('')}</div>`
       + `<div class="dim">${t('pomezi.bitva.tip')}</div>`
       + `<div class="pz-dole"><button id="pz-velet" class="pz-hlavni">${t('pomezi.bitva.velet')}</button><button id="pz-nechat">${t('pomezi.bitva.nechat')}</button>`
@@ -727,7 +750,7 @@ class Obrazovka {
   private vysledek(b: Bitva, v: VysledekBitvy, velel: boolean, ruda = 0, bez: ReturnType<typeof bezVelitele> | null = null): void {
     const s = this.s, utocim = b.utocnik === 'hrac'
     const vyhra = v.vitez === 'pat' ? 'pat' : (v.vitez === 'utocnik') === utocim ? 'vyhra' : 'prohra'
-    const ids = [...(utocim ? b.utoci : b.brani), ...(utocim ? b.brani : b.utoci)], pocet = (k: boolean): number => ids.filter(id => (s.lode.find(l => l.id === id)?.strana === 'hrac') === k && v.lode[id]?.konec).length
+    const ids = [...(utocim ? b.utoci : b.brani), ...(utocim ? b.brani : b.utoci), ...(b.posily ?? [])], pocet = (k: boolean): number => ids.filter(id => (s.lode.find(l => l.id === id)?.strana === 'hrac') === k && v.lode[id]?.konec).length
     const radek = (l: Lod): string => {
       const n = v.lode[l.id]
       const st = !n ? '' : n.konec === 'zajata' ? `<span class="amber">${t('pomezi.bitva.zajata')}</span>` : n.konec === 'znicena' || n.trup <= 0 ? `<span class="bad">${t('pomezi.bitva.znicena')}</span>` : tf('pomezi.trup', { n: pct(n.trup) })
@@ -753,6 +776,17 @@ class Obrazovka {
     for (const [id, co] of [['#pz-pos', 'posadka'], ['#pz-sr', 'srot']] as const) {
       this.v.ui.onTap(el.querySelector(id), () => { if (rozhodniKorist(this.s, l.id, co)) return; el.remove(); this.dalsi() })
     }
+  }
+
+  private povyseni(l: Lod, nabidka: readonly Perk[]): void {
+    const el = this.okno(`<h2>${t('pomezi.povyseni')}</h2><img class="pz-kor nizky" src="${obr(l.trida)}" alt=""><div class="brief">${tf('pomezi.povyseniText', { j: esc(l.kapitan!.jmeno), l: esc(l.jmeno) })}</div>`
+      + nabidka.map(p => `<button class="dok-volba" data-perk="${p}"><span>${t(`tb.perk.${p}`)}</span><span class="dok-popis">${t(`tb.perkCo.${p}`)}</span></button>`).join(''))
+    el.querySelectorAll<HTMLElement>('[data-perk]').forEach(b => this.v.ui.onTap(b, () => {
+      if (!povys(this.s, l.id, b.dataset.perk as Perk)) return
+      el.remove()
+      uloz(this.s)
+      this.dalsi()
+    }))
   }
 
   private udalost(id: string): void {

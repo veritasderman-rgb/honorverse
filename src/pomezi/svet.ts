@@ -1,6 +1,7 @@
 /** Založení nové hry: mapa ze seedu, domovy stran, stráže, první loď. */
 import { JMENA_LODI, JMENA_SOUSTAV, POCET_SOUSTAV, PREDPONA, SOUPERI, TRIDY } from './data'
-import type { Frakce, Lod, Majitel, Obtiznost, Soustava, StavPomezi, Strana, Velikost } from './typy'
+import type { Frakce, Lod, Majitel, Modul, Obtiznost, Soustava, StavPomezi, Strana, Velikost } from './typy'
+import { MISTA_MODULU, novyKapitan } from './vyzbroj'
 
 /** mulberry32 nad stavem hry */
 export function nahoda(s: { rng: number }): number {
@@ -30,6 +31,8 @@ export function skoky(soustavy: readonly Pick<Soustava, 'sousedi'>[], z: number)
   return d
 }
 
+const MODUL_SOUPERE: Record<string, Modul[]> = { dorada: ['sachty', 'plosiny', 'stity', 'laser'], korzari: ['pohon', 'laser', 'vysadek', 'sachty'], liga: ['protirakety', 'stity', 'senzory', 'dilna'] }
+
 export function novaLod(s: StavPomezi, strana: Majitel, trida: string, kde: number, o: Partial<Lod> = {}): Lod {
   const zasobnik = JMENA_LODI[strana]
   const obsazena = new Set(s.lode.map(l => l.jmeno))
@@ -39,6 +42,12 @@ export function novaLod(s: StavPomezi, strana: Majitel, trida: string, kde: numb
     if (!obsazena.has(j)) jmeno = j
   }
   const lod: Lod = { id: s.dalsiId++, strana, trida, jmeno, kde, odkud: null, cil: null, trup: 1, zasoby: 1, bitvy: 0, ...o }
+  if (strana === 'hrac') lod.kapitan ??= s.volni?.shift() ?? novyKapitan(s, () => nahoda(s))
+  // pozdější lodě soupeřů už nevyplouvají holé
+  else if (strana !== 'nikdo' && !lod.moduly) {
+    const n = Math.min(MISTA_MODULU[trida] ?? 0, Math.floor((s.kolo - 1) / { lehka: 14, stredni: 9, tezka: 6 }[s.obtiznost])), z = MODUL_SOUPERE[strana]
+    if (n > 0) lod.moduly = Array.from({ length: n }, (_, i) => z[(lod.id + i) % z.length])
+  }
   s.lode.push(lod)
   return lod
 }

@@ -34,9 +34,6 @@ export const ID_STANICE = 9000
 export function postavBitvu(v: VolbyBitvy): Bitva {
   const r = nahoda(v.seed), teren: { q: number; r: number; t: Teren }[] = []
   const stred = { q: Math.floor(r() * 3) - 1, r: Math.floor(r() * 3) - 1 }
-  teren.push({ ...stred, t: 'planeta' })
-  // velká planeta zakryje sedm polí, malá jedno
-  if (r() < 0.55) for (const [q, w] of SMERY) teren.push({ q: stred.q + q, r: stred.r + w, t: 'planeta' })
   const x = [3, 4, 5][v.odstup ?? 2]
   const start = (k: Str, i: number, n: number): Bod => {
     const y = Math.round((i - (n - 1) / 2) * 1.7), q = Math.round((k === 'my' ? -x : x) - y / 2)
@@ -44,6 +41,13 @@ export function postavBitvu(v: VolbyBitvy): Bitva {
   }
   const obsaz = (b: { q: number; r: number }): boolean => teren.some(t => t.q === b.q && t.r === b.r)
   const chranene = (b: { q: number; r: number }): boolean => Math.abs(b.q + b.r / 2) >= x - 0.6 && Math.abs(b.r) <= 4
+  // měsíce kryjí palbu zblízka, ale stojí mimo oběžnou dráhu: krýt se a držet ji naráz nejde
+  for (let i = 0, n = 1 + Math.floor(r() * 2); i < 40 && n > 0; i++) {
+    const b = { q: Math.floor(r() * 9) - 4, r: Math.floor(r() * 9) - 4 }
+    if (vzdal(b, stred) !== 3 || obsaz(b) || chranene(b) || vzdal(b, { q: 0, r: 0 }) >= POLOMER || teren.some(t => vzdal(t, b) < 3)) continue
+    teren.push({ ...b, t: 'planeta' })
+    n--
+  }
   const kusu = v.asteroidy ? 3 : 1
   for (let i = 0; i < kusu; i++) {
     let b = { q: Math.floor(r() * 9) - 4, r: Math.floor(r() * 9) - 4 }
@@ -54,7 +58,7 @@ export function postavBitvu(v: VolbyBitvy): Bitva {
     }
   }
   const s: Bitva = {
-    v: 1, kolo: 1, kol: v.kol ?? KOL, utocnik: v.utocnik, polomer: POLOMER, teren, lode: [], zaloha: [], salvy: [], dalsiId: 1,
+    v: 1, kolo: 1, kol: v.kol ?? KOL, utocnik: v.utocnik, polomer: POLOMER, stred, teren, lode: [], zaloha: [], salvy: [], dalsiId: 1,
     orbita: { my: 0, oni: 0 }, bedny: [], sebrano: 0, velitele: { ...VELITELE }, plan: {}, ukol: v.ukol ?? { druh: 'boj' }, vysledek: null, seed: v.seed, posily: [],
   }
   for (const k of ['my', 'oni'] as const) {
