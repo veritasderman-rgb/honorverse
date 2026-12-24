@@ -23,8 +23,13 @@ import { moraleFor, surrenderChance, weaponsOut } from '../sim/surrender'
 import { autoDriveMode, fireSolution, poweredEnvelope } from '../sim/weapons'
 import { crewLogText } from './posadka/podpis'
 import { controllableShips, fleetShips, isControllable, rosterVisible } from './roster'
-import type { Contact, ShipClassDef, ShipState, SimEvent, SimState, Subsystems } from '../sim/types'
+import type { Contact, ShipClassDef, ShipState, SimEvent, SimState, Subsystems, Vec2 } from '../sim/types'
 import type { AudioManager } from './audio'
+import {
+  dobaNaletu, doKlinu, fmtVyska, jdeDoRoviny, mimoRovinu, nabizetVysku, naletKm, pohybCile, prevyseni, V_ROVINE, vyskaVeHre, ZNAK_VYSKY,
+  type RozkazVysky,
+} from './plot3d/vyska'
+import { add, dist, scale, zOf } from '../sim/vec'
 import { type CombatStats } from './combatStats'
 import { fmtDec, fmtNum, getLang, t, tf } from './i18n'
 import { CHARACTERS, signature } from '../data/characters'
@@ -160,8 +165,7 @@ export const fmtKm = (km: number): string => {
 const pctClass = (v: number): string => (v >= 0.995 ? 'ok' : v >= 0.5 ? 'amber' : 'bad')
 
 /** odhad aktuální polohy kontaktu (extrapolace o stáří dat) */
-export const contactEstPos = (c: Contact): { x: number; y: number } =>
-  ({ x: c.pos.x + c.vel.x * c.age, y: c.pos.y + c.vel.y * c.age })
+export const contactEstPos = (c: Contact): Vec2 => add(c.pos, scale(c.vel, c.age))
 
 /** kontakty na živé nepřátele, kteří se nevzdali (k nim má smysl odvalit klín) */
 export const hostileContacts = (state: SimState): Contact[] =>
@@ -707,7 +711,8 @@ export class Panels implements HudView {
   private panelOwnShip(own: ShipState | null, state: SimState): string {
     if (!own) return this.panel('own', t('panel.ownShip'), `<div class="dim">${t('ownShip.none')}</div>`)
     const def = SHIP_CLASSES[own.classId]
-    const speed = Math.hypot(own.vel.x, own.vel.y)
+    const speed = Math.hypot(own.vel.x, own.vel.y, zOf(own.vel))
+    const vz = zOf(own.vel)
     const impAvg = (own.subsystems.impellerFwd + own.subsystems.impellerAft) / 2
     const accG = own.wedgeOn ? own.throttle * (def?.maxAccelG ?? 0) * impAvg : 0
     const hullPct = def ? Math.max(0, own.hull / def.hullPoints) : 1
@@ -801,6 +806,10 @@ export class Panels implements HudView {
       (def ? this.classDetail(def, 'own', true) : '')
       + `<div class="row"><span>${t('ownShip.hull')} <b class="${pctClass(hullPct)}">${Math.round(hullPct * 100)} %</b></span>`
       + `<span>${t('ownShip.speed')} ${fmtNum(speed)} km/s · ${t('ownShip.accel')} ${Math.round(accG)} g</span></div>`
+      + (vyskaVeHre(state)
+        ? `<div class="row"><span>${t('plot3d.vyska')} <b>${mimoRovinu(own.pos) ? fmtVyska(zOf(own.pos)) : t('plot3d.vRovine')}</b></span>`
+          + `<span class="dim">${Math.abs(vz) >= 1 ? tf(vz > 0 ? 'plot3d.stoupani' : 'plot3d.klesani', { v: fmtNum(Math.abs(vz)) }) : ''}</span></div>`
+        : '')
       + `<div class="row"><span>${t('ownShip.missiles')} ${own.missiles}`
       + `${own.pods > 0 ? ` · <span class="amber" title="${esc(tf('os.podsTip', { n: own.pods }))}">${t('ownShip.pods')} ${own.pods}×6</span>` : ''}`
       + ` · CM ${own.cms}</span>`
@@ -821,19 +830,23 @@ export class Panels implements HudView {
     const oPos = own ? own.pos : { x: 0, y: 0 }
     const withRange = list.map(c => {
       const est = contactEstPos(c)
-      return { c, range: Math.hypot(est.x - oPos.x, est.y - oPos.y) }
+      return { c, range: dist(est, oPos), dz: zOf(est) - zOf(oPos) }
     }).sort((a, b) => a.range - b.range)
     const MAX_ROWS = 6
-    const rows = withRange.slice(0, MAX_ROWS).map(({ c, range }) => {
+    const rows = withRange.slice(0, MAX_ROWS).map(({ c, range, dz }) => {
       const q = [t('idq.wedge'), t('idq.class'), t('idq.ident')][c.idQuality]
-      const speed = Math.hypot(c.vel.x, c.vel.y)
+      const speed = Math.hypot(c.vel.x, c.vel.y, zOf(c.vel))
       const sel = c.shipId === ui.targetId ? ' sel' : ''
       const capitulated = state.ships.find(s => s.id === c.shipId)?.surrendered === true
       const mark = capitulated ? '▽' : '◆'
       const clsColor = capitulated ? 'dim' : c.idQuality === 0 ? 'amber' : 'bad'
-      return `<div class="contact-row${sel}" data-sel="${c.shipId}">`
+      // převýšení číslem: šipka sama neříká, o kolik; u vybraného celé, jinde zkratka
+      const mimo = mimoRovinu({ x: 0, y: 0, z: dz })
+      const vys = mimo ? ` · <b>${fmtVyska(dz, sel === '')}</b>` : ''
+      return `<div class="contact-row${sel}" data-sel="${c.shipId}"`
+        + `${mimo ? ` title="${esc(`${t('plot3d.prevyseni')} ${fmtVyska(dz)}`)}"` : ''}>`
         + `<div class="row"><span class="${clsColor}">${mark} ${esc(popisKontaktu(state, c))}${capitulated ? ` — ${t('contact.surrendered')}` : ''}</span><span>${fmtKm(range)}</span></div>`
-        + `<div class="row dim"><span>${fmtNum(speed)} km/s · ${q}</span><span>${t('contact.age')} ${Math.round(c.age)} s</span></div>`
+        + `<div class="row dim"><span>${fmtNum(speed)} km/s · ${q}${vys}</span><span>${t('contact.age')} ${Math.round(c.age)} s</span></div>`
         + `</div>`
     }).join('')
     const more = withRange.length > MAX_ROWS
@@ -850,13 +863,9 @@ export class Panels implements HudView {
     if (!c || !own) return ''
 
     const est = contactEstPos(c)
-    const dx = est.x - own.pos.x
-    const dy = est.y - own.pos.y
-    const d = Math.hypot(dx, dy)
     // radiální rychlost: + = vzdaluje se, − = přibližuje
-    const ux = d > 0 ? dx / d : 1
-    const uy = d > 0 ? dy / d : 0
-    const vr = (c.vel.x - own.vel.x) * ux + (c.vel.y - own.vel.y) * uy
+    const { d, vr } = pohybCile(own, est, c.vel)
+    const dz = zOf(est) - zOf(own.pos)
     const closingTxt = vr < -0.5
       ? `<span class="bad">${tf('tg.closing', { v: fmtNum(-vr) })}</span>`
       : vr > 0.5
@@ -870,6 +879,19 @@ export class Panels implements HudView {
       + `<div class="row"><span>${t('tg.radial')}</span><span>${closingTxt}</span></div>`
       + `<div class="row"><span>${t('tg.dataAge')}</span><span>${Math.round(c.age)} s (light-lag)</span></div>`
       + `<div class="row"><span>${t('tg.classification')}</span><span>${qLabel}</span></div>`
+
+    if (vyskaVeHre(state)) {
+      const u = Math.round(Math.abs(prevyseni(own.pos, est)) * 180 / Math.PI)
+      const nad = mimoRovinu({ x: 0, y: 0, z: dz })
+      body += `<div class="row"><span>${t('plot3d.prevyseni')}</span><span>${nad
+        ? `<b>${fmtVyska(dz)}</b> ${tf(dz > 0 ? 'plot3d.nadNami' : 'plot3d.podNami', { u })}` : t('plot3d.stejne')}</span></div>`
+      const klin = tgtShip?.side === 'enemy' && !tgtShip.surrendered && c.idQuality >= 1 && c.age < 0.5 ? doKlinu(own, tgtShip) : null
+      if (klin) body += `<div class="row"><span>${t('plot3d.palba')}</span><b class="bad">${t(`plot3d.panel.${klin}`)}</b></div>`
+    }
+
+    if (tgtShip?.side === 'enemy' && !(tgtShip.echo && c.echo !== 'revealed') && !tgtShip.destroyed && !tgtShip.surrendered && !own.destroyed && nabizetVysku(state)) {
+      body += this.nalet(state, own, { ...tgtShip, pos: est, vel: c.vel }, d, vr)
+    }
 
     // neherní objekt z map (planeta, bóje, sonda…): bez bojových řádků
     const civil = tgtShip?.side === 'neutral' && tgtShip.doctrine === 'buoy'
@@ -995,6 +1017,31 @@ export class Panels implements HudView {
     // neutrální objekty (planety, stanice, sondy, civilní provoz) nejsou „cíl"
     return this.panel('target',
       tf(tgtShip?.side === 'neutral' && !masked ? 'tg.objectTitle' : 'tg.targetTitle', { id: c.shipId }), body)
+  }
+
+  /** odhad náletu se počítá trasou autopilota: stačí jednou za chvíli */
+  private odhadNaletu: { klic: string; v: number; s: number | null } | null = null
+
+  /** vyplatí se nálet? kdy loď výšku nabere a kdy je cíl u nás; `cil` tak, jak ho vidí senzory */
+  private nalet(state: SimState, own: ShipState, cil: ShipState, d: number, vr: number): string {
+    const bezi = own.nav?.kind === 'intercept' && own.nav.targetId === cil.id ? own.nav.dz ?? 0 : 0
+    // bez rozkazu odhad pro nálet na tu stranu, kde loď už je
+    const dz = bezi || naletKm(own.pos, cil.pos) * (zOf(own.pos) < zOf(cil.pos) - V_ROVINE ? -1 : 1)
+    const klic = `${own.id}>${cil.id}>${Math.sign(dz)}${bezi !== 0}`
+    const ted = performance.now()
+    if (this.odhadNaletu?.klic !== klic || ted - this.odhadNaletu.v > 2000) {
+      this.odhadNaletu = { klic, v: ted, s: dobaNaletu(state, own, cil, dz) }
+    }
+    const s = this.odhadNaletu.s
+    const prilet = vr < -1 ? d / -vr : Infinity
+    const text = s === null ? t('plot3d.naletDlouho') : s === 0 ? t('plot3d.naletHotovo')
+      : tf('plot3d.naletZa', { m: Math.max(1, Math.round(s / 60)) })
+    const cls = s !== null && s < prilet ? 'ok' : 'bad'
+    return `<div class="row"><span>${tf('plot3d.nalet', {
+      s: t(dz > 0 ? 'plot3d.naletShora' : 'plot3d.naletZdola'), v: fmtVyska(dz, true),
+    })}</span><b class="${cls}">${text}</b></div>`
+      + (prilet < 36_000 ? `<div class="row dim"><span>${t('plot3d.prilet')}</span><span>${
+        tf('plot3d.priletZa', { m: Math.max(1, Math.round(prilet / 60)) })}</span></div>` : '')
   }
 
   /** výzva k zastavení: tlačítko → čekání na odpověď → loď stojí */
@@ -1239,6 +1286,20 @@ export class Panels implements HudView {
         + `</span>`
       : ''
 
+    // výška: v prvních misích se nenabízí, dokud ji nepřinese sama bitva
+    const nalet = own?.nav?.kind === 'intercept' ? own.nav.dz ?? 0 : 0
+    const vyskaBtn = (act: RozkazVysky, znak: string, jde: boolean, active = false): string =>
+      `<button data-act="${act}" class="${active ? 'active' : ''}" title="${esc(t(`plot3d.tip.${act}`))}"`
+      + ` aria-label="${esc(t(`plot3d.${act}`))}"${dis(jde)}>${lbl(t(`plot3d.${act}`), znak)}</button>`
+    const vyskaSeg = nabizetVysku(state)
+      ? `<span class="obg">${lbl(t('plot3d.rozkazy'), t('plot3d.rozkazyShort'))}`
+        + vyskaBtn('dzShora', ZNAK_VYSKY.dzShora, canFire, nalet > 0)
+        + vyskaBtn('dzZdola', ZNAK_VYSKY.dzZdola, canFire, nalet < 0)
+        + vyskaBtn('dzSrovnat', ZNAK_VYSKY.dzSrovnat, canFire)
+        + vyskaBtn('dzRovina', ZNAK_VYSKY.dzRovina, !noShip && jdeDoRoviny(own!))
+        + `${xN}</span>`
+      : ''
+
     // vodorovná command lišta: [pohyb] | [palba] | [obrana/EMCON]
     // progres přebíjení šachet jako tenká linka pod tlačítky
     const ready = own ? 1 - Math.min(1, own.tubeCooldown / TUBE_COOLDOWN) : 1
@@ -1277,6 +1338,7 @@ export class Panels implements HudView {
       + this.wedgeOrder(own, !noShip, xN)
       + `<button data-act="sensors" class="${own?.activeSensors ? 'active' : ''}" title="${esc(tip.sensors)}"${dis(!noShip)}>${lbl(`${t('order.sensors')} ${own?.activeSensors ? t('state.on') : t('state.off')}`, t('order.sensorsShort'))}${xN}</button>`
       + `</span>`
+      + vyskaSeg
       + formationSeg
       + squadSeg
       + `</div>`

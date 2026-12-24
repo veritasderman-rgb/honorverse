@@ -108,7 +108,7 @@ function priprav(img: HTMLImageElement, pal: HullPalette): Hotova {
 }
 
 /** poloviční délka trupu na mapě v jednotkách HULL_GEOM */
-const polodelka = (hullCode: string): number =>
+export const polodelka = (hullCode: string): number =>
   hullCode === 'STN' ? STANICE_POL : (HULL_GEOM[hullCode] ?? HULL_GEOM.DEFAULT).len * 1.04
 
 /**

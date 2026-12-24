@@ -13,6 +13,7 @@ import type { ShipState, SimState } from '../sim/types'
 import type { UiState } from './panels'
 import { contactEstPos } from './panels'
 import { SHIP_CLASSES } from '../data/defs'
+import { dist, scale, sub, zOf } from '../sim/vec'
 
 /** blízkost/vzdalování cíle podle radiální rychlosti (vůči vlastní lodi) */
 export type ContactThreat = 'closing' | 'holding' | 'opening'
@@ -50,13 +51,11 @@ export function mobileContactChips(state: SimState, ui: UiState, max = 5): Mobil
 
   const chips = state.contacts.player.map((c): MobileContactChip => {
     const est = contactEstPos(c)
-    const dx = est.x - oPos.x
-    const dy = est.y - oPos.y
-    const range = Math.hypot(dx, dy)
+    const range = dist(est, oPos)
     // radiální rychlost: − = přibližuje se, + = vzdaluje se
-    const ux = range > 0 ? dx / range : 1
-    const uy = range > 0 ? dy / range : 0
-    const vr = (c.vel.x - oVel.x) * ux + (c.vel.y - oVel.y) * uy
+    const smer = range > 0 ? scale(sub(est, oPos), 1 / range) : { x: 1, y: 0 }
+    const v = sub(c.vel, oVel)
+    const vr = v.x * smer.x + v.y * smer.y + zOf(v) * zOf(smer)
     const threat: ContactThreat = vr < -RADIAL_DEADBAND ? 'closing'
       : vr > RADIAL_DEADBAND ? 'opening' : 'holding'
     const ship: ShipState | undefined = state.ships.find(s => s.id === c.shipId)
