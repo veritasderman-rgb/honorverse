@@ -54,7 +54,10 @@ import { leaderTable } from './ui/leaderboardView'
 import type { Scenario, SimEvent, SimState } from './sim/types'
 import { VO_SILENT } from './data/voSilent'
 import { localizeEventText } from './data/localizeEvent'
-import { applyDok, dokZeStavu, nactiDok, ulozDok, zrusDok } from './ui/mezimise/dok'
+import { applyDok, nactiDok, zrusDok } from './ui/mezimise/dok'
+import { dokProMisi, uzavriMisi, vypluj, vyprav, zrusTazeni } from './ui/mezimise/tazeni'
+import { shrnutiTrasy } from './ui/mapa/logistika'
+import { zapisTrosky } from './ui/mapa/trosky'
 import { dokNabizi, shrnutiDoku, ukazDok } from './ui/mezimise/dokObrazovka'
 import { aplikujPostoj, POSTOJE, postojKlic, type Postoj } from './ui/mezimise/postoj'
 import { PrevahaPruh } from './ui/mezimise/prevahaPruh'
@@ -269,8 +272,9 @@ function startCampaignMission(id: string, preset?: LoadoutId): void {
   const clone = applyVeterancy(sc)         // klon s buffy veteránů
   applyLoadout(clone, preset ?? loadPreset()) // + zvolená výzbroj
   applyBonusRewards(clone, loadCleared())  // + kořist z bočních operací (plošiny + lodě)
-  const vstup = applyCrew(applyDok(clone, nactiDok()), loadCrew()) // dok, volby, zranění, zkušenost
-  bridge.startScenario(aplikujPostoj(vstup, postoj))
+  const dok = nactiDok(), tazeni = vypluj(id)
+  const vstup = applyCrew(applyDok(clone, dokProMisi(dok, tazeni)), loadCrew()) // dok, volby, zranění, zkušenost
+  bridge.startScenario(aplikujPostoj(vyprav(vstup, tazeni, loadCleared(), dok), postoj)) // + trasa a stráže skladů
   tutorial.start(id)                       // guided steps (má-li je mise a nebyl dokončen)
   track('mission_start', { loadout: preset ?? loadPreset() }, id)
 }
@@ -517,6 +521,7 @@ function showFleetHall(): void {
     resetFleet()
     resetCrew() // restart kariéry maže i posádku
     zrusDok()
+    zrusTazeni()
     el.remove()
     showFleetHall()
   })
@@ -974,6 +979,7 @@ function showMissionPrep(id: string): void {
     + `<div class="mz-radek"><span>${t('manevry.postoj.title')}:</span> ` + POSTOJE.map(p =>
       `<button class="${p === postoj ? 'active' : ''}" data-postoj="${p}">${t(postojKlic(p).nazev)}</button>`).join('') + `</div>`
     + `<div id="postoj-popis" class="dim">${t(postojKlic(postoj).popis)}</div>`
+    + `<div id="prep-trasa">${shrnutiTrasy(id, loadCleared())}</div>`
     + `<div id="prep-dok"></div>`
     // lišta drží u spodního okraje; rozehraná mise je první, „start" ji maže
     + `<div class="prep-akce">`
@@ -1372,7 +1378,10 @@ bridge.onSnapshot = (state, compression) => {
       ? afterMission(uiDeps, state, currentMissionId, loadCleared())
       : null
     // po vyhrané kampaňové misi nový přídel do doku (starý tím končí)
-    if (state.outcome === 'win' && SCENARIOS[currentMissionId]) ulozDok(dokZeStavu(state, currentMissionId))
+    if (state.outcome === 'win' && SCENARIOS[currentMissionId]) {
+      uzavriMisi(state, currentMissionId, loadCleared()) // + kořist z cesty a přepady skladů
+      zapisTrosky(state, currentMissionId)
+    }
     showOutcome(state, talk)
     bojkamera.nabidniOkamzik(document.querySelector('#btn-again')?.parentElement ?? null)
   }

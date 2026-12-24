@@ -2,6 +2,7 @@
 .dok .box { width: 560px; max-width: 94vw; box-sizing: border-box; }
 .dok-zdroje { color: #d8b34f; margin: 0 0 6px; }
 .dok-zdroje b { color: #eaffea; }
+.dok-tazeni { color: #9fd8a0; font-size: 12px; margin: 0 0 6px; line-height: 1.5; }
 .dok-volby { display: flex; flex-direction: column; gap: 6px; margin: 10px 0; }
 .overlay .dok-volba { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; text-align: left; padding: 6px 10px; min-height: 44px; }
 .dok-volba .dok-popis { grid-column: 1 / -1; font-size: 11px; color: #6fae74; }

@@ -4,7 +4,7 @@
  */
 import { BARVY_STRAN, DEJSTVI, type Strana } from '../../data/campaign'
 import { promitni, type Bod, type Platno, type Pohled } from './kamera'
-import { fronta, krivka, podil, vlastnik, type ModelMapy } from './model'
+import { fronta, krivka, podil, vlastnik, type ModelMapy, type NabidnutaTrasa } from './model'
 
 const NS = 'http://www.w3.org/2000/svg'
 const prvek = (jm: string, a: Record<string, string>): SVGElement => {
@@ -35,6 +35,10 @@ export class SvgMapa {
   private celo: SVGElement
   private krivky: Bod[][]
   private celoBody: Bod[]
+  private nabidka: { e: SVGElement; body: Bod[]; dejstvi: number }[] = []
+  private kNabidce = prvek('g', {})
+  /** mise, ke které jsou nakreslené trasy na výběr (její obvyklá trasa se skryje) */
+  private nabizena: string | null = null
 
   constructor(private m: ModelMapy, barvy: { hvezda: string; planeta: string }[]) {
     this.el = document.createElementNS(NS, 'svg')
@@ -70,7 +74,16 @@ export class SvgMapa {
         prvek('circle', { r: '5', fill: barvy[i].hvezda }), planeta)
       return { g, planeta }
     })
-    this.el.append(...this.zare, ...this.trasy.flat(), this.celo, ...this.hvezdy.map(h => h.g))
+    this.el.append(...this.zare, ...this.trasy.flat(), this.kNabidce, this.celo, ...this.hvezdy.map(h => h.g))
+  }
+
+  /** trasy na výběr k jedné misi; prázdné = žádné */
+  nastavNabidku(mise: string | null, trasy: readonly NabidnutaTrasa[]): void {
+    this.nabizena = trasy.length ? mise : null
+    this.nabidka = trasy.flatMap(x => (x.vybrana ? ['zar', ''] : ['']).map(z => ({
+      e: prvek('path', { class: `hm-trasa ${z} ${x.vybrana ? 'ted' : 'nabidka'}` }), body: x.body, dejstvi: x.dejstvi,
+    })))
+    this.kNabidce.replaceChildren(...this.nabidka.map(n => n.e))
   }
 
   /** `jas` = viditelnost dějství 0..1 podle pořadí v DEJSTVI */
@@ -106,9 +119,13 @@ export class SvgMapa {
       const d = cesta(this.krivky[i])
       for (const e of t) {
         e.setAttribute('d', d)
-        e.style.opacity = String(jas[this.m.trasy[i].do.dejstvi])
+        e.style.opacity = this.m.trasy[i].do.id === this.nabizena ? '0' : String(jas[this.m.trasy[i].do.dejstvi])
       }
     })
+    for (const n of this.nabidka) {
+      n.e.setAttribute('d', cesta(n.body))
+      n.e.style.opacity = String(jas[n.dejstvi])
+    }
     if (this.celoBody.length) {
       this.celo.setAttribute('d', cesta(this.celoBody))
       this.celo.style.opacity = String(this.m.ted ? jas[this.m.ted.dejstvi] : 0)
