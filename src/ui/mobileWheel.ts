@@ -10,6 +10,7 @@
  * delegaci Panels jako lišta, žádné nové dráty. Vykreslení dělá MobileHud.
  */
 import type { ShipState } from '../sim/types'
+import { jdeDoRoviny, ZNAK_VYSKY, type RozkazVysky } from './plot3d/vyska'
 
 /** jedna akce kola — labelKey se překládá přes t() až při vykreslení */
 export interface WheelAction {
@@ -41,5 +42,17 @@ export function wheelActions(own: ShipState | null, hasTarget: boolean, courseMo
     { act: 'course', glyph: '➤', labelKey: 'order.course', active: courseMode, disabled: dead },
     { act: 'wedge', glyph: '⬡', labelKey: 'order.wedge', active: own?.wedgeOn === true, disabled: dead },
     { act: 'sensors', glyph: '◉', labelKey: 'order.sensors', active: own?.activeSensors === true, disabled: dead },
+  ]
+}
+
+/** druhý, vnitřní oblouk kola: rychlé rozkazy k výšce */
+export function wheelVyska(own: ShipState | null, hasTarget: boolean): WheelAction[] {
+  const dead = !own || own.destroyed
+  const nalet = own?.nav?.kind === 'intercept' ? own.nav.dz ?? 0 : 0
+  const akce = (act: RozkazVysky, jde: boolean, active = false): WheelAction =>
+    ({ act, glyph: ZNAK_VYSKY[act], labelKey: `plot3d.kolo.${act}`, active, disabled: dead || !jde })
+  return [
+    akce('dzShora', hasTarget, nalet > 0), akce('dzZdola', hasTarget, nalet < 0),
+    akce('dzSrovnat', hasTarget), akce('dzRovina', !dead && jdeDoRoviny(own)),
   ]
 }

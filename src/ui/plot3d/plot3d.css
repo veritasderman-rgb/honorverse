@@ -1,0 +1,37 @@
+/* 3D mapa bitvy: tlačítka pohledu, posuvník výšky kurzu a tip */
+#p3-pohled { position: absolute; z-index: 7; top: 34px; right: 356px; display: flex; }
+#p3-pohled button { background: #0b1a0ce0; }
+#p3-pohled button.active { background: #2a5a2e; }
+#p3-pohled button + button { border-left: none; }
+
+#p3-vyska { position: absolute; z-index: 11; right: 356px; top: 66px; width: 92px; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 4px;
+  background: #081008e8; border: 1px solid #3f7f8f; color: #7fd0e0; font-size: 12px; }
+#p3-pohled[hidden], #p3-vyska[hidden], #p3-tip[hidden] { display: none; }
+#p3-vyska output { white-space: nowrap; font-weight: 700; }
+#p3-vyska input { writing-mode: vertical-lr; direction: rtl; width: 28px; height: 180px; margin: 0; accent-color: #7fd0e0; touch-action: none; }
+#p3-vyska button { font-size: 11px; padding: 2px 6px; }
+
+#p3-tip { position: absolute; z-index: 11; top: 82px; right: 356px; width: 250px; box-sizing: border-box; padding: 8px 10px;
+  background: #081008f2; border: 1px solid #d8b34f; color: #cfeecf; font-size: 12px; line-height: 1.45; }
+#p3-tip p { margin: 0 0 8px; }
+#p3-tip button { margin-right: 6px; }
+
+/* tablet na šířku má vyšší horní lištu */
+body.tablet:not(.phone) #p3-pohled { top: 52px; }
+body.tablet:not(.phone) #p3-vyska, body.tablet:not(.phone) #p3-tip { top: 100px; }
+
+/* telefon: vedle pravé záložky, nad mapou zbývá málo místa */
+body.phone #p3-pohled { top: 64px; right: 50px; }
+body.phone #p3-pohled button { min-height: 38px; font-size: 12px; padding: 4px 8px; }
+body.phone #p3-tip { top: 108px; right: 90px; width: min(240px, 58vw); }
+body.phone #p3-vyska { top: 106px; right: 90px; width: 84px; padding: 4px; gap: 2px; font-size: 11px; }
+body.phone #p3-vyska input { height: min(200px, calc(100vh - 318px)); min-height: 72px; }
+body.phone #p3-vyska button { min-height: 28px; padding: 2px 6px; font-size: 11px; }
+@media (orientation: portrait) {
+  /* na výšku je loď níž než posuvník; prstenec menší, stojí nad lištou rozkazů */
+  body.phone #p3-vyska input { height: 130px; }
+  body.phone #p3-vyska { right: 88px; }
+  body.phone:not(.tablet) #mobile-hud { width: 96px; left: 4px; }
+  body.phone:not(.tablet) #mobile-hud svg { width: 96px; height: 96px; }
+}

@@ -11,11 +11,12 @@ import { contactEstPos, hostileContacts, type HudView, type PanelAction, type Ui
 import { CombatStatsTracker } from './combatStats'
 import { helpBoxHtml } from './help'
 import {
-  boxSelectShips, normalizeSelection, resolveOwnShipId, rosterPick, toggleShipSelection,
+  boxSelectShips, controllableShips, normalizeSelection, resolveOwnShipId, rosterPick, toggleShipSelection,
 } from './roster'
 import { spreadPodTargets } from '../sim/firecontrol'
 import { localizeEventText } from '../data/localizeEvent'
-import { dist } from '../sim/vec'
+import { dist, vec3, zOf } from '../sim/vec'
+import { jeRozkazVysky, mimoRovinu, rozkazyVysky, type RozkazVysky } from './plot3d/vyska'
 
 const COMP_LADDER = [0, 1, 10, 100, 1000, 10000]
 
@@ -67,8 +68,8 @@ export class UIController {
     private plot: TacticalPlot,
     private panels: HudView,
   ) {
-    plot.onPick = (id, world, shift) => this.onPlotClick(id, world, shift)
-    plot.onBoxSelect = (a, b) => this.onBoxSelect(a, b)
+    plot.onPick = (id, world, shift, vyska) => this.onPlotClick(id, world, shift, vyska)
+    plot.onBoxSelect = (a, b, ids) => this.onBoxSelect(a, b, ids)
     window.addEventListener('keydown', e => this.onKey(e))
     try {
       this.autoSlow = localStorage.getItem(AUTOSLOW_KEY) !== '0'
@@ -265,6 +266,12 @@ export class UIController {
       this.refresh()
       return
     }
+    // rychlé rozkazy k výšce: každá vybraná loď podle své polohy
+    if (jeRozkazVysky(act)) {
+      this.rozkazVysky(act)
+      this.refresh()
+      return
+    }
     // priorita polních oprav — platí pro celý hromadný výběr
     if (act.startsWith('repair:')) {
       const f = act.slice('repair:'.length)
@@ -377,7 +384,7 @@ export class UIController {
         break
       case 'course':
         this.courseMode = !this.courseMode
-        this.plot.setCourseCursor(this.courseMode)
+        this.plot.setKurz(this.courseMode)
         this.routeStarted = false // nový režim kurzu = nová trasa
         break
       case 'salvo2': this.salvo(own, 2); break
@@ -488,6 +495,19 @@ export class UIController {
     })
   }
 
+  /** nálet shora a zdola, srovnání výšky s cílem, návrat do roviny */
+  private rozkazVysky(co: RozkazVysky): void {
+    const kde = (id: number | null): Vec2 | null => {
+      const c = this.state?.contacts.player.find(x => x.shipId === id)
+      return c ? contactEstPos(c) : null
+    }
+    for (const sh of this.selectedShips()) {
+      // cestou do roviny loď letí dál tam, kam mířila
+      const cil = co === 'dzRovina' ? (sh.nav?.kind === 'intercept' ? sh.nav.targetId : null) : this.targetId
+      for (const o of rozkazyVysky(co, sh, cil, kde(cil))) this.send(o)
+    }
+  }
+
   /** přepnutí aktivní lodi (roster / klávesy 1–9) — jen ovladatelné lodě */
   private switchOwnShip(id: number): void {
     const s = this.state
@@ -523,7 +543,7 @@ export class UIController {
 
   // ---------- klik do plotu ----------
 
-  private onPlotClick(id: number | null, world: Vec2, shift: boolean): void {
+  private onPlotClick(id: number | null, world: Vec2, shift: boolean, vyska = false): void {
     // režim „klik = kurz" — kurz dostanou VŠECHNY vybrané lodě.
     // Shift-klik PŘIDÁVÁ waypoint trasy (režim zůstává aktivní pro další
     // body); klik bez Shiftu zadá poslední bod a režim ukončí.
@@ -532,13 +552,17 @@ export class UIController {
       const append = this.routeStarted
       if (!shift) {
         this.courseMode = false
-        this.plot.setCourseCursor(false)
+        this.plot.setKurz(false)
         this.routeStarted = false
       } else {
         this.routeStarted = true
+        // zadaná výška platí i pro další body trasy
+        if (vyska) this.plot.setKurz(true, zOf(world))
       }
       for (const sh of this.selectedShips()) {
-        this.send({ kind: 'setCourse', shipId: sh.id, dest: world, arriveAtRest: false, append })
+        // prostý klik drží každou loď v její výšce, v rovině tedy bez ní
+        const dest = vyska ? world : vec3(world.x, world.y, mimoRovinu(sh.pos) ? zOf(sh.pos) : 0)
+        this.send({ kind: 'setCourse', shipId: sh.id, dest, arriveAtRest: false, append })
       }
       this.refresh()
       return
@@ -579,10 +603,10 @@ export class UIController {
   }
 
   /** Shift-tažení na plotu: obdélníkový výběr vlastních ovladatelných lodí */
-  private onBoxSelect(a: Vec2, b: Vec2): void {
+  private onBoxSelect(a: Vec2, b: Vec2, vRamu?: number[]): void {
     const s = this.state
     if (!s) return
-    const ids = boxSelectShips(s, a, b)
+    const ids = vRamu ? controllableShips(s).map(x => x.id).filter(id => vRamu.includes(id)) : boxSelectShips(s, a, b)
     if (ids.length === 0) return // prázdný rám — výběr se nemění
     const primary = this.ownShipId != null && ids.includes(this.ownShipId)
       ? this.ownShipId
@@ -614,6 +638,13 @@ export class UIController {
       case 'r': case 'R':
         // Ctrl/⌘+R patří prohlížeči (obnovení stránky)
         if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) this.doOrder('roll')
+        break
+      case 'v': case 'V':
+        if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) break
+        if (this.plot.jeShora) this.plot.pohledSikmo(); else this.plot.pohledShora()
+        break
+      case 'f': case 'F':
+        if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) this.plot.vyramuj()
         break
       case 'h': case 'H':
         this.toggleHelp()

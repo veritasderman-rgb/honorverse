@@ -60,6 +60,7 @@ import { shrnutiTrasy } from './ui/mapa/logistika'
 import { zapisTrosky } from './ui/mapa/trosky'
 import { dokNabizi, shrnutiDoku, ukazDok } from './ui/mezimise/dokObrazovka'
 import { aplikujPostoj, POSTOJE, postojKlic, type Postoj } from './ui/mezimise/postoj'
+import { OvladaniPohledu } from './ui/plot3d/ovladani'
 import { PrevahaPruh } from './ui/mezimise/prevahaPruh'
 import { denniScenar, jeDenni, jeVolnaBitva } from './ui/mezimise/denniScenar'
 import { POSLEDNI_MISE, ukazZaver } from './ui/mezimise/zaver'
@@ -92,13 +93,14 @@ const tutorial = new TutorialView(plotContainer)
 // 3D záběr významné salvy; three.js si stáhne sama, až když je co ukázat
 const bojkamera = new BojovaKamera(plotContainer, f => controller.setCompression(f))
 const prevahaPruh = new PrevahaPruh(plotContainer)
+const ovladaniPohledu = new OvladaniPohledu(plotContainer, plot)
 const hud: HudView = {
   addEvents: e => {
     const evs = localizeEvents(e)
     panels.addEvents(evs); mobileHud.addEvents(evs); tutorial.addEvents(evs); voLinesOnEvents(evs)
     bojkamera.addEvents(evs)
   },
-  update: (s, ui, f) => { panels.update(s, ui, f); mobileHud.update(s, ui, f); tutorial.update(s, ui, f); bojkamera.update(s, ui); prevahaPruh.update(s) },
+  update: (s, ui, f) => { panels.update(s, ui, f); mobileHud.update(s, ui, f); tutorial.update(s, ui, f); bojkamera.update(s, ui); prevahaPruh.update(s); ovladaniPohledu.update(s) },
 }
 /** EN mutace textů eventů (viz data/localizeEvent) — aplikuje se centrálně
  *  před rozdáním do HUD, toastů, logů i tutorialu */

@@ -15,6 +15,8 @@ const CS = `<h2>NÁPOVĚDA</h2>
     <b>1–9</b><span>přepnutí aktivní lodi flotily (panel FLOTILA)</span>
     <b>H nebo ?</b><span>tato nápověda</span>
     <b>kolečko</b><span>zoom plotu, tažení = posun kamery</span>
+    <b>pravé tlačítko</b><span>tažením se mapa natáčí a naklání; na dotyku dvěma prsty (společný tah nahoru nebo dolů naklání, otočení prstů natáčí, sevření přibližuje)</span>
+    <b>V</b><span>pohled shora / šikmý pohled (tlačítka Shora a Šikmo nad mapou)</span>
     <b>klik</b><span>výběr lodi/kontaktu; vlastní loď = převzetí</span>
     <b>Shift-klik</b><span>přidá/odebere vlastní ovladatelnou loď z hromadného výběru (plot i panel FLOTILA)</span>
     <b>Shift-tažení</b><span>obdélníkový výběr vlastních lodí na plotu (čárkovaný rám); bez Shiftu posun kamery</span>
@@ -36,6 +38,16 @@ const CS = `<h2>NÁPOVĚDA</h2>
     <b>Rolovat ⟳</b><span>loď se odvalí klínem k cíli (bez cíle k nejbližšímu nepříteli): rakety z toho směru klín většinou zastaví, ale loď nemanévruje, nepálí a bodová obrana slábne; druhým stiskem se vrátí</span>
     <b>Klín VYP</b><span>EMCON: skoro neviditelná, ale bez akcelerace a bočních štítů</span>
     <b>Akt. senzory</b><span>plná identifikace zblízka + lepší zámek našich raket; pozor — vyzařování zlepšuje řešení nepříteli o 15 %</span>
+  </div>
+  <h4>Výška</h4>
+  <div class="help-grid">
+    <b>Nad rovinou i pod ní</b><span>lodě létají ve třech rozměrech. Co není v rovině, má u sebe výšku (▲ nad, ▼ pod) a v šikmém pohledu svislici k mřížce</span>
+    <b>Kurz s výškou</b><span>v šikmém pohledu stiskni místo a táhni nahoru nebo dolů: mění se výška bodu. Prostý klik drží loď v její výšce. Na telefonu nastavíš výšku posuvníkem a pak klepneš do mapy</span>
+    <b>Nálet shora / zdola</b><span>lodě nalétnou nad cíl nebo pod něj, z větší dálky výš (1 až 4 miliony km). Detail cíle ukazuje, za kolik minut výšku naberou a kdy je u nás cíl</span>
+    <b>Já a cíl (F)</b><span>natočí mapu bokem ke spojnici a přiblíží tak, aby byla vidět vlastní loď i cíl; totéž udělá dvojklik na cíl</span>
+    <b>Srovnat výšku</b><span>loď přejde do výšky cíle a zůstane v ní; Zpět do roviny ji vrátí na mřížku. Trvá to desítky minut, svislá rychlost se musí zase ubrzdit</span>
+    <b>Klín je střecha i podlaha</b><span>palba strmější než 50° shora nebo zdola skončí v klínu: raketa většinou, energetická salva vždycky. Platí to i pro tvůj klín. Mapa ukáže modré kužely a napíše PALBA DO KLÍNU</span>
+    <b>Odvalená loď</b><span>nastavuje klín do strany, shora a zdola má obnažené boky. Jeden útočník v rovině a druhý nad ní odvalení prolomí</span>
   </div>
   <h4>Výkon pohonu a rozpočet reaktoru</h4>
   <div class="help-grid">
@@ -138,6 +150,8 @@ const EN = `<h2>HELP</h2>
     <b>1–9</b><span>switch the active fleet ship (FLEET panel)</span>
     <b>H or ?</b><span>this help</span>
     <b>wheel</b><span>plot zoom, dragging = camera pan</span>
+    <b>right button</b><span>drag to turn and tilt the plot; on touch use two fingers (moving both up or down tilts, twisting turns, pinching zooms)</span>
+    <b>V</b><span>view from above / tilted view (the Top and Tilt buttons above the plot)</span>
     <b>click</b><span>select a ship/contact; your own ship = take command</span>
     <b>Shift-click</b><span>adds/removes your own controllable ship from the multi-selection (plot and FLEET panel)</span>
     <b>Shift-drag</b><span>rectangle-select your own ships on the plot (dashed frame); without Shift the camera pans</span>
@@ -159,6 +173,16 @@ const EN = `<h2>HELP</h2>
     <b>Roll ⟳</b><span>the ship turns wedge-on to the target (or the nearest enemy): the wedge stops most missiles from that side, but she cannot manoeuvre or fire and point defense weakens; press again to roll back</span>
     <b>Wedge OFF</b><span>EMCON: nearly invisible, but no acceleration and no sidewalls</span>
     <b>Act. sensors</b><span>full identification up close + better lock for our missiles; careful — radiating improves the enemy's solution by 15 %</span>
+  </div>
+  <h4>Altitude</h4>
+  <div class="help-grid">
+    <b>Above and below the plane</b><span>ships fly in three dimensions. Anything off the plane shows its altitude (▲ above, ▼ below) and, in the tilted view, a line down to the grid</span>
+    <b>Course with altitude</b><span>in the tilted view press a spot and drag up or down to change the altitude of the point. A plain click keeps the ship at her own altitude. On a phone set the altitude with the slider, then tap the plot</span>
+    <b>Attack from above / below</b><span>the ships run in above or below the target, higher from farther out (1 to 4 million km). The target detail shows how many minutes the climb takes and when the target reaches you</span>
+    <b>Me + target (F)</b><span>turns the plot side-on and zooms so that both your ship and the target are in view; double-clicking the target does the same</span>
+    <b>Match altitude</b><span>the ship moves to the target's altitude and holds it; Back to plane returns her to the grid. It takes tens of minutes, vertical speed has to be braked off again</span>
+    <b>The wedge is roof and floor</b><span>fire steeper than 50° from above or below ends up in the wedge: missiles mostly, energy fire always. Your own wedge does the same. The plot shows blue cones and says FIRE HITS HER WEDGE</span>
+    <b>A rolled ship</b><span>turns her wedge to the side, so her flanks are exposed from above and below. One attacker in the plane and another above it defeats the roll</span>
   </div>
   <h4>Drive power and the reactor budget</h4>
   <div class="help-grid">
