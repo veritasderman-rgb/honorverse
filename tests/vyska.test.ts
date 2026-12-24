@@ -57,6 +57,14 @@ describe('výška v bitvě', () => {
     expect(s.ships[0].pos.z).toBeGreaterThan(1e4)
   })
 
+  it('nálet nabere výšku i proti blízkému cíli, který letí proti nám', () => {
+    const s = souboj({ x: 5e6, y: 0 })
+    s.ships[1].vel = { x: -6300, y: 0 }
+    sim.applyOrder(s, { kind: 'intercept', shipId: s.ships[0].id, targetId: s.ships[1].id, dz: Math.tan(0.5) * 5e6 })
+    for (let i = 0; i < 900 / SIM_DT; i++) sim.tick(s, SIM_DT)
+    expect(s.ships[0].pos.z).toBeGreaterThan(600_000)
+  })
+
   it('po zničení cíle náletu loď přestane stoupat', () => {
     const s = souboj({ x: 20e6, y: 0 })
     sim.applyOrder(s, { kind: 'intercept', shipId: s.ships[0].id, targetId: s.ships[1].id, dz: 3e6 })

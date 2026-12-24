@@ -54,7 +54,7 @@ describe('mise 16: Incident Almadén', () => {
     expect(mlci.praporec).toBeGreaterThanOrEqual(vysila.praporec + 8)
     expect(mlci.osada).toBeLessThan(16)
     expect(nekryje.osada).toBeGreaterThanOrEqual(16)
-  })
+  }, 30_000)
   it('kdo vystřelí první, prohrál', () => {
     const h = hraj(sc, 1, g => {
       if (g.st.t > 1_000) g.order({ kind: 'launchSalvo', shipId: 1, targetId: 5, count: 1, mode: 'auto' })

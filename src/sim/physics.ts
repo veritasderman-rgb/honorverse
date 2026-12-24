@@ -29,6 +29,9 @@ const FORMATION_APPROACH_TIME = 60
 const clampThrottle = (x: number): number =>
   Math.min(EMERGENCY_THROTTLE_MAX, Math.max(0, x))
 
+/** nálet: s touhle částí převýšení už se letí normálně na bod nad cílem */
+const NALET_TOLERANCE = 0.1
+
 /** žádaný směr přídě: kurz v rovině a stoupání */
 export interface Smer { heading: number; pitch: number }
 const smer = (v: Vec2): Smer => ({ heading: angleOf(v), pitch: pitchOf(v) })
@@ -122,6 +125,21 @@ export function desiredDir(ship: ShipState, state: SimState): Smer | null {
     // otoč se a brzdi VŮČI CÍLI (kilt k nepříteli — kanonická decelerace).
     // Brzdí se ale až kdy je to nutné (brzdná dráha ≥ zbytek), ne od půlky
     // letu jako dřív — loď už necouvá hned po rozkazu.
+    if (nav.dz && accel > 0) {
+      // nejdřív výška: brzdění a dolet řeší autopilot v rovině, stoupání dostane
+      // svůj díl tahu vždycky, jinak by se loď blízko cíle nad něj nikdy nedostala
+      const zbyva = zOf(target.pos) + nav.dz - zOf(ship.pos)
+      const vz = zOf(ship.vel) - zOf(target.vel)
+      if (Math.abs(zbyva) > NALET_TOLERANCE * Math.abs(nav.dz)) {
+        const draha = zbyva - (vz * Math.abs(vz)) / (2 * accel * Math.SQRT1_2)
+        const { dz: _, ...rovinne } = nav
+        const vRovine = (v: Vec2): Vec2 => ({ x: v.x, y: v.y })
+        const smerR = desiredDir(
+          { ...ship, pos: vRovine(ship.pos), vel: vRovine(ship.vel), throttle: ship.throttle * Math.SQRT1_2, nav: rovinne },
+          { ships: [{ ...target, pos: vRovine(target.pos), vel: vRovine(target.vel) }] } as SimState)
+        return { heading: smerR?.heading ?? ship.heading, pitch: Math.sign(draha) * Math.PI / 4 }
+      }
+    }
     // nálet shora/zdola míří na bod nad (pod) cílem
     const aim = nav.dz ? add(target.pos, { x: 0, y: 0, z: nav.dz }) : target.pos
     const rel = sub(aim, ship.pos)
