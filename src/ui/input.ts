@@ -378,7 +378,10 @@ export class UIController {
       case 'intercept':
         if (t != null) {
           for (const sh of this.selectedShips()) {
-            this.send({ kind: 'intercept', shipId: sh.id, targetId: t })
+            // k bóji hyperlimitu se nebrzdí jako k nepříteli, tam vede kurz
+            const boje = this.state?.ships.find(s => s.id === t && s.name === 'Hyperlimit' && s.doctrine === 'buoy')
+            this.send(boje ? { kind: 'setCourse', shipId: sh.id, dest: { ...boje.pos }, arriveAtRest: false }
+              : { kind: 'intercept', shipId: sh.id, targetId: t })
           }
         }
         break

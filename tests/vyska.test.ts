@@ -110,3 +110,24 @@ describe('výška v bitvě', () => {
     expect(coverBetween(pole, { x: -5e6, y: 0, z: 3e6 }, { x: 5e6, y: 0, z: 3e6 })).toBeNull()
   })
 })
+
+describe('kurz s výškou', () => {
+  it.each([[8e6, 0, 1e6], [20e6, 3000, 2e6], [30e6, 6000, -1.5e6], [15e6, 1000, 3e6]])(
+    'výšku nepřestřelí a drží ji i za bodem kurzu (%d, %d, %d)', (x, v, z) => {
+      const s = souboj({ x: 0, y: 400e6 })
+      const l = s.ships[0]
+      l.vel = { x: v, y: 0 }
+      sim.applyOrder(s, { kind: 'setCourse', shipId: l.id, dest: { x, y: 0, z }, arriveAtRest: false })
+      let nej = 0
+      let proletel = -1
+      for (let i = 0; i < 9000 && (proletel < 0 || i < proletel + 600); i++) {
+        sim.tick(s, SIM_DT)
+        nej = Math.max(nej, (l.pos.z ?? 0) * Math.sign(z))
+        if (proletel < 0 && l.pos.x > x) proletel = i
+      }
+      expect(proletel).toBeGreaterThan(0)
+      expect(nej).toBeLessThan(Math.abs(z) * 1.15)
+      expect(Math.abs(l.vel.z ?? 0)).toBeLessThan(400) // bez srovnání 550–1640
+      expect(Math.abs((l.pos.z ?? 0) - z)).toBeLessThan(Math.abs(z) * 0.2)
+    })
+})

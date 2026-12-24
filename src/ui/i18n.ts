@@ -48,8 +48,7 @@ export function toggleLang(): Lang {
 
 /** slovník: klíč → { cs, en } */
 const DICT: Record<string, { cs: string; en: string }> = {
-  ...KAMERA, ...MANEVRY, ...MEZIMISE, ...MAPA, ...ZAVER, ...TAZENI,
-  ...KAMERA, ...MANEVRY, ...MEZIMISE, ...MAPA, ...PLOT3D, ...ZAVER,
+  ...KAMERA, ...MANEVRY, ...MEZIMISE, ...MAPA, ...PLOT3D, ...ZAVER, ...TAZENI,
   // posádka
   'menu.crew': { cs: '👥 POSÁDKA', en: '👥 CREW' },
   'crew.title': { cs: 'POSÁDKA', en: 'CREW' },

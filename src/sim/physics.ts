@@ -4,7 +4,7 @@
  */
 import type { ShipState, SimState, Vec2 } from './types'
 import { EMERGENCY_THROTTLE_MAX, G, INTERCEPT_PASS_SPEED, SHIP_MAX_SPEED, SIM_DT, THRUSTER_G, TURN_RATE } from './constants'
-import { add, angleDiff, angleOf, clampLen, dot, fromDir, len, norm, pitchOf, scale, sub } from './vec'
+import { add, angleDiff, angleOf, clampLen, dot, fromDir, len, norm, pitchOf, scale, sub, zOf } from './vec'
 import { SHIP_CLASSES } from '../data/defs'
 import { interceptSolution } from './intercept'
 import { formationLeader, formationSlotPos } from './formation'
@@ -32,6 +32,8 @@ const clampThrottle = (x: number): number =>
 /** žádaný směr přídě: kurz v rovině a stoupání */
 export interface Smer { heading: number; pitch: number }
 const smer = (v: Vec2): Smer => ({ heading: angleOf(v), pitch: pitchOf(v) })
+/** svislá rychlost, kterou už nemá cenu rušit (km/s) */
+const SVISLA_RYCHLOST = 20
 /** při skoro svislém letu nemá kurz v rovině smysl, loď si nechá dosavadní */
 const SVISLE = 1.45
 
@@ -75,6 +77,21 @@ function formationDir(state: SimState, ship: ShipState): Smer | null {
   const dv = sub(vDes, ship.vel)
   if (len(dv) < FORMATION_VEL_TOLERANCE) return null // slot drží — koast
   return smer(dv)
+}
+
+/**
+ * Kurz s výškou: kdy začít brzdit stoupání (klesání), aby loď zadanou výšku
+ * nepřestřelila a nechala se v ní nést dál. 0 = není třeba, jinak směr tahu.
+ */
+function srovnani(ship: ShipState, nav: { dest: Vec2; then?: Vec2[] }, accel: number): -1 | 0 | 1 {
+  const vz = zOf(ship.vel)
+  if (Math.abs(vz) < SVISLA_RYCHLOST) return 0
+  const zbyva = zOf(nav.dest) - zOf(ship.pos)
+  const nahoru = Math.sign(vz)
+  // trasa stoupá dál stejným směrem: bodem se jen prolétá
+  if (nav.then?.[0] && (zOf(nav.then[0]) - zOf(nav.dest)) * nahoru > 0) return 0
+  const draha = (vz * vz) / (2 * accel * Math.SQRT1_2) + Math.abs(vz) * (Math.PI / 2 / TURN_RATE)
+  return zbyva * nahoru <= draha && zbyva * nahoru > -draha ? (-nahoru as -1 | 1) : 0
 }
 
 /**
@@ -128,6 +145,12 @@ export function desiredDir(ship: ShipState, state: SimState): Smer | null {
   // dorazili (u arriveAtRest až po vybrzdění); práh roste s rychlostí —
   // průletová loď by jinak 100km okno minula o celé ticky a kroužila kolem
   const arriveD = Math.max(ARRIVE_DIST, speed * SIM_DT * 3)
+  const svisle = accel > 0 && ship.wedgeOn && !nav.arriveAtRest ? srovnani(ship, nav, accel) : 0
+  if (svisle !== 0) {
+    // výšku je čas dorovnat; v rovině se letí dál k bodu kurzu
+    const u = d >= arriveD ? angleOf(toDest) : ship.heading
+    return { heading: u, pitch: svisle * (d >= arriveD ? Math.PI / 4 : Math.PI / 2) }
+  }
   if (d < arriveD && (!nav.arriveAtRest || speed < ARRIVE_SPEED)) return null
 
   // Bez klínu (trysky): intercept solver je pro poměr malá akcelerace ×
