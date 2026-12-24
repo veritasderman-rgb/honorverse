@@ -62,7 +62,7 @@ describe('výška v bitvě', () => {
     sim.applyOrder(s, { kind: 'intercept', shipId: s.ships[0].id, targetId: s.ships[1].id, dz: 3e6 })
     for (let i = 0; i < 1200; i++) sim.tick(s, SIM_DT)
     expect(s.ships[0].vel.z).toBeGreaterThan(150)
-    s.ships[1].destroyed = true
+    s.ships[0].nav = { kind: 'intercept', targetId: 999, dz: 3e6 } // zničení by ukončilo bitvu
     for (let i = 0; i < 4000; i++) sim.tick(s, SIM_DT)
     expect(Math.abs(s.ships[0].vel.z ?? 0)).toBeLessThan(25)
   })
