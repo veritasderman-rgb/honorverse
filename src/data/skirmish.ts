@@ -107,7 +107,7 @@ export function buildSkirmish(cfg: SkirmishConfig): Scenario {
     triggers: [
       {
         id: 'win', once: true,
-        conditions: [{ kind: 'shipsDestroyedCount', side: 'enemy', count: enemyTotal }],
+        conditions: [{ kind: 'shipsOutCount', side: 'enemy', count: enemyTotal }],
         actions: [
           { kind: 'objectiveComplete', objectiveId: 'win' },
           { kind: 'winMission', text: en ? 'Enemy fleet destroyed. Skirmish won.' : 'Nepřátelská flotila zničena. Volná bitva vyhrána.' },

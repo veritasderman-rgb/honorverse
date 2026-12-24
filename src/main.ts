@@ -58,8 +58,10 @@ import { applyDok, dokZeStavu, nactiDok, ulozDok, zrusDok } from './ui/mezimise/
 import { dokNabizi, shrnutiDoku, ukazDok } from './ui/mezimise/dokObrazovka'
 import { aplikujPostoj, POSTOJE, postojKlic, type Postoj } from './ui/mezimise/postoj'
 import { PrevahaPruh } from './ui/mezimise/prevahaPruh'
-import { denniScenar, jeDenni, jeVolnaBitva } from './ui/mezimise/denniScenar'
+import { denniScenar, jeDenni, jePomezi, jeVolnaBitva } from './ui/mezimise/denniScenar'
 import { POSLEDNI_MISE, ukazZaver } from './ui/mezimise/zaver'
+import { ukazPomezi } from './ui/pomezi/obrazovka'
+import { lzeOdejit } from './pomezi/boj'
 import { ukazDenni, type StartDenni } from './ui/mezimise/denniObrazovka'
 import { bitvaBezi, bitvaSkoncila, novaBitva, sledujBitvu, vyzvyVolneBitvy } from './ui/mezimise/bitva'
 
@@ -436,6 +438,7 @@ function showStarMap(): void {
     vseOdemceno: unlockAllOn(),
     rozehrana: save && { missionId: save.missionId, t: save.t },
     hrat: [
+      { id: 'btn-pomezi', text: t('pomezi.menu'), akce: jinam(showPomezi) },
       { id: 'btn-skirmish', text: t('mapa.volna'), akce: jinam(showSkirmishBuilder) },
       { id: 'btn-daily', text: t('mapa.denni'), akce: jinam(() => ukazDenni(uiDeps, startDenni, showStarMap)) },
       {
@@ -520,6 +523,47 @@ function showFleetHall(): void {
     el.remove()
     showFleetHall()
   })
+}
+
+// ---------- Dobývání Pomezí: strategie volá skutečnou bitvu ----------
+
+/** kam se vrátí výsledek právě hrané bitvy o soustavu */
+let pomeziKonec: ((st: SimState, odchod: boolean) => void) | null = null
+let pomeziOdejit: HTMLButtonElement | null = null
+
+function showPomezi(): void {
+  ukazPomezi({
+    ui: uiDeps,
+    zpet: showStarMap,
+    bojuj: (sc, konec) => {
+      pomeziKonec = konec
+      setMenuBg(false)
+      skipBriefing = true
+      bridge.startScenario(sc)
+      const b = document.createElement('button')
+      b.id = 'pz-odejit'
+      b.textContent = t('pomezi.bitva.odejit')
+      b.title = t('pomezi.bitva.nelzeOdejit')
+      b.disabled = true
+      let posledni: SimState | null = null
+      onTap(b, () => { if (!b.disabled && posledni) konecPomezi(posledni, true) })
+      Object.assign(b, { stav: (st: SimState) => { posledni = st; b.disabled = !lzeOdejit(st) } })
+      plotContainer.append(b)
+      pomeziOdejit = b
+    },
+  })
+}
+function konecPomezi(st: SimState, odchod: boolean): void {
+  const f = pomeziKonec
+  if (!f) return
+  pomeziKonec = null
+  pomeziOdejit?.remove()
+  pomeziOdejit = null
+  outcomeShown = true
+  controller.setCompression(0)
+  clearVoLinesQueue()
+  audio.setMenuMode(true)
+  f(st, odchod)
 }
 
 /** Stavba volné bitvy (E1): steppery flotil, vzdálenost, seed → BOJ. */
@@ -1302,7 +1346,11 @@ bridge.onError = reason => {
     + `<button id="save-err-ok">${t('common.ok').toUpperCase()}</button>`,
   )
   el.classList.add('clscard')
-  onTap(el.querySelector('#save-err-ok'), () => { el.remove(); errorShown = false; showStarMap() })
+  // rozehrané Pomezí je uložené před bitvou, po novém načtení se nabídne znovu
+  onTap(el.querySelector('#save-err-ok'), () => {
+    if (pomeziKonec) { location.reload(); return }
+    el.remove(); errorShown = false; showStarMap()
+  })
 }
 
 bridge.onReady = scenario => {
@@ -1348,12 +1396,21 @@ bridge.onSnapshot = (state, compression) => {
   controller.handleSnapshot(state, compression)
   // autosave kampaně (~30 s) + stav pro okamžitý save při zavření stránky
   sledujBitvu(state)
+  if (pomeziOdejit && state.outcome === 'running') (pomeziOdejit as unknown as { stav: (s: SimState) => void }).stav(state)
   if (state.outcome === 'running' && !jeVolnaBitva(currentMissionId) && currentMissionId !== '') {
     runningState = state
     if (performance.now() - lastAutosaveAt > 30_000) {
       lastAutosaveAt = performance.now()
       autosaveMission(state)
     }
+  }
+  if (!outcomeShown && state.outcome !== 'running' && jePomezi(currentMissionId)) {
+    outcomeShown = true
+    pomeziOdejit?.setAttribute('disabled', '')
+    controller.setCompression(0)
+    // poslední výbuch ať je vidět, pak zpátky do strategie
+    window.setTimeout(() => konecPomezi(state, false), 1800)
+    return
   }
   if (!outcomeShown && state.outcome !== 'running') {
     outcomeShown = true

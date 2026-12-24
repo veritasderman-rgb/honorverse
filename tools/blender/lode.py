@@ -11,7 +11,7 @@ Poměry délky a šířky vycházejí z HULL_GEOM v src/ui/hull3d.ts (obchodníc
 jsou proti mapě zvětšení podle tonáže), počty šachet, protiraket, bodové obrany
 a paprsků ze src/data/defs.ts. Dvojice loď/třída je v MODELY v pravidla.ts.
 
-Soubory: stavebnice.py (tvary), avalon.py, imperium.py, ostatni.py (lodě), kulisy.py (prostředí a plošiny), lode_seznam.py (seznam), zapis.py (glb).
+Soubory: stavebnice.py (tvary), avalon.py, imperium.py, ostatni.py (lodě), kulisy.py (prostředí a plošiny), stavby.py (Dobývání Pomezí), lode_seznam.py (seznam), zapis.py (glb).
 Obrázky pro taktickou mapu z týchž modelů dělá mapa.py.
 
 Spuštění:  pip install bpy==5.3.0   (Python 3.13)

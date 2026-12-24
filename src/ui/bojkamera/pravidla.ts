@@ -139,7 +139,7 @@ export function jeZapnuto(ulozeno: string | null, omezenyPohyb: boolean): boolea
 /** mise, jejichž jednorázové záběry (flotila, skok) už hráč viděl; '' = nic */
 const KLIC_VIDENO = 'wob-bojkamera-videno-v1'
 /** volná bitva je pokaždé jiná, ta se nepamatuje */
-const pamatovat = (mise: string): boolean => mise !== '' && mise !== 'skirmish'
+const pamatovat = (mise: string): boolean => mise !== '' && mise !== 'skirmish' && !mise.startsWith('pomezi-')
 
 const ctiVidene = (): string[] => {
   try {

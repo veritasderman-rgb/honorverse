@@ -142,7 +142,8 @@ function h01(s: string): number {
 export function sceneFor(id: string, ambient?: string): SceneDef {
   const s = SCENES[id]
   if (s) return s
-  const hue = Math.floor(h01(id) * 360)
+  // soustavy Pomezí drží chladnou a jantarovou škálu mapy; náhodná zeleň přebila obraz
+  const hue = id.startsWith('pomezi-') ? [205, 218, 30, 14, 232][Math.floor(h01(id) * 5)] : Math.floor(h01(id) * 360)
   const neb = `hsl(${hue}, 45%, 24%)`
   const nebB = `hsl(${(hue + 40) % 360}, 40%, 22%)`
   const warm = h01(id + 'x') > 0.5
