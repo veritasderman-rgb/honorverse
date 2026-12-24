@@ -91,6 +91,24 @@ export function mesic(seed: number, zahodit: { dispose(): void }[]): T.Mesh {
   return new T.Mesh(g, m)
 }
 
+/** asteroid zblízka: hladce zborcený kámen s několika krátery */
+export function kamen(seed: number): T.BufferGeometry {
+  const hr = new T.IcosahedronGeometry(1, 6)
+  hr.deleteAttribute('uv')
+  hr.deleteAttribute('normal')
+  const g = mergeVertices(hr, 1e-4), p = g.getAttribute('position'), v = new T.Vector3(), f = (i: number): number => hash(`${seed}k${i}`) * 6.283
+  const kr = Array.from({ length: 9 }, (_, i) => ({ c: new T.Vector3(hash(`${seed}x${i}`) - 0.5, hash(`${seed}y${i}`) - 0.5, hash(`${seed}z${i}`) - 0.5).normalize(), r: 0.22 + 0.4 * hash(`${seed}r${i}`) }))
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize()
+    let h = 0.2 * Math.sin(v.x * 2.3 + f(0)) * Math.sin(v.y * 2.9 + f(1)) + 0.13 * Math.sin(v.z * 4.7 + v.x * 3 + f(2)) + 0.07 * Math.sin(v.y * 9 + v.z * 7 + f(3)) + 0.035 * Math.sin(v.x * 17 + v.y * 13 + f(4)) + 0.03 * (hash(`${i}|${seed}`) - 0.5)
+    for (const k of kr) { const d = Math.acos(Math.min(1, v.dot(k.c))) / k.r; if (d < 1) h += (d * d - 1) * 0.3 * k.r }
+    v.multiplyScalar(1 + h)
+    p.setXYZ(i, v.x, v.y * 0.8, v.z * 0.9)
+  }
+  g.computeVertexNormals()
+  return g
+}
+
 export class PlanetaPod {
   readonly skupina = new T.Group()
   private povrch: T.ShaderMaterial

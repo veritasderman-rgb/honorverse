@@ -84,7 +84,7 @@ export function postavBitvu(v: VolbyBitvy): Bitva {
       .sort((a, b) => znam * ((b.q + b.r / 2) - (a.q + a.r / 2)) || Math.abs(a.r) - Math.abs(b.r))[0]
     const o = postavLod(ID_STANICE, k, 'station-zeta', '', c, k === 'my' ? 0 : 3)
     const m = v.pevnost
-    Object.assign(o, { trup: Math.round(o.trup * m), trupMax: Math.round(o.trupMax * m), salva: Math.round(o.salva * m), po: Math.round(o.po * m), energie: Math.round(o.energie * m) })
+    Object.assign(o, { trup: Math.round(o.trup * m), trup0: Math.round(o.trup * m), trupMax: Math.round(o.trupMax * m), salva: Math.round(o.salva * m), po: Math.round(o.po * m), energie: Math.round(o.energie * m) })
     s.lode.push(o)
   }
   for (const p of v.posily ?? []) {

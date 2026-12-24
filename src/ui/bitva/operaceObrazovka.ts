@@ -24,10 +24,10 @@ interface Volby { ui: UiDeps; zpet: () => void }
 let velikost = 1, obtiznost = 1
 
 export function ukazOperace(v: Volby): void {
-  const h = nactiHvezdy(), otevreno = (i: number): boolean => i === 0 || (h[OPERACE[i - 1].id] ?? 0) > 0 || (h[OPERACE[i].id] ?? 0) > 0
+  const h = nactiHvezdy(), splneno = OPERACE.filter(o => h[o.id]).length, otevreno = (i: number): boolean => i <= splneno + 1 || (h[OPERACE[i].id] ?? 0) > 0
   const rada = (co: string, n: number, vyb: number): string => Array.from({ length: n }, (_, i) => `<button data-${co}="${i}" class="${i === vyb ? 'active' : ''}">${t(`op.${co}.${i}`)}</button>`).join('')
   const el = v.ui.overlay(`<h2>${t('op.titul')}</h2><div class="brief">${t('op.uvod')}</div><div class="op-seznam">${OPERACE.map((o, i) =>
-    `<button data-op="${i}" ${otevreno(i) ? '' : `disabled title="${esc(t('op.zamceno'))}"`}><b>${i + 1}. ${esc(t(`op.${o.id}.t`))}</b><small>${esc(t(otevreno(i) ? `op.${o.id}.u` : 'op.zamceno'))}</small>${hv(h[o.id] ?? 0)}</button>`).join('')}</div>`
+    `<button data-op="${i}" ${otevreno(i) ? '' : `disabled title="${esc(t('op.zamceno'))}"` } style="background-image:linear-gradient(90deg,#061018f0 35%,#06101855),url(img/operace/${o.id}.jpg)"><b>${i + 1}. ${esc(t(`op.${o.id}.t`))}</b><small>${esc(t(otevreno(i) ? `op.${o.id}.u` : 'op.zamceno'))}</small>${hv(h[o.id] ?? 0)}</button>`).join('')}</div>`
     + `<h4>${t('op.rychla')}</h4><div class="dim">${t('op.rychlaPopis')}</div><div class="mz-radek"><span>${t('op.velikost')}:</span> ${rada('vel', 3, velikost)}</div><div class="mz-radek"><span>${t('op.obt')}:</span> ${rada('obt', 3, obtiznost)}</div>`
     + `<div class="pz-dole"><button id="op-rychla" class="pz-hlavni">${t('op.rychla')}</button><button id="op-zpet">${t('op.zpet')}</button></div>`)
   el.classList.add('pz-okno', 'pz-start', 'op-okno')
@@ -45,7 +45,7 @@ export function ukazOperace(v: Volby): void {
 
 function uvod(v: Volby, i: number): void {
   const o = OPERACE[i]
-  const el = v.ui.overlay(`<h2>${esc(t(`op.${o.id}.t`))}</h2><div class="pz-ud">${avatarHtml(o.mluvci)}<div class="brief">${esc(t(`op.${o.id}.b`))}</div></div><div class="pz-bez"><small>★</small><span>${esc(t(`op.${o.id}.u`))}</span><small>★</small><span>${t('op.hv2')}</span><small>★</small><span>${tf('op.hv3', { n: o.doKol })}</span></div>`
+  const el = v.ui.overlay(`<div class="op-obr" style="background-image:url(img/operace/${o.id}.jpg)"></div><h2>${esc(t(`op.${o.id}.t`))}</h2><div class="pz-ud">${avatarHtml(o.mluvci)}<div class="brief">${esc(t(`op.${o.id}.b`))}</div></div><div class="pz-bez"><small>★</small><span>${esc(t(`op.${o.id}.u`))}</span><small>★</small><span>${t('op.hv2')}</span><small>★</small><span>${tf('op.hv3', { n: o.doKol })}</span></div>`
     + `<div class="pz-dole"><button id="op-start" class="pz-hlavni">${t('op.velet')}</button><button id="op-seznam">${t('op.zpet')}</button></div>`)
   el.classList.add('pz-okno')
   v.ui.onTap(el.querySelector('#op-seznam'), () => { el.remove(); ukazOperace(v) })

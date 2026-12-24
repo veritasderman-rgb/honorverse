@@ -19,6 +19,8 @@ export interface BLod extends Bod {
   smer: number
   trup: number
   trupMax: number
+  /** s čím do bitvy přišla: ztráty se počítají odsud, ne od nové lodi */
+  trup0: number
   /** rakety v plné boční salvě */
   salva: number
   /** kolik raket za kolo sestřelí */

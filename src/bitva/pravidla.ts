@@ -31,7 +31,7 @@ export const senzoryLodi = (l: BLod): number => l.senzory - (l.poruchy.includes(
 export function postavLod(id: number, strana: Str, trida: string, jmeno: string, b: Bod, smer: number, o: Partial<BLod> = {}): BLod {
   const x = HODNOTY[trida]
   return {
-    id, strana, trida, jmeno, ...b, smer, trup: x.trupMax, ...x, opravy: 1, poruchy: [], odvalena: false, odvaly: ODVALY, clona: false, stav: 'boj',
+    id, strana, trida, jmeno, ...b, smer, trup: x.trupMax, trup0: o.trup ?? o.trupMax ?? x.trupMax, ...x, opravy: 1, poruchy: [], odvalena: false, odvaly: ODVALY, clona: false, stav: 'boj',
     ...(trida === 'station-zeta' ? { stanice: true } : {}), ...(x.salva === 0 ? { civil: true } : {}), ...o,
   }
 }
@@ -367,7 +367,7 @@ export function nasad(s: Bitva, u?: Udalost[]): void {
 
 /** kolik trupu strana ztratila (vyřazené lodě celé) */
 export const ztrata = (s: Bitva, k: Str): number => s.lode.filter(l => l.strana === k)
-  .reduce((n, l) => n + (l.stav === 'boj' || l.stav === 'odletela' ? l.trupMax - l.trup : l.trupMax), 0)
+  .reduce((n, l) => n + (l.stav === 'boj' || l.stav === 'odletela' ? Math.max(0, l.trup0 - l.trup) : l.trup0), 0)
 
 function rozhodni(s: Bitva): Bitva['vysledek'] {
   const boj = (k: Str): BLod[] => zive(s, k).filter(l => !l.civil)
