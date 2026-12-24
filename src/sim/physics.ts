@@ -111,7 +111,12 @@ export function desiredDir(ship: ShipState, state: SimState): Smer | null {
   if (nav.kind === 'intercept') {
     // každý tick přepočet na skutečnou pozici cíle
     const target = state.ships.find((s) => s.id === nav.targetId && !s.destroyed)
-    if (!target) return null
+    if (!target) {
+      // cíl náletu padl: zbylé stoupání zruš, jinak loď odpluje nad bojiště
+      const vz = zOf(ship.vel)
+      return nav.dz && accel > 0 && ship.wedgeOn && Math.abs(vz) > SVISLA_RYCHLOST
+        ? { heading: ship.heading, pitch: -Math.sign(vz) * Math.PI / 2 } : null
+    }
     // GUVERNÉR DOJEZDU: bojový intercept nemá cílem proletět kolem cíle
     // tisíci km/s — jakmile by nebrzděný dolet překročil průletovou rychlost,
     // otoč se a brzdi VŮČI CÍLI (kilt k nepříteli — kanonická decelerace).
