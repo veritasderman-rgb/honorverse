@@ -6,7 +6,7 @@
 import * as T from 'three'
 import { BARVY_STRAN, DEJSTVI, type Strana } from '../../data/campaign'
 import { FOV, oko, posun, type Bod, type Platno, type Pohled } from './kamera'
-import { fronta, krivka, podil, vlastnik, type ModelMapy, type Stav } from './model'
+import { fronta, krivka, podil, vlastnik, type ModelMapy, type NabidnutaTrasa, type Stav } from './model'
 
 export interface VolbyMapy {
   telefon: boolean
@@ -226,8 +226,17 @@ float k=smoothstep(1.,.1,r)*smoothstep(.34,.82,a*.7+b*.42);gl_FragColor=vec4(C*k
     return g
   }
 
+  private pasy: T.Mesh | null = null
+
+  /** trasy na výběr k jedné misi; její obvyklá trasa se nekreslí. Shader zůstává, mění se jen geometrie */
+  nastavNabidku(mise: string | null, trasy: readonly NabidnutaTrasa[]): void {
+    if (!this.pasy) return
+    this.pasy.geometry.dispose()
+    this.pasy.geometry = this.geometrieTras(mise, trasy)
+  }
+
   /** koridory a fronta: pás natočený ke kameře, tloušťka v pixelech */
-  private trasy(): void {
+  private geometrieTras(mise: string | null, nabidka: readonly NabidnutaTrasa[]): T.BufferGeometry {
     const p: number[] = [], t: number[] = [], d: number[] = [], e: number[] = [], ix: number[] = []
     const pas = (b: Bod[], stav: number, dejstvi: number, sirka: number): void => {
       let delka = 0
@@ -241,7 +250,8 @@ float k=smoothstep(1.,.1,r)*smoothstep(.34,.82,a*.7+b*.42);gl_FragColor=vec4(C*k
         if (i > 0) { const k = od + i * 2; ix.push(k - 2, k - 1, k, k - 1, k + 1, k) }
       })
     }
-    for (const x of this.m.trasy) pas(krivka(x.z.p, x.do.p, 28), STAV[x.stav], x.do.dejstvi, x.stav === 'ted' ? 11 : x.stav === 'hotovo' ? 9 : 6)
+    for (const x of this.m.trasy) if (nabidka.length === 0 || x.do.id !== mise) pas(krivka(x.z.p, x.do.p, 28), STAV[x.stav], x.do.dejstvi, x.stav === 'ted' ? 11 : x.stav === 'hotovo' ? 9 : 6)
+    for (const x of nabidka) pas(x.body, x.vybrana ? 2 : 5, x.dejstvi, x.vybrana ? 13 : 8)
     const f = fronta(this.m)
     if (f.length) pas(f, 4, this.m.ted!.dejstvi, 20)
     const g = new T.BufferGeometry()
@@ -250,7 +260,11 @@ float k=smoothstep(1.,.1,r)*smoothstep(.34,.82,a*.7+b*.42);gl_FragColor=vec4(C*k
     g.setAttribute('d', new T.Float32BufferAttribute(d, 4))
     g.setAttribute('e', new T.Float32BufferAttribute(e, 2))
     g.setIndex(ix)
-    this.pridej(g, this.hmota({
+    return g
+  }
+
+  private trasy(): void {
+    this.pasy = this.pridej(this.geometrieTras(null, []), this.hmota({
       side: T.DoubleSide,
       vertexShader: `attribute vec3 tecna;attribute vec4 d;attribute vec2 e;varying vec4 D;varying float J,K;uniform float uV,uW;${JAS}void main(){
 D=d;J=jas(d.w);K=e.y;vec4 a=projectionMatrix*modelViewMatrix*vec4(position,1.),b=projectionMatrix*modelViewMatrix*vec4(position+normalize(tecna)*4.,1.);
@@ -261,6 +275,7 @@ if(s<.5){float t=smoothstep(.62,.8,sin(l*.42)*.5+.5);c=vec3(.42,.52,.62)*jadro*t
 else if(s<1.5)c=vec3(.75,.68,1.)*(jadro*(.35+.35*step(.45,fract(l*.045-uT*.25)))+zar*.1);
 else if(s<2.5){float t=smoothstep(.15,.5,fract(l*.04-uT*.55))*smoothstep(1.,.85,fract(l*.04-uT*.55));c=vec3(1.,.8,.36)*(jadro*(.35+.9*t)+zar*(.14+.2*t));}
 else if(s<3.5){float b=pow(fract(l*.0065-uT*.09),18.);c=vec3(.36,.68,1.)*(jadro*.7+zar*.2)+vec3(.8,.92,1.)*b*(jadro+zar*.5);}
+else if(s>4.5)c=vec3(.62,.82,1.)*(jadro*(.4+.45*step(.4,fract(l*.07)))+zar*.16);
 else {float o=smoothstep(0.,.25,K)*smoothstep(1.,.75,K);float z=.5+.5*sin(l*.5);c=(vec3(1.,.42,.2)*(exp(-v*26.)*(.6+.4*z)+zar*.3))*o*(.85+.15*sin(uT*1.7));}
 gl_FragColor=vec4(c*J,1.);}`,
     }), 4)
@@ -376,6 +391,7 @@ float v=pow(1.-U.y,1.7)*(.75+.25*sin(U.y*26.-uT*3.));gl_FragColor=vec4(vec3(1.,.
 
   zlikviduj(): void {
     for (const z of this.zahodit) z.dispose()
+    this.pasy?.geometry.dispose()
     this.r.dispose()
     this.r.forceContextLoss()
   }

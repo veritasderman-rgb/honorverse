@@ -138,7 +138,7 @@ export class Jeviste {
    * Přeloží shadery předem na pozadí. Se září se kreslí do mezicíle, bez ní rovnou na
    * plátno, a to jsou pro three dvě různé sady: chybějící by zastavila první snímek.
    */
-  private async preloz(): Promise<void> {
+  async preloz(): Promise<void> {
     for (const cil of [null, this.skladac.readBuffer]) {
       const pred = this.r.getRenderTarget()
       this.r.setRenderTarget(cil)
