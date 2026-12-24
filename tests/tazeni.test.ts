@@ -30,6 +30,13 @@ const dok = (o: Partial<Dok> = {}): Dok => ({
 const CLEARED = [...prvnich(9), 'side01', 'side02']
 const VOLBY: Volba[] = ['oprava:X', 'rakety', 'obrana', 'plosiny', 'posila', 'volno:xo']
 
+const venku = (kde: string, dily = 0, o: Partial<Tazeni> = {}): Tazeni => {
+  const t = prazdne()
+  t.sklady[0] = { kde, dily, straz: null }
+  t.vychozi = structuredClone(t.sklady)
+  return { ...t, ...o }
+}
+
 describe('kdo nic nezvolí, má dnešek', () => {
   it('scénář je tentýž objekt, ceny i příděl beze změny a do úložiště se nic nepíše', () => {
     for (const [mise, sc] of Object.entries(SCENARIOS)) {
@@ -82,12 +89,6 @@ describe('trasa se platí z přídělu', () => {
 })
 
 describe('sklady', () => {
-  const venku = (kde: string, dily = 0, o: Partial<Tazeni> = {}): Tazeni => {
-    const t = prazdne()
-    t.sklady[0] = { kde, dily, straz: null }
-    t.vychozi = structuredClone(t.sklady)
-    return { ...t, ...o }
-  }
 
   it('skoky se počítají po trasách mapy', () => {
     expect(skoky('mission09', 'mission09')).toBe(0)
