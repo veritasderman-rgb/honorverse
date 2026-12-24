@@ -4,6 +4,7 @@
  * půl obrazovky stojí míň než jedna loď. Bojuje se nad ní, ne kolem ní.
  */
 import * as T from 'three'
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { hash } from '../pomezi/geometrie'
 import type { VzhledMista } from './scena'
 
@@ -70,7 +71,11 @@ gl_FragColor=vec4((vzduch*den+vec3(1.,.55,.25)*zar*smoothstep(-.35,.05,s))*g,1.)
 
 /** měsíc: hrubá koule s krátery */
 export function mesic(seed: number, zahodit: { dispose(): void }[]): T.Mesh {
-  const g = new T.IcosahedronGeometry(1, 24), p = g.getAttribute('position'), v = new T.Vector3(), kr = Array.from({ length: 34 }, (_, i) => ({
+  const hr = new T.IcosahedronGeometry(1, 24)
+  hr.deleteAttribute('uv')
+  hr.deleteAttribute('normal')
+  // spojené vrcholy, jinak je měsíc hranatý
+  const g = mergeVertices(hr, 1e-4), p = g.getAttribute('position'), v = new T.Vector3(), kr = Array.from({ length: 34 }, (_, i) => ({
     c: new T.Vector3(hash(`${seed}a${i}`) - 0.5, hash(`${seed}b${i}`) - 0.5, hash(`${seed}c${i}`) - 0.5).normalize(), r: 0.08 + 0.36 * hash(`${seed}d${i}`) ** 3,
   }))
   for (let i = 0; i < p.count; i++) {

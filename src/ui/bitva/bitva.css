@@ -1,7 +1,7 @@
 /* Tahová bitva */
 #boj { position: fixed; inset: 0; z-index: 28; overflow: hidden; background: #02050a; color: #c5d4dc; font-size: 13px; line-height: 1.35; user-select: none; -webkit-user-select: none; }
 #boj canvas { position: absolute; inset: 0; width: 100%; height: 100%; } #boj .tb-3d { opacity: 0; transition: opacity .9s; } #boj.ve3d .tb-3d { opacity: 1; } #boj .tb-vrstva { touch-action: none; }
-#boj button { font: inherit; color: #d5e4ea; background: #071420e0; border: 1px solid #2c4c5c; border-radius: 3px; padding: 5px 10px; cursor: pointer; } #boj button:hover:not(:disabled) { border-color: #6fb4d4; }
+#boj button { font: inherit; color: #d5e4ea; background: #071420f2; border: 1px solid #2c4c5c; border-radius: 3px; padding: 5px 10px; cursor: pointer; } #boj button:hover:not(:disabled) { border-color: #6fb4d4; }
 #boj button:focus-visible { outline: 2px solid #d8b34f; outline-offset: 1px; } #boj button:disabled { opacity: .38; cursor: default; } #boj button.active { background: #134464; border-color: #6cc4ff; color: #fff; }
 #boj small { font-size: 11px; color: #8ba0ab; } #boj .my, .tb-konec .my { color: #8fd2ff; font-style: normal; } #boj .oni, .tb-konec .oni { color: #ff9b7d; font-style: normal; } #boj .zl { color: #ffab93; } #boj .ok { color: #9be3b0; } #boj .dim { color: #8ba0ab; }
 .tb-lista { position: absolute; inset: 0 0 auto; min-height: 44px; display: flex; align-items: center; gap: 22px; padding: 0 12px; background: linear-gradient(#03080eee, #03080e00); pointer-events: none; } .tb-lista > * { pointer-events: auto; }
@@ -38,3 +38,4 @@ body.phone .tb-provest { right: 4px; bottom: 4px; width: 168px; gap: 3px; } body
   body.phone .tb-rozkazy { left: 4px; right: 4px; bottom: 56px; flex-direction: column; } body.phone .tb-smer { grid-template-columns: repeat(4, 1fr); } body.phone #boj .tb-smer button { min-height: 36px; } body.phone #boj .tb-akce button { min-height: 44px; }
   body.phone .tb-provest { left: 4px; right: 4px; width: auto; grid-template-columns: 1fr 1.4fr; } body.phone .tb-uceni { bottom: 262px; width: 94vw; }
 }
+.tb-ukol { color: #ffd98a; white-space: normal !important; max-width: 34vw; line-height: 1.2; }

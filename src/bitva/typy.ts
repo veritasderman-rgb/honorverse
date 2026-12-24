@@ -83,6 +83,8 @@ export type Ukol =
   | { druh: 'ochrana'; lod: number; kol: number }
   /** strana my musí dostat aspoň `kolik` lodí na okraj za nepřítele */
   | { druh: 'prulom'; kolik: number }
+  /** loď `lod` musí být zajatá; když vybuchne nebo uteče, je po všem */
+  | { druh: 'zajeti'; lod: number }
 
 export type Velitel = 'xo' | 'tactical' | 'engineer' | 'comms'
 

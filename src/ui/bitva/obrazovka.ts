@@ -37,6 +37,10 @@ export interface VolbyBoje {
   ui: UiDeps
   /** bitva skončila; `velel` = false, když ji hráč pustil kapitánům */
   konec: (s: Bitva) => void
+  /** rady do první bitvy tohohle druhu; bez nich platí obecná výuka */
+  rady?: string[]
+  /** co je potřeba splnit, když nejde o obyčejnou bitvu */
+  ukol?: string
 }
 
 type Miri = { co: 'salva' | 'plosiny' | 'energie' | 'vyzva' | 'rusit'; druha: boolean } | { co: 'ticho' } | { co: 'presmeruj'; salva: number | null }
@@ -81,12 +85,14 @@ class Boj {
   private minule = performance.now()
   private zavreno = false
   private uceni = 0
+  private rady = [t('tb.uceni1'), t('tb.uceni2'), t('tb.uceni3')]
   private kvalita = new Kvalita(jeTelefon() ? 1 : 0)
   private uklid: (() => void)[] = []
 
   constructor(private v: VolbyBoje) {
     this.s = v.bitva
-    try { this.uceni = Number(localStorage.getItem(KLIC_UCENI) ?? 0) } catch { /* bez úložiště */ }
+    if (v.rady) this.rady = v.rady
+    else try { this.uceni = Number(localStorage.getItem(KLIC_UCENI) ?? 0) } catch { /* bez úložiště */ }
     this.cil = this.celek()
     this.ted = { ...this.cil, d: this.cil.d * 2.4, yaw: this.cil.yaw - 1.1, sklon: 0.25 }
     this.el.id = 'boj'
@@ -161,7 +167,7 @@ class Boj {
     this.rozkazy()
     this.info()
     this.posadka()
-    this.el.querySelector('.tb-uceni')!.innerHTML = this.uceni < 3 && !this.hra && !this.film ? `<p>${t(`tb.uceni${this.uceni + 1}`)}</p><button data-a="uceni">${t('tb.rozumim')}</button>` : ''
+    this.el.querySelector('.tb-uceni')!.innerHTML = this.uceni < this.rady.length && !this.hra && !this.film && !this.s.vysledek ? `<p>${esc(this.rady[this.uceni])}</p><button data-a="uceni">${t('tb.rozumim')}</button>` : ''
     this.kresli = true
   }
 
@@ -180,7 +186,7 @@ class Boj {
       const lze = d?.has(klic(b)) && !obs.has(klic(b))
       if (v !== this.patro) { if (lze) pole.push({ b, barva: MY, jas: 0.07 }); continue }
       const orb = naOrbite(s, b)
-      if (lze) pole.push({ b, barva: ter ? 0xd8a860 : MY, jas: 0.55, plne: 0.5 })
+      if (lze) pole.push({ b, barva: ter ? 0xc08a5a : orb ? ZLATA : MY, jas: 0.55, plne: 0.32 })
       else pole.push({ b, barva: orb ? ZLATA : SEDA, jas: orb ? 0.2 : 0.1, plne: orb ? 0.25 : 0 })
     }
     const pred = this.predpoved.s, vid = this.videne()
@@ -509,7 +515,7 @@ class Boj {
   private lista(): void {
     const s = this.s, tecky = (k: Str): string => `<i class="${k}">${'●'.repeat(s.orbita[k])}${'○'.repeat(Math.max(0, ORBITA_VYHRA - s.orbita[k]))}</i>`
     const zal = (k: Str): number => s.zaloha.filter(l => l.strana === k).length
-    this.el.querySelector('.tb-lista')!.innerHTML = `<b class="tb-kolo">${tf('tb.kolo', { n: Math.min(s.kolo, s.kol ?? KOL), c: s.kol })}</b><span class="tb-tit">${esc(this.v.titul)}</span>`
+    this.el.querySelector('.tb-lista')!.innerHTML = `<b class="tb-kolo">${tf('tb.kolo', { n: Math.min(s.kolo, s.kol ?? KOL), c: s.kol })}</b><span class="tb-tit">${esc(this.v.titul)}</span>${this.v.ukol ? `<span class="tb-ukol">${esc(this.v.ukol)}</span>` : ''}`
       + `<span title="${esc(t('tb.orbitaTip'))}"><small>${t('tb.orbita')}</small>${tecky('my')} ${tecky('oni')}</span>`
       + `<span title="${esc(t('tb.ztratyTip'))}"><small>${t('tb.ztraty')}</small><i class="my">${t('tb.my')} ${ztrata(s, 'my')}</i> <i class="oni">${t('tb.oni')} ${ztrata(s, 'oni')}</i></span>`
       + (zal('my') + zal('oni') ? `<span><small>${tf('tb.zaloha', { n: '' }).trim()}</small><i class="my">${zal('my')}</i> <i class="oni">${zal('oni')}</i></span>` : '')
@@ -734,7 +740,7 @@ class Boj {
       case 'pohled': this.cil = this.celek(); break
       case 'nechat': this.nechat(); break
       case 'film': this.prehraj(); break
-      case 'uceni': this.uceni++; try { localStorage.setItem(KLIC_UCENI, String(this.uceni)) } catch { /* bez úložiště */ } this.srovnej(); break
+      case 'uceni': this.uceni++; if (!this.v.rady) try { localStorage.setItem(KLIC_UCENI, String(this.uceni)) } catch { /* bez úložiště */ } this.srovnej(); break
     }
   }
   private nechat(): void {

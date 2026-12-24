@@ -343,8 +343,8 @@ export class Bojiste3D {
   private vybuch(p: T.Vector3, s: number, k: number, seed: number): void {
     if (s < 0 || s > 3.4) return
     const z = Math.exp(-s * 5)
-    this.zare.pridej(p, 34 * k, B.bila, z * 1.5, HVEZDA)
-    this.zare.pridej(p, 26 * k * (0.4 + s), B.tepla, z * 0.8)
+    this.zare.pridej(p, 24 * k, B.bila, z * 0.7, HVEZDA)
+    this.zare.pridej(p, 15 * k * (0.4 + s), B.tepla, z * 0.4)
     for (let i = 0; i < 7; i++) {
       const h = hash(`${seed}v${i}`), t0 = i * 0.11, u = (s - t0) / 1.9
       if (u < 0 || u > 1) continue

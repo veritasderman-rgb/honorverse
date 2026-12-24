@@ -2,7 +2,7 @@
 import { KOL, NARAZ, POLOMER } from './data'
 import { SMERY, stejne, vzdal } from './hex'
 import { nasad, postavLod, VELITELE } from './pravidla'
-import type { Bitva, BLod, Bod, Povaha, Str, Teren, Ukol } from './typy'
+import type { Bitva, BLod, Bod, Pole, Povaha, Str, Teren, Ukol } from './typy'
 
 export function nahoda(seed: number): () => number {
   let a = seed >>> 0
@@ -28,12 +28,16 @@ export interface VolbyBitvy {
   ukol?: Ukol
   kol?: number
   bedny?: number
+  /** ručně postavené bojiště */
+  teren?: Pole[]
+  stred?: { q: number; r: number }
+  pozice?: Record<number, Bod & { smer?: number }>
 }
 export const ID_STANICE = 9000
 
 export function postavBitvu(v: VolbyBitvy): Bitva {
-  const r = nahoda(v.seed), teren: { q: number; r: number; t: Teren }[] = []
-  const stred = { q: Math.floor(r() * 3) - 1, r: Math.floor(r() * 3) - 1 }
+  const r = nahoda(v.seed), teren: { q: number; r: number; t: Teren }[] = [...(v.teren ?? [])]
+  const stred = v.stred ?? { q: Math.floor(r() * 3) - 1, r: Math.floor(r() * 3) - 1 }
   const x = [3, 4, 5][v.odstup ?? 2]
   const start = (k: Str, i: number, n: number): Bod => {
     const y = Math.round((i - (n - 1) / 2) * 1.7), q = Math.round((k === 'my' ? -x : x) - y / 2)
@@ -42,13 +46,13 @@ export function postavBitvu(v: VolbyBitvy): Bitva {
   const obsaz = (b: { q: number; r: number }): boolean => teren.some(t => t.q === b.q && t.r === b.r)
   const chranene = (b: { q: number; r: number }): boolean => Math.abs(b.q + b.r / 2) >= x - 0.6 && Math.abs(b.r) <= 4
   // měsíce kryjí palbu zblízka, ale stojí mimo oběžnou dráhu: krýt se a držet ji naráz nejde
-  for (let i = 0, n = 1 + Math.floor(r() * 2); i < 40 && n > 0; i++) {
+  for (let i = 0, n = 1 + Math.floor(r() * 2); !v.teren && i < 40 && n > 0; i++) {
     const b = { q: Math.floor(r() * 9) - 4, r: Math.floor(r() * 9) - 4 }
     if (vzdal(b, stred) !== 3 || obsaz(b) || chranene(b) || vzdal(b, { q: 0, r: 0 }) >= POLOMER || teren.some(t => vzdal(t, b) < 3)) continue
     teren.push({ ...b, t: 'planeta' })
     n--
   }
-  const kusu = v.asteroidy ? 3 : 1
+  const kusu = v.teren ? 0 : v.asteroidy ? 3 : 1
   for (let i = 0; i < kusu; i++) {
     let b = { q: Math.floor(r() * 9) - 4, r: Math.floor(r() * 9) - 4 }
     for (let j = 0; j < 4; j++) {
@@ -71,6 +75,7 @@ export function postavBitvu(v: VolbyBitvy): Bitva {
     })
     for (const z of rada.slice(NARAZ)) s.zaloha.push(postavLod(z.id, k, z.trida, z.jmeno, { q: 0, r: 0, l: 0 }, 0, { ...z.o, ...(z.povaha ? { povaha: z.povaha } : {}) }))
   }
+  for (const l of s.lode) if (v.pozice?.[l.id]) Object.assign(l, v.pozice[l.id])
   if (v.pevnost) {
     const k: Str = v.utocnik === 'my' ? 'oni' : 'my', znam = k === 'my' ? -1 : 1
     // pevnost stojí na oběžné dráze na straně obránce

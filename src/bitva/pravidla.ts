@@ -151,8 +151,6 @@ export function ranaEnergie(s: Bitva, a: BLod, c: BLod): { n: number; bok: Bok; 
   if (prekazka(s, a, c)) return { n: 0, bok, proc: 'asteroidy' }
   const k = klin(c, a)
   if (k === 'kryje') return { n: 0, bok, proc: 'klin' }
-  // vlastní klín cloní i vlastní baterie: strmě nahoru a dolů se nestřílí
-  if (!a.stanice && Math.abs(a.l - c.l) > 0 && vzdal(a, c) === 0) return { n: 0, bok, proc: 'klin' }
   const m = a.stanice || umi(a, 'dravec') || ['levy', 'pravy'].includes(bokK(a, c)) ? a.energie : Math.ceil(a.energie / 2)
   return { n: k !== 'odkryta' && (bok === 'levy' || bok === 'pravy') ? Math.max(1, Math.ceil(m / 2)) : m, bok }
 }
@@ -375,6 +373,11 @@ function rozhodni(s: Bitva): Bitva['vysledek'] {
     if (l && l.stav !== 'boj' && l.stav !== 'odletela') return { vitez: druha(l.strana), jak: 'ukol' }
     if (l && (l.stav === 'odletela' || s.kolo > s.ukol.kol)) return { vitez: l.strana, jak: 'ukol' }
   }
+  if (s.ukol.druh === 'zajeti') {
+    const st = lodId(s, s.ukol.lod)?.stav
+    if (st === 'zajata') return { vitez: 'my', jak: 'ukol' }
+    if (st === 'znicena' || st === 'odletela') return { vitez: 'oni', jak: 'ukol' }
+  }
   if (s.ukol.druh === 'prulom') {
     const u = s.ukol, pryc = s.lode.filter(l => l.strana === 'my' && l.stav === 'odletela').length
     if (pryc >= u.kolik) return { vitez: 'my', jak: 'ukol' }
@@ -385,8 +388,9 @@ function rozhodni(s: Bitva): Bitva['vysledek'] {
     const vitez = my ? 'my' : oni ? 'oni' : druha(s.utocnik)
     return { vitez, jak: s.lode.some(l => l.strana !== vitez && l.stav === 'odletela') ? 'odlet' : 'zniceni' }
   }
-  for (const k of ['my', 'oni'] as const) if (s.orbita[k] >= ORBITA_VYHRA) return { vitez: k, jak: 'orbita' }
+  if (s.ukol.druh === 'boj') for (const k of ['my', 'oni'] as const) if (s.orbita[k] >= ORBITA_VYHRA) return { vitez: k, jak: 'orbita' }
   if (s.kolo > s.kol) {
+    if (s.ukol.druh === 'zajeti' || s.ukol.druh === 'prulom') return { vitez: 'oni', jak: 'cas' }
     // po posledním kole ustupuje, kdo je na tom hůř; při podobných ztrátách útočník
     const u = s.utocnik, o = druha(u)
     return { vitez: ztrata(s, o) > 1.5 * ztrata(s, u) && ztrata(s, o) > 3 ? u : o, jak: 'cas' }
