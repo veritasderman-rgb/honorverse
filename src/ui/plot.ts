@@ -4,7 +4,7 @@
  * vlastní loď (followId) + pan tažením, log-zoom kolečkem.
  * Mezi snapshoty extrapoluje pozice vel·(reálný čas · komprese).
  */
-import { jmenoKontaktu, jmenoLode } from './kontakt'
+import { jmenoKontaktu, jmenoLode, tridaKontaktu } from './kontakt'
 import { SHIP_CLASSES } from '../data/defs'
 import { CM_INTERCEPT_RANGE, ENERGY_MAX_RANGE, THROAT_HALF_ANGLE } from '../sim/constants'
 import { crossingState } from '../sim/manevry'
@@ -1499,7 +1499,7 @@ export class TacticalPlot {
           enginePlume(ctx, stern, 0.7, performance.now(), c.shipId, '#ffe6d8', '#c85a3a')
         }
       }
-      if (!lodNaMape(ctx, c.classGuess, guessHull, ang, pal, sc)) shipBody(ctx, guessHull, ang, pal, lod)
+      if (!lodNaMape(ctx, tridaKontaktu(this.state!, c), guessHull, ang, pal, sc)) shipBody(ctx, guessHull, ang, pal, lod)
     } else if (guessHull) {
       ctx.scale(0.85, 0.85)
       shipSilhouette(ctx, guessHull)

@@ -23,3 +23,9 @@ export const znackaKontaktu = (c: Contact): string =>
 
 export const popisKontaktu = (state: SimState, c: Contact): string =>
   jmenoKontaktu(state, c) ?? `${znackaKontaktu(c)} #${c.shipId}`
+
+/** třída, za kterou se kontakt vydává: ozbrojený „obchodník“ se do odhalení tváří jako nákladní loď */
+export function tridaKontaktu(state: SimState, c: Contact): string {
+  if (c.classGuess !== 'merch-qship') return c.classGuess
+  return state.ships.find(s => s.id === c.shipId)?.side === 'neutral' ? 'merch-freighter' : c.classGuess
+}

@@ -49,13 +49,21 @@ export interface Lod3D {
   poskozeni: Poskozeni
 }
 
+/** kupecký nátěr: nákladní loď a Q-loď ho mají společný, jinak by se past prozradila dřív, než má */
+const OBCHODNI: Vzhled = { styl: 'civil', nater: 0xc4ccd6, rez: 0.45 }
+/** poslepované trupy: lodní plech, ze kterého leze rez */
+const PIRATSKY: Vzhled = { styl: 'imperium', nater: 0xc8c8c8, rez: 1 }
+
 export const VZHLED: Record<string, Vzhled> = {
-  freighter: { styl: 'imperium', nater: 0xc3c6c8 },
-  runner: { styl: 'imperium', nater: 0xbfc4c8 },
-  qship: { styl: 'imperium', nater: 0xc4c2be },
-  stanice: { styl: 'imperium', nater: 0xc2c8cc },
+  freighter: OBCHODNI, qship: OBCHODNI,
+  runner: { styl: 'civil', nater: 0xccd4de, rez: 0.15 },
+  stanice: { styl: 'civil', nater: 0xb8c4d2, rez: 0.1 },
+  salupa: PIRATSKY, korzar: PIRATSKY,
 }
-for (const m of ['bastion', 'vichr', 'sokol', 'praporec', 'vladar', 'kuryr']) VZHLED[m] = { styl: 'avalon' }
+for (const m of ['vichr', 'sokol', 'bastion', 'praporec', 'vladar', 'kuryr']) VZHLED[m] = { styl: 'avalon' }
+for (const m of ['cadiz', 'sevilla', 'burgos', 'aragon', 'toledo']) VZHLED[m] = { styl: 'imperium' }
+/** kulisy bez vlastního vzhledu */
+export const vzhledModelu = (model: string): Vzhled => VZHLED[model] ?? { styl: 'imperium' }
 
 /** společné uniformy klínů a požárů — čas řídí scéna, aby byl snímek čistou funkcí času */
 export const klinCas = { value: 0 }
@@ -180,7 +188,7 @@ export async function nactiSablonu(model: string, zaklad: string, telefon: boole
 /** loď z hotové šablony: vlastní světla a rány, společná geometrie */
 export function postavLod(s: Sablona, zar: Zar, povrchy: Povrchy, telefon: boolean): Lod3D {
   const uniformy = noveUniformy(telefon ? MAX_RAN_TELEFON : MAX_RAN, s.mez, klinCas)
-  const mat = materialyLodi(VZHLED[s.model] ?? { styl: 'imperium' }, zar, povrchy, uniformy)
+  const mat = materialyLodi(vzhledModelu(s.model), zar, povrchy, uniformy)
   const telo = new T.Group()
   telo.scale.setScalar(s.mez)
   for (const d of s.dily) {
