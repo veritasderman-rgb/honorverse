@@ -18,7 +18,7 @@ import {
 import { MISSILES, SHIP_CLASSES } from '../data/defs'
 import { add, angleOf, clampLen, dist, dot, len, norm, scale, sub, within } from './vec'
 import { applyBeamDamage, effectiveTubes } from './damage'
-import { attackAspect, erodeLock, resolveTerminal, shipMap } from './defense'
+import { attackAspect, erodeLock, resolveTerminal, roofBlocks, shipMap } from './defense'
 import { inVeeFormation } from './formation'
 import { coverFactors } from './teren'
 import { voiceIncomingSalvo } from './voice'
@@ -532,7 +532,7 @@ export function updateMissiles(state: SimState, dt: number): void {
       const vRel = sub(m.vel, target.vel)
       const desired = add(target.vel, scale(dir, len(vRel) + accel * dt))
       const thrust = norm(sub(desired, m.vel))
-      const dirT = thrust.x === 0 && thrust.y === 0 ? dir : thrust
+      const dirT = thrust.x === 0 && thrust.y === 0 && !thrust.z ? dir : thrust
       m.vel = add(m.vel, scale(dirT, accel * dt))
       m.driveRemaining -= dt
       if (m.driveRemaining <= 0) {
@@ -601,6 +601,13 @@ export function fireEnergy(state: SimState, shooter: ShipState, target: ShipStat
     return
   }
 
+  // vlastní klín cloní palubu i dno: na cíl strmě nad nebo pod lodí baterie nevidí
+  if (roofBlocks(shooter, target.pos)) {
+    crewSay(state, shooter, 'Cíl je moc strmě nad námi nebo pod námi, výhled kryje klín. Srovnejte výšku.')
+    return
+  }
+  const roof = roofBlocks(target, shooter.pos)
+
   const def = SHIP_CLASSES[shooter.classId]
   const bestSide = Math.max(shooter.subsystems.energyPort, shooter.subsystems.energyStbd)
   const mounts = Math.floor(def.energyMountsPerBroadside * bestSide)
@@ -616,6 +623,10 @@ export function fireEnergy(state: SimState, shooter: ShipState, target: ShipStat
   const aspect = attackAspect(target, shooter.pos)
 
   shooter.energyCooldown = ENERGY_COOLDOWN
+  if (roof) {
+    crewSay(state, shooter, `Salva skončila v klínu ${target.name}. Srovnejte výšku, ať vidíme bok.`)
+    return
+  }
   state.events.push({
     t: state.t, kind: 'energyHit', shipId: target.id, side: target.side,
     pos: { ...target.pos }, aspect,

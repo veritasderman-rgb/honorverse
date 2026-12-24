@@ -18,7 +18,7 @@ import {
 import { MISSILES, SHIP_CLASSES } from '../data/defs'
 import { dist, dot, norm, sub } from './vec'
 import { BALLISTIC_LOCK_DECAY, fireSolution, missileFlightTime } from './weapons'
-import { pdlcReadiness } from './defense'
+import { pdlcReadiness, roofBlocks } from './defense'
 
 const clamp01 = (x: number): number => Math.min(1, Math.max(0, x))
 
@@ -128,8 +128,11 @@ export function estimatePenetration(
   const afterPdlc = afterCm - pdlcKills
 
   // --- detonace: šance aspoň jednoho zásahu paprsku (zbytek = ECM/hlavice mimo) ---
-  const pHit = lockEnd < LOCK_LOST ? 0 : 1 - Math.pow(1 - clamp01(lockEnd), mDef.laserRods)
-  const through = afterPdlc * pHit
+  // strmě nad cílem nebo pod ním stojí v cestě klín (defense.ts, vrstva 4)
+  const roof = roofBlocks(target, shooter.pos)
+  const pHit = lockEnd < LOCK_LOST ? 0
+    : 1 - Math.pow(1 - clamp01(roof ? lockEnd * 0.4 : lockEnd), mDef.laserRods)
+  const through = afterPdlc * (roof ? 0.3 : 1) * pHit
   const ecmDud = afterPdlc - through
 
   const breakdown = `CM ${fmtN(cmKills)} · PDLC ${fmtN(pdlcKills)} · ECM ${fmtN(ecmDud)}`

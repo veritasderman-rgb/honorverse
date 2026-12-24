@@ -13,6 +13,7 @@ const isObj = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null && !Array.isArray(x)
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
 const isVec = (x: unknown): boolean => isObj(x) && isNum(x.x) && isNum(x.y)
+  && (x.z === undefined || isNum(x.z))
 const SIDES = ['player', 'enemy', 'neutral']
 
 function validShip(s: unknown): boolean {
@@ -35,7 +36,7 @@ const optional = (x: unknown, ok: (v: unknown) => boolean): boolean => x === und
 
 /** volitelná pole scénářových mechanik (starší savy je nemají) */
 const validShipExtras = (s: Record<string, unknown>): boolean =>
-  optional(s.missileQuality, isNum) && optional(s.wedgeSpinUp, isNum)
+  optional(s.missileQuality, isNum) && optional(s.pitch, isNum) && optional(s.wedgeSpinUp, isNum)
   && optional(s.echo, e => isObj(e) && typeof e.classId === 'string' && e.classId in SHIP_CLASSES)
   && optional(s.mine, m => isObj(m) && isNum(m.range) && isNum(m.missiles))
   && optional(s.inspect, i => isObj(i) && (i.reply === 'comply' || i.reply === 'run'))

@@ -3,7 +3,7 @@
  * Jednotky: km, s, km/s, km/s². Úhly rad.
  */
 import type { Vec2 } from './types'
-import { add, angleOf, len, scale, sub } from './vec'
+import { add, angleOf, len, pitchOf, scale, sub } from './vec'
 
 /** maximální uvažovaný čas interceptu (~24 h) */
 export const MAX_INTERCEPT_TIME = 86_400
@@ -28,13 +28,13 @@ export function interceptSolution(
   accel: number,
   targetPos: Vec2,
   targetVel: Vec2,
-): { time: number; heading: number } | null {
+): { time: number; heading: number; pitch: number } | null {
   if (!(accel > 0)) return null
   const R = sub(targetPos, pos) // relativní pozice cíle
   const V = sub(targetVel, vel) // relativní rychlost cíle
   const d0 = len(R)
   // už jsme na cíli — triviální řešení (heading ve směru úniku cíle)
-  if (d0 < 1e-6) return { time: 0, heading: angleOf(V) }
+  if (d0 < 1e-6) return { time: 0, heading: angleOf(V), pitch: pitchOf(V) }
 
   /** přebytek dráhy: kladný ⇔ za čas t doletíme dál, než je cíl */
   const f = (t: number): number => 0.5 * accel * t * t - len(add(R, scale(V, t)))
@@ -89,7 +89,7 @@ export function interceptSolution(
   if (t > MAX_INTERCEPT_TIME) return null
   // bod zachycení v relativní soustavě → heading akcelerace
   const aim = add(R, scale(V, t))
-  return { time: t, heading: angleOf(aim) }
+  return { time: t, heading: angleOf(aim), pitch: pitchOf(aim) }
 }
 
 /**

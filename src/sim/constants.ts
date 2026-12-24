@@ -305,6 +305,10 @@ export const CROSSING_CALL_RANGE = 7_300_000
 export const CROSSING_POINTS = 20
 export const CROSSING_POINTS_CAP = 400
 
+/** ---------- výška (docs/BITVA_3D.md) ---------- */
+/** půlúhel kužele nad a pod lodí, který kryje její klín (rad): útok strměji než 50° se o něj roztříští */
+export const ROOF_HALF_ANGLE = 0.7
+
 /** ---------- asteroidové pole (pravidlo asteroidCover) ---------- */
 /** násobiče dosahu detekce: cíl v poli / cíl za polem */
 export const COVER_INSIDE_WEDGE = 0.05

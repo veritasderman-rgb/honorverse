@@ -10,7 +10,7 @@ import type { FormationKind, ShipState, SimState, Vec2 } from './types'
 import {
   FORMATION_DISPERSED_SPACING, FORMATION_SPACING, FORMATION_VEE_SPACING,
 } from './constants'
-import { dist } from './vec'
+import { dist, vec3, zOf } from './vec'
 
 /**
  * Lokální offset slotu (soustava leadera: +x = směr headingu, +y = levobok).
@@ -46,7 +46,7 @@ export function formationSlotPos(leader: ShipState, kind: FormationKind, slot: n
   const o = formationOffset(kind, slot)
   const c = Math.cos(leader.heading)
   const s = Math.sin(leader.heading)
-  return { x: leader.pos.x + o.x * c - o.y * s, y: leader.pos.y + o.x * s + o.y * c }
+  return vec3(leader.pos.x + o.x * c - o.y * s, leader.pos.y + o.x * s + o.y * c, zOf(leader.pos))
 }
 
 /** Živý leader formace lodi (null = žádná formace / leader pryč). */

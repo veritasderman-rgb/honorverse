@@ -1,12 +1,17 @@
 /**
  * Sdílený kontrakt simulace. VŠECHNY moduly (physics, weapons, defense,
  * sensors, scenario, ai, engine, UI) pracují proti těmto typům.
- * Jednotky: km, s, km/s, km/s². Úhly v radiánech. 2D rovina ekliptiky.
+ * Jednotky: km, s, km/s, km/s². Úhly v radiánech. Základ je rovina ekliptiky,
+ * výška nad ní je volitelná složka `z` (docs/BITVA_3D.md).
  */
 
 // ---------- základní ----------
 
-export interface Vec2 { x: number; y: number }
+/**
+ * Bod nebo vektor. `z` = výška nad ekliptikou (km); chybí-li, je nula. Rovinné
+ * vektory `z` nikdy nedostanou, takže rovinná bitva počítá bit po bitu jako dřív.
+ */
+export interface Vec2 { x: number; y: number; z?: number }
 
 export type Side = 'player' | 'enemy' | 'neutral'
 
@@ -234,7 +239,11 @@ export type NavPlan =
     /** fronta dalších waypointů trasy — po průletu dest se posune na další */
     then?: Vec2[]
   }
-  | { kind: 'intercept'; targetId: number }
+  | {
+    kind: 'intercept'; targetId: number
+    /** nálet shora (+) nebo zdola (−): o kolik km nad cílem má loď držet */
+    dz?: number
+  }
   | null
 
 /** Orientace boku vůči světu: heading = směr přídě (rad). */
@@ -247,6 +256,8 @@ export interface ShipState {
   vel: Vec2
   /** směr přídě (rad); loď akceleruje po ose heading (příď napřed) */
   heading: number
+  /** stoupání přídě nad ekliptiku (rad, ±π/2); chybí = 0 */
+  pitch?: number
   /** aktuální rozkazová akcelerace 0–1 (podíl max; 0.8 = standard) */
   throttle: number
   /** aktivní navigační plán autopilota */
@@ -441,7 +452,7 @@ export type Order =
     /** true: přidá bod na konec trasy (Shift-klik) místo nahrazení kurzu */
     append?: boolean
   }
-  | { kind: 'intercept'; shipId: number; targetId: number }
+  | { kind: 'intercept'; shipId: number; targetId: number; /** nálet nad (+) / pod (−) cílem, km */ dz?: number }
   | { kind: 'setThrottle'; shipId: number; throttle: number }
   | { kind: 'setWedge'; shipId: number; on: boolean }
   | { kind: 'setActiveSensors'; shipId: number; on: boolean }

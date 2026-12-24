@@ -13,6 +13,10 @@ import { SHIP_CLASSES } from '../data/defs'
 import { dist } from './vec'
 import { effectiveTubes } from './damage'
 import { fireEnergy, launchSalvo, poweredEnvelope } from './weapons'
+import { roofBlocks } from './defense'
+
+/** jsou si lodě tak strmě nad sebou, že palbu zastaví klín jedné z nich? */
+const vKlinu = (a: ShipState, b: ShipState): boolean => roofBlocks(a, b.pos) || roofBlocks(b, a.pos)
 
 const hostileTo = (a: Side, b: Side): boolean =>
   (a === 'player' && b === 'enemy') || (a === 'enemy' && b === 'player')
@@ -191,7 +195,14 @@ export function updateFireControl(state: SimState): void {
       }
     }
 
-    if (inRange && ship.missiles > 0 && ship.tubeCooldown <= 0 && effectiveTubes(ship) > 0) {
+    // strmě nad cílem (pod ním) by se salva roztříštila o jeho klín: rakety šetři
+    const roof = roofBlocks(target, ship.pos)
+    if (roof && inRange && !doctrine && state.flags[`said:roof:${ship.id}:${target.id}`] !== true) {
+      state.flags[`said:roof:${ship.id}:${target.id}`] = true
+      say(state, ship, L(`${target.name} máme moc strmě, kryje ji klín. Srovnejte výšku, pak vypálím.`,
+        `${target.name} is too steep, her wedge covers her. Level with her and I will fire.`), true)
+    }
+    if (!roof && inRange && ship.missiles > 0 && ship.tubeCooldown <= 0 && effectiveTubes(ship) > 0) {
       launchSalvo(state, ship, target.id, fc.salvoSize, fc.driveMode,
         { autonomous: fc.autonomous === true })
     }
@@ -201,14 +212,14 @@ export function updateFireControl(state: SimState): void {
     // mlčí). Cíl: fc.target, jinak NEJBLIŽŠÍ nepřítel v dosahu.
     if (ship.energyCooldown <= 0) {
       let eTarget: ShipState | null =
-        dist(ship.pos, target.pos) < ENERGY_MAX_RANGE ? target : null
+        dist(ship.pos, target.pos) < ENERGY_MAX_RANGE && !vKlinu(ship, target) ? target : null
       if (!eTarget) {
         let bd = ENERGY_MAX_RANGE
         for (const e of state.ships) {
           if (e.destroyed || e.surrendered || e.side === ship.side || e.side === 'neutral') continue
           if (!state.contacts[ship.side]?.some(c => c.shipId === e.id && c.memory !== true)) continue
           const de = dist(ship.pos, e.pos)
-          if (de < bd) { bd = de; eTarget = e }
+          if (de < bd && !vKlinu(ship, e)) { bd = de; eTarget = e }
         }
       }
       if (eTarget) fireEnergy(state, ship, eTarget)
