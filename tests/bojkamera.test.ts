@@ -224,6 +224,11 @@ describe('kvalita podle doby snímku', () => {
     expect(krm(b, 200, 200)).toContain('vzdat')
     expect(b.stupen).toBe(STUPNE.length - 1)
   })
+  it('ojedinělé škubnutí ani okno na pozadí kvalitu nesrazí', () => {
+    const k = new Kvalita(0)
+    for (let i = 0; i < 20; i++) { krm(k, 13, 9); krm(k, i % 2 ? 1000 : 180, 1) }
+    expect(k.stupen).toBe(0)
+  })
   it('středně pomalé zařízení na nejnižším stupni dohraje', () => {
     expect(krm(new Kvalita(STUPNE.length - 1), 45, 100)).toEqual([])
   })

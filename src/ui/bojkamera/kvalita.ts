@@ -17,8 +17,12 @@ const POMALU = 26
 /** ani nejnižší stupeň nestačí → záběr končí a v této hře se už nespustí (ms) */
 export const NEUNOSNE = 70
 
+/** kolik posledních snímků rozhoduje a kolik nejdelších z nich se nepočítá */
+const OKNO = 10
+const VYNECH = 2
+
 export class Kvalita {
-  private prumer = 0
+  private doby: number[] = []
   private vzorku = 0
 
   constructor(public stupen: number) {}
@@ -27,14 +31,19 @@ export class Kvalita {
   zmer(ms: number): 'stejne' | 'zmena' | 'vzdat' {
     // první snímky po změně nepočítat: překládají se shadery, alokují textury
     if (++this.vzorku <= 2) return 'stejne'
-    this.prumer = this.prumer === 0 ? ms : this.prumer * 0.8 + ms * 0.2
-    if (this.vzorku < 8 || this.prumer <= POMALU) return 'stejne'
+    this.doby.push(ms)
+    if (this.doby.length > OKNO) this.doby.shift()
+    if (this.vzorku < 8) return 'stejne'
+    // jednotlivé škubnutí (nahrání textury, okno na pozadí) není slabá grafika
+    const bezne = [...this.doby].sort((a, b) => a - b).slice(0, -VYNECH)
+    const prumer = bezne.reduce((a, b) => a + b, 0) / bezne.length
+    if (prumer <= POMALU) return 'stejne'
     const posledni = this.stupen >= STUPNE.length - 1
-    if (posledni) return this.prumer > NEUNOSNE ? 'vzdat' : 'stejne'
+    if (posledni) return prumer > NEUNOSNE ? 'vzdat' : 'stejne'
     // hodně pomalý snímek přeskočí stupeň rovnou, záběr je krátký
-    this.stupen = Math.min(STUPNE.length - 1, this.stupen + (this.prumer > 2 * POMALU ? 2 : 1))
+    this.stupen = Math.min(STUPNE.length - 1, this.stupen + (prumer > 2 * POMALU ? 2 : 1))
     this.vzorku = 0
-    this.prumer = 0
+    this.doby = []
     return 'zmena'
   }
 }

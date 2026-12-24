@@ -264,6 +264,8 @@ export class BojovaKamera {
     const { Zaber3D, ozvucZaber } = await import('./scena')
     this.ozvucZaber = ozvucZaber
     const z = new Zaber3D(this.platno, { telefon: this.telefon, klid: this.klid, zaklad: import.meta.env.BASE_URL })
+    // místo mise první: jinak by se napřed pekla výchozí planeta, kterou nikdo neuvidí
+    await z.pripravMisi(this.mise, this.nadech, SCENARIOS[this.mise]?.decor)
     await z.priprav([model])
     const c = this.kontejner.getBoundingClientRect()
     const ms = z.zkusRychlost(model, Math.round(c.width), Math.round(c.height))

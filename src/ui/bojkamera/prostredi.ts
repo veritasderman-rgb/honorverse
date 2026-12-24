@@ -18,8 +18,13 @@ const RAD = Math.PI / 180
 export const smerV = ([az, el]: Smer): T.Vector3 =>
   new T.Vector3(Math.sin(az * RAD) * Math.cos(el * RAD), Math.sin(el * RAD), -Math.cos(az * RAD) * Math.cos(el * RAD))
 
-/** vykreslí jednou celoplošný shader do textury */
-function upec(r: T.WebGLRenderer, w: number, h: number, telo: string, uniforms: Record<string, T.IUniform> = {}): T.WebGLRenderTarget {
+interface Upeceno { cil: T.WebGLRenderTarget; hotovo: Promise<void>; zrus: () => void }
+
+/**
+ * Vykreslí jednou celoplošný shader do textury. Překlad těchhle shaderů trvá i na
+ * silné kartě přes sekundu, proto běží na pozadí a kreslí se, až když je hotový.
+ */
+function upec(r: T.WebGLRenderer, w: number, h: number, telo: string, uniforms: Record<string, T.IUniform> = {}): Upeceno {
   const cil = new T.WebGLRenderTarget(w, h, {
     generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthBuffer: false,
   })
@@ -34,13 +39,20 @@ function upec(r: T.WebGLRenderer, w: number, h: number, telo: string, uniforms: 
   const q = new T.Mesh(new T.PlaneGeometry(2, 2), m)
   q.frustumCulled = false
   s.add(q)
-  const pred = r.getRenderTarget()
-  r.setRenderTarget(cil)
-  r.render(s, new T.Camera())
-  r.setRenderTarget(pred)
-  m.dispose()
-  q.geometry.dispose()
-  return cil
+  const kamera = new T.Camera()
+  let zruseno = false
+  // cíl patří k překladu: pro obrazovku by vznikl jiný shader a ten pravý by se překládal znovu
+  const doCile = <V>(co: () => V): V => {
+    const pred = r.getRenderTarget()
+    r.setRenderTarget(cil)
+    try { return co() } finally { r.setRenderTarget(pred) }
+  }
+  const hotovo = doCile(() => r.compileAsync(s, kamera)).then(() => {
+    if (!zruseno) doCile(() => { r.render(s, kamera) })
+    m.dispose()
+    q.geometry.dispose()
+  })
+  return { cil, hotovo, zrus: () => { zruseno = true; cil.dispose() } }
 }
 
 /** odrazy v kovu: hvězda soustavy, světlo odražené zdola a studená výplň */
@@ -66,8 +78,8 @@ export function odrazy(r: T.WebGLRenderer, scena: T.Scene, hvezda = '#ffe2bd', z
 export interface Prostredi {
   /** vše, co se otáčí podle strany, ze které kamera točí */
   obloha: T.Group
-  /** přestaví oblohu na dané místo */
-  nastav: (m: Misto) => void
+  /** přestaví oblohu na dané místo; hotovo je, až se dopečou textury */
+  nastav: (m: Misto) => Promise<void>
   /** bod na povrchu planety v daném směru: poloha a normála (null = směr ji mine) */
   naPlanete: (s: Smer) => { p: T.Vector3; n: T.Vector3 } | null
   /** kamera točí z levé (−1), nebo pravé (1) strany osy — pozadí je vždy v pozadí */
@@ -109,7 +121,7 @@ vec3 g=vec3(x,y,z);float a=h(i+g);if(a<.5)continue;vec3 o=g+vec3(a,h(i+g+7.),h(i
 // starší krátery jsou mělčí a mají smazaný val
 s+=smoothstep(1.5,.95,d)*(smoothstep(.55,1.,d)*1.1-.55)*(.35+.65*h(i+g+21.));}return s;}`
 
-interface Teleso { skupina: T.Group; /** směr světla: vzdálené těleso je vidět z větší části osvětlené */ L: { value: T.Vector3 }; zeSlunce: T.Vector3; stred: T.Vector3; polomer: number; zrus: () => void }
+interface Teleso { skupina: T.Group; /** směr světla: vzdálené těleso je vidět z větší části osvětlené */ L: { value: T.Vector3 }; zeSlunce: T.Vector3; stred: T.Vector3; polomer: number; hotovo: Promise<void>; zrus: () => void }
 
 function postavPlanetu(r: T.WebGLRenderer, p: Planeta, slunce: T.Vector3, telefon: boolean): Teleso {
   const obzor = p.velikost > 30
@@ -140,7 +152,7 @@ gl_FragColor=vec4(sqrt(clamp(b,0.,1.)),a);}`, { ...osy, A, B, C, S: { value: (p.
   const skupina = new T.Group()
   const telo = new T.Mesh(new T.SphereGeometry(polomer, obzor ? 128 : 64, obzor ? 80 : 40), new T.ShaderMaterial({
     uniforms: {
-      t: { value: povrch.texture }, L, zavoj, ...osy, svit: { value: new T.Vector3(...(svit ?? [0, 0, 0])) },
+      t: { value: povrch.cil.texture }, L, zavoj, ...osy, svit: { value: new T.Vector3(...(svit ?? [0, 0, 0])) },
       rel: { value: reliefu }, px: { value: 1.5 / n },
       osa: { value: prsten ?? new T.Vector3() }, stred: { value: stred }, R: { value: polomer },
     },
@@ -184,11 +196,11 @@ gl_FragColor=vec4(barva*(.12+.5*st),a*.8);}`,
   }
   skupina.position.copy(stred)
   return {
-    skupina, stred, polomer, L, zeSlunce,
+    skupina, stred, polomer, L, zeSlunce, hotovo: povrch.hotovo,
     zrus: () => {
       skupina.removeFromParent()
       skupina.traverse(o => { if (o instanceof T.Mesh) { o.geometry.dispose(); (o.material as T.Material).dispose() } })
-      povrch.dispose()
+      povrch.zrus()
     },
   }
 }
@@ -213,7 +225,7 @@ float s=smoothstep(.35,.85,a)*pas;gl_FragColor=vec4(s,smoothstep(.45,.8,fb(d*5.+
   const barva2 = { value: new T.Color() }
   const hustota = { value: 0.6 }
   const kopule = new T.Mesh(new T.SphereGeometry(3000, 32, 20), new T.ShaderMaterial({
-    side: T.BackSide, depthWrite: false, uniforms: { t: { value: mlha.texture }, barva, barva2, hustota },
+    side: T.BackSide, depthWrite: false, uniforms: { t: { value: mlha.cil.texture }, barva, barva2, hustota },
     vertexShader: VS,
     fragmentShader: `varying vec2 U;uniform sampler2D t;uniform vec3 barva,barva2;uniform float hustota;void main(){vec4 s=texture2D(t,U);
 vec3 c=mix(barva,barva2,s.a);gl_FragColor=vec4(vec3(.0035,.005,.009)+barva*.012*hustota+c*(s.r*.13+s.g*s.r*.17)*hustota+(c*.5+vec3(.28,.2,.14))*s.g*s.b*.05,1.);}`,
@@ -285,6 +297,7 @@ float z=.16*pow(k,3.)+.5*exp(-r*17.)+.05*exp(-abs(P.y)*70.)*k*k;float d=smoothst
       slunce.position.copy(smerV(m.hvezda.smer)).multiplyScalar(2500)
       slunce.lookAt(0, 0, 0)
       odrazy(r, scena, m.hvezda.barva, m.odraz ?? m.planeta?.vzduch ?? m.mlha[0])
+      return Promise.all([mlha.hotovo, ...telesa.map(t => t.hotovo)]).then(() => undefined)
     },
     naPlanete: s => {
       const t = telesa[0]
