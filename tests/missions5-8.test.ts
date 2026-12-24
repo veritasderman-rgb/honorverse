@@ -458,7 +458,7 @@ describe('mise 7 — Nájezd na konvoj', () => {
     expect(state.outcome).toBe('win')
     expect(objState(state, 'obj-merch')).toBe('done')
     expect(objState(state, 'obj-escape')).toBe('done')
-  })
+  }, 30_000) // dlouhá simulace, vitest 4 hlídá limit i u synchronních testů
 })
 
 describe('mise 8 — Kaledonská hvězda', () => {
