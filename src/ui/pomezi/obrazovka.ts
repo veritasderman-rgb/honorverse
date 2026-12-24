@@ -1,31 +1,31 @@
 /**
  * Obrazovka módu Dobývání Pomezí: 3D sektor (nebo plochá náhrada), panel
  * soustavy, výzkum, soupeři a rozhodnutí. Pravidla jsou v src/pomezi, tady se
- * jen kreslí a předávají rozkazy. Bitvu hraje main.ts přes `v.bojuj`.
+ * jen kreslí a předávají rozkazy. Bitvu vede tahová obrazovka v src/ui/bitva.
  */
 import './pomezi.css'
 import { SHIP_CLASSES } from '../../data/defs'
-import type { LoadoutId } from '../../data/loadout'
 import { shipClassName } from '../../data/shipsEn'
-import { rozhodniBitvu, sanceBezVelitele, scenarBitvy, silaLodi, silaPevnosti, silyBitvy, VZDALENOSTI, vysledekZeSimu, type PlanBitvy } from '../../pomezi/boj'
+import { silaLodi, silaPevnosti, silyBitvy } from '../../pomezi/boj'
 import { BUDOVY, CENA_BUDOVY, CENA_OSADY, CENA_TECHU, KOL_CELKEM, LODE, OBSLUHA, SPRAVA, TECHY, TRIDY, VYDATNOST, VYNOS } from '../../pomezi/data'
 import {
   bilance, body, cenaMiru, cenaSkoku, frakce, kapacitaLidi, konecKola, nepratele, obsazeniLide, osad, pokracuj, posli, potrebaSoustav,
   provedBitvu, rozhodniKorist, sesrotuj, silaStrany, trasa, uroven, ustupPredBojem, uzavriMir, vidi, vlastni, volniLide,
   vyzkoumej, zadejLod, zadejStavbu, zbourej,
 } from '../../pomezi/pravidla'
-import { nahoda, novaHra } from '../../pomezi/svet'
+import { novaHra } from '../../pomezi/svet'
+import { bezVelitele, stylSoupere, tahovaBitva, vysledekTahove, ztraceno, type Odstup } from '../../pomezi/tahova'
 import type { Bitva, Budova, Lod, Majitel, Obtiznost, Soustava, StavPomezi, Strana, Tech, Velikost, VysledekBitvy, Zprava } from '../../pomezi/typy'
 import { udalostDle, zvol } from '../../pomezi/udalosti'
-import { POSTOJE, postojKlic, type Postoj } from '../../sim/postoj'
-import type { Scenario, SimState } from '../../sim/types'
 import { track } from '../analytics'
+import { hrajBitvu } from '../bitva/obrazovka'
 import { jeTelefon, maGrafiku } from '../bojkamera/grafika'
 import { Kvalita, STUPNE } from '../bojkamera/kvalita'
 import { fmtNum, t, tf } from '../i18n'
 import { dojed, posunPohled, promitni, SKLON, type Bod, type Platno, type Pohled } from '../mapa/kamera'
 import { avatarHtml, esc, SHIP_IMAGES } from '../panels'
 import type { UiDeps } from '../posadka/rozhovor'
+import { barvaHvezdy, barvaPlanety } from './telesaBarvy'
 import { D_MAX, D_MIN, hash, omezPohled, polohaSoustavy } from './geometrie'
 import type { Sektor3D } from './scena'
 import { nacti, smaz, uloz } from './ulozeni'
@@ -34,8 +34,6 @@ export interface VolbyPomezi {
   ui: UiDeps
   /** zpět do hlavního menu */
   zpet: () => void
-  /** spustí skutečnou bitvu; `konec` dostane stav simulace a zda hráč odešel */
-  bojuj: (sc: Scenario, konec: (st: SimState, odchod: boolean) => void) => void
 }
 
 export const BARVY: Record<Majitel, string> = { hrac: '#58b8ff', dorada: '#ff6a4a', korzari: '#d8b34f', liga: '#7fd87a', nikdo: '#9aa4a8' }
@@ -668,7 +666,7 @@ class Obrazovka {
 
   private predBitvou(b: Bitva): void {
     const s = this.s, x = s.soustavy[b.kde], utocim = b.utocnik === 'hrac', sily = silyBitvy(s, b)
-    const plan: PlanBitvy = { vzdalenost: VZDALENOSTI[1], vyzbroj: 'balanced', postoj: 'vychozi' }
+    let odstup: Odstup = 2
     this.vyber = b.kde
     const [px, py, pz] = this.poloha(x)
     this.cil = omezPohled({ ...this.cil, x: px, y: py, z: pz, d: Math.min(this.cil.d, 420) })
@@ -677,29 +675,31 @@ class Obrazovka {
       + (pevnost ? `<div class="pz-lod"><img src="img/pomezi/karta-pevnost.jpg" alt=""><span><b>${tf('pomezi.bitva.pevnost', { n: pevnost })}</b></span></div>` : '') + '</div>'
     const ja = rada(utocim ? b.utoci : b.brani, 'hrac', utocim ? 0 : b.pevnost, utocim ? sily.utocnik : sily.obrance)
     const oni = rada(utocim ? b.brani : b.utoci, utocim ? b.obrance : b.utocnik, utocim ? b.pevnost : 0, utocim ? sily.obrance : sily.utocnik)
-    const sance = pct(sanceBezVelitele(s, b)), mamLode = (utocim ? b.utoci : b.brani).length > 0
-    const volby = (co: string, h: readonly (readonly [string, string])[], v: string): string => h.map(([k, n]) => `<button data-${co}="${k}" class="${k === v ? 'active' : ''}">${n}</button>`).join('')
+    const mamLode = (utocim ? b.utoci : b.brani).length > 0
+    let bez = bezVelitele(s, b, odstup)
+    const predpoved = (): string => {
+      const v = bez.vysledek!.vitez === 'my'
+      return `<b class="${v ? 'ok' : 'bad'}">${t(v ? 'pomezi.bitva.bezVyhra' : 'pomezi.bitva.bezProhra')}</b> ${tf('pomezi.bitva.bezZtraty', { n: ztraceno(bez, 'my'), m: ztraceno(bez, 'oni') })}`
+    }
     const el = this.okno(
       `<h2>${tf('pomezi.bitva', { s: esc(x.jmeno) })}</h2><div class="brief">${t(utocim ? 'pomezi.bitva.utocis' : 'pomezi.bitva.branis')}${x.asteroidy ? ` ${t('pomezi.asteroidy')}` : ''}</div>`
       + `<div class="pz-proti">${ja}${oni}</div>`
-      + `<div class="pz-sance"><span>${t('pomezi.bitva.sance')}</span><i><u style="width:${sance}%"></u></i><b>${sance} %</b></div>`
-      + (mamLode ? `<div class="mz-radek"><span>${t('pomezi.bitva.vzdal')}:</span> ${volby('vzdal', VZDALENOSTI.map((k, i) => [String(k), t(`pomezi.bitva.vzdal${i}`)] as const), String(plan.vzdalenost))}</div>`
-        + `<div class="mz-radek"><span>${t('prep.arms')}:</span> ${volby('ld', (['strike', 'balanced', 'defense'] as const).map(k => [k, t(`loadout.${k}`)] as const), plan.vyzbroj)}</div>`
-        + `<div class="mz-radek"><span>${t('manevry.postoj.title')}:</span> ${volby('po', POSTOJE.map(k => [k, t(postojKlic(k).nazev)] as const), plan.postoj)}</div>`
-        + `<div class="dim">${t('pomezi.bitva.tip')}</div>` : '')
-      + `<div class="pz-dole">${mamLode ? `<button id="pz-velet" class="pz-hlavni">${t('pomezi.bitva.velet')}</button>` : ''}<button id="pz-nechat">${t('pomezi.bitva.nechat')}</button>`
+      + `<div class="pz-bez"><small>${t('pomezi.bitva.bez')}</small><span>${predpoved()}</span></div>`
+      + `<div class="mz-radek"><span>${t('pomezi.bitva.vzdal')}:</span> ${[0, 1, 2].map(i => `<button data-vzdal="${i}" class="${i === odstup ? 'active' : ''}">${t(`pomezi.bitva.vzdal${i}`)}</button>`).join('')}</div>`
+      + `<div class="dim">${t('pomezi.bitva.tip')}</div>`
+      + `<div class="pz-dole"><button id="pz-velet" class="pz-hlavni">${t('pomezi.bitva.velet')}</button><button id="pz-nechat">${t('pomezi.bitva.nechat')}</button>`
       + `${mamLode ? `<button id="pz-ustup" title="${esc(t('pomezi.bitva.ustupTip'))}">${t('pomezi.bitva.ustoupit')}</button>` : ''}</div>`
       + (mamLode ? `<div class="dim" id="pz-ne">${t('pomezi.bitva.ustupTip')}</div>` : ''))
     el.addEventListener('click', e => {
-      const q = (e.target as Element).closest<HTMLElement>('[data-vzdal],[data-ld],[data-po]')
+      const q = (e.target as Element).closest<HTMLElement>('[data-vzdal]')
       if (!q) return
-      if (q.dataset.vzdal) plan.vzdalenost = Number(q.dataset.vzdal)
-      if (q.dataset.ld) plan.vyzbroj = q.dataset.ld as LoadoutId
-      if (q.dataset.po) plan.postoj = q.dataset.po as Postoj
+      odstup = Number(q.dataset.vzdal) as Odstup
+      bez = bezVelitele(s, b, odstup)
+      el.querySelector('.pz-bez span')!.innerHTML = predpoved()
       q.parentElement!.querySelectorAll('button').forEach(z => z.classList.toggle('active', z === q))
     })
     const tap = this.v.ui.onTap
-    tap(el.querySelector('#pz-nechat'), () => { el.remove(); this.vysledek(b, rozhodniBitvu(s, b, () => nahoda(s)), false) })
+    tap(el.querySelector('#pz-nechat'), () => { el.remove(); this.vysledek(b, vysledekTahove(s, b, bez), false, bez.sebrano) })
     tap(el.querySelector('#pz-ustup'), () => {
       const ne = ustupPredBojem(s)
       if (ne) { el.querySelector('#pz-ne')!.textContent = t(`pomezi.ne.${ne}`); return }
@@ -709,33 +709,38 @@ class Obrazovka {
     })
     tap(el.querySelector('#pz-velet'), () => {
       el.remove()
-      const sc = scenarBitvy(s, b, plan, {
-        titul: tf('pomezi.bitva', { s: x.jmeno }), uvod: t(utocim ? 'pomezi.bitva.utocis' : 'pomezi.bitva.branis'), ukol: t('pomezi.bitva.ukol'),
-        vyhra: t('pomezi.bitva.simVyhra'), prohra: t('pomezi.bitva.simProhra'), pat: t('pomezi.bitva.simPat'),
-      })
+      const nepritel = utocim ? b.obrance : b.utocnik, { barva, plyn } = barvaPlanety(x)
       this.el.hidden = true
-      this.v.bojuj(sc, (st, odchod) => {
-        this.el.hidden = false
-        this.minule = performance.now()
-        this.vysledek(b, vysledekZeSimu(s, b, st, odchod), true)
+      hrajBitvu({
+        bitva: tahovaBitva(s, b, odstup), styl: stylSoupere(s, b), titul: x.jmeno, barvaOni: BARVY[nepritel], ui: this.v.ui,
+        vzhled: { hvezda: barvaHvezdy(s.seed, x.id), planeta: barva, plyn, zivot: x.zivot, seed: x.id + s.seed, zarOni: nepritel === 'dorada' ? 'imperium' : nepritel === 'liga' ? 'avalon' : 'civil' },
+        konec: st => {
+          this.el.hidden = false
+          this.minule = performance.now()
+          this.vysledek(b, vysledekTahove(s, b, st), true, st.sebrano, bez)
+        },
       })
     })
   }
 
-  private vysledek(b: Bitva, v: VysledekBitvy, velel: boolean): void {
+  /** `bez` = jak by bitva dopadla bez hráče; ukazuje, co jeho velení změnilo */
+  private vysledek(b: Bitva, v: VysledekBitvy, velel: boolean, ruda = 0, bez: ReturnType<typeof bezVelitele> | null = null): void {
     const s = this.s, utocim = b.utocnik === 'hrac'
     const vyhra = v.vitez === 'pat' ? 'pat' : (v.vitez === 'utocnik') === utocim ? 'vyhra' : 'prohra'
+    const ids = [...(utocim ? b.utoci : b.brani), ...(utocim ? b.brani : b.utoci)], pocet = (k: boolean): number => ids.filter(id => (s.lode.find(l => l.id === id)?.strana === 'hrac') === k && v.lode[id]?.konec).length
     const radek = (l: Lod): string => {
       const n = v.lode[l.id]
       const st = !n ? '' : n.konec === 'zajata' ? `<span class="amber">${t('pomezi.bitva.zajata')}</span>` : n.konec === 'znicena' || n.trup <= 0 ? `<span class="bad">${t('pomezi.bitva.znicena')}</span>` : tf('pomezi.trup', { n: pct(n.trup) })
       return `<div class="row"><span style="color:${BARVY[l.strana]}">${esc(l.jmeno)} <small class="dim">${typ(l.trida)}</small></span><span>${st}</span></div>`
     }
-    const vse = [...(utocim ? b.utoci : b.brani), ...(utocim ? b.brani : b.utoci)].map(id => s.lode.find(l => l.id === id)!).filter(Boolean)
-    const html = vse.map(radek).join('')
+    const html = ids.map(id => s.lode.find(l => l.id === id)!).filter(Boolean).map(radek).join('')
+    const rozdil = !bez ? '' : `<div class="pz-bez"><small>${t('pomezi.bitva.rozdil')}</small><span>${t(bez.vysledek!.vitez === 'my' ? 'pomezi.bitva.bezVyhra' : 'pomezi.bitva.bezProhra')} ${tf('pomezi.bitva.bezZtraty', { n: ztraceno(bez, 'my'), m: ztraceno(bez, 'oni') })}</span>`
+      + `<small>${t('pomezi.bitva.stebou')}</small><span><b class="${vyhra === 'vyhra' ? 'ok' : 'bad'}">${t(vyhra === 'vyhra' ? 'pomezi.bitva.bezVyhra' : 'pomezi.bitva.bezProhra')}</b> ${tf('pomezi.bitva.bezZtraty', { n: pocet(true), m: pocet(false) })}</span></div>`
     provedBitvu(s, v, velel)
+    if (ruda) frakce(s, 'hrac').ruda += ruda
     uloz(s)
     track('mission_end', { win: vyhra === 'vyhra', pomezi: true, velel }, 'skirmish')
-    const el = this.okno(`<h2 class="${vyhra === 'vyhra' ? 'win' : 'lose'}">${t(`pomezi.bitva.vysledek.${vyhra}`)}</h2><div class="dim">${esc(s.soustavy[b.kde].jmeno)}</div>${html}<div class="pz-dole"><button id="pz-ok" class="pz-hlavni">${t('pomezi.dal')}</button></div>`)
+    const el = this.okno(`<h2 class="${vyhra === 'vyhra' ? 'win' : 'lose'}">${t(`pomezi.bitva.vysledek.${vyhra}`)}</h2><div class="dim">${esc(s.soustavy[b.kde].jmeno)}</div>${rozdil}${html}${ruda ? `<div class="amber">${tf('tb.sebrano', { n: ruda })}</div>` : ''}<div class="pz-dole"><button id="pz-ok" class="pz-hlavni">${t('pomezi.dal')}</button></div>`)
     this.prekresli()
     this.v.ui.onTap(el.querySelector('#pz-ok'), () => { el.remove(); this.dalsi() })
   }

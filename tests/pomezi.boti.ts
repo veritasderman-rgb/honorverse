@@ -1,15 +1,17 @@
 /** Automatičtí hráči pro testy Dobývání Pomezí: nečinný, stavitel bez loďstva a rozumný velitel. */
-import { silyBitvy, rozhodniBitvu, silaLodi, silaPevnosti } from '../src/pomezi/boj'
+import { dohraj } from '../src/bitva/rychle'
+import type { Styl } from '../src/bitva/souper'
+import { silyBitvy, silaLodi, silaPevnosti } from '../src/pomezi/boj'
 import { BUDOVY, LODE } from '../src/pomezi/data'
 import {
   bilance, konecKola, nepratele, osad, posli, pokracuj, provedBitvu, rozhodniKorist, trasa, uroven, ustupPredBojem, vidi, vlastni,
   volniLide, vyzkoumej, zadejLod, zadejStavbu,
 } from '../src/pomezi/pravidla'
-import { nahoda } from '../src/pomezi/svet'
+import { bezVelitele, stylSoupere, tahovaBitva, vysledekTahove } from '../src/pomezi/tahova'
 import type { Budova, StavPomezi } from '../src/pomezi/typy'
 import { udalostDle, zvol } from '../src/pomezi/udalosti'
 
-export interface Bot { tah: (s: StavPomezi) => void; ustupuje?: boolean }
+export interface Bot { tah: (s: StavPomezi) => void; ustupuje?: boolean; /** bitvy vede sám a vidí záměry nepřítele; jinak je nechá kapitánům */ veli?: Styl }
 
 function hospodarstvi(s: StavPomezi, valka: boolean): void {
   const m = vlastni(s, 'hrac')
@@ -57,6 +59,7 @@ export const BOTI: Record<string, Bot> = {
   necinny: { tah: () => { /* jen konec kola */ } },
   stavitel: { tah: s => hospodarstvi(s, false) },
   rozumny: { tah: rozumny, ustupuje: true },
+  velitel: { tah: rozumny, ustupuje: true, veli: { um: 1, sum: 0 } },
 }
 
 export function odehrajHru(s: StavPomezi, bot: Bot): StavPomezi {
@@ -72,7 +75,8 @@ export function odehrajHru(s: StavPomezi, bot: Bot): StavPomezi {
       const ja = s.bitva.utocnik === 'hrac' ? sily.utocnik : sily.obrance
       const oni = s.bitva.utocnik === 'hrac' ? sily.obrance : sily.utocnik
       if (!(bot.ustupuje && ja < 0.6 * oni && ustupPredBojem(s) === null)) {
-        provedBitvu(s, rozhodniBitvu(s, s.bitva, () => nahoda(s)), false)
+        const t = bot.veli ? dohraj(tahovaBitva(s, s.bitva), bot.veli, stylSoupere(s, s.bitva), true) : bezVelitele(s, s.bitva)
+        provedBitvu(s, vysledekTahove(s, s.bitva, t), !!bot.veli)
       }
       pokracuj(s)
     }

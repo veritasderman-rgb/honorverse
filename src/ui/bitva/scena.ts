@@ -26,6 +26,7 @@ import { casovani, type Casy } from './casovani'
 export interface VzhledMista { hvezda: string; planeta: string; plyn: boolean; zivot: number; seed: number; zarOni: Zar }
 
 const VEL = 0.62
+const MAX_POLI = 460
 const B = {
   my: new T.Color(0x7fd0ff), oni: new T.Color(0xff8a55), bila: new T.Color(0xffffff), tepla: new T.Color(0xffc27a), stit: new T.Color(0x66b8ff),
   klin: new T.Color(0x8fb8ff), zelena: new T.Color(0x7dffb0), zlata: new T.Color(0xffd070),
@@ -34,6 +35,22 @@ const V = (x = 0, y = 0, z = 0): T.Vector3 => new T.Vector3(x, y, z)
 const v3 = (b: Bod): T.Vector3 => { const [x, y, z] = svet(b); return V(x, y, z) }
 const hlad = (u: number): number => { const x = Math.min(1, Math.max(0, u)); return x * x * (3 - 2 * x) }
 const mezi01 = (u: number): number => Math.min(1, Math.max(0, u))
+
+/** políčko mřížky; jas 0–1 */
+export interface PoleM { b: Bod; barva: number; jas: number; plne?: number }
+/** hologram: kam loď dorazí */
+export interface HoloM { klic: string; trida: string; stanice?: boolean; b: Bod; smer: number; barva: number; jas: number; odvalena?: boolean }
+/** oblouk mezi body; `tok` = běžící světla ve směru palby */
+export interface SipkaM { a: Bod; b: Bod; barva: number; jas: number; oblouk: number; tok?: boolean; sire?: number; pres?: Bod[] }
+
+const POLE_VS = `attribute vec4 vzhled;varying vec2 P;varying vec4 C;void main(){P=position.xz;C=vzhled;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`
+const POLE_FS = `varying vec2 P;varying vec4 C;uniform float cas;void main(){
+float d=max(abs(P.x),max(abs(dot(P,vec2(.5,.8660254))),abs(dot(P,vec2(-.5,.8660254)))))/.8660254;
+float w=fwidth(d);float hrana=smoothstep(1.-w*2.6-.018,1.-w*1.2,d)*smoothstep(1.02,1.-w*.4,d);
+float vnitrek=C.a*(.10+.26*d*d*d+.05*sin(d*16.-cas*3.));
+gl_FragColor=vec4(C.rgb*(hrana+vnitrek),1.);}`
+const HOLO_VS = `varying vec3 N,V;varying float Y;void main(){vec4 m=modelViewMatrix*vec4(position,1.);N=normalize(normalMatrix*normal);V=normalize(-m.xyz);Y=(modelMatrix*vec4(position,1.)).y;gl_Position=projectionMatrix*m;}`
+const HOLO_FS = `varying vec3 N,V;varying float Y;uniform vec3 barva;uniform float cas,jas;void main(){float f=pow(1.-abs(dot(normalize(N),normalize(V))),1.6);float r=.62+.38*sin(Y*7.-cas*5.);gl_FragColor=vec4(barva*(.05+f*.85)*r*jas,1.);}`
 
 interface Kus { l: Lod3D; odval: number; zhasla: number; otres: number }
 export interface Prehravka { s0: Bitva; s1: Bitva; u: Udalost[]; c: Casy }
@@ -51,6 +68,11 @@ export class Bojiste3D {
   private bedny = new Map<string, T.Mesh>()
   private sablony = new Map<string, Sablona | null>()
   private lode = new Map<number, Kus>()
+  private mriz: T.InstancedMesh
+  private mrizV: T.InstancedBufferAttribute
+  private hola = new Map<string, { g: T.Group; m: T.ShaderMaterial; podle: string }>()
+  private sipkyM: SipkaM[] = []
+  private barvy = new Map<number, T.Color>()
   private vraky: { p: T.Vector3; k: number; seed: number }[] = []
   private zahodit: { dispose(): void }[] = []
   private stupen = 0
@@ -75,6 +97,15 @@ export class Bojiste3D {
     druhe.position.set(0.8, 0.5, 1)
     this.scena.add(slunce, druhe, this.nebe, this.zare.mesh, this.stuhy.mesh)
     this.mista()
+    const hg = new T.CircleGeometry(1, 6, Math.PI / 6).rotateX(-Math.PI / 2)
+    this.mrizV = new T.InstancedBufferAttribute(new Float32Array(MAX_POLI * 4), 4)
+    hg.setAttribute('vzhled', this.mrizV)
+    const hm = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { cas: klinCas }, vertexShader: POLE_VS, fragmentShader: POLE_FS })
+    this.mriz = new T.InstancedMesh(hg, hm, MAX_POLI)
+    this.mriz.frustumCulled = false
+    this.mriz.count = 0
+    this.scena.add(this.mriz)
+    this.zahodit.push(hg, hm, this.mriz)
     const cil = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: telefon ? 0 : 4 })
     this.skladac = new EffectComposer(this.r, cil)
     this.skladac.addPass(new RenderPass(this.scena, this.kamera))
@@ -206,6 +237,66 @@ void main(){float u=(length(P.xy)-r.x)/(r.y-r.x);float a=(n(u*14.)*.5+n(u*47.)*.
     for (const [k, o] of this.bedny) o.visible = zbyle.has(k)
   }
 
+  private b(c: number): T.Color {
+    let x = this.barvy.get(c)
+    if (!x) this.barvy.set(c, x = new T.Color(c))
+    return x
+  }
+  /** mřížka: která pole svítí a jak */
+  pole(p: readonly PoleM[]): void {
+    const m = new T.Matrix4(), k = ROZTEC / Math.sqrt(3) * 0.95
+    p.slice(0, MAX_POLI).forEach((a, i) => {
+      const [x, y, z] = svet(a.b), c = this.b(a.barva)
+      m.makeScale(k, 1, k).setPosition(x, y, z)
+      this.mriz.setMatrixAt(i, m)
+      this.mrizV.setXYZW(i, c.r * a.jas, c.g * a.jas, c.b * a.jas, a.plne ?? 0)
+    })
+    this.mriz.count = Math.min(MAX_POLI, p.length)
+    this.mriz.instanceMatrix.needsUpdate = this.mrizV.needsUpdate = true
+  }
+  sipky(p: readonly SipkaM[]): void { this.sipkyM = [...p] }
+  hologramy(p: readonly HoloM[]): void {
+    const jsou = new Set<string>()
+    for (const h of p) {
+      const jm = h.stanice ? 'pevnost' : MODELY[h.trida], s = this.sablony.get(jm)
+      if (!s) continue
+      jsou.add(h.klic)
+      let o = this.hola.get(h.klic)
+      if (!o || o.podle !== jm) {
+        if (o) { this.scena.remove(o.g); o.m.dispose() }
+        const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { cas: klinCas, barva: { value: new T.Color() }, jas: { value: 1 } }, vertexShader: HOLO_VS, fragmentShader: HOLO_FS })
+        const g = new T.Group(), t = new T.Group()
+        t.scale.setScalar(s.mez)
+        for (const d of s.dily) if (d.material === 'trup') t.add(new T.Mesh(d.geometrie, m))
+        g.add(t)
+        g.scale.setScalar(VEL * (h.stanice ? 0.85 : 1))
+        this.scena.add(g)
+        this.hola.set(h.klic, o = { g, m, podle: jm })
+      }
+      o.g.visible = true
+      o.g.position.copy(v3(h.b))
+      o.g.rotation.set(0, SMER_Y(h.smer), 0)
+      o.g.children[0].rotation.x = h.odvalena ? Math.PI / 2 : 0
+      o.m.uniforms.barva.value = this.b(h.barva)
+      o.m.uniforms.jas.value = h.jas
+    }
+    for (const [k, o] of this.hola) if (!jsou.has(k)) o.g.visible = false
+  }
+  private kresliSipky(oci: T.Vector3): void {
+    for (const s of this.sipkyM) {
+      const c = this.b(s.barva), w = s.sire ?? 0.5
+      if (s.pres && s.pres.length > 1) {
+        const k = new T.CatmullRomCurve3(s.pres.map(v3), false, 'centripetal').getPoints(s.pres.length * 5)
+        this.stuhy.pridej(k, oci, c, () => w, x => s.jas * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin((x * s.pres!.length * 3 - this.cas * 2.4) * 2))))
+        continue
+      }
+      const a = v3(s.a), b = v3(s.b), n = 22, d = a.distanceTo(b), f = Math.max(0, 1 - 9 / Math.max(10, d))
+      const bod = (u: number): T.Vector3 => { const p = a.clone().lerp(b, u * f + (1 - f) * 0.5); p.y += Math.sin(Math.PI * u) * s.oblouk * d; return p }
+      this.stuhy.pridej(Array.from({ length: n }, (_, i) => bod(i / (n - 1))), oci, c, () => w, x => s.jas * (s.tok ? 0.28 + 0.9 * Math.max(0, Math.sin((x * d / 9 - this.cas * 1.5) * Math.PI)) ** 3 : 0.8))
+      this.zare.pridej(bod(1), 3.4, c, s.jas)
+    }
+  }
+
   velikost(p: Platno, stupen: number): void {
     this.stupen = stupen
     const pr = Math.min(devicePixelRatio || 1, STUPNE[stupen].rozliseni)
@@ -291,6 +382,8 @@ void main(){float u=(length(P.xy)-r.x)/(r.y-r.x);float a=(n(u*14.)*.5+n(u*47.)*.
     this.stuhy.zacni()
     const s = p ? p.s1 : this.s, poloha = new Map<number, T.Vector3>()
     this.otres = 0
+    this.mriz.visible = !p
+    if (p) for (const h of this.hola.values()) h.g.visible = false
     for (const m of this.planetaM) m.rotation.y += dt * 0.01
     for (const o of this.bedny.values()) { o.rotation.x += dt * 0.3; o.rotation.y += dt * 0.4; if (o.visible) this.zare.pridej(o.position, 9, B.zlata, 0.35 + 0.25 * Math.sin(this.cas * 4)) }
 
@@ -337,7 +430,8 @@ void main(){float u=(length(P.xy)-r.x)/(r.y-r.x);float a=(n(u*14.)*.5+n(u*47.)*.
 
     const oci = 'oko' in pohled ? pohled.oko.clone() : V(...oko(pohled))
     if (p) this.udalosti(p, t, poloha, oci)
-    else for (const v of this.s.salvy) {
+    else this.kresliSipky(oci)
+    if (!p) for (const v of this.s.salvy) {
       const c = lodId(this.s, v.cil)
       if (c) this.roj(v, v3(v.od), v3(c), v.zbyva > 1 ? 0.3 : 0.58, oci, 0.85)
     }
@@ -448,6 +542,7 @@ void main(){float u=(length(P.xy)-r.x)/(r.y-r.x);float a=(n(u*14.)*.5+n(u*47.)*.
 
   zlikviduj(): void {
     this.konec = true
+    for (const h of this.hola.values()) h.m.dispose()
     for (const k of this.lode.values()) zrusLod(k.l)
     for (const s of this.sablony.values()) if (s) for (const d of s.dily) d.geometrie.dispose()
     for (const x of this.zahodit) x.dispose()

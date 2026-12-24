@@ -40,5 +40,8 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
   'tb.uceni1': T('Rakety letí kolo až dvě. Čísla u lodí ukazují, co na ně v tomhle kole dopadne. Než potvrdíš kolo, můžeš všechno změnit.', 'Missiles take one or two rounds to arrive. The numbers by the ships show what hits them this round. You can change everything before you execute.'),
   'tb.uceni2': T('Plnou salvu pálí jen bok a jen bok má štít. Příď a záď dostávají dvojnásob. Natoč se podle toho, odkud to letí.', 'Only the broadside fires a full salvo and only the sides have a sidewall. Bow and stern take double. Turn according to where it comes from.'),
   'tb.uceni3': T('Odvalená loď je ze své výšky nezranitelná, ale shora a zdola má boky odkryté. A dvě kola po sobě to nejde: vypusť dvě vlny za sebou.', 'A rolled ship cannot be hurt from her own level, but her sides lie open from above and below. She cannot do it twice in a row: send two waves.'),
+  'tb.ne.natocit': T('na otočení nezbyl pohyb', 'no movement left to turn'), 'tb.nechat': T('Nechat na kapitánech', 'Leave it to the captains'),
+  'tb.nechatVyhra': T('Kapitáni bitvu dokončí sami a vyhrají ji. Ztráty uvidíš hned.', 'Your captains will finish the battle on their own and win it. You will see the losses at once.'), 'tb.nechatProhra': T('Kapitáni sami tuhle bitvu prohrají. Jestli chceš jiný výsledek, musíš velet.', 'Left alone, your captains will lose this battle. If you want a different result, you have to command.'),
+  'tb.nechatAno': T('NECHAT JE', 'LET THEM'), 'tb.nechatNe': T('VELÍM DÁL', 'I STAY IN COMMAND'), 'tb.stav.znicena': T('zničena', 'destroyed'), 'tb.stav.zajata': T('zajata', 'captured'),
   'tb.rozumim': T('ROZUMÍM', 'GOT IT'), 'tb.stanice': T('Pevnost', 'Fortress'),
 }

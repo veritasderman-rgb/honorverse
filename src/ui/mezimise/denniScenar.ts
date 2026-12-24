@@ -5,10 +5,8 @@ import { getLang } from '../i18n'
 
 export const idDenni = (datum: string): string => `daily-${datum}`
 export const jeDenni = (id: string): boolean => id.startsWith('daily-')
-/** bitva o soustavu v Dobývání Pomezí */
-export const jePomezi = (id: string): boolean => id.startsWith('pomezi-')
-/** bitva mimo kampaň: nezapisuje se do ní a neukládá se rozehraná */
-export const jeVolnaBitva = (id: string): boolean => id === 'skirmish' || jeDenni(id) || jePomezi(id)
+/** volná i denní bitva: nezapisuje se do kampaně a neukládá rozehraná */
+export const jeVolnaBitva = (id: string): boolean => id === 'skirmish' || jeDenni(id)
 
 export function denniScenar(b: DenniBitva): Scenario {
   const sc = buildSkirmish(b.cfg)

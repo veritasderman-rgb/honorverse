@@ -64,13 +64,11 @@
 .pz-kor { width: 100%; max-height: 220px; object-fit: cover; } .pz-graf { width: 100%; background: #050b11; border: 1px solid #13242e; }
 .overlay.pz-start { background: #03060b; } .pz-start .box { width: 620px; box-sizing: border-box; background: #071019; border-color: #2c4c5c; } .pz-uvodni { margin: -20px -26px 14px; height: 210px; background: url('/img/pomezi/uvod.jpg') center 35% / cover; } .pz-start .brief { color: #d5e4ea; } .pz-start #pz-seed { width: 110px; font: inherit; min-height: 32px; background: #050b11; border: 1px solid #2c4c5c; color: #fff; padding: 2px 8px; } .pz-start button.active { background: #17405a; border-color: #58b8ff; color: #fff; }
 .overlay.pz-start > .box > .pz-hlavni { width: 100%; min-height: 46px; }
-#pz-odejit { position: absolute; left: 50%; top: 84px; transform: translateX(-50%); z-index: 9; font-size: 11px; padding: 4px 12px; min-height: 30px; } #pz-odejit:disabled { opacity: .4; }
 
 /* telefon */
 body.phone .pz-lista { gap: 10px; padding: 0 6px; } body.phone .pz-sur b { font-size: 13px; } body.phone .pz-kolo { font-size: 11px; letter-spacing: 0; } body.phone .pz-lista .pz-sur em { font-size: 10px; }
 body.phone .pz-poradi { left: 4px; top: 48px; padding: 4px 7px; } body.phone .pz-poradi > small, body.phone .pz-poradi i, body.phone .pz-poradi em { display: none; } body.phone .pz-poradi div { grid-template-columns: auto 16px; font-size: 11px; line-height: 1.3; }
 body.phone .pz-rada { font-size: 12px; } body.phone .pz-panel, body.phone .pz-akce { width: min(310px, 46vw); }
-body.phone #pz-odejit { top: auto; bottom: 8px; min-height: 40px; }
 @media (orientation: portrait) {
   body.phone .pz-panel { left: 0; right: 0; width: auto; top: auto; bottom: 0; height: 46vh; border-left: 0; border-top: 1px solid #2c4c5c; }
   body.phone .pz-akce { width: 100%; } body.phone .pz-rada { bottom: calc(46vh + 6px); left: 4px; max-width: 94vw; }
@@ -78,3 +76,4 @@ body.phone #pz-odejit { top: auto; bottom: 8px; min-height: 40px; }
   body.phone .pz-proti { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { #pomezi .pz-3d { transition: none; } }
+.pz-bez { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 10px 0; padding: 8px 10px; border-left: 2px solid #d8b34f; background: #0a1620; align-items: baseline; } .pz-okno .ok { color: #8fe39a; } .pz-okno .bad { color: #ff8d78; }

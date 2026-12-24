@@ -1,10 +1,12 @@
-/** Dobývání Pomezí: mapa, pravidla, soupeři, převod bitvy do simulace a zpět a hlavně to, že na hráči záleží. */
+/** Dobývání Pomezí: mapa, pravidla, soupeři, převod bitvy tam a zpět a hlavně to, že na hráči záleží. */
 import { describe, expect, it } from 'vitest'
 import { existsSync } from 'node:fs'
-import { ID_PEVNOSTI, lzeOdejit, rozhodniBitvu, sanceBezVelitele, scenarBitvy, vysledekZeSimu, ZAKLAD } from '../src/pomezi/boj'
+import { HODNOTY } from '../src/bitva/data'
+import { ID_STANICE } from '../src/bitva/svet'
+import { bezVelitele, tahovaBitva, vysledekTahove } from '../src/pomezi/tahova'
 import { BUDOVY, JMENA_SOUSTAV, LODE, TRIDY } from '../src/pomezi/data'
 import * as P from '../src/pomezi/pravidla'
-import { nahoda, novaHra, novaLod, skoky } from '../src/pomezi/svet'
+import { novaHra, novaLod, skoky } from '../src/pomezi/svet'
 import type { Bitva, StavPomezi } from '../src/pomezi/typy'
 import { UDALOSTI, zvol } from '../src/pomezi/udalosti'
 import { SHIP_CLASSES } from '../src/data/defs'
@@ -14,9 +16,6 @@ import { SIM_DT } from '../src/sim/constants'
 import { TEXTY } from '../src/ui/texty/pomezi'
 import { platny } from '../src/ui/pomezi/ulozeni'
 import { BOTI, odehrajHru } from './pomezi.boti'
-
-const TX = { titul: 'T', uvod: 'U', ukol: 'K', vyhra: 'V', prohra: 'P', pat: 'X' }
-const PLAN = { vzdalenost: 1_500_000, vyzbroj: 'balanced', postoj: 'utocny' } as const
 
 /** čistá hra bez stráží, hráč a Dorada proti sobě v soustavě hráčova souseda */
 function stret(ja: string[], oni: string[], pevnost = 0): { s: StavPomezi; b: Bitva } {
@@ -127,59 +126,49 @@ describe('Pomezí: pravidla', () => {
   })
 })
 
-describe('Pomezí: skutečná bitva', () => {
-  it('nese do simulace stav lodí a vrátí ho zpět', () => {
+describe('Pomezí: bitva o soustavu', () => {
+  it('nese do bitvy stav lodí a vrátí ho zpět', () => {
     const { s, b } = stret(['ca-bastion', 'dd-vichr'], ['dd-cadiz'], 1)
     s.lode[0].trup = 0.5
     s.lode[1].zasoby = 0.5
-    const sc = scenarBitvy(s, b, PLAN, TX)
-    const st = sim.create(sc)
-    const bastion = st.ships.find(l => l.id === ZAKLAD + b.utoci[0])!
-    expect(bastion.hull).toBe(SHIP_CLASSES['ca-bastion'].hullPoints / 2)
-    expect(st.ships.find(l => l.id === ID_PEVNOSTI)?.side).toBe('enemy')
-    for (let i = 0; i < 20_000 && st.outcome === 'running'; i++) { sim.tick(st, SIM_DT); st.events.length = 0 }
-    expect(st.outcome).not.toBe('running')
-    const v = vysledekZeSimu(s, b, st)
+    const t = tahovaBitva(s, b)
+    expect(t.lode.find(l => l.id === b.utoci[0])!.trup).toBe(HODNOTY['ca-bastion'].trupMax / 2)
+    expect(t.lode.find(l => l.id === b.utoci[1])!.munice).toBe(HODNOTY['dd-vichr'].munice / 2)
+    expect(t.lode.find(l => l.id === ID_STANICE)?.strana).toBe('oni')
+    const v = vysledekTahove(s, b, bezVelitele(s, b))
     expect(Object.keys(v.lode).length).toBe(3)
     P.provedBitvu(s, v, true)
     P.pokracuj(s)
     expect(s.statistika.velenych).toBe(1)
   })
-  it('kapitulace bitvu dohraje a loď je kořist (i ve volné bitvě)', () => {
+  it('zajatá loď je kořist a nedotčená loď se zaokrouhlením neošoupe', () => {
     const { s, b } = stret(['ca-bastion'], ['dd-cadiz'])
     P.frakce(s, 'hrac').lide = 60
-    const st = sim.create(scenarBitvy(s, b, PLAN, TX))
-    st.ships.find(l => l.side === 'enemy')!.surrendered = true
-    sim.tick(st, SIM_DT)
-    expect(st.outcome).toBe('win')
-    const v = vysledekZeSimu(s, b, st)
+    s.lode.find(l => l.id === b.utoci[0])!.trup = 0.77
+    const t = tahovaBitva(s, b)
+    t.lode.find(l => l.strana === 'oni')!.stav = 'zajata'
+    t.vysledek = { vitez: 'my', jak: 'zniceni' }
+    const v = vysledekTahove(s, b, t)
     expect(v.lode[b.brani[0]].konec).toBe('zajata')
+    expect(v.lode[b.utoci[0]].trup).toBe(0.77)
     P.provedBitvu(s, v, true)
     expect(s.korist.length).toBe(1)
     expect(P.rozhodniKorist(s, s.korist[0].id, 'posadka')).toBeNull()
     expect(s.lode.some(l => l.strana === 'hrac' && l.trida === 'dd-cadiz')).toBe(true)
-
+  })
+  it('kapitulace ukončí i volnou bitvu', () => {
     const volna = sim.create(buildSkirmish({ player: { 'ca-bastion': 1 }, enemy: { 'dd-cadiz': 1 }, rangeKm: 6_000_000, seed: 1 }))
     volna.ships.find(l => l.side === 'enemy')!.surrendered = true
     sim.tick(volna, SIM_DT)
     expect(volna.outcome).toBe('win')
   })
-  it('odejít jde, jen když je nepřítel daleko', () => {
-    const { s, b } = stret(['dd-vichr'], ['dd-cadiz'])
-    const st = sim.create(scenarBitvy(s, b, PLAN, TX))
-    expect(lzeOdejit(st)).toBe(false)
-    st.ships.find(l => l.side === 'player')!.pos.x -= 20_000_000
-    expect(lzeOdejit(st)).toBe(true)
-    expect(vysledekZeSimu(s, b, st, true).vitez).toBe('obrance')
-  })
-  it('odhad šance nemění náhodu hry a roste se silou', () => {
+  it('předpověď bez velitele je pokaždé stejná a nesahá na náhodu hry', () => {
     const slaby = stret(['dd-vichr'], ['ca-burgos']), silny = stret(['bc-praporec'], ['dd-cadiz'])
     const rng = slaby.s.rng
-    expect(sanceBezVelitele(slaby.s, slaby.b)).toBeLessThan(0.1)
+    expect(bezVelitele(slaby.s, slaby.b)).toEqual(bezVelitele(slaby.s, slaby.b))
+    expect(bezVelitele(slaby.s, slaby.b).vysledek!.vitez).toBe('oni')
+    expect(bezVelitele(silny.s, silny.b).vysledek!.vitez).toBe('my')
     expect(slaby.s.rng).toBe(rng)
-    expect(sanceBezVelitele(silny.s, silny.b)).toBeGreaterThan(0.9)
-    const v = rozhodniBitvu(silny.s, silny.b, () => nahoda(silny.s))
-    expect(v.vitez).toBe('utocnik')
   })
 })
 
