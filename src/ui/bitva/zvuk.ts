@@ -35,6 +35,8 @@ export class ZvukBitvy {
     if (k === 0) this.ton(520, 610, 0.07, 0.05, 'triangle')
     else if (k === 1) { this.ton(660, 660, 0.06, 0.06, 'triangle'); this.ton(990, 990, 0.09, 0.05, 'triangle', 0.06) } else this.ton(190, 140, 0.16, 0.07, 'square')
   }
+  /** skok hyperprostorem */
+  skok(): void { this.sum(80, 2400, 1.1, 0.3, 0.6); this.ton(55, 440, 1.0, 0.12, 'sawtooth'); this.sum(1800, 60, 1.6, 0.34, 0.4, 1.0); this.ton(180, 34, 1.5, 0.3, 'sine', 1.0) }
   konec(vyhra: boolean): void {
     (vyhra ? [261.6, 329.6, 392, 523.3] : [220, 207.7, 174.6, 130.8]).forEach((f, i) => { this.ton(f, f, 1.4, 0.07, 'triangle', i * 0.16); this.ton(f / 2, f / 2, 1.6, 0.05, 'sawtooth', i * 0.16) })
   }

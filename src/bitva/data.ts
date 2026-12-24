@@ -19,6 +19,8 @@ export const HODNOTY: Record<string, Hodnoty> = {
   'dd-korzar': h(5, 4, 1, 0, 3, 5, 4, 4, 0, 0),
   'cl-korzar': h(8, 6, 1, 1, 4, 4, 4, 5, 1, 0),
   'station-zeta': h(16, 7, 5, 2, 6, 0, 7, 9, 1, 0),
+  // archa z Výpravy: velká, pomalá, brání se, ale nebojuje
+  kolebka: h(34, 4, 5, 2, 0, 1, 7, 9, 2, 0),
   'merch-freighter': h(9, 0, 1, 0, 0, 2, 2, 0, 0, 0),
 }
 

@@ -24,9 +24,10 @@ import { hash } from '../pomezi/geometrie'
 import { ROZTEC, SMER_Y, svet } from './prostor'
 import { casovani, type Casy } from './casovani'
 
-export interface VzhledMista { hvezda: string; planeta: string; plyn: boolean; zivot: number; seed: number; zarOni: Zar }
+export interface VzhledMista { hvezda: string; planeta: string; plyn: boolean; zivot: number; seed: number; zarOni: Zar; /** flotila jen letí, klíny jsou stažené */ klid?: boolean }
 
 const VEL = 0.72
+const MODEL: Record<string, string> = { ...MODELY, kolebka: 'kolebka' }
 const MAX_POLI = 460
 const B = {
   my: new T.Color(0x7fd0ff), oni: new T.Color(0xff5a4a), bila: new T.Color(0xffffff), tepla: new T.Color(0xffc27a), stit: new T.Color(0x66b8ff),
@@ -183,7 +184,7 @@ export class Bojiste3D {
 
   private async nacti(): Promise<void> {
     const vse = [...this.s.lode, ...this.s.zaloha, ...this.s.posily.flatMap(p => p.lode)]
-    const modely = [...new Set(vse.map(l => (l.stanice ? 'pevnost' : MODELY[l.trida])))]
+    const modely = [...new Set(vse.map(l => (l.stanice ? 'pevnost' : MODEL[l.trida])))]
     await Promise.all(modely.map(async m => {
       try {
         const [x] = await Promise.all([nactiSablonu(m, import.meta.env.BASE_URL, this.telefon), this.povrchy.priprav(vzhledModelu(m).styl)])
@@ -196,7 +197,7 @@ export class Bojiste3D {
   private kus(l: BLod): Kus | null {
     let k = this.lode.get(l.id)
     if (k) return k
-    const s = this.sablony.get(l.stanice ? 'pevnost' : MODELY[l.trida])
+    const s = this.sablony.get(l.stanice ? 'pevnost' : MODEL[l.trida])
     if (!s) return null
     const zar: Zar = l.strana === 'my' ? 'avalon' : this.v.zarOni
     const d = postavLod(s, zar, this.povrchy, this.telefon)
@@ -253,7 +254,7 @@ export class Bojiste3D {
   hologramy(p: readonly HoloM[]): void {
     const jsou = new Set<string>()
     for (const h of p) {
-      const jm = h.stanice ? 'pevnost' : MODELY[h.trida], s = this.sablony.get(jm)
+      const jm = h.stanice ? 'pevnost' : MODEL[h.trida], s = this.sablony.get(jm)
       if (!s) continue
       jsou.add(h.klic)
       let o = this.hola.get(h.klic)
@@ -430,7 +431,7 @@ export class Bojiste3D {
       k.odval = odv
       k.l.trup.rotation.x = odv * Math.PI / 2
       const zajata = l.stav === 'zajata' && (!konec || t > konec.t)
-      if (!l.stanice) nastavKlin(k.l, zajata ? 0 : 0.28 + odv * 0.9 + q.tah * 0.2)
+      if (!l.stanice) nastavKlin(k.l, zajata || this.v.klid ? 0 : 0.28 + odv * 0.9 + q.tah * 0.2)
       const zdr = (p && t < p.c.dopady[0] ? pred?.trup ?? l.trup : l.trup) / l.trupMax
       const poh = l.poruchy.includes('pohon') ? 0.3 : 1
       if (!zajata && !l.stanice) for (const u of k.l.uchyty.trysky) this.zare.pridej(k.l.trup.localToWorld(u.clone()), 2.6 * k.l.meritko * (0.6 + q.tah), k.l.zar === 'avalon' ? B.my : B.tepla, (0.45 + q.tah * 1.6) * poh)

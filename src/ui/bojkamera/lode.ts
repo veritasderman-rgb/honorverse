@@ -63,7 +63,7 @@ export const VZHLED: Record<string, Vzhled> = {
 for (const m of ['vichr', 'sokol', 'bastion', 'praporec', 'vladar', 'kuryr']) VZHLED[m] = { styl: 'avalon' }
 for (const m of ['cadiz', 'sevilla', 'burgos', 'aragon', 'toledo']) VZHLED[m] = { styl: 'imperium' }
 // stavby módu Dobývání Pomezí: stejné stanici, jen různě ošlehané
-for (const m of ['dul', 'rafinerie', 'habitat', 'laborator', 'pevnost', 'lodenice']) VZHLED[m] = { styl: 'civil', nater: 0xc4ccd4, rez: m === 'dul' ? 0.5 : 0.12 }
+for (const m of ['dul', 'rafinerie', 'habitat', 'laborator', 'pevnost', 'lodenice', 'kolebka']) VZHLED[m] = { styl: 'civil', nater: 0xc4ccd4, rez: m === 'dul' ? 0.5 : 0.12 }
 /** kulisy bez vlastního vzhledu */
 export const vzhledModelu = (model: string): Vzhled => VZHLED[model] ?? { styl: 'imperium' }
 

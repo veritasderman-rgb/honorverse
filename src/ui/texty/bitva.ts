@@ -46,5 +46,5 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
   'tb.perk.otacka': T('Lehká ruka', 'Light touch'), 'tb.perkCo.otacka': T('Natočení lodi nestojí pohyb.', 'Turning costs no movement.'), 'tb.perk.kolibka': T('Kolébka', 'Rocker'), 'tb.perkCo.kolibka': T('V bitvě se odvalí o třikrát víc.', 'Three more rolls per battle.'),
   'tb.perk.dravec': T('Dravec', 'Raptor'), 'tb.perkCo.dravec': T('Energetické zbraně pálí naplno i přes příď a záď.', 'Energy weapons fire at full power over bow and stern too.'), 'tb.perk.strelec': T('Střelmistr', 'Gunner'), 'tb.perkCo.strelec': T('Přes příď a záď vypustí 80 % salvy místo poloviny.', 'Fires 80 % of a salvo over bow or stern instead of half.'),
   'tb.perk.hlidka': T('Hlídka', 'Watchful'), 'tb.perkCo.hlidka': T('Obrana sestřelí za kolo o dvě rakety víc.', 'Defences stop two more missiles a round.'), 'tb.perk.mechanik': T('Mechanik', 'Tinkerer'), 'tb.perkCo.mechanik': T('Po kole bez zásahu si loď opraví jeden díl trupu.', 'After a round without damage the ship repairs one hull point.'),
-  'tb.rozumim': T('ROZUMÍM', 'GOT IT'), 'tb.stanice': T('Pevnost', 'Fortress'),
+  'tb.rozumim': T('ROZUMÍM', 'GOT IT'), 'tb.archa': T('Archa', 'Ark'), 'tb.stanice': T('Pevnost', 'Fortress'),
 }

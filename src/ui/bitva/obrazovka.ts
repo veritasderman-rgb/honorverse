@@ -49,7 +49,7 @@ const AKCE = ['salva', 'plosiny', 'energie', 'odval', 'clona', 'rusit', 'navnada
 const NA_CIL = new Set(['salva', 'plosiny', 'energie', 'vyzva', 'rusit'])
 const IKONA: Record<string, string> = { salva: '➶', plosiny: '⇶', energie: '✦', odval: '⟳', clona: '◍', rusit: '≋', navnada: '◇', oprava: '✚', vyzva: '⚑', odlet: '⇥', nic: '·' }
 const KLIC_UCENI = 'wob-bitva-uceni-v1'
-const typ = (l: BLod): string => (l.stanice ? t('tb.stanice') : t(`hull.${SHIP_CLASSES[l.trida].hullCode}`))
+const typ = (l: BLod): string => (l.stanice ? t('tb.stanice') : l.trida === 'kolebka' ? t('tb.archa') : t(`hull.${SHIP_CLASSES[l.trida].hullCode}`))
 const jm = (l: BLod): string => (l.stanice ? t('tb.stanice') : l.jmeno || shipClassName(SHIP_CLASSES[l.trida]))
 const klid = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -531,7 +531,7 @@ class Boj {
     const pred = this.predpoved.s
     this.el.querySelector('.tb-lode')!.innerHTML = zive(this.s, 'my').map((l, i) => {
       const po = lodId(pred, l.id) ?? l, z = po.stav === 'znicena' ? 0 : po.trup, pl = this.plan[l.id]
-      return `<button class="tb-lod${l.id === this.vyber ? ' active' : ''}" data-lod="${l.id}" aria-pressed="${l.id === this.vyber}">${l.stanice ? '<img src="img/pomezi/karta-pevnost.jpg" alt="">' : `<img src="img/${SHIP_IMAGES[l.trida]}.png" alt="">`}`
+      return `<button class="tb-lod${l.id === this.vyber ? ' active' : ''}" data-lod="${l.id}" aria-pressed="${l.id === this.vyber}">${l.stanice ? '<img src="img/pomezi/karta-pevnost.jpg" alt="">' : l.trida === 'kolebka' ? '<img src="img/vyprava/kolebka.jpg" alt="">' : `<img src="img/${SHIP_IMAGES[l.trida]}.png" alt="">`}`
         + `<span><b>${esc(jm(l))}</b><small>${typ(l)} · ${i + 1}</small><small class="${pl && pl.akce.a !== 'nic' ? 'my' : 'zl'}">${this.popisAkce(pl?.akce ?? { a: 'nic' })}</small></span>`
         + `<u><s style="width:${100 * l.trup / l.trupMax}%"></s><s class="po" style="width:${100 * z / l.trupMax}%"></s></u></button>`
     }).join('')

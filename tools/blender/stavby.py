@@ -123,3 +123,41 @@ def pevnost(s):
         r, t = _smer(a * math.pi / 4), _smer(a * math.pi / 4 + math.pi / 2)
         for z in (5.3, 6.3): s.okna(r * 5.9 - t * 1.9 + Vector((0, 0, z)), r * 5.9 + t * 1.9 + Vector((0, 0, z)), .4, .8, r, .3)
     s.stozar((0, 0, 7.2), 9, 0, KOV, 4, .2); s.stozar((2.4, 1.2, 7.2), 5, 0, KOV, 2, .12)
+
+
+def kolebka(s):
+    """Archa Kolébka: ledový štít na přídi, tři obytné prstence na páteři, otevřený dok a svazek šesti motorů."""
+    IV, OKR, TM = 0xCFC6B2, 0xB5762E, 0x3A4046
+    def kruh(x, R, sirka, vyska, N, barva, pruh):
+        for i in range(N):
+            a = (i + .5) * 2 * math.pi / N; r = Vector((0, math.cos(a), math.sin(a))); t = Vector((0, -math.sin(a), math.cos(a))); b = Matrix((Vector((1, 0, 0)), t, r)).transposed(); d = 2 * R * math.tan(math.pi / N) * 1.05; c = Vector((x, 0, 0)) + r * R
+            s.kvadr(c, (sirka, d, vyska), TRUP, pruh if i % 6 == 0 else barva, .18, b); s.kvadr(c + r * (vyska * .55), (sirka * .62, d * .82, vyska * .3), TRUP, SEDT, .1, b)
+            for k in (-1, 1):
+                for q in (-.22, .22): s.okna(c + Vector((k * (sirka / 2 + .02), 0, 0)) - t * d * .42 + r * vyska * q, c + Vector((k * (sirka / 2 + .02), 0, 0)) + t * d * .42 + r * vyska * q, .42, .72, (k, 0, 0), .3)
+            if i % 3 == 0: s.kvadr(c + r * (vyska * .85), (.35, .35, .35), SVETLA, 0xFFD890)
+        for i in range(6):
+            a = i * math.pi / 3 + x; r = Vector((0, math.cos(a), math.sin(a))); s.valec(Vector((x, 0, 0)) + r * 2.2, Vector((x, 0, 0)) + r * (R - vyska * .4), .5, TRUP, SED, 10)
+    # páteř a tlakové válce
+    prihrada(s, (-26, 0, 0), (25, 0, 0), 3.4, KOV, 2.6, .2); s.valec((-26, 0, 0), (25, 0, 0), 1.7, TRUP, SEDT, 18)
+    for x, r, l in ((19, 3.3, 5), (5.5, 3.6, 6), (-5.5, 3.6, 5), (-15, 3.9, 6)): s.valec((x - l / 2, 0, 0), (x + l / 2, 0, 0), r, TRUP, IV, 24, zkos=.3); s.prstenec(x - l / 2 + .4, 0, 0, r + .22, r + .22, .7, TRUP, OKR, 24); s.prstenec(x + l / 2 - 1.1, 0, 0, r + .22, r + .22, .7, TRUP, TM, 24)
+    # štít z ledu a oceli
+    s.valec((24.5, 0, 0), (27.2, 0, 0), 9.6, TRUP, 0xA9C2CE, 40, 8.2, .3); s.valec((23.7, 0, 0), (24.6, 0, 0), 10.1, TRUP, TM, 40, zkos=.2); s.prstenec(24.0, 0, 0, 10.4, 10.4, .8, TRUP, OKR, 40)
+    for i in range(12): a = i * math.pi / 6; r = Vector((0, math.cos(a), math.sin(a))); s.valec(Vector((21, 0, 0)) + r * 3.2, Vector((23.8, 0, 0)) + r * 9.2, .26, TRUP, KOV, 8)
+    for i in range(40 if s.blizko else 12): a, q = s.r.random() * 6.283, 8 * s.r.random() ** .5; s.kvadr((27.2, math.cos(a) * q, math.sin(a) * q), (.2 + .5 * s.r.random(), .6 + s.r.random(), .6 + s.r.random()), TRUP, 0x8FAAB8 if s.r.random() < .6 else 0xBFD3DC, .1)
+    # prstence: školy, zahrady, dílny
+    kruh(12.5, 13.6, 4.4, 2.6, 36, IV, OKR); kruh(0, 11.2, 3.8, 2.4, 30, IV, OKR); kruh(-10, 13.6, 4.4, 2.6, 36, IV, OKR)
+    for x in (12.5, -10): s.prstenec(x + 2.35, 0, 0, 14.4, 14.4, .25, TMA, 0x18222A, 40)
+    # dok pod páteří: osvětlený tunel, kterým vyplouvají lodě
+    for k in (-1, 1): s.kvadr((3, k * 4.4, -7.6), (24, .9, 6.4), TRUP, IV, .2); s.kvadr((3, k * 4.98, -7.6), (21, .3, 3.2), TRUP, OKR, .1); s.okna((-8, k * 5.16, -5.6), (14, k * 5.16, -5.6), .5, .7, (0, k, 0), .34); s.okna((-8, k * 5.16, -9.7), (14, k * 5.16, -9.7), .5, .5, (0, k, 0), .34)
+    s.kvadr((3, 0, -4.7), (24, 9.6, .8), TRUP, SED, .2); s.kvadr((3, 0, -10.6), (24, 9.6, .7), TRUP, SED, .2); s.kvadr((-7.5, 0, -7.6), (2.4, 8, 5.4), TRUP, TM, .1); s.kvadr((-6.2, 0, -7.6), (.2, 7.4, 4.6), TMA, 0x101820)
+    for i in range(9):
+        x = -5 + i * 2.4
+        for k in (-1, 1): s.kvadr((x, k * 3.86, -5.35), (1.3, .14, .3), SVETLA, 0xFFE0A0); s.kvadr((x, k * 3.86, -9.9), (1.3, .14, .22), SVETLA, 0x70B8FF)
+    for k in (-1, 1): s.kvadr((14.9, k * 4.4, -5.0), (.5, .5, .5), SVETLA, 0x40FF70 if k > 0 else 0xFF3A28)
+    # nádrže
+    for i in range(6): a = i * math.pi / 3 + .5; koule(s, (-19.5, math.cos(a) * 5.6, math.sin(a) * 5.6), 2.7, IV if i % 2 else OKR, n=26); s.valec((-19.5, 0, 0), (-19.5, math.cos(a) * 5, math.sin(a) * 5), .5, TRUP, KOV, 8)
+    # motory
+    s.valec((-28, 0, 0), (-24, 0, 0), 6.4, TRUP, TM, 28, 5.2, .3); s.prstenec(-24.4, 0, 0, 6.7, 6.7, .8, TRUP, OKR, 28)
+    for i in range(6): a = i * math.pi / 3; tryska(s, -28.4, math.cos(a) * 4.0, math.sin(a) * 4.0, 1.75, SEDT, 2.6)
+    tryska(s, -28.4, 0, 0, 1.75, SEDT, 2.6)
+    s.stozar((8, 0, 3.6), 9, 0, KOV, 3, .16); s.stozar((-3, 0, 3.6), 6, 0, KOV, 3, .14)
