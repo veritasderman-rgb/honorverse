@@ -103,6 +103,8 @@ export class Jeviste {
   private obsazeni: (Lod3D | null)[] = new Array<Lod3D | null>(MAX_LODI).fill(null)
   private prelozeno = false
   private zahrato = false
+  /** dopečení oblohy a planet právě nastaveného místa */
+  private obloha3d: Promise<void> | null = null
   /** zjednodušené modely (flotila) a kulisy: drží se do konce hry, je jich pár a jsou malé */
   private male = new Map<string, Sablona>()
 
@@ -132,6 +134,20 @@ export class Jeviste {
 
   // ---- modely ----
 
+  /**
+   * Přeloží shadery předem na pozadí. Se září se kreslí do mezicíle, bez ní rovnou na
+   * plátno, a to jsou pro three dvě různé sady: chybějící by zastavila první snímek.
+   */
+  private async preloz(): Promise<void> {
+    for (const cil of [null, this.skladac.readBuffer]) {
+      const pred = this.r.getRenderTarget()
+      this.r.setRenderTarget(cil)
+      let p: Promise<unknown>
+      try { p = this.r.compileAsync(this.scena, this.kamera) } finally { this.r.setRenderTarget(pred) }
+      await p
+    }
+  }
+
   /** jsou modely stažené a připravené k záběru? */
   maModely(modely: readonly string[]): boolean { return modely.every(m => this.sablony.has(m)) }
 
@@ -140,8 +156,9 @@ export class Jeviste {
     if (this.o.hangar) { if (!this.scena.environment) odrazy(this.r, this.scena) } else {
       if (!this.svet) {
         this.svet = postavProstredi(this.r, this.scena, this.o.telefon)
-        this.svetlaMista(this.mise ?? VYCHOZI)
+        this.obloha3d = this.svetlaMista(this.mise ?? VYCHOZI)
       }
+      await this.obloha3d
     }
     await Promise.all(modely.map(m => this.stahni(m)))
     this.uklid(modely)
@@ -149,7 +166,7 @@ export class Jeviste {
     this.prelozeno = true
     // všechny lodě jedou na stejných shaderech, stačí přeložit jednu
     const l = this.obsad(0, modely[0], 'avalon')
-    await this.r.compileAsync(this.scena, this.kamera)
+    await this.preloz()
     l.skupina.visible = false
   }
 
@@ -173,7 +190,7 @@ export class Jeviste {
     const k = this.lodeFlotily(modely[0], 1, 'avalon')
     k.kolik(1)
     this.scena.add(k.skupina)
-    await this.r.compileAsync(this.scena, this.kamera).catch(() => { /* přeloží se při kreslení */ })
+    await this.preloz().catch(() => { /* přeloží se při kreslení */ })
     k.skupina.visible = false
   }
   maFlotilu(modely: readonly string[]): boolean { return modely.every(m => this.male.has(m)) }
@@ -290,7 +307,9 @@ export class Jeviste {
     this.mise = m
     this.okoli?.zrus()
     this.okoli = null
-    if (!this.svet) { await this.priprav([]); if (this.mise !== m) return } else this.svetlaMista(m)
+    if (this.svet) this.obloha3d = this.svetlaMista(m)
+    await this.priprav([])
+    if (this.mise !== m) return
     const okoli = await postavOkoli(m, {
       telefon: this.o.telefon, zaklad: this.o.zaklad, kulisa: (j, n, v, z) => this.kulisa(j, n, v, z, false),
     }, this.svet!)
@@ -299,15 +318,15 @@ export class Jeviste {
     this.scena.add(okoli.skupina)
     okoli.skupina.scale.z = this.stranaOblohy
     // shadery kulis přeložit předem, ať první snímek záběru necukne
-    await this.r.compileAsync(this.scena, this.kamera).catch(() => { /* přeloží se při kreslení */ })
+    await this.preloz().catch(() => { /* přeloží se při kreslení */ })
     if (this.mise !== m) { okoli.zrus(); return }
     this.okoli = okoli
   }
   /** je místo mise postavené? záběr počká, jinak by se kulisy zjevily uprostřed */
   get maMisto(): boolean { return this.okoli !== null }
 
-  private svetlaMista(m: MistoMise): void {
-    this.svet!.nastav(m)
+  private svetlaMista(m: MistoMise): Promise<void> {
+    const hotovo = this.svet!.nastav(m)
     this.slunce.color.set(m.hvezda.barva).lerp(BILA, 0.25)
     this.slunce.intensity = 6.2 * (m.hvezda.sila ?? 1)
     const odraz = new T.Color(m.odraz ?? m.planeta?.vzduch ?? m.mlha[0])
@@ -320,6 +339,7 @@ export class Jeviste {
     // vzdálené kulisy se noří do barvy mlhoviny, loď před nimi vyniká
     const zavoj = new T.Color(m.mlha[0]).multiplyScalar(0.05).add(new T.Color(0.004, 0.006, 0.01))
     this.scena.fog = new T.Fog(zavoj, 130, 1150)
+    return hotovo
   }
 
   /** velká bitva: kamení ustoupí za stěnu a stavby se natočí tam, kam se dívá kamera */
