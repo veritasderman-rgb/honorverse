@@ -13,11 +13,11 @@ import {
   CONTROL_RANGE, DECOY_SEDUCE_BASE, DISPERSED_ECM_BONUS, G,
   LOCK_FLOOR, LOCK_FLOOR_BALLISTIC, LOCK_FLOOR_GUIDED,
   LOCK_LOST, PDLC_JAMMER_FACTOR, PDLC_MIN_READINESS, PDLC_PK,
-  PDLC_ROLLED_FACTOR, PDLC_SATURATION, PDLC_TRACK_TIME,
+  PDLC_ROLLED_FACTOR, PDLC_SATURATION, PDLC_TRACK_TIME, ROOF_HALF_ANGLE,
   SATURATION_WINDOW, THROAT_HALF_ANGLE, WALL_CM_PK_FACTOR, WALL_TERMINAL_LOCK_MALUS,
 } from './constants'
 import { MISSILES, SHIP_CLASSES } from '../data/defs'
-import { angleDiff, angleOf, dist, dot, len, norm, sub, within } from './vec'
+import { angleDiff, angleOf, dist, dot, fromAngle, fromDir, len, norm, sub, within, zOf } from './vec'
 import { rand } from './rng'
 import { applyBeamDamage, type Aspect } from './damage'
 import { inDispersedFormation, wallDiscipline } from './formation'
@@ -93,8 +93,39 @@ export function pdlcReadiness(flightTime: number): number {
   return Math.min(1, Math.max(PDLC_MIN_READINESS, flightTime / PDLC_TRACK_TIME))
 }
 
+/** směr „nahoru" z paluby lodi: kolmice k přídi ve svislé rovině kurzu */
+const paluba = (s: ShipState): Vec2 => fromDir(s.heading, (s.pitch ?? 0) + Math.PI / 2)
+
+/** leží bod mimo rovinu lodi, nebo loď stoupá? jinak platí rovinný výpočet */
+const vProstoru = (s: ShipState, p: Vec2): boolean => zOf(s.pos) !== zOf(p) || (s.pitch ?? 0) !== 0
+
+/**
+ * Klín kryje loď shora i zdola: míří spojnice s bodem do kužele kolem kolmice
+ * na palubu (ROOF_HALF_ANGLE)? Odvalená loď má klín natočený do strany, svrchu
+ * a zespodu jí proto naopak zůstávají obnažené boky. V rovině vždy false.
+ */
+export function roofBlocks(ship: ShipState, p: Vec2): boolean {
+  if (!vProstoru(ship, p) || ship.rolledTo !== null || !ship.wedgeOn || (ship.wedgeSpinUp ?? 0) > 0) return false
+  return Math.abs(dot(norm(sub(p, ship.pos)), paluba(ship))) > Math.cos(ROOF_HALF_ANGLE)
+}
+
+/** kryje odvalenou loď klín proti útoku z bodu p? */
+function rollBlocks(ship: ShipState, p: Vec2): boolean {
+  if (ship.rolledTo === null) return false
+  const d = sub(p, ship.pos)
+  if (!vProstoru(ship, p)) return Math.abs(angleDiff(angleOf(d), ship.rolledTo)) < 1.2
+  return dot(norm(d), fromAngle(ship.rolledTo)) > Math.cos(1.2)
+}
+
 /** Aspekt cíle při útoku z pozice fromPos (hrdlo ±0.5 rad, záď ±0.35 rad). */
 export function attackAspect(target: ShipState, fromPos: Vec2): Aspect {
+  if (vProstoru(target, fromPos)) {
+    const d = norm(sub(fromPos, target.pos))
+    const vpred = Math.acos(Math.max(-1, Math.min(1, dot(d, fromDir(target.heading, target.pitch ?? 0)))))
+    if (vpred < THROAT_HALF_ANGLE) return 'throat'
+    if (vpred > Math.PI - 0.35) return 'kilt'
+    return dot(d, fromAngle(target.heading + Math.PI / 2)) >= 0 ? 'port' : 'stbd'
+  }
   const rel = angleDiff(angleOf(sub(fromPos, target.pos)), target.heading)
   if (Math.abs(rel) < THROAT_HALF_ANGLE) return 'throat'
   if (Math.abs(rel) > Math.PI - 0.35) return 'kilt'
@@ -319,19 +350,16 @@ export function resolveTerminal(state: SimState, missile: MissileState, target: 
   }
 
   // --- vrstva 4: interponovaný klín ---
-  if (target.rolledTo !== null) {
-    const approach = angleOf(sub(missile.pos, target.pos))
-    if (Math.abs(angleDiff(approach, target.rolledTo)) < 1.2) {
-      if (rand(state.rng) < 0.7) {
-        state.events.push({
-          t: state.t, kind: 'missileKilled', shipId: target.id, side: missile.side,
-          cause: 'wedge', salvoId: missile.salvoId, pos: { ...missile.pos },
-          text: L(`${target.name}: raketa se roztříštila o klín`, `${target.name}: missile shattered on the wedge`),
-        })
-        return
-      }
-      missile.lock *= 0.4 // nouzový oblet — mizerné řešení pro detonaci
+  if (rollBlocks(target, missile.pos) || roofBlocks(target, missile.pos)) {
+    if (rand(state.rng) < 0.7) {
+      state.events.push({
+        t: state.t, kind: 'missileKilled', shipId: target.id, side: missile.side,
+        cause: 'wedge', salvoId: missile.salvoId, pos: { ...missile.pos },
+        text: L(`${target.name}: raketa se roztříštila o klín`, `${target.name}: missile shattered on the wedge`),
+      })
+      return
     }
+    missile.lock *= 0.4 // nouzový oblet — mizerné řešení pro detonaci
   }
 
   // --- vrstva 5: detonace laserové hlavice ve standoff vzdálenosti ---

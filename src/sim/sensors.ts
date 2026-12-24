@@ -15,7 +15,7 @@ import {
   C, ECHO_DETECT_RANGE, ECHO_REVEAL_RANGE, MINE_ACTIVE_DETECT_FACTOR, MINE_DETECT_RANGE,
   SENSOR_UPDATE_INTERVAL,
 } from './constants'
-import { dist } from './vec'
+import { dist, scale, sub } from './vec'
 import { SHIP_CLASSES } from '../data/defs'
 import { voiceFirstContact, voiceWarshipClassified } from './voice'
 
@@ -149,8 +149,8 @@ export function updateSensors(state: SimState, dt: number): void {
         ...(target.mine ? { mine: true } : {}),
         shipId: target.id,
         // aproximace zpožděného obrazu: skutečná pozice minus vel·age
-        pos: { x: target.pos.x - target.vel.x * age, y: target.pos.y - target.vel.y * age },
-        vel: { x: target.vel.x, y: target.vel.y },
+        pos: sub(target.pos, scale(target.vel, age)),
+        vel: { ...target.vel },
         age,
         idQuality: quality,
         classGuess,

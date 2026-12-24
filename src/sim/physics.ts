@@ -4,7 +4,7 @@
  */
 import type { ShipState, SimState, Vec2 } from './types'
 import { EMERGENCY_THROTTLE_MAX, G, INTERCEPT_PASS_SPEED, SHIP_MAX_SPEED, SIM_DT, THRUSTER_G, TURN_RATE } from './constants'
-import { add, angleDiff, angleOf, clampLen, dot, fromAngle, len, norm, scale, sub } from './vec'
+import { add, angleDiff, angleOf, clampLen, dot, fromDir, len, norm, pitchOf, scale, sub } from './vec'
 import { SHIP_CLASSES } from '../data/defs'
 import { interceptSolution } from './intercept'
 import { formationLeader, formationSlotPos } from './formation'
@@ -29,6 +29,12 @@ const FORMATION_APPROACH_TIME = 60
 const clampThrottle = (x: number): number =>
   Math.min(EMERGENCY_THROTTLE_MAX, Math.max(0, x))
 
+/** žádaný směr přídě: kurz v rovině a stoupání */
+export interface Smer { heading: number; pitch: number }
+const smer = (v: Vec2): Smer => ({ heading: angleOf(v), pitch: pitchOf(v) })
+/** při skoro svislém letu nemá kurz v rovině smysl, loď si nechá dosavadní */
+const SVISLE = 1.45
+
 /** normalizace úhlu do (−π, π] */
 const normAngle = (a: number): number => angleDiff(a, 0)
 
@@ -50,6 +56,10 @@ function planningAccel(ship: ShipState): number {
  * loď akceleruje ve směru rozdílu rychlostí. Null = v slotu / bez leadera.
  */
 export function formationHeading(state: SimState, ship: ShipState): number | null {
+  return formationDir(state, ship)?.heading ?? null
+}
+
+function formationDir(state: SimState, ship: ShipState): Smer | null {
   const f = ship.formation
   if (!f) return null
   const leader = formationLeader(state, ship)
@@ -64,7 +74,7 @@ export function formationHeading(state: SimState, ship: ShipState): number | nul
   const vDes = d > 0 ? add(leader.vel, scale(e, approach / d)) : { ...leader.vel }
   const dv = sub(vDes, ship.vel)
   if (len(dv) < FORMATION_VEL_TOLERANCE) return null // slot drží — koast
-  return angleOf(dv)
+  return smer(dv)
 }
 
 /**
@@ -72,6 +82,11 @@ export function formationHeading(state: SimState, ship: ShipState): number | nul
  * kurz dokončen — loď nemanévruje.
  */
 export function desiredHeading(ship: ShipState, state: SimState): number | null {
+  return desiredDir(ship, state)?.heading ?? null
+}
+
+/** totéž i se stoupáním */
+export function desiredDir(ship: ShipState, state: SimState): Smer | null {
   const nav = ship.nav
   if (!nav) return null
   const accel = planningAccel(ship)
@@ -85,7 +100,9 @@ export function desiredHeading(ship: ShipState, state: SimState): number | null 
     // otoč se a brzdi VŮČI CÍLI (kilt k nepříteli — kanonická decelerace).
     // Brzdí se ale až kdy je to nutné (brzdná dráha ≥ zbytek), ne od půlky
     // letu jako dřív — loď už necouvá hned po rozkazu.
-    const rel = sub(target.pos, ship.pos)
+    // nálet shora/zdola míří na bod nad (pod) cílem
+    const aim = nav.dz ? add(target.pos, { x: 0, y: 0, z: nav.dz }) : target.pos
+    const rel = sub(aim, ship.pos)
     const d = len(rel)
     if (d > 0 && accel > 0) {
       const relVel = sub(ship.vel, target.vel)
@@ -95,13 +112,13 @@ export function desiredHeading(ship: ShipState, state: SimState): number | null 
       const dEff = Math.max(0, d - closing * (Math.PI / TURN_RATE))
       if (closing > INTERCEPT_PASS_SPEED
         && (closing * closing - INTERCEPT_PASS_SPEED * INTERCEPT_PASS_SPEED) / (2 * accel) >= dEff) {
-        return angleOf(scale(relVel, -1))
+        return smer(scale(relVel, -1))
       }
     }
-    const sol = interceptSolution(ship.pos, ship.vel, accel, target.pos, target.vel)
-    if (sol) return sol.heading
+    const sol = interceptSolution(ship.pos, ship.vel, accel, aim, target.vel)
+    if (sol) return sol
     // bez řešení do 24 h: aspoň mířit na cíl
-    return d > 0 ? angleOf(rel) : null
+    return d > 0 ? smer(rel) : null
   }
 
   // --- kurz na pevný bod ---
@@ -120,20 +137,20 @@ export function desiredHeading(ship: ShipState, state: SimState): number | null 
     const tGo = d / speed
     const predictedMiss = sub(nav.dest, add(ship.pos, scale(ship.vel, tGo)))
     if (len(predictedMiss) < ARRIVE_DIST) return null // trefíme se — koast
-    return angleOf(predictedMiss)
+    return smer(predictedMiss)
   }
 
   if (nav.arriveAtRest && accel > 0) {
     // brachystochrona, 2. půlka: brzdná dráha ≥ zbytek → otočit a brzdit
     const closing = d > 0 ? dot(ship.vel, norm(toDest)) : speed
     if (closing > 0 && (closing * closing) / (2 * accel) >= d) {
-      return angleOf(scale(ship.vel, -1))
+      return smer(scale(ship.vel, -1))
     }
   }
   // zrychlovací fáze / průlet: intercept nehybného bodu (kompenzuje boční drift)
   const sol = interceptSolution(ship.pos, ship.vel, accel, nav.dest, { x: 0, y: 0 })
-  if (sol) return sol.heading
-  return d > 0 ? angleOf(toDest) : null
+  if (sol) return sol
+  return d > 0 ? smer(toDest) : null
 }
 
 /**
@@ -169,7 +186,7 @@ export function predictPath(
       s.pos = add(s.pos, scale(s.vel, step)) // ostatní balisticky
     }
     updateShipPhysics(ghostState, ghost, step)
-    pts.push({ x: ghost.pos.x, y: ghost.pos.y })
+    pts.push({ ...ghost.pos })
   }
   return pts
 }
@@ -201,14 +218,22 @@ export function updateShipPhysics(state: SimState, ship: ShipState, dt: number):
   // (1) autopilot — loď ve formaci s živým leaderem drží slot (ignoruje
   // vlastní nav), jinak žádaný směr dle nav plánu
   const inFormation = !!ship.formation && formationLeader(state, ship) !== null
-  const want = inFormation ? formationHeading(state, ship) : desiredHeading(ship, state)
+  const want = inFormation ? formationDir(state, ship) : desiredDir(ship, state)
 
   // (2) otáčení k žádanému headingu rychlostí TURN_RATE
   if (want !== null) {
-    const diff = angleDiff(want, ship.heading)
     const maxTurn = TURN_RATE * dt
+    if (Math.abs(want.pitch) > SVISLE) want.heading = ship.heading
+    const diff = angleDiff(want.heading, ship.heading)
     ship.heading =
-      Math.abs(diff) <= maxTurn ? want : normAngle(ship.heading + Math.sign(diff) * maxTurn)
+      Math.abs(diff) <= maxTurn ? want.heading : normAngle(ship.heading + Math.sign(diff) * maxTurn)
+    const p0 = ship.pitch ?? 0
+    if (want.pitch !== p0) {
+      const dp = want.pitch - p0
+      const p = Math.abs(dp) <= maxTurn ? want.pitch : p0 + Math.sign(dp) * maxTurn
+      if (p === 0) delete ship.pitch
+      else ship.pitch = p
+    }
   }
 
   // (3) akcelerace po ose heading — s klínem plný impeler, bez klínu jen
@@ -217,13 +242,14 @@ export function updateShipPhysics(state: SimState, ship: ShipState, dt: number):
   let a = ship.wedgeOn
     ? planningAccel(ship)
     : THRUSTER_G * G * clampThrottle(ship.throttle)
-  if (want === null || Math.abs(angleDiff(want, ship.heading)) > ACCEL_HEADING_TOLERANCE) {
+  if (want === null || Math.abs(angleDiff(want.heading, ship.heading)) > ACCEL_HEADING_TOLERANCE
+    || Math.abs(want.pitch - (ship.pitch ?? 0)) > ACCEL_HEADING_TOLERANCE) {
     a = 0
   }
 
   // (4) semi-implicitní Euler + tvrdý rychlostní strop (částicové clony)
   if (a > 0) {
-    ship.vel = add(ship.vel, scale(fromAngle(ship.heading), a * dt))
+    ship.vel = add(ship.vel, scale(fromDir(ship.heading, ship.pitch ?? 0), a * dt))
   }
   ship.vel = clampLen(ship.vel, SHIP_MAX_SPEED)
   ship.pos = add(ship.pos, scale(ship.vel, dt))

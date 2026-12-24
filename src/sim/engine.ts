@@ -127,7 +127,9 @@ function applyOrder(state: SimState, order: Order): void {
       }
       break
     case 'intercept':
-      ship.nav = { kind: 'intercept', targetId: order.targetId }
+      ship.nav = order.dz
+        ? { kind: 'intercept', targetId: order.targetId, dz: order.dz }
+        : { kind: 'intercept', targetId: order.targetId }
       break
     case 'setThrottle': {
       const prev = ship.throttle

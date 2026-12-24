@@ -9,7 +9,7 @@ import {
   COVER_BEHIND_ACTIVE, COVER_BEHIND_WEDGE, COVER_CLEAR_RANGE,
   COVER_INSIDE_ACTIVE, COVER_INSIDE_WEDGE,
 } from './constants'
-import { dist } from './vec'
+import { dist, len, vec3, zOf } from './vec'
 import { rand } from './rng'
 
 export function inField(fields: readonly DecorField[], p: Vec2): boolean {
@@ -21,12 +21,14 @@ export function coverBetween(fields: readonly DecorField[], from: Vec2, to: Vec2
   if (inField(fields, to)) return 'inside'
   const dx = to.x - from.x
   const dy = to.y - from.y
-  const len2 = dx * dx + dy * dy
+  const dz = zOf(to) - zOf(from)
+  const len2 = dx * dx + dy * dy + dz * dz
   for (const f of fields) {
     const k = len2 > 0
-      ? Math.max(0, Math.min(1, ((f.center.x - from.x) * dx + (f.center.y - from.y) * dy) / len2))
+      ? Math.max(0, Math.min(1, ((f.center.x - from.x) * dx + (f.center.y - from.y) * dy
+        + (zOf(f.center) - zOf(from)) * dz) / len2))
       : 0
-    if (dist(f.center, { x: from.x + dx * k, y: from.y + dy * k }) < f.radius) return 'behind'
+    if (dist(f.center, vec3(from.x + dx * k, from.y + dy * k, zOf(from) + dz * k)) < f.radius) return 'behind'
   }
   return null
 }
@@ -58,7 +60,7 @@ export function updateAsteroids(state: SimState, dt: number): void {
       })
     }
     const push = ship.wedgeOn ? (ship.throttle - ASTEROID_SAFE_THROTTLE) / (1 - ASTEROID_SAFE_THROTTLE) : 0
-    const speed = (Math.hypot(ship.vel.x, ship.vel.y) - ASTEROID_SAFE_SPEED) / (2 * ASTEROID_SAFE_SPEED)
+    const speed = (len(ship.vel) - ASTEROID_SAFE_SPEED) / (2 * ASTEROID_SAFE_SPEED)
     const excess = Math.min(1.5, Math.max(0, push, speed))
     if (excess <= 0 || rand(state.rng) >= ASTEROID_HIT_RATE * excess * dt) continue
     const keys = ['impellerFwd', 'impellerAft', 'sidewallPort', 'sidewallStbd'] as const

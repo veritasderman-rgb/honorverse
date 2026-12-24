@@ -172,7 +172,7 @@ function updateHolds(state: SimState, scenario: Scenario): void {
         && (c.shipId === undefined ? s.side === 'player' : s.id === c.shipId)
         && dist(s.pos, center) <= c.distance!
         && (c.maxSpeed === undefined
-          || Math.hypot(s.vel.x - (anchor?.vel.x ?? 0), s.vel.y - (anchor?.vel.y ?? 0)) <= c.maxSpeed))
+          || dist(s.vel, anchor?.vel ?? { x: 0, y: 0 }) <= c.maxSpeed))
       const holds = state.holds ??= {}
       const prev = holds[key]
       let elapsed = prev?.elapsed ?? 0
