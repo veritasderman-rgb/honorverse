@@ -1,0 +1,61 @@
+import type * as T from 'three'
+import type { Rozkaz, StavBitvy, Udalost, Zamer, ZaznamKola, Odhad } from '../jadro/typy'
+
+/** Co hlavní smyčka chce po scéně. Implementuje src/scena/index.ts → vytvorScenu(). */
+export interface Scena {
+  /** Nová bitva: postaví svět, lodě, stanici. Hotovo = modely nahrané. */
+  zalozit(stav: StavBitvy, postup?: (podil: number) => void): Promise<void>
+  /** Klidový stav na začátku plánování. */
+  ukazat(stav: StavBitvy): void
+  /** Přehraje kolo. onUdalost se volá přesně v čase události (UI hlášky, zvuk). Vrací se po dohrání nebo přeskočení. */
+  prehrat(z: ZaznamKola, o: { rychlost: number; film: boolean; onUdalost?: (u: Udalost) => void; onCas?: (t: number) => void }): Promise<void>
+  nastavRychlost(r: number): void
+  preskocit(): void
+  /** Plánovací vrstva; null ji schová (při přehrávání). */
+  plan(p: PlanZobrazeni | null): void
+  kamera: { naSvaz(id: string): void; prehled(): void; zboku(): void; shora(): void }
+  on(f: (u: UdalostSceny) => void): () => void
+  /** Pozadí do menu: hezký pomalý záběr na flotilu. */
+  menu(zapnout: boolean): void
+  mereni(): { fps: number; volani: number; trojuhelniky: number; kvalita: string }
+  znicit(): void
+}
+export interface PlanZobrazeni {
+  stav: StavBitvy
+  vybrany: string | null
+  rozkazy: Record<string, Rozkaz>
+  zamery: Zamer[]
+  odhady: Record<string, Odhad>
+  /** režim výběru cíle po kliknutí na tlačítko v UI */
+  rezim: 'pohyb' | 'cil' | 'kryt'
+}
+export type UdalostSceny =
+  | { typ: 'vybrat'; svaz: string | null }
+  | { typ: 'najeti'; svaz: string | null }
+  /** Tažení nebo ťuknutí na rovinu hladiny. hotovo=false během tažení (živý odhad). */
+  | { typ: 'pohyb'; svaz: string; kam: Rozkaz['kam']; hotovo: boolean }
+  | { typ: 'cil'; svaz: string; cil: string }
+  | { typ: 'kryt'; svaz: string; kryje: string }
+
+/** ---- uvnitř scény: jeviště vlastní část „lode“, plánovací vrstva se k němu připojí ---- */
+export interface Jeviste {
+  scena: T.Scene
+  kamera: T.PerspectiveCamera
+  renderer: T.WebGLRenderer
+  platno: HTMLCanvasElement
+  /** volá se každý snímek před vykreslením; dt v sekundách reálného času */
+  kazdySnimek(f: (dt: number) => void): () => void
+  /** aktuální vykreslená poloha a poloměr formace svazu */
+  svazVeScene(id: string): { poloha: T.Vector3; polomer: number; viditelny: boolean } | null
+  /** kvalita: 0 slabý telefon … 2 stolní */
+  kvalita: 0 | 1 | 2
+}
+/** Implementuje src/scena/plan/index.ts → vytvorPlan(jeviste). Vlastní i ovládání kamery při plánování. */
+export interface PlanVrstva {
+  ukazat(p: PlanZobrazeni | null): void
+  on(f: (u: UdalostSceny) => void): () => void
+  kamera: Scena['kamera']
+  /** při přehrávání kolo řídí filmová kamera, ovládání se vypne */
+  ovladani(zapnuto: boolean): void
+  znicit(): void
+}
