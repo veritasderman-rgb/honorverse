@@ -294,6 +294,8 @@ export class Bojiste3D {
   /** ustálený stav mezi koly */
   stav(s: Bitva): void {
     this.s = s
+    // po vráceném kole vrak zase letí
+    this.vraky = this.vraky.filter(w => { const l = s.lode.find(a => a.id === w.seed); return !l || l.stav === 'znicena' })
     for (const l of s.lode) {
       const k = this.kus(l)
       if (!k) continue

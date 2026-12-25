@@ -60,6 +60,8 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
   },
   'mezimise.denni.tvoje': { cs: 'TVOJE FLOTILA', en: 'YOUR FLEET' },
   'mezimise.denni.nepritel': { cs: 'NEPŘÍTEL', en: 'ENEMY' },
+  'mezimise.denni.plan1': { cs: 'Zkušební přehrání: bitvu vyhrál jediný ze čtyř bojových plánů. Který, to je na tobě.', en: 'Test replay: only one of the four battle plans won this fight. Which one is up to you.' },
+  'mezimise.denni.planN': { cs: 'Zkušební přehrání: bitvu vyhrály {n} ze čtyř bojových plánů. Které, to je na tobě.', en: 'Test replay: {n} of the four battle plans won this fight. Which ones is up to you.' },
   'mezimise.denni.prijmout': { cs: 'Přijmout výzvu dne: {v}', en: "Accept today's challenge: {v}" },
   'mezimise.denni.boj': { cs: 'ZAPOČÍTANÝ POKUS', en: 'COUNTED ATTEMPT' },
   'mezimise.denni.zkusit': { cs: 'ZKUŠEBNÍ POKUS', en: 'PRACTICE RUN' },

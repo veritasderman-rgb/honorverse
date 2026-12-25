@@ -27,7 +27,7 @@ import { AudioManager } from './ui/audio'
 import { SCENARIOS } from './data/missions'
 import { SHIP_CLASSES } from './data/defs'
 import {
-  buildSkirmish, fleetTotal, RANGE_PRESETS, SKIRMISH_CLASSES, SKIRMISH_CLASSES_ENEMY,
+  buildSkirmish, fleetTotal, RANGE_PRESETS, SKIRMISH_CLASSES, SKIRMISH_CLASSES_ENEMY, VOLITELE_POVAHY,
   type SkirmishConfig,
 } from './data/skirmish'
 import {
@@ -51,7 +51,7 @@ import {
 } from './ui/leaderboard'
 import { checkNickname, isValidEmail } from './ui/leaderboardRules'
 import { leaderTable } from './ui/leaderboardView'
-import type { Scenario, SimEvent, SimState } from './sim/types'
+import type { Scenario, SimEvent, SimState, Personality } from './sim/types'
 import { VO_SILENT } from './data/voSilent'
 import { localizeEventText } from './data/localizeEvent'
 import { applyDok, nactiDok, zrusDok } from './ui/mezimise/dok'
@@ -66,7 +66,7 @@ import { denniScenar, jeDenni, jeVolnaBitva } from './ui/mezimise/denniScenar'
 import { POSLEDNI_MISE, ukazZaver } from './ui/mezimise/zaver'
 import { ukazDenni, type StartDenni } from './ui/mezimise/denniObrazovka'
 import { prectiVyzvu } from './ui/vyzva'
-import { bitvaBezi, bitvaSkoncila, novaBitva, sledujBitvu, vyzvyVolneBitvy } from './ui/mezimise/bitva'
+import { bitvaBezi, bitvaSkoncila, novaBitva, odvetaBitvy, sledujBitvu, vyzvyVolneBitvy } from './ui/mezimise/bitva'
 
 // Initialize Vercel Web Analytics
 inject()
@@ -696,13 +696,34 @@ function startDenni(s: StartDenni): void {
   track('mission_start', {}, 'skirmish')
 }
 
+/** poslední sestava volné bitvy, ať ji hráč po každé bitvě nestaví znovu */
+const SESTAVA_KEY = 'wob-skirmish-sestava'
+function nactiSestavu(): Partial<Pick<SkirmishConfig, 'player' | 'enemy' | 'rangeKm'>> {
+  try {
+    const x = JSON.parse(localStorage.getItem(SESTAVA_KEY) ?? 'null') as Partial<SkirmishConfig> | null
+    const lode = (o: unknown, tridy: readonly string[]): Record<string, number> | null => {
+      if (!o || typeof o !== 'object') return null
+      const v = Object.fromEntries(Object.entries(o).filter(([k, n]) => tridy.includes(k) && Number.isInteger(n) && n >= 0 && n <= 12)) as Record<string, number>
+      return fleetTotal(v) > 0 ? v : null
+    }
+    const player = lode(x?.player, SKIRMISH_CLASSES), enemy = lode(x?.enemy, SKIRMISH_CLASSES_ENEMY)
+    if (!player || !enemy || !RANGE_PRESETS.some(r => r.km === x?.rangeKm)) return {}
+    return { player, enemy, rangeKm: x!.rangeKm! }
+  } catch { return {} }
+}
+function ulozSestavu(c: SkirmishConfig): void {
+  try { localStorage.setItem(SESTAVA_KEY, JSON.stringify({ player: c.player, enemy: c.enemy, rangeKm: c.rangeKm })) } catch { /* plno */ }
+}
+
 function showSkirmishBuilder(): void {
   const cfg: SkirmishConfig = {
     player: { 'ca-bastion': 1, 'dd-vichr': 2 },
     enemy: { 'ca-burgos': 1, 'dd-cadiz': 2 },
     rangeKm: 6_000_000,
     seed: Math.floor(Math.random() * 1e9),
+    ...nactiSestavu(),
   }
+  let povaha: Personality | 'nahodna' = 'nahodna'
   const clsRow = (side: 'player' | 'enemy', cls: string): string => {
     const hull = SHIP_CLASSES[cls]?.hullCode ?? '?'
     const def = SHIP_CLASSES[cls]
@@ -728,10 +749,11 @@ function showSkirmishBuilder(): void {
     `<h2>${t('sk.title')}</h2>`
     + `<div class="sk-grid">${col('player', t('sk.yours'))}${col('enemy', t('sk.enemy'))}</div>`
     + `<div class="sk-opts"><span>${t('sk.distance')}</span> ${ranges}</div>`
+    + `<div class="sk-opts"><span>${t('plan.velitel')}</span> ${(['nahodna', ...VOLITELE_POVAHY] as const).map(p => `<button class="sk-povaha${p === povaha ? ' active' : ''}" data-povaha="${p}" title="${esc(t(`plan.vel.tip.${p}`))}">${t(`plan.vel.${p}`)}</button>`).join('')}</div>`
     + `<div class="sk-opts"><span>Seed:</span> <b id="sk-seed">${cfg.seed}</b> `
     + `<button id="sk-dice" title="${esc(t('sk.dice'))}">🎲</button></div>`
     + `<div id="sk-vyzva"></div>`
-    + `<div style="margin-top:14px">`
+    + `<div class="dole" style="margin-top:14px">`
     + `<button id="sk-fight">${t('sk.fight')}</button> `
     + `<button id="sk-back">${t('prep.back')}</button></div>`
     + `<div id="sk-warn" class="dim" style="margin-top:8px"></div>`,
@@ -754,8 +776,13 @@ function showSkirmishBuilder(): void {
 
   // delegace kliknutí (steppery, vzdálenost) — jeden posluchač na overlay
   el.addEventListener('click', e => {
-    const t = (e.target as Element).closest<HTMLElement>('[data-sk],[data-km],[data-clscard]')
+    const t = (e.target as Element).closest<HTMLElement>('[data-sk],[data-km],[data-clscard],[data-povaha]')
     if (!t) return
+    if (t.dataset.povaha) {
+      povaha = t.dataset.povaha as typeof povaha
+      el.querySelectorAll('.sk-povaha').forEach(b => b.classList.toggle('active', b === t))
+      return
+    }
     const card = t.getAttribute('data-clscard')
     if (card) { showClassCard(card); return }
     const km = t.getAttribute('data-km')
@@ -784,7 +811,8 @@ function showSkirmishBuilder(): void {
     if (fleetTotal(cfg.player) === 0 || fleetTotal(cfg.enemy) === 0) return
     el.remove()
     setMenuBg(false)
-    bridge.startScenario(vyzvy.start(cfg))
+    ulozSestavu(cfg)
+    bridge.startScenario(vyzvy.start({ ...cfg, povaha: povaha === 'nahodna' ? VOLITELE_POVAHY[cfg.seed % VOLITELE_POVAHY.length] : povaha }))
     track('mission_start', {}, 'skirmish')
   })
   refresh()
@@ -1213,15 +1241,19 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
     + afterActionHtml(state, controller.stats.report)
     + scoreHtml
     + (bitva?.html ?? '')
+    + (isSkirmish || denni ? '<div id="co-kdyby"></div>' : '')
     + (epilog ? `<div class="brief story story-epilog">${esc(epilog)}</div>` : '')
     + `<div style="margin-top:14px">`
     + (win && !jeVolnaBitva(currentMissionId) && nactiDok() ? `<button id="btn-dok" class="active">${t('mezimise.dok.tlacitko')}</button> ` : '')
     + (win && currentMissionId === POSLEDNI_MISE ? `<button id="btn-zaver" class="active">${t('zaver.tlacitko')}</button> ` : '')
     + (talk ? `<button id="btn-talk">${t('crew.talk')}</button> ` : '')
+    + (isSkirmish ? `<button id="btn-odveta" class="active">${t('plan.ck.odveta')}</button> ` : '')
     + `<button id="btn-again">${t('outcome.again')}</button> `
     + `<button id="btn-menu">${t('outcome.missionSelect')}</button>`
     + `</div>`,
   )
+  const kdyby = el.querySelector<HTMLElement>('#co-kdyby')
+  if (kdyby && bridge.scenar) ukazCoKdyby(kdyby, bridge.scenar, state)
   // namluvený epilog (existuje-li nahr��vka)
   if (epilog) el.querySelector('.story-epilog')?.before(voPlayer(epilogVo))
 
@@ -1297,6 +1329,15 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
   if (talk?.unread) talk.open()
   // ZNOVU = reload se stejnou misí (skirmish znovu otevře stavbu bitvy);
   // VÝBĚR MISE = reload bez parametru → menu
+  onTap(el.querySelector('#btn-odveta'), () => {
+    const sc = bridge.scenar
+    if (!sc) return
+    el.remove()
+    skipBriefing = true
+    odvetaBitvy()
+    bridge.startScenario(sc)
+    track('mission_start', { odveta: 1 }, 'skirmish')
+  })
   onTap(el.querySelector('#btn-again'), () => {
     if (isSkirmish) { el.remove(); showSkirmishBuilder(); return }
     if (denni) { el.remove(); ukazDenni(uiDeps, startDenni, showStarMap); return }
@@ -1305,6 +1346,35 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
   onTap(el.querySelector('#btn-menu'), () => {
     location.href = location.pathname
   })
+}
+
+/** rozbor po volné bitvě: tatáž bitva s ostatními plány, dopočítává se na pozadí */
+function ukazCoKdyby(el: HTMLElement, sc: Scenario, konec: SimState): void {
+  const radek = (jmeno: string, v: { vyhra: boolean; konec: boolean; lodi: number; z: number; trup: number } | null, moje = false): string =>
+    `<div class="ck-radek${moje ? ' ck-moje' : ''}"><b>${esc(jmeno)}</b>`
+    + (v ? `<span class="${v.vyhra ? 'ok' : 'bad'}">${t(v.vyhra ? 'plan.ck.vyhra' : v.konec ? 'plan.ck.prohra' : 'plan.ck.cas')}</span>`
+      + `<span>${tf('plan.ck.lodi', { n: v.lodi, z: v.z })}</span><i style="--p:${Math.round(v.trup * 100)}%"></i>`
+      : `<span class="dim">${t('plan.ck.pocita')}</span>`) + '</div>'
+  void import('./ui/coKdyby').then(async m => {
+    const hotove = new Map<string, Awaited<ReturnType<typeof m.prehraj>>>()
+    const lodi = sc.ships.filter(l => l.side === 'player').length
+    const plany = m.HRANE.filter(p => p !== 'kleste' || lodi > 1)
+    const kresli = (): void => {
+      const serazene = m.serad([...hotove.values()].filter(v => v !== null))
+      el.innerHTML = `<div class="score-block"><div class="score-total">${t('plan.ck.h')}</div>`
+        + radek(t('plan.ck.ty'), m.shrn('utok', konec), true)
+        + serazene.map(v => radek(t(`plan.${v.plan}`), v)).join('')
+        + plany.filter(p => !hotove.has(p)).map(p => radek(t(`plan.${p}`), null)).join('')
+        + `<div class="dim">${t('plan.ck.pozn')}</div></div>`
+    }
+    kresli()
+    for (const p of plany) {
+      const v = await m.prehraj(sc, p, () => new Promise(r => setTimeout(() => r(el.isConnected), 6)))
+      if (!v) return
+      hotove.set(p, v)
+      kresli()
+    }
+  }).catch(() => { el.remove() })
 }
 
 /** pořadí trupů pro volbu HUD (DD a menší → kadetský, od CL plný) */

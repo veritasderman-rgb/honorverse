@@ -42,7 +42,11 @@ export class SimBridge {
   }
 
   /** spustí custom bitvu (skirmish) z hotového scénáře */
+  /** naposledy spuštěný scénář (rozbor po bitvě ho přehrává znovu) */
+  scenar: Scenario | null = null
+
   startScenario(scenario: Scenario): void {
+    this.scenar = structuredClone(scenario)
     this.post({ kind: 'init', scenarioId: scenario.id, scenario, lang: this.lang })
   }
 

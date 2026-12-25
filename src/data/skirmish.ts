@@ -3,6 +3,7 @@
  * Scénář se generuje deterministicky z konfigurace a posílá workeru přímo
  * (bridge.startScenario) — vítězství/porážka přes shipsDestroyedCount.
  */
+import { vyberDne } from './denniVyber'
 import type { Personality, Scenario, Side } from '../sim/types'
 import { SHIP_CLASSES } from './defs'
 import { getLang } from '../ui/i18n'
@@ -31,7 +32,12 @@ export interface SkirmishConfig {
   rangeKm: number
   /** seed simulace (determinismus) */
   seed: number
+  /** povaha nepřátelského velitele; podle ní se vyplatí jiný plán */
+  povaha?: Personality
 }
+
+/** povahy, které se ve volné bitvě hrají znatelně jinak */
+export const VOLITELE_POVAHY = ['aggressive', 'cautious', 'cunning'] as const satisfies readonly Personality[]
 
 /** jmenné zásobníky stran — kódová jména (DD-1) měly obě flotily stejná
  *  a na plotu splývaly; vlastní jména strany odliší na první pohled */
@@ -82,6 +88,7 @@ export const fleetTotal = (counts: Record<string, number>): number =>
 export function buildSkirmish(cfg: SkirmishConfig): Scenario {
   const playerShips = fleet('player', cfg.player, -1, cfg.rangeKm)
   const enemyShips = fleet('enemy', cfg.enemy, 1, cfg.rangeKm)
+  if (cfg.povaha) for (const s of enemyShips) s.personality = cfg.povaha
   // nepřítel přilétá ve dvou výškách: každá druhá loď je nad rovinou, nebo pod ní
   const vyska = Math.min(2_500_000, cfg.rangeKm * 0.2)
   enemyShips.forEach((s, i) => { if (i % 2 === 1) s.pos = { ...s.pos, z: (i + (cfg.seed >>> 0)) % 4 < 2 ? vyska : -vyska } })
@@ -141,6 +148,8 @@ export const hodnotaFlotily = (counts: Record<string, number>): number =>
  *  s širší salvou, takže 1 : 1 už je těžký boj. */
 export const DENNI_MAX_LODI = 8
 export const DENNI_POMER = { min: 0.8, max: 1.1 } as const
+/** vybírané denní bitvy (viz denniVyber) smí být těžší: aspoň jeden plán je prokazatelně vyhrál */
+export const DENNI_POMER_VYBER = { min: 1, max: 1.35 } as const
 
 export interface DenniBitva {
   /** datum UTC „RRRR-MM-DD" */
@@ -150,6 +159,8 @@ export interface DenniBitva {
   povahy?: { nepritel: Personality }
   /** pořadí výzvy dne (vybírá ui/mezimise/vyzvy) */
   vyzvaCislo: number
+  /** kolik ze čtyř bojových plánů bitvu při zkušebním přehrání vyhrálo */
+  planu?: number
 }
 
 export const datumUTC = (ted: Date): string => ted.toISOString().slice(0, 10)
@@ -201,17 +212,27 @@ function sloz(
 
 const POVAHY: readonly Personality[] = ['cautious', 'aggressive', 'spammer', 'cunning']
 
-/** bitva dne: čistá funkce data (stejná pro všechny) */
+/** bitva dne: čistá funkce data (stejná pro všechny). Tabulka `denniVyber` říká,
+ *  kolikátý pokus o složení se bere, aby o výhře rozhodoval plán, ne los. */
 export function denniBitva(datum: string, povahy: readonly Personality[] = POVAHY): DenniBitva {
-  const seed = seedZData(datum)
+  const v = vyberDne(datum)
+  const b = slozDenni(datum, v?.pokus ?? 0, v !== null, povahy)
+  return v ? { ...b, planu: v.planu } : b
+}
+
+/** jeden pokus o složení bitvy dne; `daleko`: začíná se na střední vzdálenosti, aby byl čas něco rozhodnout */
+export function slozDenni(datum: string, pokus: number, daleko: boolean, povahy: readonly Personality[] = POVAHY): DenniBitva {
+  const seed = seedZData(pokus > 0 ? `${datum}#${pokus}` : datum)
   const r = proud(seed)
   const player = sloz(r, SKIRMISH_CLASSES, 6 + Math.floor(r() * 9), 16)
   const sila = hodnotaFlotily(player)
-  const strop = sila * DENNI_POMER.max
-  const enemy = sloz(r, SKIRMISH_CLASSES_ENEMY, sila * (0.85 + r() * 0.2), strop)
+  const pomer = daleko ? DENNI_POMER_VYBER : DENNI_POMER
+  const strop = sila * pomer.max
+  const enemy = sloz(r, SKIRMISH_CLASSES_ENEMY, sila * ((daleko ? 1.05 : 0.85) + r() * 0.2), strop)
   // pojistka spodní meze (torpédoborec má váhu 1)
-  while (hodnotaFlotily(enemy) < sila * DENNI_POMER.min) enemy['dd-cadiz'] = (enemy['dd-cadiz'] ?? 0) + 1
-  const rangeKm = RANGE_PRESETS[r() < 0.6 ? 0 : 1].km
+  while (hodnotaFlotily(enemy) < sila * pomer.min) enemy['dd-cadiz'] = (enemy['dd-cadiz'] ?? 0) + 1
+  const los = r()
+  const rangeKm = RANGE_PRESETS[!daleko && los < 0.6 ? 0 : 1].km
   const vyber = (): Personality => povahy[Math.floor(r() * povahy.length)]
   const vyzvaCislo = Math.floor(r() * 1000)
   return {

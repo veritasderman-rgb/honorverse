@@ -4,7 +4,7 @@
  * do rozkazu nikdy nezapisuje (vec3).
  */
 import { SHIP_CLASSES } from '../../data/defs'
-import { G, ROOF_HALF_ANGLE, TURN_RATE } from '../../sim/constants'
+import { G, HRANA_UHEL, ROOF_HALF_ANGLE, TURN_RATE } from '../../sim/constants'
 import { presHranu, roofBlocks } from '../../sim/defense'
 import { predictPath } from '../../sim/physics'
 import type { Order, ShipState, SimState, Vec2 } from '../../sim/types'
@@ -163,12 +163,15 @@ const ODHAD_S = 7200
  */
 export function dobaNaletu(state: SimState, s: ShipState, cil: ShipState, dz: number): number | null {
   const KROK = 12
-  const nad = (z: number, t: number): number => (z - zOf(cil.pos) - zOf(cil.vel) * t) * Math.sign(dz)
-  const staci = Math.abs(dz) * 0.9
-  if (nad(zOf(s.pos), 0) >= staci) return 0
+  // stačí úhel, ze kterého se jde přes hranu štítu; výška sama s přiblížením klesá
+  const naUhlu = (p: Vec2, t: number): boolean => {
+    const q = { x: cil.pos.x + cil.vel.x * t, y: cil.pos.y + cil.vel.y * t }
+    const nad = (zOf(p) - zOf(cil.pos) - zOf(cil.vel) * t) * Math.sign(dz)
+    return nad > 0 && Math.atan2(nad, hypot2(p.x - q.x, p.y - q.y)) >= HRANA_UHEL * 1.2
+  }
+  if (naUhlu(s.pos, 0)) return 0
   const lod: ShipState = { ...s, nav: { kind: 'intercept', targetId: cil.id, dz } }
-  const i = predictPath({ ...state, ships: [lod, cil] }, lod, ODHAD_S, KROK)
-    .findIndex((p, n) => nad(zOf(p), (n + 1) * KROK) >= staci)
+  const i = predictPath({ ...state, ships: [lod, cil] }, lod, ODHAD_S, KROK).findIndex((p, n) => naUhlu(p, (n + 1) * KROK))
   return i < 0 ? null : (i + 1) * KROK
 }
 

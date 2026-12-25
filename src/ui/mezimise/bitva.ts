@@ -33,6 +33,11 @@ export function novaBitva(
   return pripravVyzvu(sc, s.vyzva)
 }
 
+/** tatáž bitva znovu: výzva se počítá od začátku, započítaný pokus už ne */
+export function odvetaBitvy(): void {
+  cekajici = bezici && { ...bezici, datum: null, vyzva: bezici.vyzva && { vyzva: bezici.vyzva.vyzva, limit: bezici.vyzva.limit, porusena: false } }
+}
+
 /** onReady: přiřadí čekající výzvu právě spuštěnému scénáři */
 export function bitvaBezi(id: string): void {
   bezici = cekajici?.id === id ? cekajici : null

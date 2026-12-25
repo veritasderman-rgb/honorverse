@@ -73,6 +73,9 @@ class Boj {
   private plan: Tahy = {}
   private rucne = new Set<number>()
   private navic: Navic = {}
+  /** stav před posledním kolem; jednou za bitvu se k němu jde vrátit */
+  private vratka: { s: Bitva; plan: Tahy; navic: Navic } | null = null
+  private vraceno = false
   private predpoved: { s: Bitva; u: Udalost[] } = { s: null as unknown as Bitva, u: [] }
   private vyber: number | null = null
   private nad: number | null = null
@@ -358,6 +361,7 @@ class Boj {
     const o = this.ohrozene()
     if (o.length && !this.varovano) { this.varovano = true; this.hlaska = tf('tb.varovani', { l: o.map(jm).join(', ') }); this.zvuk.ui(2); this.rozkazy(); return }
     const s0 = this.s
+    if (!this.vraceno && this.v.styl !== STYL.tvrdy) this.vratka = { s: structuredClone(s0), plan: { ...this.plan }, navic: structuredClone(this.navic) }
     s0.velitele.xo -= this.navic.druha ? 1 : 0
     s0.velitele.engineer -= this.navic.tah?.length ?? 0
     s0.velitele.comms -= this.navic.ticho?.length ? 1 : 0
@@ -381,6 +385,25 @@ class Boj {
     this.pole = []; this.sipky = []; this.holo = []
     this.provest()
     if (!this.scena) this.hra.t = Math.max(0, p.c.delka - 1.4)
+  }
+
+  /** poslední kolo byl jen výpočet: zpátky před něj, i s rozkazy, které v něm platily */
+  private vrat(): void {
+    const z = this.vratka
+    if (!z || this.hra || this.film || this.s.vysledek) return
+    this.vratka = null
+    this.vraceno = true
+    this.zaznam.pop()
+    this.s = z.s
+    this.scena?.stav(z.s)
+    const plan = z.s.plan
+    this.noveKolo()
+    this.s.plan = plan
+    this.plan = z.plan
+    this.navic = z.navic
+    this.hlaska = t('tb.vraceno')
+    this.zvuk.ui(1)
+    this.srovnej()
   }
 
   // ---------- smyčka ----------
@@ -645,7 +668,7 @@ class Boj {
   private provest(): void {
     const bezi = !!this.hra
     this.el.querySelector('.tb-provest')!.innerHTML = this.s.vysledek ? '' : bezi ? `<button data-a="preskoc">${t('tb.rychlost')}</button>`
-      : `<button data-a="navrh" title="${esc(t('tb.navrhTip'))}">${t('tb.navrh')}</button><button class="tb-go${this.varovano ? ' pozor' : ''}" data-a="proved">${t(this.varovano ? 'tb.presto' : 'tb.provest')}</button>`
+      : `<button data-a="navrh" title="${esc(t('tb.navrhTip'))}">${t('tb.navrh')}</button>${this.vratka ? `<button data-a="vrat" title="${esc(t('tb.vratTip'))}">${t('tb.vrat')}</button>` : ''}<button class="tb-go${this.varovano ? ' pozor' : ''}" data-a="proved">${t(this.varovano ? 'tb.presto' : 'tb.provest')}</button>`
   }
 
   /** co na loď v tomhle kole čeká, slovy a čísly */
@@ -828,6 +851,7 @@ class Boj {
     switch (b.dataset.a) {
       case 'proved': this.proved(); break
       case 'preskoc': if (this.hra) this.hra.t = this.hra.p.c.delka; break
+      case 'vrat': this.vrat(); break
       case 'navrh': this.plan = naplanuj(this.s, 'my', STYL.kapitani); this.miri = null; this.zvuk.ui(1); this.srovnej(); break
       case 'vlevo': this.otoc(-1); break
       case 'vpravo': this.otoc(1); break

@@ -447,7 +447,31 @@ const MISSION00_STEPS: TutorialStep[] = [
 ]
 
 /** tutoriály po misích; mise bez záznamu tutoriál nemá */
+/** První setkání s bojovými plány: pustí se samo, jakmile je panel nabídne. */
+const PLANY_STEPS: TutorialStep[] = [
+  {
+    anchor: '.ob-plany',
+    text: {
+      cs: 'Tady velíš celé flotile jedním povelem. Plán rozhoduje víc než velikost lodí: přímý útok na silnějšího '
+        + 'soupeře většinou skončí špatně, kleště nebo odstup ho porazí. Vyber plán.',
+      en: 'This is where you command the whole fleet with one order. The plan matters more than the size of the ships: a direct attack on a '
+        + 'stronger opponent mostly ends badly, a pincer or stand-off beats her. Pick a plan.',
+    },
+    done: (_s, ui) => !!ui.plan,
+  },
+  {
+    anchor: '.ob-vic',
+    text: {
+      cs: 'Plán běží, dokud nezadáš jiný nebo nedáš lodím vlastní rozkaz k pohybu. Změnit ho můžeš kdykoli, třeba když '
+        + 'padne první nepřítel. Salvy, návnady a formace najdeš tady.',
+      en: 'The plan runs until you give another one or order a ship to move yourself. Change it whenever you like, for example when '
+        + 'the first enemy falls. Salvos, decoys and formations are in here.',
+    },
+  },
+]
+
 export const TUTORIALS: Record<string, TutorialStep[]> = {
+  plany: PLANY_STEPS,
   mission00: MISSION00_STEPS,
   mission01: MISSION01_STEPS,
   mission02: MISSION02_STEPS,

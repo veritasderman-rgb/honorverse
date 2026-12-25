@@ -141,3 +141,24 @@ export function novaHra(seed: number, obtiznost: Obtiznost = 'stredni', velikost
   }
   return s
 }
+
+/** s kým hráč přiletěl: každý první krok je jiný a odpadne čekání na první kolonii */
+export const KONCESE = ['osadnici', 'namornici', 'inzenyri'] as const
+export type Koncese = typeof KONCESE[number]
+export function udelKoncesi(s: StavPomezi, k: Koncese): void {
+  const doma = s.soustavy.find(x => x.domov === 'hrac')!, f = s.frakce.find(x => x.strana === 'hrac')!
+  // soupeři nepřiletěli s prázdnou
+  for (const x of s.frakce) if (x !== f) { x.ruda += 45; x.palivo += 10 }
+  if (k === 'osadnici') {
+    // nejlepší volný soused, kterého nikdo nehlídá
+    const c = doma.sousedi.map(i => s.soustavy[i]).filter(x => !x.vlastnik && !s.lode.some(l => l.kde === x.id))
+      .sort((a, b) => b.ruda + b.plyn + b.zivot - (a.ruda + a.plyn + a.zivot))[0]
+    if (c) { c.vlastnik = 'hrac'; f.lide += 4 } else f.ruda += 40
+  } else if (k === 'namornici') {
+    novaLod(s, 'hrac', TRIDY.hrac[0], doma.id)
+    f.lide += 8; f.palivo += 10
+  } else {
+    doma.budovy.laborator = 1
+    f.tech.tezba = 1; f.lide += 6
+  }
+}
