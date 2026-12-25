@@ -28,7 +28,7 @@ export class Stanice3D {
   private v = new T.Vector3()
   constructor(private sd: Sdilene, private sumTex: T.Texture, private plechy: { value: T.Texture }, private modely: Modely, private stiny: Stiny, kvalita: number) { this.nastavKvalitu(kvalita) }
   nastavKvalitu(kvalita: number) {
-    const m = materialLodi(this.sd, BARVA.nikdo, this.sumTex, this.plechy, { nadech: 0.25, okraj: 0.3, jas: 1.3, svetla: 0.22, detail: true, kvalita })
+    const m = materialLodi(this.sd, BARVA.nikdo, this.sumTex, this.plechy, { nadech: 0.25, okraj: 0.3, jas: 0.95, svetla: 0.22, detail: true, kvalita })
     m.uniforms.uStrana.value = this.barva
     for (const d of this.dily) for (const x of d.davka) x.sit.material = m
     this.mat?.dispose(); this.mat = m

@@ -37,6 +37,6 @@ const vzduch = (R: number, K: number, m: number[], p: number[], o: number[], h: 
   const f = (a: number[]) => a.map((x) => (x * 1e-6 * R) / K) as [number, number, number], v = (x: number) => (x / R) * K
   return { molekuly: f(m), prach: f(p), pohlceni: f(o), hMolekul: v(h[0]), hPrachu: v(h[1]), hPohlceni: v(h[2]), sirkaPohlceni: v(h[3]), strop: v(strop), g }
 }
-export const VZDUCH_ZEME = vzduch(6.371e6, 1.45, [5.8, 13.56, 33.1], [4, 4, 4], [0.65, 1.88, 0.085], [8000, 1200, 25000, 15000], 72000, 0.78)
+export const VZDUCH_ZEME = vzduch(6.371e6, 1.45, [5.8, 13.56, 33.1], [4, 4, 4], [0.36, 0.85, 0.05], [8000, 1200, 25000, 15000], 72000, 0.78)
 /** Mars: řídký vzduch, jemný prach. Modrou propouští dopředu, zbytek nebe barví do okrova. */
 export const VZDUCH_MARS = vzduch(3.39e6, 1.25, [0.12, 0.28, 0.62], [4.6, 3.9, 3.1], [0.3, 1.0, 1.9], [11000, 8500, 12000, 16000], 60000, 0.66)

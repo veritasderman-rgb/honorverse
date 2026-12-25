@@ -22,8 +22,8 @@ export interface DataTridy {
   model: Record<'hrac' | 'souper', string>
 }
 export const TRIDY: Record<Trida, DataTridy> = {
-  stihaci:    { jmeno: 'Stíhači', jednotne: 'stíhač', popis: 'Rychlý roj. Zaměstná torpédovce a dobije zlomené, fregaty ho sundají.', let: 430, dosah: 150, zbran: 'delo', sila: 1.2, trup: 8, odboj: 0.5, delka: 5, rozestup: 9, otaceni: 30, interval: 1, model: { hrac: 'salupa', souper: 'korzar' } },
-  fregaty:    { jmeno: 'Fregaty', jednotne: 'fregata', popis: 'Štít flotily. Kosí stíhače a sestřeluje torpéda svazu, který kryje.', let: 330, dosah: 250, zbran: 'flak', sila: 1.7, trup: 17, odboj: 3, delka: 9, rozestup: 14, otaceni: 15, interval: 1, model: { hrac: 'vichr', souper: 'cadiz' } },
+  stihaci:    { jmeno: 'Stíhači', jednotne: 'stíhač', popis: 'Rychlý roj. Zaměstná torpédovce a dobije zlomené, fregaty ho sundají.', let: 430, dosah: 150, zbran: 'delo', sila: 1.5, trup: 10, odboj: 0.5, delka: 5, rozestup: 9, otaceni: 30, interval: 1, model: { hrac: 'salupa', souper: 'korzar' } },
+  fregaty:    { jmeno: 'Fregaty', jednotne: 'fregata', popis: 'Štít flotily. Kosí stíhače a sestřeluje torpéda svazu, který kryje.', let: 330, dosah: 250, zbran: 'flak', sila: 1.6, trup: 16, odboj: 3, delka: 9, rozestup: 14, otaceni: 15, interval: 1, model: { hrac: 'vichr', souper: 'cadiz' } },
   torpedovci: { jmeno: 'Torpédovci', jednotne: 'torpédovec', popis: 'Křehcí zabijáci velkých lodí. Salva letí několik sekund a dá se sestřelit.', let: 300, dosah: 400, zbran: 'torpedo', sila: 5.5, trup: 13, odboj: 0.2, delka: 9, rozestup: 14, otaceni: 12, interval: 5.5, model: { hrac: 'sokol', souper: 'sevilla' } },
   krizniky:   { jmeno: 'Křižníky', jednotne: 'křižník', popis: 'Páteř linie. Umí všechno, nic nejlíp.', let: 230, dosah: 420, zbran: 'paprsek', sila: 1.6, trup: 19, odboj: 1, delka: 16, rozestup: 21, otaceni: 9, interval: 1.5, model: { hrac: 'praporec', souper: 'burgos' } },
   bitevni:    { jmeno: 'Bitevní lodě', jednotne: 'bitevní loď', popis: 'Pomalé pevnosti s největším dostřelem. Boky a záda musí někdo hlídat.', let: 140, dosah: 560, zbran: 'paprsek', sila: 5.7, trup: 80, odboj: 3, delka: 34, rozestup: 46, otaceni: 5, interval: 2, model: { hrac: 'vladar', souper: 'aragon' } },
@@ -41,9 +41,9 @@ export const POLE = { zasah: 0.6, let: 0.65 }      // svaz v asteroidech: kolik 
 export const KRYT = { dosah: 170, podil: 0.35 }    // kryjící svaz přebírá díl palby
 export const TORPEDO = { rychlost: 85, odpor: 2.7 }
 export const HONBA = 1.8                   // stíhači proti utíkajícím
-export const PRULOM = { dosah: 170, moralka: 1.6 } // kužel zblízka, morálka za sekundu
-export const MORALKA = { start: 90, ztraty: 165, slabina: 1.5, drzet: 0.75, soused: 10, vlajkova: 25, vlajkovySvaz: 0.6, stanice: 0.7, uVlajky: 0.6, klid: 0.5 }
-export const STANICE = { polomer: 180, tempo: 3.5, dosah: 340, sila: 18, oprava: 0.005, posily: 2, posilyDil: 0.5, body: 0.1 }
+export const PRULOM = { dosah: 170, moralka: 2.0 } // kužel zblízka, morálka za sekundu
+export const MORALKA = { start: 90, ztraty: 145, slabina: 1.5, drzet: 0.75, soused: 10, vlajkova: 25, vlajkovySvaz: 0.3, stanice: 0.7, uVlajky: 0.6, klid: 0.5 }
+export const STANICE = { polomer: 180, tempo: 3.5, dosah: 260, sila: 6, oprava: 0.004, posily: 2, posilyDil: 0.25, body: 0.05 }
 
 /** Flotila, které v boji zbývá méně než tenhle díl původního trupu, se rozprchne a bitva končí. */
 export const ROZPRASENI = 0.25
@@ -60,9 +60,9 @@ export const UCINNOST: Record<Trida, Record<Trida, number>> = {
 export interface DataFormace { jmeno: string; popis: string; rychlost: number; palba: Record<Smer, number>; dostava: Record<Smer, number>; /** odstrašení: úbytek morálky cíle při útoku zblízka */ prulom: number; /** násobek sestřelování torpéd */ odboj: number; /** násobek ztráty morálky */ drzi: number }
 /** palba = kolik svaz pálí tím směrem, dostava = násobek poškození z toho směru */
 export const FORMACE: Record<Formace, DataFormace> = {
-  stena:    { jmeno: 'Stěna',    popis: 'Nejvíc palby dopředu. Shora, zdola a z boku jde střela podél celé řady.', rychlost: 0.9, palba: { celo: 1.5, bok: 0.4, zad: 0.1, shora: 0.35, zdola: 0.35 }, dostava: { celo: 0.75, bok: 1.7, zad: 1.9, shora: 2.2, zdola: 2.2 }, prulom: 0, odboj: 1, drzi: 1 },
-  kuzel:    { jmeno: 'Kužel',    popis: 'Rychlý průraz. Zblízka láme morálku, ale záda má holá.', rychlost: 1.25, palba: { celo: 1.0, bok: 0.6, zad: 0.1, shora: 0.6, zdola: 0.6 }, dostava: { celo: 0.85, bok: 1.3, zad: 2.1, shora: 1.35, zdola: 1.35 }, prulom: 1, odboj: 0.8, drzi: 1 },
-  koule:    { jmeno: 'Koule',    popis: 'Nemá slabou stranu a kryje sousedy. Pálí slabě.', rychlost: 0.75, palba: { celo: 0.8, bok: 0.8, zad: 0.8, shora: 0.8, zdola: 0.8 }, dostava: { celo: 0.8, bok: 0.8, zad: 0.8, shora: 0.8, zdola: 0.8 }, prulom: 0, odboj: 1.6, drzi: 0.8 },
+  stena:    { jmeno: 'Stěna',    popis: 'Nejvíc palby dopředu. Shora, zdola a z boku jde střela podél celé řady.', rychlost: 0.9, palba: { celo: 1.6, bok: 0.4, zad: 0.1, shora: 0.35, zdola: 0.35 }, dostava: { celo: 0.75, bok: 1.7, zad: 1.9, shora: 2.2, zdola: 2.2 }, prulom: 0, odboj: 1, drzi: 1 },
+  kuzel:    { jmeno: 'Kužel',    popis: 'Rychlý průraz. Zblízka láme morálku, ale záda má holá.', rychlost: 1.25, palba: { celo: 1.05, bok: 0.6, zad: 0.1, shora: 0.6, zdola: 0.6 }, dostava: { celo: 0.85, bok: 1.3, zad: 2.1, shora: 1.35, zdola: 1.35 }, prulom: 1, odboj: 0.8, drzi: 1 },
+  koule:    { jmeno: 'Koule',    popis: 'Nemá slabou stranu a kryje sousedy. Pálí slabě.', rychlost: 0.75, palba: { celo: 0.73, bok: 0.73, zad: 0.73, shora: 0.73, zdola: 0.73 }, dostava: { celo: 0.8, bok: 0.8, zad: 0.8, shora: 0.8, zdola: 0.8 }, prulom: 0, odboj: 1.6, drzi: 0.8 },
   rozptyl:  { jmeno: 'Rozptyl',  popis: 'Salvy prolétají mezerami. Svaz se ale hůř drží pohromadě.', rychlost: 1.0, palba: { celo: 0.7, bok: 0.7, zad: 0.45, shora: 0.7, zdola: 0.7 }, dostava: { celo: 0.7, bok: 0.7, zad: 0.9, shora: 0.7, zdola: 0.7 }, prulom: 0, odboj: 0.8, drzi: 1.25 },
 }
 export const POSTOJE: Record<Postoj, { jmeno: string; popis: string }> = {

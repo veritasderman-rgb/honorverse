@@ -28,10 +28,12 @@ export const pocetLodi = (trida: Trida, velikost: Velikost) => Math.max(3, Math.
 const MISTA: Record<Trida, [number, Hladina, number][]> = {
   krizniky: [[-150, 0, 330], [150, 0, 330], [0, 1, 360], [0, -1, 360]],
   bitevni: [[0, 0, 470], [-200, 0, 490]],
-  fregaty: [[0, 0, 300], [210, 0, 480], [-330, 0, 400]],
+  fregaty: [[0, 0, 330], [210, 0, 480], [-330, 0, 400]],
   torpedovci: [[190, -1, 420], [-190, -1, 420], [0, 1, 500]],
   stihaci: [[-400, 1, 330], [400, 0, 330], [400, 1, 420], [-400, -1, 420]],
 }
+/** O kolik blíž začínají flotily, aby se v 1. kole už bojovalo (naměřeno, viz docs/DUKAZ.md). */
+const BLIZ: Record<Velikost, number> = { sarvatka: 95, bitva: 90, velkobitva: 55, armagedon: 95 }
 const FORMACE_START: Record<Trida, Formace> = { krizniky: 'stena', bitevni: 'stena', fregaty: 'koule', torpedovci: 'rozptyl', stihaci: 'kuzel' }
 
 function flotila(strana: Strana, sestava: Trida[], n: NastaveniBitvy, posun: (trida: Trida, poradi: number) => [number, number]): Svaz[] {
@@ -43,7 +45,8 @@ function flotila(strana: Strana, sestava: Trida[], n: NastaveniBitvy, posun: (tr
     const p = poradi[trida] ?? 0
     poradi[trida] = p + 1
     const mista = MISTA[trida]
-    const [mx, hladina, mz] = mista[p % mista.length]
+    // křižníková vlajková začíná ve druhé řadě, aby malá bitva neskončila hned
+    const [mx, hladina, mz] = i === vlajka && trida === 'krizniky' ? [-60, 0 as Hladina, 440] : mista[p % mista.length]
     const [ox, oz] = posun(trida, p)
     const navic = Math.floor(p / mista.length) * 90
     const jmeno = volneJmeno(strana, trida, jmena)
@@ -51,7 +54,7 @@ function flotila(strana: Strana, sestava: Trida[], n: NastaveniBitvy, posun: (tr
     return {
       id: `${strana === 'hrac' ? 'h' : 's'}${i + 1}`, strana, jmeno, trida, vlajkova: i === vlajka,
       lode: new Array<number>(pocetLodi(trida, n.velikost)).fill(1),
-      poloha: [z * (mx + ox + navic), hladina * VYSKA_HLADINY, z * Math.min(700, mz + oz + navic * 0.5)] as Vec3,
+      poloha: [z * (mx + ox + navic), hladina * VYSKA_HLADINY, z * Math.min(700, mz - BLIZ[n.velikost] + oz + navic * 0.5)] as Vec3,
       hladina, celo: [0, 0, -z] as Vec3, formace: FORMACE_START[trida], moralka: MORALKA.start, stav: 'boj' as const, prilet: 0,
     }
   })

@@ -9,7 +9,7 @@ import { BARVA, type Sdilene } from '../sdilene'
 import { mistaFormace, polomerFormace, sum } from './formace'
 import type { Stiny } from '../svet/stiny'
 import { Davka, materialLodi, materialStinu } from './material'
-import { Modely, nahradniLod } from './modely'
+import { Modely, nahradniLod, najdiTrysky } from './modely'
 import type { Cary } from '../boj/cary'
 
 /** Jak moc loď natáčí příď do směru vlastního letu a jak rychle dohání své místo. */
@@ -36,6 +36,8 @@ interface Vrak { svaz: SvazScena; lod: number; rez: number; p: T.Vector3; v: T.V
 const v1 = new T.Vector3(), v2 = new T.Vector3(), q1 = new T.Quaternion(), m4 = new T.Matrix4(), koule = new T.Sphere()
 const PRAH = [170, 44, 13]                  // px délky lodi pro LOD0, 1, 2; pod BOD jen světlo
 const BOD = 3.2
+/** dlaždic plechu na délku lodi */
+const DLAZDIC: Record<Trida, number> = { stihaci: 2.2, fregaty: 2.6, torpedovci: 2.6, krizniky: 4, bitevni: 6 }
 /** velké lodě stojí těsněji, zvětšují se méně, aby se neprotnuly */
 const ZVETSENI: Record<Trida, number> = { stihaci: 1, fregaty: 0.95, torpedovci: 0.95, krizniky: 0.8, bitevni: 0.45 }
 const STROP = [[2, 34, 260], [5, 90, 520], [16, 230, 1100]] as const   // podle kvality: nejvýš lodí v LOD0, 1, 2
@@ -62,6 +64,8 @@ export class Flotila {
   private mat!: Record<Strana, [T.ShaderMaterial, T.ShaderMaterial]>
   /** poslední zásah: místo v osách lodi a žár */
   Z = new Float32Array(0)
+  /** ústí trysek a jejich těžiště [x, y, z, celkový poloměr] podle modelu */
+  private trysky = new Map<string, { usti: number[][]; stred: number[] }>()
   private stinove = new Map<string, Davka>(); private matStin = materialStinu()
   private prah = [...PRAH]
   private frustum = new T.Frustum()
@@ -69,13 +73,13 @@ export class Flotila {
   /** zvětšení malých lodí v dálce, ať je formace čitelná */
   zvetseni = 1
 
-  constructor(private sd: Sdilene, private modely: Modely, private sumTex: T.Texture, private plechy: { value: T.Texture }, private zare: Cary, private stiny: Stiny, kvalita: number) {
+  constructor(private sd: Sdilene, private modely: Modely, private sumTex: T.Texture, private plechy: Record<Strana, { value: T.Texture }>, private zare: Cary, private stiny: Stiny, kvalita: number) {
     this.nastavKvalitu(kvalita)
     this.skupina.matrixAutoUpdate = false
   }
 
   nastavKvalitu(kvalita: number) {
-    const stary = this.mat, m = (s: Strana, detail: boolean) => materialLodi(this.sd, BARVA[s], this.sumTex, this.plechy, { detail, kvalita, jas: 0.72 })
+    const stary = this.mat, m = (s: Strana, detail: boolean) => materialLodi(this.sd, BARVA[s], this.sumTex, this.plechy[s], { detail, kvalita, jas: 0.6 })
     this.mat = { hrac: [m('hrac', true), m('hrac', false)], souper: [m('souper', true), m('souper', false)] }
     for (const [k, d] of this.davky) d.forEach((x, l) => { x.sit.material = this.mat[k.endsWith('hrac') ? 'hrac' : 'souper'][l < 2 ? 0 : 1] })
     if (stary) for (const p of Object.values(stary)) for (const x of p) x.dispose()
@@ -347,7 +351,7 @@ export class Flotila {
     for (const s of this.svazy) {
       if (s.vid <= 0.001) continue
       const zvM = 1 + (this.zvetseni - 1) * ZVETSENI[s.trida]
-      const davky = this.davky.get(s.trida + s.strana), hrac = s.strana === 'hrac'
+      const davky = this.davky.get(s.trida + s.strana), trysky = this.trysky.get(s.trida + s.strana), hrac = s.strana === 'hrac'
       const cr = hrac ? 0.42 : 1.0, cg = hrac ? 0.78 : 0.42, cb = hrac ? 1.0 : 0.2
       // protažení při skoku do prostoru a z něj
       const e = s.vid, prot = e < 1 ? 1 + (1 - e) * (1 - e) * 14 : 1, zm = e < 1 ? Math.min(1, e * 3) : 1
@@ -369,7 +373,16 @@ export class Flotila {
           this.zare.pridej(x + fx * M * 0.3, y + fy * M * 0.3, z + fz * M * 0.3, x - fx * M * 0.5, y - fy * M * 0.5, z - fz * M * 0.5, M * 0.12, cr, cg, cb, 0.9 * zm)
           continue
         }
-        this.zare.pridej(x - fx * o, y - fy * o, z - fz * o, x - fx * (o + dl), y - fy * (o + dl), z - fz * (o + dl), sirka, cr, cg, cb, (0.35 + 0.4 * tah) * zm, this.S[j])
+        if (trysky) {
+          // zblízka kužel z každé trysky, v dálce jeden společný
+          const u = px > 60 ? trysky.usti : null, n = u ? u.length : 1
+          for (let k = 0; k < n; k++) {
+            const t = u ? u[k] : trysky.stred
+            q1.set(qx, qy, qz, qw); v1.set(t[0] * M, t[1] * M, t[2] * M * prot).applyQuaternion(q1)
+            const ax = x + v1.x, ay = y + v1.y, az = z + v1.z, w = t[3] * M * (u ? 0.95 : 1.1), d = u ? Math.min(dl, w * (3.5 + 5.5 * tah)) + (prot - 1) * M * 0.2 : dl
+            this.zare.pridej(ax, ay, az, ax - fx * d, ay - fy * d, az - fz * d, w, cr, cg, cb, (0.35 + 0.4 * tah) * zm * (u ? 0.8 : 1), this.S[j] + k * 0.13)
+          }
+        } else this.zare.pridej(x - fx * o, y - fy * o, z - fz * o, x - fx * (o + dl), y - fy * (o + dl), z - fz * (o + dl), sirka, cr, cg, cb, (0.35 + 0.4 * tah) * zm, this.S[j])
         if (!davky) continue
         // hystereze: do podrobnějšího stupně až s rezervou
         const l0 = this.lodLod[j]
@@ -381,7 +394,7 @@ export class Flotila {
         D[a] = x; D[a + 1] = y; D[a + 2] = z; D[a + 3] = M
         D[a + 4] = qx; D[a + 5] = qy; D[a + 6] = qz; D[a + 7] = qw
         D[a + 8] = 1 - this.trup[j]; D[a + 9] = this.zar[j]; D[a + 10] = 0; D[a + 11] = this.S[j]
-        D[a + 12] = prot; D[a + 13] = tah; D[a + 14] = Math.max(1, s.delka / 9); D[a + 15] = 1
+        D[a + 12] = prot; D[a + 13] = tah; D[a + 14] = DLAZDIC[s.trida]; D[a + 15] = 1
         D[a + 16] = this.Z[k4]; D[a + 17] = this.Z[k4 + 1]; D[a + 18] = this.Z[k4 + 2]; D[a + 19] = this.Z[k4 + 3]
       }
     }
@@ -398,7 +411,7 @@ export class Flotila {
       D[a] = w.p.x; D[a + 1] = w.p.y; D[a + 2] = w.p.z; D[a + 3] = w.meritko
       D[a + 4] = w.q.x; D[a + 5] = w.q.y; D[a + 6] = w.q.z; D[a + 7] = w.q.w
       D[a + 8] = 1; D[a + 9] = 0.05 + 0.95 * Math.exp(-st * 0.35); D[a + 10] = w.rez; D[a + 11] = this.S[w.svaz.start + w.lod]
-      D[a + 12] = 1; D[a + 13] = 0; D[a + 14] = Math.max(1, w.meritko / 9); D[a + 15] = 0.12; D[a + 16] = D[a + 17] = D[a + 18] = D[a + 19] = 0
+      D[a + 12] = 1; D[a + 13] = 0; D[a + 14] = DLAZDIC[w.svaz.trida]; D[a + 15] = 0.12; D[a + 16] = D[a + 17] = D[a + 18] = D[a + 19] = 0
     }
     if (this.stiny.zapnuto) this.vrhni()
     // prahy se samy posouvají, aby počet podrobných lodí nepřerostl strop
@@ -467,6 +480,13 @@ export class Flotila {
         const g = await this.modely.lod(jmeno, l)
         if (g) { d![l].zaklad(g); if (l === 1 && !d![0].sit.userData.vlastni) d![0].zaklad(g) }
         if (g && l === (s.trida === 'bitevni' || s.trida === 'krizniky' ? 2 : 3)) this.stinove.get(klic)!.zaklad(g)
+        if (l === 1 && g) {
+          const u = najdiTrysky(g)
+          if (u.length) {
+            const w = u.reduce((a, t) => a + t[3] * t[3], 0), st = [0, 1, 2].map((k) => u.reduce((a, t) => a + t[k] * t[3] * t[3], 0) / w)
+            this.trysky.set(klic, { usti: u, stred: [...st, Math.min(0.11, Math.sqrt(w))] })
+          }
+        }
         if (l === 0 && g) d![0].sit.userData.vlastni = true
       }
       await Promise.all([3, 2, 1].map((l) => nacti(l).then(() => postup?.(++hotovo / celkem))))

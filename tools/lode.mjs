@@ -4,13 +4,13 @@ import { latka, mat4, mich, Trup } from './stavebnice.mjs'
 
 const SPOL = {
   okna: latka([1, 0.72, 0.38], { s: 0.6 }), oknaDalka: latka([0.95, 0.66, 0.36], { s: 0.28 }),
-  svetlo: latka([1, 0.09, 0.04], { s: 0.7 }), zhav: latka([0.32, 0.2, 0.15], { k: 0.8, t: 1 }),
+  svetlo: latka([1, 0.09, 0.04], { s: 0.7 }),
 }
 export const PALETA = {
   hrac: { ...SPOL, trup: latka([0.345, 0.37, 0.40]), trup2: latka([0.20, 0.215, 0.24]), tma: latka([0.062, 0.068, 0.08], { k: 0.35 }), kov: latka([0.20, 0.205, 0.215], { k: 1 }), spara: latka([0.022, 0.025, 0.03]),
-    znak: latka([0.42, 0.43, 0.44], { m: 1 }), motor: latka([0.32, 0.68, 1], { s: 1, t: 1 }), motorStred: latka([0.8, 0.95, 1], { s: 1, t: 1 }) },
+    znak: latka([0.42, 0.43, 0.44], { m: 1 }), zhav: latka([0.16, 0.36, 0.62], { s: 0.45, t: 1 }), motor: latka([0.32, 0.68, 1], { s: 1, t: 1 }), motorStred: latka([0.8, 0.95, 1], { s: 1, t: 1 }) },
   souper: { ...SPOL, trup: latka([0.36, 0.305, 0.235]), trup2: latka([0.215, 0.175, 0.13]), tma: latka([0.07, 0.056, 0.046], { k: 0.35 }), kov: latka([0.22, 0.17, 0.125], { k: 1 }), spara: latka([0.026, 0.021, 0.017]),
-    znak: latka([0.40, 0.36, 0.32], { m: 1 }), motor: latka([1, 0.42, 0.1], { s: 1, t: 1 }), motorStred: latka([1, 0.82, 0.5], { s: 1, t: 1 }) },
+    znak: latka([0.40, 0.36, 0.32], { m: 1 }), zhav: latka([0.6, 0.2, 0.06], { s: 0.45, t: 1 }), motor: latka([1, 0.42, 0.1], { s: 1, t: 1 }), motorStred: latka([1, 0.82, 0.5], { s: 1, t: 1 }) },
 }
 
 /* ------------------------------------------------------------------ společné díly */
@@ -30,6 +30,7 @@ const stylH = (S, pruhy = [], o = {}) => (j, i, z) => {
 /** Nástavba: klín s kolmými boky, vpředu zkosený. */
 function blok(S, z0, z1, w, y, h, o = {}) {
   if (S.u > 2 && !o.dalka) return; if (S.u > 1 && o.jen1) return
+  if (S.u > 2) return S.kvadr([0, y + h / 2, (z0 + z1) / 2], [w * 1.9, h, z1 - z0], S.L.trup, { zuz: [0.7, 0.55], posun: (z1 - z0) * 0.12 })
   const wz = o.wz ?? w, n = o.nabeh ?? h * 0.9, zu = o.zu ?? 0.78, pr = o.pr ?? 0.25
   const rez = (z, w, v) => ({ z, p: [[w * zu, y + v], [w, y + v * 0.45], [w, y - (o.dolu ?? 0.004)]] })
   const t = new Trup(S, [rez(z0, w * 0.82, h * pr), rez(z0 + n, w, h), ...(o.stred ? [rez(o.stred, mich(w, wz, 0.5), h)] : []), rez(z1, wz, h * (o.zad ?? 1))], { styl: (j, i) => ({ l: o.l ?? S.L.trup, plat: o.plat ?? 0.030, okna: j === 1 || j === 0 ? o.okna ?? 0.35 : 0, krupky: 0.07, m: o.m?.(j, i) ? 1 : 0 }) })
@@ -61,7 +62,7 @@ export function vladar(S) {
       if (S.u < 2) { S.kvadr([0, 0, -0.503], [0.006, 0.006, 0.01], L.kov); prichytky(S, b, -0.36, -0.26, 0, 3) }
     })
   })
-  if (S.u < 3) S.otocne([0, 0.002, -0.475], S.u ? [[0, 0], [0, 0.017], [0.22, 0.02]] : [[0.05, 0, L.motorStred], [0.02, 0.008, L.spara], [0, 0.0125, L.tma], [0, 0.018], [0.015, 0.018], [0.018, 0.0145], [0.05, 0.0145], [0.053, 0.019], [0.066, 0.019], [0.07, 0.015], [0.1, 0.015], [0.103, 0.020], [0.118, 0.020], [0.122, 0.0165], [0.16, 0.0165], [0.163, 0.022], [0.25, 0.024]], 18, L.kov)
+  if (S.u < 2) S.otocne([0, 0.002, -0.475], S.u ? [[0, 0], [0, 0.017], [0.22, 0.02]] : [[0.05, 0, L.motorStred], [0.02, 0.008, L.spara], [0, 0.0125, L.tma], [0, 0.018], [0.015, 0.018], [0.018, 0.0145], [0.05, 0.0145], [0.053, 0.019], [0.066, 0.019], [0.07, 0.015], [0.1, 0.015], [0.103, 0.020], [0.118, 0.020], [0.122, 0.0165], [0.16, 0.0165], [0.163, 0.022], [0.25, 0.024]], 18, L.kov)
   // hřbet: stupňovitá nástavba a věž
   const y = t.vrch(0.1)
   blok(S, -0.02, 0.40, 0.066, 0.066, 0.026, { jen1: 1, okna: 0.5, nabeh: 0.05, wz: 0.074 })
@@ -86,12 +87,12 @@ export function vladar(S) {
     const P = S.L; void P
     for (let i = 0; i < s.rezy.length - 1; i++) { const [a, b] = [s.rezy[i], s.rezy[i + 1]]; for (let j = 0; j < 3; j++) S.platy([...b.p[j + 1], b.z], [...a.p[j + 1], a.z], [...a.p[j], a.z], [...b.p[j], b.z], { plat: 0.036, m: i === 0 && j === 1 ? 1 : 0, krupky: 0.08 }) }
     for (const [k, zn] of [[0, 1], [s.rezy.length - 1, 0]]) { const r = s.rezy[k], q = r.p.map(p => [...p, r.z]); S.plocha(zn ? q.reverse() : q, L.trup2) }
-    if (S.u < 2) for (let i = 0; i < 5; i++) S.v(mat4([0.160, -0.003, 0.165 + i * 0.027], [0, 0, -Math.PI / 2]), () => S.u ? S.kvadr([0, 0.004, 0], [0.012, 0.01, 0.012], L.kov) : (S.kvadr([0, 0.0025, 0], [0.024, 0.005, 0.02], L.trup2, { sraz: 0.3 }), S.v(mat4([0, 0.005, 0], [0, -Math.PI / 2, 0]), () => S.vez([0, 0, 0], 0.0075, { hl: 1, kal: 0.2, dl: 2.4 }))))
+    if (S.u < 2) for (let i = 0; i < 5; i++) S.v(mat4([0.160, -0.003, 0.165 + i * 0.027], [0, 0, -Math.PI / 2]), () => S.u ? S.kvadr([0, 0.004, 0], [0.012, 0.01, 0.012], L.kov) : S.kasemat(0.0085))
   })
   // raketové šachty na ramenou, drobné věžičky, technika
   if (S.u < 2) S.zrcadlo(() => {
     for (let a = 0; a < (S.u ? 1 : 6); a++) for (let b = 0; b < (S.u ? 1 : 2); b++) naTrup(S, t, -0.21 + a * 0.0145, 0, 0.35 + b * 0.32, () => S.u ? S.kvadr([0, 0.002, 0.035], [0.02, 0.003, 0.08], L.tma) : (S.kvadr([0, 0.0022, 0], [0.0125, 0.0045, 0.0125], L.trup2, { sraz: 0.12 }), S.kvadr([0, 0.0048, 0], [0.008, 0.0012, 0.008], L.znak)))
-    prichytky(S, t, -0.13, 0.31, 1, 8, 0.25); prichytky(S, t, -0.18, 0.38, 6, 8, 0.4)
+    prichytky(S, t, -0.13, 0.31, 1, 7, 0.25); prichytky(S, t, -0.18, 0.38, 6, 6, 0.4)
   })
   paluba(S, t, 0.335, 0.39, 0.11, 24); S.v(mat4([0, 0.093, 0.075]), () => S.technika(0.09, 0.05, 14))
   // záď: 4 velké trysky, 4 malé, stabilizátory
@@ -138,7 +139,7 @@ export function praporec(S) {
       for (let a = 0; a < (S.u ? 1 : 8); a++) naTrup(S, t, 0.30 + a * 0.0135, 0, 0.5, () => S.u ? S.kvadr([0, 0.002, 0.045], [0.012, 0.003, 0.09], L.tma) : (S.kvadr([0, 0.002, 0], [0.013, 0.004, 0.0115], L.trup2, { sraz: 0.12 }), S.kvadr([0, 0.0044, 0], [0.0085, 0.001, 0.0075], L.znak))) }
   })
   paluba(S, t, -0.05, 0.015, 0.05, 14); S.v(mat4([0, 0.066, 0.045]), () => S.technika(0.05, 0.03, 8)); S.v(mat4([0, 0.090, 0.305]), () => S.technika(0.034, 0.06, 14))
-  S.zrcadlo(() => { S.tryska([0.054, 0.002, 0.415], 0.0265, { d: 2.7 }); if (S.u < 3) S.tryska([0.0, 0.0, 0], 0, {}) })
+  S.zrcadlo(() => S.tryska([0.054, 0.002, 0.415], 0.0265, { d: 2.7 }))
   S.tryska([0, 0.020, 0.415], 0.0205, { d: 2.4 }); if (S.u < 3) S.tryska([0, -0.026, 0.415], 0.0175, { d: 2.4 })
 }
 /** Boční hřeben s kasematy (volat v zrcadle). */
@@ -146,7 +147,7 @@ function gondolaBok(S, x, y, z0, z1) {
   const L = S.L, n = S.u ? 1 : Math.round((z1 - z0) / 0.034)
   S.v(mat4([x, y, (z0 + z1) / 2], [0, 0, -Math.PI / 2]), () => {
     S.kvadr([0, 0.006, 0], [0.026, 0.014, z1 - z0], L.trup2, { zuz: [0.7, 0.9], sraz: 0.1 })
-    if (S.u < 2) for (let i = 0; i < n; i++) S.v(mat4([0, 0.0125, ((i + 0.5) / n - 0.5) * (z1 - z0) * 0.86], [0, -Math.PI / 2, 0]), () => S.u ? null : S.vez([0, 0, 0], 0.0085, { hl: 1, kal: 0.2, dl: 2.4 }))
+    if (S.u < 2) for (let i = 0; i < n; i++) S.v(mat4([0, 0.010, ((i + 0.5) / n - 0.5) * (z1 - z0) * 0.86]), () => S.u ? null : S.kasemat(0.0075))
   })
 }
 
@@ -161,7 +162,7 @@ export function vichr(S) {
   S.zrcadlo(() => {
     const X = 0.20
     for (const z of [-0.08, 0.20]) S.v(mat4([0.135, 0, z]), () => { S.kvadr([0, 0, 0], [0.15, 0.026, 0.075], L.trup2, { sraz: 0.15, dno: true }); if (!S.u) { S.v(mat4([0, 0.013, 0]), () => S.technika(0.11, 0.06, 10)); S.v(mat4([0, -0.013, 0], [Math.PI, 0, 0]), () => S.technika(0.11, 0.06, 8)) } })
-    const d = new Trup(S, [[-0.30, 0.006, 0.030], [-0.20, 0.016, 0.085], [-0.165, 0.018, 0.092], [-0.13, 0.019, 0.098], [0.22, 0.019, 0.098], [0.36, 0.013, 0.060]].map(([z, w, h], i) => ({ z, u: [2, 2, 1, 1, 3, 2][i], p: [[w * 0.5, h], [w, h * 0.8], [w, h * 0.1], [w, -h * 0.55], [w * 0.5, -h * 0.75]] })), { body: { 2: [0, 1, 3, 4], 3: [0, 4] }, styl: (j, i) => ({ plat: 0.05, zdvih: 0.003, m: i === 2 || i === 'x' ? 1 : 0, krupky: 0.04 }) })
+    const d = new Trup(S, [[-0.30, 0.006, 0.030], [-0.20, 0.016, 0.085], [-0.165, 0.018, 0.092], [-0.13, 0.019, 0.098], [0.22, 0.019, 0.098], [0.36, 0.013, 0.060]].map(([z, w, h], i) => ({ z, u: [2, 2, 1, 1, 2, 2][i], p: [[w * 0.5, h], [w, h * 0.8], [w, h * 0.1], [w, -h * 0.55], [w * 0.5, -h * 0.75]] })), { body: { 2: [0, 1, 3, 4], 3: [0, 4] }, styl: (j, i) => ({ plat: 0.05, zdvih: 0.003, m: i === 2 || i === 'x' ? 1 : 0, krupky: 0.04 }) })
     S.v(mat4([X, 0.004, 0]), () => { d.postav(); if (S.u < 2) { for (const [z, y] of [[-0.10, 1], [0.02, 1], [0.14, 1]]) S.v(mat4([0, 0.098, z]), () => S.vezicka([0, 0, 0], 0.013)); S.v(mat4([0, 0, 0], [0, 0, Math.PI]), () => { for (const z of [-0.06, 0.12]) S.vezicka([0, 0.073, z], 0.013) }); S.antena([0, 0.095, 0.21], 0.07) } })
     S.tryska([X, 0.006, 0.345], 0.026, { d: 2.4 })
     if (S.u < 2) { prichytky(S, t, -0.26, 0.05, 1, 3, 0.3, 0.012); prichytky(S, t, -0.2, 0.3, 6, 4, 0.4, 0.012) }
@@ -180,7 +181,7 @@ export function sokol(S) {
   S.zrcadlo(() => {
     // roura: opláštěné torpédomety s čtyřmi ústími
     S.v(mat4([0.128, -0.006, 0]), () => {
-      const g = new Trup(S, [[-0.5, 0.036, 0.040], [-0.47, 0.043, 0.048], [-0.36, 0.043, 0.048], [-0.32, 0.043, 0.048], [-0.10, 0.044, 0.050], [0.12, 0.044, 0.050], [0.26, 0.026, 0.028]].map(([z, w, h], i) => ({ z, u: [2, 2, 0, 1, 2, 3, 2][i], p: [[w * 0.6, h], [w, h * 0.55], [w, -h * 0.55], [w * 0.6, -h]] })), { body: { 3: [0, 3] }, styl: (j, i) => ({ plat: 0.042, m: i === 2 ? 1 : 0, l: i === 'pred' ? L.tma : j > 1 ? L.trup2 : L.trup, krupky: i === 'pred' ? 0 : 0.08, zebra: i === 'pred' ? 0 : 0.08 }) })
+      const g = new Trup(S, [[-0.5, 0.036, 0.040], [-0.47, 0.043, 0.048], [-0.36, 0.043, 0.048], [-0.32, 0.043, 0.048], [-0.10, 0.044, 0.050], [0.12, 0.044, 0.050], [0.26, 0.026, 0.028]].map(([z, w, h], i) => ({ z, u: [2, 2, 0, 1, 2, 2, 2][i], p: [[w * 0.6, h], [w, h * 0.55], [w, -h * 0.55], [w * 0.6, -h]] })), { body: { 3: [0, 3] }, styl: (j, i) => ({ plat: 0.042, m: i === 2 ? 1 : 0, l: i === 'pred' ? L.tma : j > 1 ? L.trup2 : L.trup, krupky: i === 'pred' ? 0 : 0.08, zebra: i === 'pred' ? 0 : 0.08 }) })
       g.postav()
       if (S.u < 2) for (const [x, y] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) S.otocne([x * 0.0165, y * 0.0195, -0.504], S.u ? [[0, 0], [0, 0.012], [0.006, 0.013]] : [[0.02, 0, L.svetlo], [0.02, 0.0035, L.tma], [0.028, 0.0125, L.spara], [0, 0.0128, L.kov], [0, 0.0155], [0.008, 0.016]], 14, S.u ? L.spara : L.kov)
       if (!S.u) { for (let i = 0; i < 6; i++) { g.zebro(-0.29 + i * 0.05, 0.010, 0.005, L.trup2) } S.v(mat4([0, 0.05, 0.03]), () => S.technika(0.04, 0.12, 14)) }
@@ -224,7 +225,7 @@ const E6 = (z, w, h, b, o = {}) => ({ z, u: o.u, p: [[w * (o.d ?? 0.78), (o.y ??
 const BODY6 = { 2: [0, 1, 4, 5], 3: [0, 1, 5] }
 const stylE = (S, pruhy = [], o = {}) => (j, i, z) => {
   const p = typeof i === 'number' && pruhy.find(([a, b, jj]) => z > a && z < b && (!jj || jj.includes(j)))
-  return { plat: o.plat ?? 0.036, pomer: 1.2, m: p ? 1 : 0, l: j >= 4 || j === 2 ? S.L.trup2 : S.L.trup, zdvih: 0.0028, zvys: 0.5, krupky: p ? 0 : j === 2 ? 0.3 : 0.07, zebra: p ? 0 : j === 2 ? 0.12 : 0.05, okna: j === 1 || j === 3 ? o.okna ?? 0.35 : 0, radku: 2 }
+  return { plat: o.plat ?? 0.045, pomer: 1.2, m: p ? 1 : 0, l: j >= 4 || j === 2 ? S.L.trup2 : S.L.trup, zdvih: 0.0028, zvys: 0.5, krupky: p ? 0 : j === 2 ? 0.3 : 0.07, zebra: p ? 0 : j === 2 ? 0.12 : 0.05, okna: j === 1 || j === 3 ? o.okna ?? 0.35 : 0, radku: 2 }
 }
 /** Hranatá věž z pater, nesouměrně posazená. */
 function patra(S, x, y, z, p, o = {}) {
@@ -254,7 +255,7 @@ export function aragon(S) {
   if (S.u < 2) for (const [x, y, r] of [[-0.075, -0.006, 0.026], [0.0, -0.006, 0.026], [0.075, -0.006, 0.026]]) S.otocne([x, y, -0.512], S.u ? [[0.004, 0, L.spara], [0, r], [0.02, r]] : [[0.05, 0, L.motorStred], [0.045, r * 0.4, L.motor], [0.03, r * 0.72, L.spara], [0, r * 0.8, L.tma], [0, r], [0.008, r * 1.06], [0.02, r * 1.06]], 18, L.kov)
   if (S.u < 2) for (let i = 0; i < 7; i++) { const x = (i / 6 - 0.5) * 0.25; S.kvadr([x, 0.040, -0.485], [0.010, 0.030, 0.05], L.trup2, { dno: true, zuz: [1, 0.6] }); S.kvadr([x, -0.056, -0.485], [0.010, 0.030, 0.05], L.trup2, { dno: true }) }
   // žebra a mezi nimi potrubí
-  const zb = S.u > 1 ? [] : S.u ? [-0.27, -0.13, 0.01, 0.15, 0.29] : [...Array(11).keys()].map(i => -0.30 + i * 0.058)
+  const zb = S.u > 1 ? [] : S.u ? [-0.27, -0.13, 0.01, 0.15, 0.29] : [...Array(10).keys()].map(i => -0.30 + i * 0.064)
   zb.forEach((z, i) => t.zebro(z, i % 2 ? 0.012 : 0.018, i % 2 ? 0.010 : 0.016, i % 2 ? L.kov : L.trup2, { zkos: 0.35 }))
   if (S.u < 2) { for (const [y, r] of [[0.012, 0.006], [-0.002, 0.0045], [-0.014, 0.006]]) for (const s of [1, -1]) potrubi(S, [[s * 0.080, y, -0.33], [s * 0.099, y, -0.10], [s * 0.104, y, 0.2], [s * 0.09, y, 0.36]], r) }
   // hlavní věž vlevo, menší vpravo vpředu
@@ -272,9 +273,9 @@ export function aragon(S) {
   // děla: velké věže na kladivu a trupu, boční kasematy ve dvou řadách
   S.vez([0.0, 0.058, -0.385], 0.030, { hl: 2, hrube: 1, m: 1, kal: 0.17 }); S.vez([-0.03, 0.062, -0.235], 0.028, { hl: 2, hrube: 1, kal: 0.17 }); S.vez([-0.03, 0.061, -0.13], 0.028, { hl: 2, hrube: 1, kal: 0.17 }); S.vez([0.05, 0.060, -0.175], 0.019, { hl: 2, hrube: 1, kal: 0.15 }); S.vez([0.0, 0.058, 0.335], 0.02, { hl: 2, hrube: 1, oto: Math.PI })
   S.v(mat4([0, 0, 0], [0, 0, Math.PI]), () => { S.vez([0, 0.072, -0.22], 0.027, { hl: 2, hrube: 1, kal: 0.17 }); S.vez([0, 0.075, 0.03], 0.027, { hl: 2, hrube: 1, kal: 0.17 }) })
-  if (!S.u) for (const s of [1, -1]) for (let i = 0; i < 8; i += 1) { const z = -0.271 + i * 0.058; if (s < 0 && z > 0.18) continue; S.v(mat4([s * 0.094, 0.026, z], [0, 0, -s * Math.PI / 2]), () => { S.kvadr([0, 0.004, 0], [0.024, 0.012, 0.028], L.trup2, { sraz: 0.12 }); S.v(mat4([0, 0.009, 0], [0, -s * Math.PI / 2, 0]), () => S.vez([0, 0, 0], 0.0095, { hl: 1, kal: 0.24, dl: 2.2, hrube: 1 })) }) }
+  if (!S.u) for (const s of [1, -1]) for (let i = 0; i < 7; i += 1) { const z = -0.268 + i * 0.064; if (s < 0 && z > 0.18) continue; S.v(mat4([s * 0.094, 0.026, z], [0, 0, -s * Math.PI / 2]), () => S.kasemat(0.0105)) }
   if (S.u < 2) S.zrcadlo(() => { prichytky(S, t, -0.24, 0.33, 0, 7, 0.75, 0.007); prichytky(S, t, -0.24, 0.33, 4, 7, 0.5, 0.007); for (const [x, z] of [[0.12, -0.44], [0.12, -0.36], [0.09, -0.36]]) S.vezicka([x, 0.056, z], 0.007) })
-  paluba(S, t, -0.06, 0.06, 0.05, 20, 0.01); S.v(mat4([0, 0.060, 0.32]), () => S.technika(0.13, 0.05, 20, 0.012))
+  paluba(S, t, -0.06, 0.06, 0.05, 20, 0.01); S.v(mat4([0, 0.060, 0.32]), () => S.technika(0.13, 0.05, 12, 0.012))
   S.v(mat4([0, 0, 0], [0, 0, Math.PI]), () => { S.v(mat4([0, 0.076, 0.16]), () => { S.kvadr([0, 0.008, 0], [0.09, 0.016, 0.20], L.trup2, { zuz: 0.85 }); S.v(mat4([0, 0.016, 0]), () => S.technika(0.08, 0.18, 26, 0.014)) }) })
   // záď: strojovna
   const e = new Trup(S, [E6(0.345, 0.112, 0.074, 0.084, { d: 0.86 }), E6(0.372, 0.122, 0.082, 0.090, { d: 0.86, u: 1 }), E6(0.43, 0.120, 0.080, 0.088, { d: 0.86 })], { body: { 2: [0, 1, 4, 5], 3: [0, 5] }, nesymetricky: true, styl: stylE(S, [[0.345, 0.372, [0, 1, -1]]]) }); e.postav()
@@ -301,7 +302,7 @@ export function burgos(S) {
   if (S.u < 3) { S.kvadr([0.075, 0.012, 0.20], [0.05, 0.014, 0.05], L.trup2, { dno: true }); chladic(S, mat4([0.098, 0.012, 0.20], [0, 0, -1.35]), 0.10, 0.13, 0.024, 14) } else S.kvadr([0.108, 0.012, 0.20], [0.03, 0.10, 0.13], L.trup2)
   S.vez([0, 0.046, -0.265], 0.023, { hl: 2, hrube: 1, m: 1, kal: 0.17 }); S.vez([0, 0.049, -0.165], 0.023, { hl: 2, hrube: 1, kal: 0.17 }); S.vez([0.012, 0.050, -0.065], 0.021, { hl: 2, hrube: 1, kal: 0.17 }); S.vez([0.0, 0.045, 0.275], 0.018, { hl: 2, hrube: 1, oto: Math.PI })
   S.v(mat4([0, 0, 0], [0, 0, Math.PI]), () => { S.vez([0, 0.052, -0.06], 0.021, { hl: 2, hrube: 1 }); S.vez([0, 0.052, 0.07], 0.021, { hl: 2, hrube: 1 }) })
-  if (!S.u) for (const s of [1, -1]) for (let i = 0; i < (s > 0 ? 6 : 8); i++) S.v(mat4([s * 0.057, 0.022, -0.274 + i * 0.052], [0, 0, -s * Math.PI / 2]), () => { S.kvadr([0, 0.003, 0], [0.018, 0.009, 0.022], L.trup2, { sraz: 0.12 }); S.v(mat4([0, 0.007, 0], [0, -s * Math.PI / 2, 0]), () => S.vez([0, 0, 0], 0.0075, { hl: 1, kal: 0.24, dl: 2.2, hrube: 1 })) })
+  if (!S.u) for (const s of [1, -1]) for (let i = 0; i < (s > 0 ? 6 : 8); i++) S.v(mat4([s * 0.057, 0.022, -0.274 + i * 0.052], [0, 0, -s * Math.PI / 2]), () => S.kasemat(0.0082))
   if (S.u < 2) S.zrcadlo(() => { prichytky(S, t, -0.27, 0.30, 0, 6, 0.75, 0.0065); prichytky(S, t, -0.27, 0.30, 4, 6, 0.5, 0.0065) })
   paluba(S, t, 0.2, 0.25, 0.07, 14, 0.01); S.v(mat4([0, 0, 0], [0, 0, Math.PI]), () => S.v(mat4([0, 0.052, 0.2]), () => S.technika(0.06, 0.16, 30, 0.014)))
   const e = new Trup(S, [E6(0.315, 0.062, 0.054, 0.056, { d: 0.86 }), E6(0.34, 0.072, 0.060, 0.062, { d: 0.86, u: 1 }), E6(0.42, 0.070, 0.058, 0.060, { d: 0.86 })], { body: { 2: [0, 1, 4, 5], 3: [0, 5] }, nesymetricky: true, styl: stylE(S, [[0.315, 0.34, [0, 1, -1]]]) }); e.postav()

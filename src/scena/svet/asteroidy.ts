@@ -58,26 +58,28 @@ void main(){
   }
   async nastav(pole: Pole[], kvalita: number) {
     const muj = ++this.poradi
-    const geo = await Promise.all([0, 1, 2].map(async (k) => (await this.modely.lod('asteroid-' + k, 0)) ?? nahradni(k)))
+    const geo = await Promise.all([0, 1, 2].map(async (k) => { const g = (await this.modely.lod('asteroid-' + k, 0)) ?? nahradni(k); return [g, (await this.modely.lod('asteroid-' + k, 1)) ?? g] }))
     if (muj !== this.poradi) return
-    for (const o of this.skupina.children) (o as T.Mesh).geometry.dispose(); this.skupina.clear(); for (const o of this.stinove) o.removeFromParent(); this.stinove = []
+    for (const o of this.skupina.children) (o as T.Mesh).geometry.dispose(); this.skupina.clear(); for (const o of this.stinove) { o.geometry.dispose(); o.removeFromParent() } this.stinove = []
     if (!pole.length) return
     const na = [46, 90, 150][kvalita]
-    geo.forEach((g, k) => {
-      const n = pole.length * Math.ceil(na / 3), A = new Float32Array(n * 4), B = new Float32Array(n * 4)
-      let m = 0
+    geo.forEach((dva, k) => {
+      const A: number[][] = [[], []], B: number[][] = [[], []]
       pole.forEach((p, pi) => {
-        for (let i = 0; i < Math.ceil(na / 3); i++, m++) {
+        for (let i = 0; i < Math.ceil(na / 3); i++) {
           const s = i * 3 + k + pi * 991, u = sum(s, 1) * 6.283, y = sum(s, 2) * 2 - 1, q = Math.sqrt(1 - y * y), r = p.polomer * Math.pow(sum(s, 3), 0.5) * 1.05
           const vel = 2.2 + Math.pow(sum(s, 4), 5) * p.polomer * 0.30 + sum(s, 5) * 3
-          A.set([p.poloha[0] + Math.cos(u) * q * r, p.poloha[1] + y * r * 0.62, p.poloha[2] + Math.sin(u) * q * r, vel], m * 4)
-          const a = sum(s, 6) * 6.283; B.set([Math.cos(a) * 0.8, 0.6, Math.sin(a) * 0.8, (sum(s, 7) - 0.5) * 0.5 / Math.sqrt(vel)], m * 4)
+          const maly = kvalita < 2 || vel < 7 ? 1 : 0; A[maly].push(p.poloha[0] + Math.cos(u) * q * r, p.poloha[1] + y * r * 0.62, p.poloha[2] + Math.sin(u) * q * r, vel)
+          const a = sum(s, 6) * 6.283; B[maly].push(Math.cos(a) * 0.8, 0.6, Math.sin(a) * 0.8, (sum(s, 7) - 0.5) * 0.5 / Math.sqrt(vel))
         }
       })
-      const ig = new T.InstancedBufferGeometry(); ig.setAttribute('position', g.attributes.position); ig.setAttribute('normal', g.attributes.normal); ig.setIndex(g.index)
-      ig.setAttribute('iA', new T.InstancedBufferAttribute(A, 4)); ig.setAttribute('iB', new T.InstancedBufferAttribute(B, 4)); ig.instanceCount = n
-      const o = new T.Mesh(ig, this.mat); o.frustumCulled = false; this.skupina.add(o)
-      const st = new T.Mesh(ig, this.matStin); st.frustumCulled = false; this.stiny.scena.add(st); this.stinove.push(st)
+      const sit = (g: T.BufferGeometry, a: Float32Array, b: Float32Array, mat: T.Material) => {
+        const ig = new T.InstancedBufferGeometry(); ig.setAttribute('position', g.attributes.position); ig.setAttribute('normal', g.attributes.normal); ig.setIndex(g.index)
+        ig.setAttribute('iA', new T.InstancedBufferAttribute(a, 4)); ig.setAttribute('iB', new T.InstancedBufferAttribute(b, 4)); ig.instanceCount = a.length / 4
+        const o = new T.Mesh(ig, mat); o.frustumCulled = false; return o
+      }
+      for (const u of [0, 1]) if (A[u].length) this.skupina.add(sit(dva[u], new Float32Array(A[u]), new Float32Array(B[u]), this.mat))
+      const st = sit(dva[1], new Float32Array(A.flat()), new Float32Array(B.flat()), this.matStin); this.stiny.scena.add(st); this.stinove.push(st)
     })
   }
   znicit() { this.poradi++; this.skupina.traverse((o) => (o as T.Mesh).geometry?.dispose()); this.mat.dispose(); this.matStin.dispose() }

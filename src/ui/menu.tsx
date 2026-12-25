@@ -81,6 +81,7 @@ export function Menu({ hra }: { hra: Hra }) {
           <ol class="kroky">{KROKY.map(k => <li>{k.text}</li>)}</ol>
           <p>Vyhraješ, když padne nepřátelská vlajková loď nebo jim zbude méně než čtvrtina flotily a zbytek se rozprchne. Totéž platí pro tebe.</p>
           <button class="zlate" onClick={() => { hra.akce.napoveda(0); void hra.akce.zacit() }}>Zahrát s průvodcem</button>
+          <p class="zdroje"><small>Mapy planet: Solar System Scope (INOVE), CC BY 4.0, podle dat NASA. Mraky, reliéf Marsu a hvězdy: NASA. Povrchy: ambientCG a Poly Haven, CC0. Písma Fira Sans a Anton, OFL.</small></p>
         </Okno>
       )}
       {okno === 'zvuk' && <Okno nazev="Zvuk" zavrit={() => setOkno(null)}><NastaveniZvuku hra={hra} /></Okno>}

@@ -1,12 +1,12 @@
 /**
  * Důkaz, že na hráči záleží. Spuštění bez instalace navíc:
  *   npx esbuild mereni/dukaz.mts --bundle --platform=node --format=esm --outfile=/tmp/dukaz.mjs && node /tmp/dukaz.mjs [části] [počet] [--zapis]
- * části: velikosti,mensi,rovne,spad,obtiznost,formace,postoje,zasahy,hladiny,tridy,vyska,matice,cas (výchozí všechny)
+ * části: velikosti,mensi,rovne,spad,obtiznost,formace,postoje,zasahy,hladiny,tridy,stanice,odhad,vyska,matice,cas (výchozí všechny)
  * --zapis uloží výstup do docs/DUKAZ-mereni.md
  */
 import { writeFileSync } from 'node:fs'
 import { FORMACE, POSTOJE, TRIDY, VELIKOSTI, ZASAHY } from '../src/jadro/data'
-import { novaBitva, provedKolo, vychoziRozkaz } from '../src/jadro'
+import { novaBitva, odhad, provedKolo, vychoziRozkaz } from '../src/jadro'
 import type { Formace, Hladina, Postoj, Rozkaz, StavBitvy, Strana, Svaz, Trida, Velikost, Zasah } from '../src/jadro/typy'
 import { promysli } from '../src/souper'
 import { bitva, kolik, pct, serie, type Velitel } from './bitva'
@@ -69,6 +69,32 @@ cast('spad', 'Spád: ztráty v % flotily po kolech (velení × velení)', () => 
     } })
     pis(`| ${VELIKOSTI[v].jmeno} | ${z.slice(1).map((x, i) => (n[i + 1] ? (x / n[i + 1]).toFixed(1) : '–')).join(' | ')} |`)
   }
+})
+cast('stanice', 'Kolik vydrží stanice jako výhoda', () => {
+  pis('Stanice se náhodně daruje jedné straně, jinak jsou si flotily rovné. Měří čistý vliv stanice, ne to, že ji silnější snáz obsadí.\n\n| Držitel od | Výhry držitele |\n|---|---|')
+  for (const od of [1, 4]) {
+    let v = 0, m = 0
+    for (let i = 0; i < N; i++) {
+      const kdo: Strana = i % 2 ? 'hrac' : 'souper', dar = { drzi: kdo, obsazeni: kdo === 'hrac' ? 100 : -100 }
+      let s = novaBitva({ velikost: V[(i >> 1) % 3], obtiznost: 'stredni', seed: 5000 + (i >> 1) })
+      while (!s.konec) { if (s.kolo === od) s = { ...s, stanice: { ...s.stanice, ...dar } }; s = provedKolo(s, [...promysli(s, 'hrac'), ...promysli(s, 'souper')]).po }
+      if (s.kolo < od) continue
+      m++; if (s.konec!.vitez === kdo) v++
+    }
+    pis(`| ${od}. kola | ${pct(v, m)} |`)
+  }
+})
+cast('odhad', 'Odhad proti skutečnosti (záměry známé)', () => {
+  let c = 0, t = 0
+  for (const v of V) for (let seed = 1; seed <= 5; seed++) {
+    let s = novaBitva({ velikost: v, obtiznost: 'stredni', seed })
+    while (!s.konec) {
+      const h = promysli(s, 'hrac'), p = promysli(s, 'souper'), o = odhad(s, h, p.map((r) => ({ svaz: r.svaz, znamy: true, rozkaz: r }))), z = provedKolo(s, [...h, ...p])
+      for (const id in o) { const b = z.bilance[id]; c += 2; t += +(b.ztratil >= o[id].ztratim[0] && b.ztratil <= o[id].ztratim[1]) + +(b.znicil >= o[id].znicim[0] && b.znicil <= o[id].znicim[1]) }
+      s = z.po
+    }
+  }
+  pis(`Ztráty a zničené lodě padnou do ukázaného rozmezí v ${pct(t, c)} případů (${c} odhadů).`)
 })
 cast('obtiznost', 'Obtížnosti a povahy', () => {
   pis('| Souboj | Výhry prvního |\n|---|---|')

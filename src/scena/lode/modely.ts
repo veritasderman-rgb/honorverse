@@ -94,3 +94,25 @@ export function nahradniLod(trida: string): T.BufferGeometry {
     default: return zKusu([[0.24, 0.22, 1, 0, 0, 0, 0.55], [0.4, 0.14, 0.6, 0, -0.02, 0.18, 0.75, TM], [0.14, 0.14, 0.4, 0, 0.17, 0.12, 0.7], [0.07, 0.16, 0.12, 0, 0.3, 0.2, 0.6], [0.25, 0.02, 0.6, 0, 0.05, 0, 0.8, 0xffe2a8, 0.7], [0.32, 0.16, 0.03, 0, 0, 0.49, 1, SV, 1]])
   }
 }
+
+/** Ústí trysek z modelu: souvislé plošky s COLOR_1.a = 1. Vrací [x, y, z, poloměr] v délkách lodi, největší první. */
+export function najdiTrysky(g: T.BufferGeometry): number[][] {
+  const p = g.attributes.position, d = g.attributes.data, ix = g.index
+  if (!d || !ix) return []
+  const rodic = new Map<string, string>(), klic = (i: number) => `${Math.round(p.getX(i) * 2000)}|${Math.round(p.getY(i) * 2000)}|${Math.round(p.getZ(i) * 2000)}`
+  const koren = (k: string): string => { let r = k; while (rodic.get(r) !== r) r = rodic.get(r)!; rodic.set(k, r); return r }
+  const body = new Map<string, [number, number, number]>()
+  for (let t = 0; t < ix.count; t += 3) {
+    const v = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)]
+    if (v.some((i) => d.getW(i) < 0.9)) continue
+    const k = v.map(klic); k.forEach((x, n) => { if (!rodic.has(x)) { rodic.set(x, x); body.set(x, [p.getX(v[n]), p.getY(v[n]), p.getZ(v[n])]) } })
+    rodic.set(koren(k[1]), koren(k[0])); rodic.set(koren(k[2]), koren(k[0]))
+  }
+  const m = new Map<string, number[]>()   // minX, maxX, minY, maxY, maxZ
+  for (const [k, b] of body) {
+    const r = koren(k), a = m.get(r)
+    if (!a) m.set(r, [b[0], b[0], b[1], b[1], b[2]])
+    else { a[0] = Math.min(a[0], b[0]); a[1] = Math.max(a[1], b[0]); a[2] = Math.min(a[2], b[1]); a[3] = Math.max(a[3], b[1]); a[4] = Math.max(a[4], b[2]) }
+  }
+  return [...m.values()].map((a) => [(a[0] + a[1]) / 2, (a[2] + a[3]) / 2, a[4], Math.max(a[1] - a[0], a[3] - a[2]) / 2]).filter((a) => a[3] > 0.006 && a[2] > 0.1).sort((a, b) => b[3] - a[3]).slice(0, 8)
+}

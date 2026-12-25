@@ -114,11 +114,11 @@ export class Stavba {
     const x = Math.abs(d.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0), w = x.clone().cross(d).normalize(), q = d.clone().cross(w), h = s / 2, t = o.t ?? s * 0.13
     const roh = (i, z) => A.clone().addScaledVector(d, z).addScaledVector(w, [h, h, -h, -h][i]).addScaledVector(q, [h, -h, -h, h][i]).toArray()
     for (let i = 0; i < 4; i++) this.nosnik(roh(i, 0), roh(i, delka), t, l)
-    const n = Math.max(1, Math.round(delka / (s * (this.u ? 2.4 : 1.15))))
+    const n = Math.max(1, Math.round(delka / (s * (this.u ? 3.2 : o.krok ?? 1.6))))
     for (let k = 0; k < n; k++) for (let i = 0; i < 4; i++) {
       const j = (i + 1) % 4, z0 = delka * k / n, z1 = delka * (k + 1) / n
       this.nosnik(roh(k % 2 ? i : j, z0), roh(k % 2 ? j : i, z1), t * 0.7, l, { hran: 3 })
-      if (!this.u) this.nosnik(roh(i, z1), roh(j, z1), t * 0.7, l, { hran: 3 })
+      if (!this.u && (!o.ridka || k % 2)) this.nosnik(roh(i, z1), roh(j, z1), t * 0.7, l, { hran: 3 })
     }
   }
 
@@ -156,7 +156,7 @@ export class Stavba {
       const H = B4(x0 + k / su, y0 + k / sv, x1 - k / su, y1 - k / sv, z)
       this.plocha(H, l, ton)
       if (zvys) bok(B4(x0, y0, x1, y1, 0), H, l, ton * 0.9)
-      if (o.okna && w > 0.012 && h > 0.0075 && this.sance(o.okna)) this.okna(B4(x0, y0, x1, y1, z + 0.00035), w, h, n, o)
+      if (o.okna && w > 0.012 * (o.ok ?? 1) && h > 0.0075 * (o.ok ?? 1) && this.sance(o.okna)) this.okna(B4(x0, y0, x1, y1, z + 0.00035), w, h, n, o)
       else if (w * h > 0.0002 && this.sance(o.poklop ?? 0.12)) {     // servisní poklop
         const q = this.mezi(0.2, 0.7), s = this.mezi(0.12, 0.3), t = this.mezi(0.25, 0.6), e = this.mezi(0.12, 0.4)
         const E = B4(mich(x0, x1, q), mich(y0, y1, e), mich(x0, x1, q + s), mich(y0, y1, e + t * 0.6), z), F = B4(mich(x0, x1, q + 0.015), mich(y0, y1, e + 0.03), mich(x0, x1, q + s - 0.015), mich(y0, y1, e + t * 0.6 - 0.03), z + 0.001)
@@ -176,9 +176,9 @@ export class Stavba {
 
   /** Řádky okének na čtyřúhelníku q (a→b vodorovně). */
   okna(q, w, h, n, o = {}) {
-    const ro = o.roztecO ?? 0.0036, rr = o.roztecR ?? 0.0052, sl = Math.floor(w * 0.86 / ro), ra = Math.max(1, Math.min(o.radku ?? 3, Math.floor(h * 0.8 / rr)))
+    const me = o.ok ?? 1, ro = (o.roztecO ?? 0.0036) * me, rr = (o.roztecR ?? 0.0052) * me, sl = Math.floor(w * 0.86 / ro), ra = Math.max(1, Math.min(o.radku ?? 3, Math.floor(h * 0.8 / rr)))
     const P = (u, v) => q[0].clone().multiplyScalar((1 - u) * (1 - v)).addScaledVector(q[1], u * (1 - v)).addScaledVector(q[2], u * v).addScaledVector(q[3], (1 - u) * v)
-    const a = 0.0011 / w, b = 0.0008 / h
+    const a = 0.0011 * me / w, b = 0.0008 * me / h
     for (let r = 0; r < ra; r++) {
       const v = 0.5 + (r - (ra - 1) / 2) * rr / h; let sviti = this.sance(0.6)
       for (let i = 0; i < sl; i++) {
@@ -244,6 +244,13 @@ export class Stavba {
       }
     })
   }
+  /** Kasemat na stěně (y ven): patka, kopule a hlaveň mířící ven. */
+  kasemat(r) {
+    const S = this, L = S.L
+    S.kvadr([0, r * 0.35, 0], [r * 2.5, r * 0.9, r * 2.7], L.trup2, { sraz: 0.15, zuz: 0.9 })
+    S.v(mat4([0, r * 0.8, 0], [Math.PI / 2, 0, 0]), () => S.otocne([0, 0, -r * 0.7], [[0, r * 0.45], [r * 0.3, r * 0.85], [r * 0.7, r]], 8, L.trup, { hrany: true }))
+    S.nosnik([0, r * 1.3, -r * 0.3], [0, r * 3.4, -r * 0.55], r * 0.42, L.kov, { hran: 6, t1: r * 0.32 }); S.nosnik([0, r * 3.2, -r * 0.53], [0, r * 3.8, -r * 0.6], r * 0.5, L.kov, { hran: 6, viko: true })
+  }
   /** Malá protiletadlová věžička. */
   vezicka(p, r, o = {}) {
     const S = this; if (S.u > 1) return
@@ -257,9 +264,10 @@ export class Stavba {
   /** Tryska vystupující na záď (+z). r poloměr ústí. */
   tryska(p, r, o = {}) {
     const S = this, L = S.L, d = (o.d ?? 1.5) * r, n = o.stran ?? 24, sy = o.sy ?? 1
+    if (S.u > 2) return S.otocne([p[0], p[1], p[2] + d * 0.7], [[0, r, L.motor], [0.012, r * 0.85, L.motor], [0.012, 0]], 4, L.motor, { nejmin: 4, sy, faze: 0.5 })
     if (S.u > 1) return S.otocne([p[0], p[1], p[2] + d * 0.3], [[0, r], [d * 0.7, r, L.motor], [d * 0.7, 0, L.motor]], S.u > 2 ? 16 : 16, L.tma, { nejmin: S.u > 2 ? 4 : 6, sy })
-    if (S.u) return S.otocne(p, [[0, r * 0.9], [d * 0.5, r * 1.02], [d, r], [d, r * 0.86, L.zhav], [d * 0.7, r * 0.6, L.motor], [d * 0.7, 0]], n * 0.8, L.kov, { nejmin: S.u > 1 ? 6 : 10, sy })
-    S.otocne(p, [[0, r * 0.94], [d * 0.18, r * 1.1], [d * 0.24, r * 1.1], [d * 0.28, r * 0.98], [d * 0.5, r * 1.04], [d * 0.53, r * 1.12], [d * 0.6, r * 1.12], [d * 0.64, r * 1.03], [d, r], [d, r * 0.9, L.tma], [d * 0.72, r * 0.82, L.zhav], [d * 0.4, r * 0.62, L.motor], [d * 0.34, r * 0.3, L.motorStred], [d * 0.34, 0]], Math.min(n, 20), L.kov, { sy })
+    if (S.u) return S.otocne(p, [[0, r * 0.9], [d * 0.5, r * 1.02], [d, r], [d, r * 0.88, L.zhav], [d * 0.83, r * 0.74, L.motor], [d * 0.8, 0]], n * 0.8, L.kov, { nejmin: S.u > 1 ? 6 : 10, sy })
+    S.otocne(p, [[0, r * 0.94], [d * 0.18, r * 1.1], [d * 0.24, r * 1.1], [d * 0.28, r * 0.98], [d * 0.5, r * 1.04], [d * 0.53, r * 1.12], [d * 0.6, r * 1.12], [d * 0.64, r * 1.03], [d, r], [d, r * 0.91, L.tma], [d * 0.95, r * 0.87, L.zhav], [d * 0.8, r * 0.76, L.motor], [d * 0.76, r * 0.42, L.motorStred], [d * 0.75, 0]], Math.min(n, 20), L.kov, { sy })
     const z = o.lamel ?? 12                        // lamely kolem ústí
     for (let i = 0; i < z; i++) { const a = (i + 0.5) / z * Math.PI * 2; S.v(mat4([p[0], p[1], p[2]]).multiply(new T.Matrix4().makeScale(1, sy, 1)).multiply(new T.Matrix4().makeRotationZ(a)), () => S.kvadr([0, r * 1.06, d * 0.8], [r * 0.2, r * 0.12, d * 0.36], L.tma, { zuz: [0.7, 0.8] })) }
   }

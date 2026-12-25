@@ -5,7 +5,7 @@ import { nahoda, smichej, type Nahoda } from '../jadro/nahoda'
 import { novaBitva } from '../jadro/nova'
 import { spocti, vBoji, vychoziRozkaz } from '../jadro/kolo'
 import type { Obtiznost, Rozkaz, StavBitvy, Strana, Svaz, Zamer } from '../jadro/typy'
-import { hodnota, VAHY, vzdal } from './sila'
+import { cena, hodnota, VAHY, vzdal } from './sila'
 import { doktrina, domnenky, moznost, prehled, ZASAHY_ZKUS, type Povaha, type Styl } from './taktika'
 
 const POVAHY: Povaha[] = ['utocny', 'opatrny', 'obchvatny']
@@ -45,8 +45,9 @@ export function promysli(stav: StavBitvy, strana: Strana, o: Volby = {}): Rozkaz
   const model = stojiNaMiste(stav, proti) ? p.cizi.map((s) => vychoziRozkaz(stav, s.id)) : doktrina(prehled(stav, proti, 'utocny', domnenky(stav, proti)), VSECHNY_STYLY[0])
   p.kde = prehled(stav, strana, moje, model).kde
   plan = uprav(doktrina(p))
+  const nadseni = p.moji.reduce((a, s) => a + s.lode.length * cena(s), 0) / 100
   let zbyva = u.pokusu
-  const ohodnot = (x: Rozkaz[]) => { zbyva--; return hodnota(spocti(stav, [...x, ...model], { zaznam: false, odhad: true }).po, strana, posledni, vahy) }
+  const ohodnot = (x: Rozkaz[]) => { zbyva--; return hodnota(spocti(stav, [...x, ...model], { zaznam: false, odhad: true }).po, strana, posledni, vahy) + sklon(moje, p.moji, x) * nadseni }
   const cenaPlanu = (x: Rozkaz[]) => x.reduce((a, y) => a + (y.zasah ? ZASAHY[y.zasah].cena : 0), 0)
   let nej = ohodnot(plan)
   // povaha má malý náskok, aby se velitelé lišili, ale zjevně lepší styl zvítězí
@@ -64,10 +65,21 @@ export function promysli(stav: StavBitvy, strana: Strana, o: Volby = {}): Rozkaz
   }
   return plan
 }
+/** Osobitost: o kolik procent flotily si velitel nadhodnotí plán, který je mu po chuti. */
+function sklon(kdo: Povaha, moji: Svaz[], plan: Rozkaz[]): number {
+  let v = 0
+  plan.forEach((r, i) => {
+    if (kdo === 'obchvatny') v += r.kam && r.kam.hladina !== 0 && moji[i].trida !== 'bitevni' ? 0.8 : 0
+    else if (kdo === 'utocny') v += r.postoj === 'utok' ? 0.8 : r.postoj === 'ustup' ? -1 : 0
+    else v += r.postoj === 'drzet' || r.postoj === 'kryt' ? 0.6 : r.formace === 'koule' ? 0.4 : 0
+  })
+  return (v / plan.length) * 6
+}
 /** Pozoruje protivníka: když se od začátku bitvy skoro nehnul, bere ho jako stojící terč. */
 function stojiNaMiste(stav: StavBitvy, strana: Strana): boolean {
   if (stav.kolo < 2) return false
-  const start = new Map(novaBitva({ velikost: stav.velikost, obtiznost: stav.obtiznost, seed: stav.seed }).svazy.map((s) => [s.id, s]))
+  const sestava = stav.svazy.filter((s) => s.strana === 'hrac' && s.prilet === 0).map((s) => s.trida)
+  const start = new Map(novaBitva({ velikost: stav.velikost, obtiznost: stav.obtiznost, seed: stav.seed, sestava }).svazy.map((s) => [s.id, s]))
   let uslo = 0, mohlo = 0
   for (const s of stav.svazy) {
     const z = start.get(s.id)

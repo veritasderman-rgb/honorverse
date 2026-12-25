@@ -77,12 +77,12 @@ void main(){
   float ton=.5;
   #ifdef DETAIL
   { // plechy ze tří směrů v osách lodi
-    vec3 n=normalize(vNl), v=pow(abs(n),vec3(6.)); v/=v.x+v.y+v.z; vec3 p=vL*vT.y; float sl=1.-smoothstep(.25,.8,vT.w);
+    vec3 n=normalize(vNl), v=pow(abs(n),vec3(6.)); v/=v.x+v.y+v.z; vec3 p=vL*vT.y; float sl=(1.-smoothstep(.25,.8,vT.w))*step(vB.a,.02);   // na světlech plechy nejsou
     vec3 a=texture2D(uPlechy,p.zy).rgb, b=texture2D(uPlechy,p.xz).rgb, c=texture2D(uPlechy,p.xy).rgb;
     ton=mix(.5,a.b*v.x+b.b*v.y+c.b*v.z,sl);
     vec2 na=a.rg*2.-1., nb=b.rg*2.-1., nc=c.rg*2.-1.;
     vec3 d=vec3(0.,na.y,na.x)*v.x+vec3(nb.x,0.,nb.y)*v.y+vec3(nc.xy,0.)*v.z;
-    N=normalize(otoc(vQ,normalize(n+d*.75*sl)));
+    N=normalize(otoc(vQ,normalize(n+d*1.1*sl)));
   }
   #endif
   if(dot(N,V) < 0.) N = normalize(N - 1.02*dot(N,V)*V);
@@ -92,8 +92,8 @@ void main(){
   float kov=vD.b, ao=vD.g, natr=vD.r;
   vec3 b = vB.rgb*uJas;
   float jas = dot(b, vec3(.3,.55,.15));
-  b = mix(b, uStrana*(.30+.35*jas), natr*.92);                       // pruhy a znaky v barvě strany
-  b = mix(b, uStrana*(jas*1.15+.06), uNadech*(.04+.50*dal*dal));
+  b = mix(b, uStrana*(.25+jas)*.62, natr*.95);                       // pruhy a znaky v barvě strany
+  b = mix(b, uStrana*(jas*1.15+.06), uNadech*(.02+.34*dal*dal));
   b *= (.82+.36*s.g)*mix(1.,ton*2.,.85);
   b *= 1. - .85*spal;
   float dr = clamp(mix(.60,.30,kov)+(.5-ton)*.55+(s.b-.5)*.22+spal*.3, .2, .92), a=dr*dr;
@@ -114,10 +114,10 @@ void main(){
   c += (dif+F0*.35)*vBl;
   #endif
   // vlastní motory osvěcují záď
-  float zad=smoothstep(.12,.5,vL.z); c += dif*uStrana*vT.x*zad*zad*.55;
+  float zad=smoothstep(.12,.5,vL.z); c += dif*uStrana*vT.x*zad*zad*.28;
   // světla: okna, pozice, trysky
   float zivy = 1. - smoothstep(.55,1.,pos)*(.55+.45*step(.45, fract(sin(floor(uCas*9.)+vS.w*91.)*43758.5)));
-  float trysk=max(vD.a, step(.93,vB.a)*step(.3,vL.z));
+  float trysk=vD.a;
   vec3 zdroj = mix(vB.rgb*1.7, uStrana*1.5+vB.rgb*.4, uSvetla);
   zdroj = mix(zdroj, (uStrana*.9+vec3(.35))*(1.2+2.2*vT.x), trysk);
   c = mix(c, zdroj*max(zivy,0.), vB.a*step(pos,.985));

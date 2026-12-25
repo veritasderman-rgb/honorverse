@@ -36,7 +36,7 @@ export class Cary {
   private buf: T.InstancedInterleavedBuffer
   private geo = ctverec()
   pocet = 0
-  constructor(sd: Sdilene, private kapacita = 2400) {
+  constructor(sd: Sdilene, private kapacita = 4000) {
     this.data = new Float32Array(kapacita * 12)
     this.buf = new T.InstancedInterleavedBuffer(this.data, 12, 1).setUsage(T.DynamicDrawUsage) as T.InstancedInterleavedBuffer
     ;['iA', 'iB', 'iC'].forEach((k, i) => this.geo.setAttribute(k, new T.InterleavedBufferAttribute(this.buf, 4, i * 4)))

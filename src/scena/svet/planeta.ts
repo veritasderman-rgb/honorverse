@@ -164,12 +164,13 @@ function uObzoru(c: T.Vector3, uhel: number, nad: number, bok: number): T.Vector
   const n1 = new T.Vector3(0, 1, 0).addScaledVector(c, -c.y).normalize(), n2 = c.clone().cross(n1), a = (uhel + nad) * RAD
   return c.clone().multiplyScalar(Math.cos(a)).addScaledVector(n1, Math.sin(a) * Math.cos(bok * RAD)).addScaledVector(n2, Math.sin(a) * Math.sin(bok * RAD))
 }
-const misto = (o: Omit<MistoPlanety, 'stred' | 'slunce'> & { c: [number, number]; s: [number, number] }): MistoPlanety => {
-  const stred = smer(o.c[0], o.c[1]); return { ...o, stred, slunce: uObzoru(stred, o.uhel, o.s[0], o.s[1]) }
+/** c = [azimut, výška] středu planety, s = [stupňů nad okrajem, kam po okraji] slunce */
+export type Zadani = Omit<MistoPlanety, 'stred' | 'slunce'> & { c: [number, number]; s: [number, number] }
+export const sestav = (o: Zadani): MistoPlanety => { const stred = smer(o.c[0], o.c[1]); return { ...o, stred, slunce: uObzoru(stred, o.uhel, o.s[0], o.s[1]) } }
+export const ZADANI: Record<Misto, Zadani> = {
+  zeme: { druh: 0, c: [68, -44], uhel: 54, s: [24, -40], sirka: 47, delka: 9, azSlunce: 78, sila: 8.4, barva: 0xfff4e6, albedo: [0.30, 0.34, 0.42], vyrez: [-25, 70, 80, 45] },
+  mars: { druh: 1, c: [70, -46], uhel: 52, s: [30, -42], sirka: -12, delka: -86, azSlunce: 84, sila: 6, barva: 0xfff2e2, albedo: [0.34, 0.18, 0.09], vyrez: [-110, 13, 80, 45] },
+  jupiter: { druh: 2, c: [61, -43], uhel: 48, s: [34, -38], sirka: -13, delka: -66, azSlunce: 88, sila: 5, barva: 0xfff0dc, albedo: [0.55, 0.46, 0.36] },
+  saturn: { druh: 3, c: [38, -31], uhel: 23, s: [52, -58], sirka: 7, delka: 20, azSlunce: 112, sila: 4.4, barva: 0xfff0d8, albedo: [0.55, 0.45, 0.30] },
 }
-export const MISTA_PLANET: Record<Misto, MistoPlanety> = {
-  zeme: misto({ druh: 0, c: [62, -44], uhel: 54, s: [24, -40], sirka: 47, delka: 9, azSlunce: 78, sila: 6.4, barva: 0xfff4e6, albedo: [0.30, 0.34, 0.42], vyrez: [-25, 70, 80, 45] }),
-  mars: misto({ druh: 1, c: [66, -46], uhel: 52, s: [30, -42], sirka: -12, delka: -86, azSlunce: 84, sila: 4.6, barva: 0xfff2e2, albedo: [0.34, 0.18, 0.09], vyrez: [-110, 13, 80, 45] }),
-  jupiter: misto({ druh: 2, c: [60, -42], uhel: 48, s: [34, -38], sirka: -13, delka: -66, azSlunce: 88, sila: 4.4, barva: 0xfff0dc, albedo: [0.55, 0.46, 0.36] }),
-  saturn: misto({ druh: 3, c: [48, -30], uhel: 23, s: [52, -58], sirka: 10, delka: 20, azSlunce: 80, sila: 4.4, barva: 0xfff0d8, albedo: [0.55, 0.45, 0.30] }),
-}
+export const MISTA_PLANET = Object.fromEntries(Object.entries(ZADANI).map(([k, z]) => [k, sestav(z)])) as Record<Misto, MistoPlanety>

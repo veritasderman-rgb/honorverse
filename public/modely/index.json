@@ -92,31 +92,22 @@
  "asteroid-0": {
   "delka": 1,
   "lod": [
-   "asteroid-0.glb"
+   "asteroid-0-0.glb",
+   "asteroid-0-1.glb"
   ]
  },
  "asteroid-1": {
   "delka": 1,
   "lod": [
-   "asteroid-1.glb"
+   "asteroid-1-0.glb",
+   "asteroid-1-1.glb"
   ]
  },
  "asteroid-2": {
   "delka": 1,
   "lod": [
-   "asteroid-2.glb"
-  ]
- },
- "vrak-0": {
-  "delka": 1,
-  "lod": [
-   "vrak-0.glb"
-  ]
- },
- "vrak-1": {
-  "delka": 1,
-  "lod": [
-   "vrak-1.glb"
+   "asteroid-2-0.glb",
+   "asteroid-2-1.glb"
   ]
  },
  "stanice": {

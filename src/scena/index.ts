@@ -52,8 +52,8 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
   const scena = new T.Scene(), kamera = new T.PerspectiveCamera(45, 1, 2, 24000)
   kamera.position.set(420, 620, 1350); kamera.lookAt(0, 0, 0)
   const sd = vytvorSdilene(), sum = sumovaTextura(), modely = new Modely(), post = new Post(renderer)
-  const plechy = { value: platovaTextura() as T.Texture }, stiny = new Stiny(renderer, sd)
-  const zare = new Cary(sd), fl = new Flotila(sd, modely, sum, plechy, zare, stiny, kvalita), stanice = new Stanice3D(sd, sum, plechy, modely, stiny, kvalita)
+  const plechy = { hrac: { value: platovaTextura() as T.Texture }, souper: { value: platovaTextura() as T.Texture } }, stiny = new Stiny(renderer, sd)
+  const zare = new Cary(sd), fl = new Flotila(sd, modely, sum, plechy, zare, stiny, kvalita), stanice = new Stanice3D(sd, sum, plechy.hrac, modely, stiny, kvalita)
   // obloha má vlastní barvu slunce, aby síla světla na trupech neměnila planetu
   const obloha = new Obloha(renderer, { ...sd, uSlunceBarva: { value: new T.Color() } }, kvalita), asteroidy = new Asteroidy(sd, sum, modely, stiny, kvalita), opar = new Opar(sd, sum, kvalita)
   const boj = new Boj(sd, fl, stanice, sum, kvalita), rezie = new Rezie(fl, stanice, sd.uSlunce.value), prulet = new Prulet(fl)
@@ -250,7 +250,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
   zadost = requestAnimationFrame(smycka)
   // textury povrchů dojedou na pozadí
   const povrch = (j: string) => new T.TextureLoader().loadAsync((import.meta.env?.BASE_URL ?? '/') + 'povrch/' + j).then((t) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t }, () => null)
-  void povrch('panel-a.jpg').then((t) => { if (t && zije) { plechy.value.dispose(); plechy.value = t } })
+  for (const [s, j] of [['hrac', 'panel-a.jpg'], ['souper', 'panel-b.jpg']] as const) void povrch(j).then((t) => { if (t && zije) { plechy[s].value.dispose(); plechy[s].value = t } })
   void Promise.all([povrch('kamen.jpg'), povrch('kamen-n.jpg')]).then(([b, n]) => { if (b && n && zije) { b.colorSpace = T.SRGBColorSpace; asteroidy.textury(b, n) } })
 
   const api: Scena = {
@@ -285,7 +285,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     mereni: () => ({ fps: Math.round(fps), volani: renderer.info.render.calls, trojuhelniky: renderer.info.render.triangles, kvalita: `${NAZVY[kvalita]} · ${Math.round(px * 100)} %` }),
     znicit() {
       zije = false; cancelAnimationFrame(zadost); ro.disconnect(); if (pr) dohraj(true)
-      plan.znicit(); boj.znicit(); fl.znicit(); zare.znicit(); stanice.znicit(); asteroidy.znicit(); obloha.znicit(); post.znicit(); opar.znicit(); stiny.znicit(); plechy.value.dispose(); sum.dispose(); renderer.dispose(); platno.remove()
+      plan.znicit(); boj.znicit(); fl.znicit(); zare.znicit(); stanice.znicit(); asteroidy.znicit(); obloha.znicit(); post.znicit(); opar.znicit(); stiny.znicit(); plechy.hrac.value.dispose(); plechy.souper.value.dispose(); sum.dispose(); renderer.dispose(); platno.remove()
     },
   }
   // háčky pro zkušební stránku

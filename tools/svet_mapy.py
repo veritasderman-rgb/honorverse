@@ -86,7 +86,7 @@ if 'mars' in CO:
     m = cti('8k_mars.jpg').astype(np.float32) / 255
     m = m ** 2.2; j = m @ np.array([.35, .5, .15], np.float32)
     # zdroj je přesycený: k okrové, jakou má Mars z oběžné dráhy
-    m = (j[..., None] * .52 + m * .48) * np.array([1.28, .93, .60], np.float32)
+    m = (j[..., None] * .60 + m * .40) * np.array([1.30, .95, .66], np.float32)
     dvojice(np.clip(m * 1.15, 0, 1) ** (1 / 2.2) * 255, 'mars', 8192, 4096, 76)
     h = np.fromfile(os.path.join(Z, 'mola16.img'), '>i2').reshape(2880, 5760).astype(np.float32)
     h = np.roll(h, 2880, 1)                          # začíná na 0°, mapa má 0° uprostřed
@@ -113,7 +113,10 @@ if 'saturn' in CO:
 
 if 'obloha' in CO:
     a = np.fromfile(os.path.join(Z, 'milkyway_2020_4k.raw'), np.float32).reshape(3, 2048, 4096)[[2, 0, 1]].transpose(1, 2, 0)
-    a = cv2.GaussianBlur(np.minimum(a, .6), (0, 0), 1.1)
+    # zrno slabých hvězd vyhladit: v tmavých místech víc, v jasných mračnech nechat kresbu
+    a = np.minimum(a, .6); a = np.dstack([cv2.medianBlur(a[..., k].copy(), 3) for k in range(3)])
+    j = cv2.GaussianBlur(a.max(2), (0, 0), 4)[..., None]; w = np.clip((j - .03) / .14, 0, 1)
+    a = cv2.GaussianBlur(a, (0, 0), .8) * w + cv2.GaussianBlur(a, (0, 0), 5) * (1 - w)
     # hodnoty jsou malé: ulož odmocninu, shader ji umocní (jemné přechody bez pásů)
     kod = np.sqrt(np.clip(a / .5, 0, 1)) * 255 + np.random.default_rng(1).uniform(-.5, .5, a.shape)
     dvojice(kod, 'mlecna-draha', 4096, 2048, 84)

@@ -1,11 +1,14 @@
 /** Zkušební stránka planet: ?misto=zeme&kvalita=2 (jen obloha), nebo &hra=1&velikost=bitva (celá scéna). Kreslí se ručně: window.zaber(...). */
 import * as T from 'three'
 import type { Misto } from '../src/jadro/typy'
-import { Obloha } from '../src/scena/svet/obloha'
+import { Obloha, TEMATA } from '../src/scena/svet/obloha'
+import { MISTA_PLANET, sestav, ZADANI } from '../src/scena/svet/planeta'
 import { Post } from '../src/scena/post'
 import { vytvorSdilene } from '../src/scena/sdilene'
 
 const q = new URLSearchParams(location.search), misto = (q.get('misto') ?? 'zeme') as Misto, kv = +(q.get('kvalita') ?? 2), koren = document.getElementById('scena')!
+// ?uprav={"c":[48,-30]} přepíše zadání místa, ať se dá ladit bez přepisování
+if (q.has('uprav')) { MISTA_PLANET[misto] = sestav({ ...ZADANI[misto], ...JSON.parse(q.get('uprav')!) }); Object.assign(TEMATA[misto], { slunce: MISTA_PLANET[misto].slunce, stred: MISTA_PLANET[misto].stred.clone().multiplyScalar(9000) }) }
 const RAD = Math.PI / 180
 async function jenObloha() {
   const r = new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); r.toneMapping = T.ACESFilmicToneMapping; r.setSize(innerWidth, innerHeight); koren.append(r.domElement)

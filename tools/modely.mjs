@@ -23,7 +23,7 @@ for (const j of jmena.length ? jmena : Object.keys(STRANA)) {
   for (let u = 0; u < 4; u++) {
     const S = new Stavba(u, LODE.PALETA[STRANA[j]], 7919 + j.length * 31)
     LODE[j](S); prevod = normuj(S, prevod)
-    if (u < 2) rozdel(S, u ? 0.16 : 0.075)
+    if (u < 2) rozdel(S, u ? 0.16 : 0.09)
     zastin(S, { paprsku: rychle ? 16 : u ? 96 : 64, dosah: 0.15 })
     const w = await zapisGlb(VEN, `${j}-${u}`, [[j, S]]); v.push(`${w.troj} tr ${w.kb.toFixed(0)} kB`)
   }
