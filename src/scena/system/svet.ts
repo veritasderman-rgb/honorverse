@@ -15,7 +15,7 @@ export interface Svet {
 }
 const bezHacku = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const MESICE: [RegExp, string][] = [[/titan/, 'titan'], [/\bio\b/, 'io'], [/europa/, 'europa'], [/gan[iy]m/, 'ganymed'], [/[ck]al+ist/, 'callisto'], [/phob|fob/, 'phobos'], [/deim/, 'deimos'], [/encel/, 'enceladus'], [/rhea/, 'rhea'], [/[ij]apet/, 'iapetus'], [/mimas/, 'mimas'], [/tet?hy/, 'tethys'], [/dione/, 'dione'], [/^mesic|luna/, 'mesic']]
-const PLANETY: DruhVzhledu[] = ['plynny', 'ledovy', 'poustni', 'oceansky', 'lavovy', 'mrtvy']
+const PEVNE: DruhVzhledu[] = ['ledovy', 'poustni', 'oceansky', 'lavovy', 'mrtvy']
 const haz = (s: string) => { let h = 7; for (const z of s) h = (Math.imul(h, 31) + z.charCodeAt(0)) >>> 0; return h }
 /** Podle jména skutečné těleso, jinak vymyšlené, ale pořád stejné. */
 export function vzhled(t: Teleso, s: Pick<StavSystemu, 'telesa' | 'seed'>): [DruhVzhledu, string] {
@@ -24,7 +24,9 @@ export function vzhled(t: Teleso, s: Pick<StavSystemu, 'telesa' | 'seed'>): [Dru
   if (t.druh === 'pas') return [s.telesa.some((p) => p.druh === 'planeta' && Math.hypot(p.poloha[0] - t.poloha[0], p.poloha[1] - t.poloha[1], p.poloha[2] - t.poloha[2]) < p.polomer) ? 'prstenec' : 'pas', id]
   if (t.druh === 'mesic') return ['mesic', MESICE.find(([r]) => r.test(j))?.[1] ?? id]
   for (const [r, d] of [[/saturn/, 'saturn'], [/jupiter/, 'jupiter'], [/mars/, 'mars'], [/^zeme|\bzeme$/, 'zeme']] as [RegExp, DruhVzhledu][]) if (r.test(j)) return [d, id]
-  return [PLANETY[haz(id) % PLANETY.length], id]
+  // plynný obr je velký a jen on; menší planety jsou pevné
+  if (t.id === 'obr' || t.polomer >= 2.5) return ['plynny', id]
+  return [PEVNE[haz(id) % PEVNE.length], id]
 }
 
 const VS = 'attribute vec4 barva,data; varying vec4 vC,vD; varying vec3 vN,vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=mat3(modelMatrix)*normal; vC=barva; vD=data; gl_Position=projectionMatrix*viewMatrix*w; }'

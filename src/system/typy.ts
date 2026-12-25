@@ -12,7 +12,8 @@ export interface Teleso {
 }
 export type RozkazPlavby =
   | { typ: 'let'; kam: Vec3; rychlost?: number }
-  | { typ: 'stret'; cil: string }
+  /** prulet = nebrzdit: proletět kolem na dostřel, krátká přestřelka a pryč */
+  | { typ: 'stret'; cil: string; prulet?: boolean }
   | { typ: 'vyhnout'; koho: string }
   | { typ: 'zakryt'; teleso: string }
   | { typ: 'tise' }
