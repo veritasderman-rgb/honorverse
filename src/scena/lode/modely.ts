@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-export type Index = Record<string, { delka?: number; prumer?: number; lod: string[] }>
+export type Index = Record<string, { delka?: number; prumer?: number; stred?: [number, number, number]; lod: string[] }>
 const ZAKLAD = (import.meta.env?.BASE_URL ?? '/') + 'modely/'
 
 /** Převede cokoliv z GLB na plovoucí čísla: position, normal, barva (vec4), data (vec4: nátěr, AO, kov, tryska). */

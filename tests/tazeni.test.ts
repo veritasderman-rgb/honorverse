@@ -135,7 +135,7 @@ describe('tažení', () => {
     const s = { ...nove(), ocel: 130 }
     s.flotila[1] = { ...s.flotila[1], lodi: 10 }
     expect(cenaOpravy(s.flotila[1])).toBe(10 * CENA_LODI.krizniky)
-    expect(r.oprav(s, 'kovarna', 99)!.ocel).toBe(100)
+    expect(r.oprav(s, 'kovarna', 99)!.ocel).toBe(130 - 10 * CENA_LODI.krizniky)
     expect(r.oprav({ ...s, ocel: 5 }, 'kovarna', 2)).toBeNull()
     expect(r.oprav(s, 'hradba', 1)).toBeNull()
     let t = r.vylepsi(s, 'kovarna', 'motory')!

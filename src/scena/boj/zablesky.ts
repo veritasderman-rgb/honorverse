@@ -42,9 +42,9 @@ void main(){
   float s=vD.x, r=length(vU), a=0.; vec3 c=vec3(0.); if(r>1.) discard;
   if(vD.y<.5){ float z=exp(-r*r*5.)*(1.-r*r); c=(vC.rgb*z+vec3(1.)*exp(-r*r*40.)*2.2)*vC.a*.9*pow(1.-s,1.6); }
   else if(vD.y<1.5){
-    vec2 u=vU*.33+vD.z*vec2(7.1,3.7); float n=texture2D(uSum,u+s*.10).r*.6+texture2D(uSum,u*2.3-s*.16).g*.4;
-    float te=1.-r*r-n*.95*(.35+s*1.15)+.18; te=smoothstep(.0,.55,te);
-    float zar=clamp(te*1.5-s*1.55+n*.45,0.,1.4);
+    vec2 u=vU*.33+vD.z*vec2(7.1,3.7); float n=texture2D(uSum,u+s*.10).r*.55+texture2D(uSum,u*2.3-s*.16).g*.35, f=texture2D(uSum,u*5.1+s*.22).b; n+=f*.14;
+    float te=1.26-r*r*1.12-n*.95*(.80+s*.82); te=smoothstep(.0,.5,te);
+    float zar=clamp(te*1.15-s*1.6+.28+(n-.5)*1.9+(f-.5)*.55,0.,1.4);   // jádro protkané tmavšími vlákny
     vec3 o=mix(vec3(.035,.028,.026),vec3(1.,.20,.035),smoothstep(.02,.42,zar)); o=mix(o,vec3(1.,.62,.18),smoothstep(.36,.8,zar)); o=mix(o,vec3(1.,.93,.78),smoothstep(.95,1.4,zar));
     a=te*(1.-smoothstep(.55,1.,s)); c=o*a*(.28+zar*zar*1.5)*vC.a*mix(vec3(1.),vC.rgb,.35);
     vec3 nk=normalize(vec3(vU+(n-.5)*1.2,.75)); c+=vec3(.115,.10,.092)*uSlunceBarva*max(dot(nk,vSl)*.7+.25,0.)*a*(1.-clamp(zar*1.6,0.,1.)); a*=.82;

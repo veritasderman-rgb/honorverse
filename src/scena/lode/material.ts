@@ -83,12 +83,14 @@ void main(){
     ton=mix(.5,a.b*v.x+b.b*v.y+c.b*v.z,sl);
     vec2 na=a.rg*2.-1., nb=b.rg*2.-1., nc=c.rg*2.-1.;
     vec3 d=vec3(0.,na.y,na.x)*v.x+vec3(nb.x,0.,nb.y)*v.y+vec3(nc.xy,0.)*v.z;
+    // zblízka ještě jemnější plechování a otřelé hrany; bere se jen ze strany, kam ploška míří
+    float bz=(1.-smoothstep(.02,.16,vT.w))*sl; if(bz>.01){ vec3 q=p*4.3+.31; vec2 m=v.y>.5?q.xz:v.x>.5?q.zy:q.xy; vec3 e=texture2D(uPlechy,m).rgb; vec2 ne=(e.rg*2.-1.)*bz; d+=v.y>.5?vec3(ne.x,0.,ne.y)*.55:v.x>.5?vec3(0.,ne.y,ne.x)*.55:vec3(ne,0.)*.55; ton=mix(ton,ton*(.62+e.b*.76),bz); }
     N=normalize(otoc(vQ,normalize(n+d*1.1*sl)));
   }
   #endif
   if(dot(N,V) < 0.) N = normalize(N - 1.02*dot(N,V)*V);
   float dal=vT.w, pos=vS.x;
-  vec4 s = texture2D(uSum, vL.zy*1.7 + vL.x*1.1 + vS.w*7.);
+  vec4 s = texture2D(uSum, (vL.zy*1.7 + vL.x*1.1)*max(1.,vT.y*.17) + vS.w*7.);
   float spal = smoothstep(.0,.35, pos*1.25 - s.r);                  // spálená místa přibývají se škodou
   float kov=vD.b, ao=vD.g, natr=vD.r;
   vec3 b = vB.rgb*uJas;
@@ -118,6 +120,8 @@ void main(){
   float zad=smoothstep(.12,.5,vL.z); c += dif*uStrana*vT.x*zad*zad*.28;
   // světla: okna, pozice, trysky
   float zivy = 1. - smoothstep(.55,1.,pos)*(.55+.45*step(.45, fract(sin(floor(uCas*9.)+vS.w*91.)*43758.5)));
+  // zásah vypne po trupu kusy osvětlení a ta se škubavě vracejí
+  zivy *= 1. - step(fract(sin(floor(uCas*12.)*1.3+floor(vL.z*22.)*7.1+floor(vL.y*18.)*3.7+vS.w*91.)*43758.5), min(.8,vH.w*.75))*(1.-vD.a);
   float trysk=vD.a;
   vec3 zdroj = mix(vB.rgb*1.7, uStrana*1.5+vB.rgb*.4, uSvetla);
   zdroj = mix(zdroj, (uStrana*.9+vec3(.35))*(1.2+2.2*vT.x), trysk);

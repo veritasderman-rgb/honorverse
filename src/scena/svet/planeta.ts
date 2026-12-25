@@ -58,6 +58,7 @@ export class Planeta {
       uInvP: { value: new T.Matrix4() }, uOsy: { value: new T.Matrix3() }, uKam: { value: new T.Vector3(0, 0, 2) }, uSl: { value: new T.Vector3(1, 0, 0) }, uSvit: { value: new T.Vector3(1, 1, 1) },
       uCas: { value: 0 }, uPol: { value: 1 }, uSum: { value: this.sum }, uProp: { value: null }, uMol: { value: new T.Vector3() }, uPra: { value: new T.Vector3() }, uPoh: { value: new T.Vector3() }, uVys: { value: new T.Vector4(1, 1, 1, 1) },
       uStrop: { value: 0.01 }, uG: { value: 0.7 }, uProm: { value: new T.Vector2(SLUNCE_OD, SLUNCE_DO) }, uVyrez: { value: new T.Vector4(0, 0, 1, 1) }, uPosun: { value: 0 }, uMesic: { value: 1 }, uZpl: { value: 1 }, uMesicek: { value: new T.Vector4() }, uPrst: { value: null },
+      uVyb: { value: [0, 1, 2].map(() => new T.Vector4()) }, uVybB: { value: [0, 1, 2].map(() => new T.Vector3()) },
     }
     for (const j of ['uMapa', 'uMapaV', 'uNoc', 'uNocV', 'uMraky', 'uMrakyV', 'uRelief', 'uReliefV']) this.uniformy[j] = { value: null }
     const g = new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3))
@@ -166,6 +167,20 @@ export class Planeta {
     ;(u.uKam.value as T.Vector3).copy(k).applyMatrix3(u.uOsy.value as T.Matrix3)
     if (this.m.druh === 2) this.mesicek()
     u.uCas.value = cas; u.uPosun.value = 0.006 * Math.sin(cas * 0.0017)
+  }
+  /** Velké výbuchy se odrazí na tom místě planety, které je z kamery za nimi. */
+  vybuchy(kam: T.PerspectiveCamera, z: { p: T.Vector3; r: number; g: number; b: number; sila: number; dosah: number }[]) {
+    const u = this.uniformy, ro = u.uKam.value as T.Vector3, M = u.uOsy.value as T.Matrix3, zpl = u.uZpl.value as number
+    for (let i = 0; i < 3; i++) {
+      const v = (u.uVyb.value as T.Vector4[])[i], b = (u.uVybB.value as T.Vector3[])[i], x = z[i]; v.w = 0
+      if (!x || x.sila <= 0.01 || !this.m) continue
+      const rd = this.v.copy(x.p).sub(kam.position), dal = rd.length(); rd.divideScalar(dal).applyMatrix3(M)
+      // stejná úloha jako ve shaderu: paprsek a (u obrů zploštělá) koule, u Saturnu ještě rovina prstenců
+      const o = this.q.set(ro.x, ro.y * zpl, ro.z), r = new T.Vector3(rd.x, rd.y * zpl, rd.z).normalize(), B = o.dot(r), D = B * B - o.lengthSq() + 1
+      let t = -1; if (B < 0 && D > 0) t = -B - Math.sqrt(D)
+      if (t > 0) o.addScaledVector(r, t); else if (this.m.druh === 3 && ro.y * rd.y < 0) { t = -ro.y / rd.y; o.copy(ro).addScaledVector(rd, t) } else continue
+      const R = Math.max(0.02, (x.dosah / dal) * t * 0.9); v.set(o.x, o.y, o.z, 1 / (R * R)); const s = Math.min(3, x.sila * 0.06) * Math.min(1, 900 / dal); b.set(x.r * s, x.g * s, x.b * s)
+    }
   }
   /** 1 = slunce je vidět, 0 = za planetou. */
   slunceVidet(kam: T.Vector3): number {

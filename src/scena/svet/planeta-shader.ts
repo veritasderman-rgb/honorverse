@@ -19,6 +19,13 @@ vec4 tx(sampler2D t, vec2 u, vec2 dx, vec2 dy){ return textureGrad(t,u,dx,dy); }
 // dva pootočené vzorky v nesoudělných měřítkách: opakování dlaždice není poznat
 vec4 sumR(vec2 u, float k){ vec2 p=u*vec2(2.,1.)*k; return clamp((texture2D(uSum,p)+texture2D(uSum,mat2(.79,.61,-.61,.79)*p*.617+.37)-1.)*.72+.5,0.,1.); }
 float jas(vec3 c){ return dot(c,vec3(.3,.59,.11)); }
+// odlesk velkých výbuchů na mracích, moři a prstencích: místo na planetě a barva se silou
+uniform vec4 uVyb[3]; uniform vec3 uVybB[3];
+vec3 vybuch(vec3 p){ vec3 s=vec3(0.); for(int i=0;i<3;i++) if(uVyb[i].w>0.){ vec3 d=p-uVyb[i].xyz; float r=dot(d,d)*uVyb[i].w; s+=uVybB[i]*(exp(-r*9.)+.30*exp(-r*1.3)); } return s; }
+float hash1(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+/** blesky v bouřkách: u = mapa × počet buněk; vrací sílu záblesku rozsvěcujícího mrak zevnitř */
+float boure(vec2 u, float hust, vec2 dx, vec2 dy){ vec2 b=floor(u), f=fract(u)-.5; float t=uCas*1.7+hash1(b)*7., k=floor(t), h=hash1(b+k*.37), z=fract(t);
+  if(h<hust) return 0.; vec2 c=vec2(hash1(b+k),hash1(b-k))-.5; float r=length(f-c*.55); float n=texture2D(uSum,u*.9).r; return exp(-r*r*70.)*(.35+1.3*n)*exp(-z*9.)*(step(.12,fract(z*7.3))*.7+.5); }
 `
 
 const VZDUCH = /* glsl */ `
@@ -101,6 +108,10 @@ vec3 povrch(vec3 N, vec3 V, vec3 gx, vec3 gy, out float cM){
   vec3 bn=mix(vec3(jas(b)),b,.45); c+=noc*((svetla*(1.-a*.88)+opar*(1.-a*.55))+(bn*1.5+.05)*mes);
   cm+=noc*(opar*.55+mes*(.75+.25*m)*(1.-clamp(vys,-.4,.6)*.8));
   c=mix(c,cm,a); cM=a;
+  c+=vybuch(N)*(b*1.6+vec3(.55)*a+vec3(.05,.07,.10)*voda);
+  #if KV>0
+  c+=vec3(.62,.74,1.)*boure(u*vec2(90.,45.),.985,dx,dy)*a*a*noc*1.7;
+  #endif
   return c;
 }
 void main(){
@@ -140,7 +151,7 @@ vec3 povrch(vec3 N, vec3 V, vec3 gx, vec3 gy){
   // drsný prach: ke krajům neztmavne tolik jako hladká koule
   l=mix(l,l*(1.+.35*pow(1.-max(0.,dot(N,V)),2.)),.6);
   vec3 c=b*(S*l*stin*smoothstep(-.02,.02,mu)+vec3(.62,.42,.27)*smoothstep(-.09,.30,mu)*.085)*uSvit*.31831*1.25;
-  return c+b*vec3(.004,.0045,.006);
+  return c+b*(vec3(.004,.0045,.006)+vybuch(N)*1.3);
 }
 void main(){
   vec3 rd=normalize(vR), ro=uKam; float b=dot(ro,rd), d2=dot(ro,ro)-b*b, R=1.+uStrop;
@@ -201,7 +212,10 @@ void main(){
     // stín měsíce
     if(uMesicek.w>0.){ vec3 p=ro+rd*t, m=uMesicek.xyz-p; float s=dot(m,uSl), r=length(m-uSl*s); if(s>0.) c*=1.-.97*(1.-smoothstep(uMesicek.w*.72,uMesicek.w*1.28,r)); }
     #endif
-    c=c*uSvit*.31831*1.12;
+    c=c*uSvit*.31831*1.12+a*vybuch(q)*.55;
+    #if KV>0
+    { float noc=1.-smoothstep(-.10,.04,mu0); if(noc>0.) c+=vec3(.70,.80,1.)*noc*a*(boure(u*vec2(56.,34.),.972,dx,dy)*2.4+boure(u*vec2(21.,13.)+.3,.986,dx,dy)*1.2); }
+    #endif
     ven=vec4(c,1.)*clamp((1.-bliz)/pix+.5,0.,1.);
   }
   if(bliz>1.-pix&&bliz<1.03){
@@ -248,7 +262,7 @@ void main(){
     c*=st;
     // noční strana chytá světlo prstenců
     float kp=length(q.xz); c+=a*vec3(.95,.84,.66)*.020*smoothstep(-.6,.25,mu0+.25)*(1.-abs(q.y))*smoothstep(0.,.25,q.y*sign(uSl.y));
-    ven=vec4(c*uSvit*.31831*1.05,1.)*clamp((1.-bliz)/pix+.5,0.,1.);
+    ven=vec4(c*uSvit*.31831*1.05+a*vybuch(q)*.55,1.)*clamp((1.-bliz)/pix+.5,0.,1.);
   }
   if(bliz>1.-pix&&bliz<1.03){ vec3 pT=normalize(ro-rd*dot(ro,rd)); float th=-pT.y/uSl.y, sh=1.; if(th>0.) sh=exp(-tlous(length((pT+uSl*th).xz),.02,B)/max(.12,abs(uSl.y))); ven.rgb+=(1.-ven.a)*sh*vec3(.95,.78,.52)*uSvit*.09*exp(-max(0.,bliz-1.)/.0024)*smoothstep(-.05,.3,dot(pT,uSl)); }
   // prstence
@@ -270,7 +284,7 @@ void main(){
     #if KV>0
     float az=atan(p.x,p.z); zr=1.+(texture2D(uSum,vec2(az*9.+r*13.,r*97.)).g-.5)*.10*smoothstep(.004,.0006,w);
     #endif
-    vec4 R=vec4(L*uSvit*(sv*.31*zr+pl),kr);
+    vec4 R=vec4(L*uSvit*(sv*.31*zr+pl)+al*vybuch(p)*.5*kr,kr);
     if(t<0.||tp<t) ven=R+ven*(1.-kr); else ven=ven+R*(1.-ven.a);
   }
   if(ven.a<=0.&&dot(ven.rgb,vec3(1.))<=0.) discard;

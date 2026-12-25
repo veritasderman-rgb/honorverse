@@ -90,6 +90,8 @@ export class Boj {
   blesk(p: T.Vector3, t0: number, trva: number, sila: number, dosah: number, r = 1, g_ = 0.5, b_ = 0.19) {
     if (this.blesky.length < 90) this.blesky.push({ p: p.clone(), t0, trva, sila, dosah, r, g: g_, b: b_, ted: 0 })
   }
+  /** Tři nejsilnější světla, která dosvítí až na planetu. */
+  nejsilnejsi() { return this.blesky.filter((x) => x.ted > 7 && x.dosah > 24).sort((x, y) => y.ted * y.dosah - x.ted * x.dosah).slice(0, 3).map((x) => ({ p: x.p, r: x.r, g: x.g, b: x.b, sila: x.ted, dosah: x.dosah })) }
   za(t: number, f: () => void) { this.fronta.push({ t, f }) }
 
   /** t = čas v záznamu (kvůli předpovědi, kde cíl bude), cas = čas scény. */
@@ -247,7 +249,7 @@ export class Boj {
     for (let k = 0; k < n; k++) {
       const x = p.x + nah(r), y = p.y + nah(r * 0.7), z = p.z + nah(r), t = t0 + Math.random() * 0.45
       this.zablesky.pridej(x, y, z, t, (0.16 + Math.random() * 0.14) * zp, 0.7, 4.2, ZARE, 1, 0.84, 0.55, 1.1)
-      if (k < 2 && this.kvalita > 0) this.zablesky.pridej(x, y, z, t, (1.3 + Math.random() * 1.1) * zp, 0.8, 2.6 + Math.random() * 1.8, OHEN, 0.9, 0.8, 0.7, 0.5, nah(2), nah(2), nah(2))
+      if (k < 2 && this.kvalita > 0) this.zablesky.pridej(x, y, z, t - 0.35, (1.2 + Math.random() * 0.9) * zp, 0.6, 1.5 + Math.random() * 1.2, OHEN, 0.6, 0.55, 0.5, 0.35, nah(2), nah(2), nah(2))
     }
     if (Math.random() < 0.25) this.blesk(p, t0, 0.35, 5, 12, 1, 0.75, 0.45)
   }
@@ -258,10 +260,15 @@ export class Boj {
     this.horiZa -= dt; if (this.horiZa > 0) return
     this.horiZa = this.kvalita === 2 ? 0.035 : 0.08
     const { fl } = this, velke = fl.svazy.filter((s) => s.delka > 12 && s.vid > 0.9 && s.zivych > 0 && s.poloha.distanceTo(this.oko) < 520 + s.polomer)
-    if (velke.length) for (let pokus = 0; pokus < 6; pokus++) {
+    // z několika náhodných poškozených lodí hoří ta, která je ke kameře nejblíž
+    let nejS: SvazScena | null = null, nejJ = -1, nejD = 430
+    if (velke.length) for (let pokus = 0; pokus < 14; pokus++) {
       const s = velke[(Math.random() * velke.length) | 0], j = s.start + ((Math.random() * s.n) | 0), t = fl.trup[j]
-      if (!fl.zivy[j] || t > 0.66 || Math.random() > 1.15 - t) continue
-      fl.poloha(j, a); if (a.distanceTo(this.oko) > 430) continue
+      if (!fl.zivy[j] || t > 0.66) continue
+      const D = fl.poloha(j, a).distanceTo(this.oko); if (D < nejD * (0.55 + Math.random() * 0.6)) { nejD = D; nejJ = j; nejS = s }
+    }
+    if (nejS) for (let k = 0; k < 1; k++) {
+      const s = nejS, j = nejJ, t = fl.trup[j]
       const L = s.delka; fl.rana(j, (Math.random() * (t < 0.3 ? 3 : t < 0.5 ? 2 : 1)) | 0, b); d.set(b.x * 4, b.y * 4 + 0.05, 0).normalize()
       fl.doSveta(j, b.multiplyScalar(L)); fl.natoceni(j, d); fl.rychlostLodi(j, e)
       const v = L * (0.10 + Math.random() * 0.12), r = L * (0.030 + 0.045 * (1 - t)) * (0.7 + Math.random() * 0.6)
@@ -453,9 +460,9 @@ export class Boj {
 
   private zanikSekce(id: string, cas: number) {
     const p = new T.Vector3(); if (!this.st.bod(id, p)) return
-    const druh = this.st.druhSekce(id); this.st.znicSekci(id, cas)
+    const druh = this.st.druhSekce(id), drzel = this.st.stitDrzi; this.st.znicSekci(id, cas)
     if ((druh === 'jadro' && this.st.pevnost) || !this.st.zije) return this.konecPevnosti(cas)
-    if (druh === 'stit') { // bublina se trhá, po ní přejede vlna
+    if (drzel && !this.st.stitDrzi && this.st.polomer) { // bublina se trhá, po ní přejede vlna
       const S = this.st.stred, R = this.st.polomer; this.zablesky.pridej(S.x, S.y, S.z, cas + 0.1, 1.6, R * 1.1, R * 2.6, DISK, 0.8, 0.9, 1, 1, 0, 1, 0); this.zablesky.pridej(S.x, S.y, S.z, cas, 0.5, R, R * 2.2, ZARE, 0.7, 0.88, 1, 0.8); this.blesk(S, cas, 1.4, 14, R * 1.3, 0.7, 0.88, 1)
     }
     const L = this.st.velikostSekce(id), v = new T.Vector3()

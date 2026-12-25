@@ -297,7 +297,17 @@ export function Cile({ hra }: { hra: Hra }) {
   const s = hra.stav, b = s.bitva!
   const [otevreno, setOtevreno] = useState(() => matchMedia('(min-width: 900px) and (min-height: 501px)').matches)
   const cile = b.mise?.cile ?? []
-  const pevnost = b.stanice.rezim === 'pevnost' ? b.stanice.sekce : []
+  // při přehrávání jde stav sekcí s časem záznamu; vypisují se jen ty, na kterých teď záleží
+  const z = s.faze === 'prehravani' ? s.zaznam : null, podil = z ? Math.min(1, s.cas / z.delka) : 0
+  const vsechny = (b.stanice.rezim === 'pevnost' ? b.stanice.sekce : []).map(x => {
+    if (!z) return x
+    const pred = z.pred.stanice.sekce.find(y => y.id === x.id)?.trup ?? x.trup, po = z.po.stanice.sekce.find(y => y.id === x.id)?.trup ?? x.trup
+    const padla = z.udalosti.some(u => u.typ === 'sekce' && u.sekce === x.id && u.t <= s.cas)
+    return { ...x, trup: padla ? 0 : po <= 0 && pred > 0 ? Math.max(1, pred * (1 - podil)) : pred + (po - pred) * podil }
+  })
+  const bezProudu = vsechny.some(x => x.druh === 'reaktor') && !vsechny.some(x => x.druh === 'reaktor' && x.trup > 0)
+  const vCili = new Set(cile.flatMap(c => (c.stav === 'bezi' && c.cil.druh === 'sekce' ? c.cil.sekce : [])))
+  const pevnost = vsechny.filter(x => vCili.has(x.id) || x.trup < x.max || x.druh === 'stit' || x.druh === 'jadro')
   if (!cile.length && !pevnost.length) return null
   const hlavni = cile.filter(c => c.hlavni)
   const hotovo = hlavni.filter(c => c.stav === 'splnen').length
@@ -324,7 +334,7 @@ export function Cile({ hra }: { hra: Hra }) {
             <dl class="sekce">
               {pevnost.map(x => (
                 <div class={x.trup > 0 ? '' : 'znicena'}>
-                  <dt>{x.jmeno}</dt><dd>{x.trup > 0 ? `${stavSekce(x)} %` : 'zničeno'}</dd>
+                  <dt>{x.jmeno}</dt><dd>{x.trup <= 0 ? 'zničeno' : x.druh === 'stit' && bezProudu ? 'bez proudu' : `${stavSekce(x)} %`}</dd>
                 </div>
               ))}
             </dl>

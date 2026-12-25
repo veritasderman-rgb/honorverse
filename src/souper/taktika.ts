@@ -211,7 +211,9 @@ function moznostBoje(p: Prehled, s: Svaz, ted: Rozkaz, r: Nahoda): Rozkaz {
     const formace: Formace = s.trida === 'stihaci' ? vyber(['kuzel', 'kuzel', 'rozptyl']) : s.trida === 'torpedovci' ? vyber(['rozptyl', 'stena']) : vyber(['stena', 'stena', 'kuzel', 'rozptyl', 'koule'])
     return najezd(p, s, c, vyber([0, 0, 0.6, -0.6, 1.3, -1.3, 2.4]), d.dosah * (blizko + r() * 0.6), h, { formace, postoj: r() < 0.65 ? 'utok' : 'drzet' })
   }
-  if (los < 0.46) return { ...ted, cil: r() < 0.3 ? null : c.id }
+  // Plný tah: přelet nad cíl nebo za něj, střílet se bude příští kolo
+  if (los < 0.4) return najezd(p, s, c, vyber([1.6, -1.6, 2.6, Math.PI]), d.dosah * (0.35 + r() * 0.3), vyber(HL), { formace: 'kuzel', postoj: 'drzet', zasah: 'plnyTah' })
+  if (los < 0.48) return { ...ted, cil: r() < 0.3 ? null : c.id }
   if (los < 0.58) return slozit(p, s, { ...ted, formace: vyber(['stena', 'kuzel', 'koule', 'rozptyl']) })
   if (los < 0.68) return { ...ted, postoj: ted.postoj === 'utok' ? 'drzet' : 'utok', kryje: null }
   if (los < 0.75) return ustup(p, s)

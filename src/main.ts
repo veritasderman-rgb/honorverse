@@ -13,6 +13,11 @@ if (import.meta.env.PROD) inject()
 void navigator.serviceWorker?.getRegistrations().then((r) => r.forEach((x) => void x.update())).catch(() => {})
 // pro zkoušky z konzole a Playwrightu
 Object.assign(window, { hra, scena })
+// jen v náhledu (sestavení s relativní cestou): výběr mise v menu
+if (import.meta.env.BASE_URL === './') void import('./hra/nahled').then(({ ukazVyberMise }) => {
+  const v = ukazVyberMise()
+  hra.odber((x) => { v.style.display = x.faze === 'menu' ? '' : 'none' })
+})
 
 // klávesa M: plynulost a počty, pro ladění výkonu
 let okenko: HTMLElement | null = null

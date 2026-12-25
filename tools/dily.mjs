@@ -81,8 +81,7 @@ function vnitrek(S, trup, c, k, sm) {
 const cesta = join(VEN, 'index.json'), index = existsSync(cesta) ? JSON.parse(readFileSync(cesta, 'utf8')) : {}
 for (const [jm, { strana, rezy }] of Object.entries(PLAN)) {
   const postav = u => { const S = new Stavba(u, LODE.PALETA[strana], 7919 + jm.length * 31); LODE[jm](S); return S }
-  const prevod = normuj(postav(0)), cela = (celky = [], postav(1)), kusy = celky, hruba = postav(2); normuj(cela, prevod); normuj(hruba, prevod); celky = null
-  const skupiny = kusy.map(([a, b]) => { const I = cela.I.slice(a, b), q = I.slice(0, 12), t = [0, 1, 2].map(k => q.reduce((s, i) => s + cela.P[i * 3 + k], 0) / q.length); return { I, t } }); { let z = 0; const I = []; for (const [a, b] of kusy) { for (let i = z; i < a; i++) I.push(cela.I[i]); z = b } for (let i = z; i < cela.I.length; i++) I.push(cela.I[i]); cela.I = I }
+  const prevod = normuj(postav(0)), cela = (celky = [], postav(1)), kusy = celky, hruba = (celky = null, postav(2)); normuj(cela, prevod); normuj(hruba, prevod); const skupiny = kusy.map(([a, b]) => { const I = cela.I.slice(a, b), q = I.slice(0, 12), t = [0, 1, 2].map(k => q.reduce((s, i) => s + cela.P[i * 3 + k], 0) / q.length); return { I, t } }); { let z = 0; const I = []; for (const [a, b] of kusy) { for (let i = z; i < a; i++) I.push(cela.I[i]); z = b } for (let i = z; i < cela.I.length; i++) I.push(cela.I[i]); cela.I = I }
   for (let i = 0; i < cela.P.length / 3; i++) if (cela.C[i * 4 + 3] > 0) { const mot = cela.D[i * 4 + 3] > 0, zh = mot || Math.sin(Math.round(cela.P[i * 3 + 2] * 40) * 12.9) > -0.3; if (zh) { for (let q = 0; q < 3; q++) cela.C[i * 4 + q] *= mot ? 0.05 : 0.06; cela.C[i * 4 + 3] = 0 } cela.D[i * 4 + 3] = 0 }
   rozdel(cela, 0.055); const vypis = []
   for (let n = 0; n <= rezy.length; n++) {

@@ -642,7 +642,14 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
   }
 
   // ---------- kamera ----------
-  const koule = () => (plan ? plan.stav.svazy.filter(naScene).map((s) => { const k = kde(s); return { p: k.p.clone(), r: Math.min(k.r, 170) * 0.7 } }) : [])
+  const koule = () => {
+    if (!plan) return []
+    const v = plan.stav.svazy.filter(naScene).map((s) => { const k = kde(s); return { p: k.p.clone(), r: Math.min(k.r, 170) * 0.7 } })
+    // pevnost je cíl mise: musí být celá v obraze i se štítky nad ní
+    if (plan.stav.stanice.rezim === 'pevnost') for (const s of plan.stav.stanice.sekce) { const m = mistoSekce(s); v.push({ p: m.p.clone().setY(m.p.y + m.h.y), r: 34 }) }
+    for (const c of plan.stav.mise?.cile ?? []) if (c.stav === 'bezi' && c.cil.druh === 'dovest') v.push({ p: new T.Vector3(c.cil.kam.x, c.cil.kam.hladina * VYSKA_HLADINY, c.cil.kam.z), r: c.cil.kam.polomer })
+    return v
+  }
   const jeVysoky = () => rizeni.sirka < rizeni.vyska
   function pohled(druh: 'prehled' | 'zboku' | 'shora', hned = false) {
     if (!plan) { cekaPohled = druh; return }

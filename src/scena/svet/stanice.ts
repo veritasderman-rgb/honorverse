@@ -33,7 +33,7 @@ export class Stanice3D {
   pevnost = false
   rozpadla = false
   obaly: Obaly | null = null
-  private stit: Obal | null = null
+  private stit: Obal | null = null; private sila = 1
   private prumer = PRUMER; private otoceni = new T.Quaternion()
   private sekce: (Sekce & { je: number; cil: number })[] = []
   private dily: Dil[] = []; private zasoba = new Map<string, Dil[]>()
@@ -73,17 +73,30 @@ export class Stanice3D {
   private maKonec(s: Sekce[]) { return s.length > 0 && (s.every((x) => x.trup <= 0) || (this.pevnost && s.some((x) => x.druh === 'jadro' && x.trup <= 0))) }
   nastavDrzitele(d: StranaPevnosti) { this.drzi = d; this.barvaCil.setHex(BARVA[d ?? 'nikdo']); this.upravStit(0) }
   cilSekce(id: string, c: number) { const s = this.sekce.find((x) => x.id === id); if (s) s.cil = c }
-  znicSekci(id: string, cas: number) { const s = this.sekce.find((x) => x.id === id); if (!s) return; s.je = s.cil = 0; if (s.druh === 'stit') this.upravStit(cas) }
+  znicSekci(id: string, cas: number) { const s = this.sekce.find((x) => x.id === id); if (!s) return; s.je = s.cil = 0; if (s.druh === 'stit' || s.druh === 'reaktor') this.upravStit(cas) }
   druhSekce(id: string) { return this.sekce.find((s) => s.id === id)?.druh ?? null }
   /** Zbývá po této ráně ještě něco živého? */
   get zije() { return this.sekce.some((s) => s.cil > 0) }
 
   // ---- štít ----
+  /** Síla štítu 0..1: generátor musí žít a každý reaktor dává půlku (stejně to počítá jádro). `bez` = sekce, které už padly. */
+  private silaStitu(zije: (s: Sekce & { cil: number }) => boolean) {
+    const r = this.sekce.filter((s) => s.druh === 'reaktor'); if (!this.sekce.some((s) => s.druh === 'stit' && zije(s))) return 0
+    return r.length ? r.filter(zije).length / r.length : 1
+  }
+  /** Která z padlých sekcí (v pořadí) štít shodí; null = štít vydrží nebo žádný není. */
+  shodiStit(padle: string[]): string | null {
+    if (!this.pevnost) return null
+    const mrtve = new Set<string>(); if (this.silaStitu((s) => s.cil > 0) <= 0) return null
+    for (const p of padle) { mrtve.add(p); if (this.silaStitu((s) => s.cil > 0 && !mrtve.has(s.id)) <= 0) return p }
+    return null
+  }
   get stitDrzi() { return !!this.stit && !this.stit.roztrh }
   /** Zapne, vypne nebo (cas > 0) roztrhne bublinu podle stavu štítové sekce. */
   private upravStit(cas: number) {
     if (!this.obaly) return
-    const chce = this.polomer > 0 && !this.rozpadla && this.sekce.some((s) => s.druh === 'stit' && s.cil > 0) && (this.pevnost || !!this.drzi)
+    const sila = this.silaStitu((s) => s.cil > 0), chce = this.polomer > 0 && !this.rozpadla && sila > 0 && (this.pevnost || !!this.drzi)
+    this.sila = sila
     if (chce && !this.stitDrzi) {
       if (this.stit) this.obaly.uber(this.stit)
       this.stit = this.obaly.pridej({ druh: STIT, p: this.stred, r: () => this.polomer * 1.14, t0: -1, barva: this.barva, sila: this.pevnost ? 1 : 0.55 })
@@ -178,6 +191,8 @@ export class Stanice3D {
   snimek(kam: T.Camera, dt: number, cas: number, z: Zablesky) {
     this.barva.lerp(this.barvaCil, 1 - Math.exp(-dt * 1.5))
     if (this.stit?.roztrh && cas > this.stit.roztrh + 2.4) this.stit = null
+    // po ztrátě reaktoru štít slábne a poblikává
+    if (this.stit && !this.stit.roztrh) { const n = Math.sin(cas * 13) * Math.sin(cas * 5.3 + 1) * Math.sin(cas * 31); this.stit.sila = (this.pevnost ? 1 : 0.55) * (this.sila >= 1 ? 1 : 0.6 + (n > 0.25 ? 0.9 : n < -0.45 ? -0.5 : 0)) }
     const vidim = this.skupina.visible, blizko = kam.position.distanceTo(this.stred) < this.prumer * 2.3 ? 0 : 1
     for (const s of this.sekce) s.je += (s.cil - s.je) * (1 - Math.exp(-dt * 0.8))
     this.sd.uStanice.value.copy(this.stred); this.sd.uStinP.value.w = vidim && !this.rozpadla ? this.polomer : 0

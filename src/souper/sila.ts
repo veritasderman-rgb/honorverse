@@ -1,9 +1,9 @@
 /** Ocenění bojiště pro plánovač: kolik má která strana v ruce a jak dobře stojí na příští kolo. */
-import { DALKA, DELKA_KOLA, FORMACE, TEMPO, TRIDY, UCINNOST } from '../jadro/data'
+import { DALKA, DELKA_KOLA, FORMACE, TEMPO, TEMPO_VELIKOST, TRIDY, UCINNOST } from '../jadro/data'
 import { smerVOsach } from '../jadro/geometrie'
 import { sectiVysledek } from '../jadro/kolo'
 import type { StavBitvy, Strana, Svaz } from '../jadro/typy'
-import { hodnotaCilu, unik, VAHA_CILE } from './cile'
+import { hodnotaCilu, odchod, unik, VAHA_CILE } from './cile'
 
 export const druha = (s: Strana): Strana => (s === 'hrac' ? 'souper' : 'hrac')
 export const zivych = (s: Svaz) => { let n = 0; for (const l of s.lode) if (l > 0) n++; return n }
@@ -38,6 +38,8 @@ export function hodnota(po: StavBitvy, strana: Strana, posledni: boolean, w: typ
     if (s.prilet > po.kolo) continue
     const c = cena(s), plno = s.lode.length * c
     meritko += plno
+    const pryc = po.mise && s.strana === 'hrac' ? odchod(po.mise, s) : null
+    if (pryc !== null && s.stav !== 'utek') h.hrac += zdravi(s) * c * VAHA_CILE.odchod * pryc
     if (s.odletel) { h[s.strana] += zdravi(s) * c * (ustupuje && s.strana === 'souper' ? 1 + VAHA_CILE.unik : 1); continue }
     const zije = s.stav === 'boj', n = s.stav === 'pryc' ? 0 : zdravi(s)
     h[s.strana] += n * c * (zije ? 0.45 + 0.55 * Math.min(1, s.moralka / 75) : 0.12)
@@ -46,10 +48,11 @@ export function hodnota(po: StavBitvy, strana: Strana, posledni: boolean, w: typ
     if (zije && n > 0) boj.push({ s, n })
   }
   // postavení na příští kolo: každý svaz pálí na cíl, kterému ublíží nejvíc
+  const tempo = po.mise ? 1 : TEMPO_VELIKOST[po.velikost]
   for (const a of boj) {
     let nej = 0
     for (const b of boj) if (b.s.strana !== a.s.strana) {
-      const t = Math.min(tlak(a.s, a.n, b.s), b.n * TRIDY[b.s.trida].trup) * (b.s.vlajkova ? 1.5 : 1)
+      const t = Math.min(tempo * tlak(a.s, a.n, b.s), b.n * TRIDY[b.s.trida].trup) * (b.s.vlajkova ? 1.5 : 1)
       if (t > nej) nej = t
     }
     h[a.s.strana] += nej * w.postaveni

@@ -10,6 +10,7 @@ import { nahoda } from '../src/jadro/nahoda'
 import type { Obtiznost, Rozkaz, StavBitvy, Svaz, ZaznamKola } from '../src/jadro/typy'
 import { PRIBEH } from '../src/pribeh'
 import { naplanuj, poradit, promysli } from '../src/souper'
+import { VAHA_CILE } from '../src/souper/cile'
 import { vytvorTazeni } from '../src/tazeni'
 import type { Rozhodnuti, StavTazeni } from '../src/tazeni/typy'
 import { kolik, pct } from './bitva'
@@ -20,6 +21,7 @@ const N = Number(poz[0]) || 12, chci = !poz[1] || poz[1] === 'vse' ? null : poz[
 const obtiznost = vol('obtiznost', 'stredni') as Obtiznost, OD = Number(vol('od', '1')), KOLA = arg.includes('--kola'), VOLBY = arg.includes('--volby')
 const r = vytvorTazeni(PRIBEH)
 
+const JINAK = JSON.parse(vol('vahy', '{}')) as Partial<typeof VAHA_CILE>
 type Hrac = (b: StavBitvy) => Rozkaz[]
 const moji = (b: StavBitvy) => b.svazy.filter((x) => x.strana === 'hrac' && vBoji(x, b.kolo))
 const vz = (a: Svaz, b: Svaz) => Math.hypot(a.poloha[0] - b.poloha[0], a.poloha[1] - b.poloha[1], a.poloha[2] - b.poloha[2])
@@ -27,6 +29,8 @@ const vz = (a: Svaz, b: Svaz) => Math.hypot(a.poloha[0] - b.poloha[0], a.poloha[
 const HRACI: Record<string, Hrac> = {
   stab: (b) => poradit(b, []),
   dobry: (b) => promysli(b, 'hrac', { obtiznost: 'tezka', usili: { pokusu: 160 } }),
+  /** pro A/B: štáb s jinými vahami cílů */
+  jinak: (b) => { const v = { ...VAHA_CILE }; Object.assign(VAHA_CILE, JINAK); try { return poradit(b, []) } finally { Object.assign(VAHA_CILE, v) } },
   stat: (b) => moji(b).map((x) => vychoziRozkaz(b, x.id)),
   hromada(b) {
     const m = moji(b), cizi = b.svazy.filter((x) => x.strana === 'souper' && vBoji(x, b.kolo)), v = m.find((x) => x.vlajkova) ?? m[0]

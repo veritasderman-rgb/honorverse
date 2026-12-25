@@ -134,6 +134,27 @@ describe('průchod tažením', () => {
 })
 
 describe('bitvy', () => {
+  const lodi = (x: { lodi: number }[]) => x.reduce((a, s) => a + s.lodi, 0)
+  const posily = (z: ZadaniMise, strana: 'hrac' | 'souper') => z.zvraty.flatMap((v) => v.akce).flatMap((a) => (a.typ === 'posily' && a.strana === strana ? [a.svaz] : []))
+  const plna = (id: string, priznaky: Record<string, boolean>) => {
+    const s = R.nove({ obtiznost: 'stredni', osloveni: 'Admirále', seed: 5 }), m = PRIBEH.mise.find((x) => x.id === id)!
+    return m.zadani({ ...s, priznaky }, s.flotila.slice(0, m.mist))
+  }
+  it('poslední bitvy jsou obří, ale svazů hráče je nejvýš dvanáct', () => {
+    const vse = { kraheSpojenec: true, slovoDodrzeno: true, rookSplaceno: true, toveVolna: true, lidiVsichni: true, lidiProsli: true, vzpouraOdpustena: true, archivVerejny: true, vyhra_evropa: true }
+    for (const p of [{}, vse]) for (const [id, nejmin, c] of [['smena', 380, ''], ['evropa', 650, ''], ['slunovrat', 600, 'cestaRada'], ['slunovrat', 700, 'cestaMezi'], ['slunovrat', 700, 'cestaPrstenec']] as const) {
+      const z = plna(id, { ...p, ...(c && { [c]: true }) }), n = lodi([...z.hrac, ...z.souper, ...posily(z, 'hrac'), ...posily(z, 'souper')])
+      expect(n, `${id} ${c}`).toBeGreaterThan(nejmin); expect(n, `${id} ${c}`).toBeLessThan(1300)
+      expect(z.hrac.length + posily(z, 'hrac').length, `${id} ${c}`).toBeLessThanOrEqual(12)
+    }
+  })
+  it('komu hráč pomohl, ten nad Evropu přiletí', () => {
+    const kdo = (p: Record<string, boolean>) => posily(plna('evropa', p), 'hrac').map((x) => x.id)
+    expect(kdo({})).toEqual([])
+    expect(kdo({ kraheSpojenec: true })).toEqual(['dluh', 'promlceni'])
+    expect(kdo({ rookSplaceno: true, toveVolna: true })).toEqual(['celadka', 'svetla'])
+    expect(kdo({ vzpouraVolna: true, archivKrahe: true, odesel_roth: true })).toEqual(['zpatky'])
+  })
   it('první kolo každé mise jde odehrát', () => {
     const p = pruchody.find((x) => new Set(x.zadani.map((z) => z.id)).size === 12)!
     for (const m of PRIBEH.mise) {

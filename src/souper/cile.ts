@@ -2,19 +2,19 @@
  * Cíle mise očima plánovače: jak daleko je hráč k výhře. Obě strany počítají totéž, soupeř s opačným znaménkem,
  * takže sám od sebe brání to, co hráč chce získat, a jde po tom, co hráč musí uchránit.
  */
-import { BOJISTE, CENA_HLADINY, ROZPRASENI_MISE, TRIDY, UCINKY, VYSKA_HLADINY } from '../jadro/data'
-import { odkrytiSekce } from '../jadro/geometrie'
+import { BOJISTE, CENA_HLADINY, ROZPRASENI_MISE, TRIDY, VYSKA_HLADINY } from '../jadro/data'
+import { letZaKolo, odkrytiSekce } from '../jadro/geometrie'
 import type { DruhCile, StavBitvy, StavCile, StavMise, Svaz } from '../jadro/typy'
 import { cena, tlak, zivych } from './sila'
 
 export type Dovest = Extract<DruhCile, { druh: 'dovest' }>
 /** Váha cílů v dílech celé síly na bojišti. */
-export const VAHA_CILE = { hlavni: 0.4, vedlejsi: 0.05, vlajkaHrace: 0.2, vlajkaSoupere: 0.02, unik: 0.5 }
+export const VAHA_CILE = { hlavni: 0.4, vedlejsi: 0.05, vlajkaHrace: 0.2, ohrozeni: 0.6, unik: 0.5, odchod: 0.4 }
 
 /** Kolik kol letu zbývá svazu do kruhu, nejrychlejší formací a bez zásahů velení. */
 export function kolDoKruhu(s: Svaz, kam: Dovest['kam']): number {
   const d = Math.max(0, Math.hypot(s.poloha[0] - kam.x, s.poloha[2] - kam.z) - kam.polomer * 0.9), dh = Math.abs(s.poloha[1] - kam.hladina * VYSKA_HLADINY) / VYSKA_HLADINY
-  return d / (TRIDY[s.trida].let * 1.25 * (s.vylepseni?.includes('motory') ? UCINKY.motoryLet : 1)) + dh * CENA_HLADINY
+  return d / letZaKolo(s.trida, 'kuzel', null, s.vylepseni) + dh * CENA_HLADINY
 }
 /** Cíle doprovodu, na kterých ještě záleží, hlavní první. */
 export const doprovody = (m: StavMise | undefined): { c: StavCile; d: Dovest }[] =>
@@ -58,6 +58,12 @@ export function hodnotaCilu(po: StavBitvy, meritko: number, w = VAHA_CILE): numb
   const zbyva = po.maxKol - po.kolo, boj = po.svazy.filter((s) => s.stav === 'boj' && s.prilet <= po.kolo + 1), podle = (id: string) => po.svazy.find((s) => s.id === id)
   let v = 0
   const vlajkaH = po.svazy.find((s) => s.strana === 'hrac' && s.vlajkova)
+  if (vlajkaH && vlajkaH.stav === 'boj') {
+    // pád vlajkové je prohra: počítá se i to, kolik po ní může v příštím kole střílet
+    let rana = 0
+    for (const a of boj) if (a.strana === 'souper') rana += tlak(a, zivych(a), vlajkaH)
+    v -= w.vlajkaHrace * w.ohrozeni * Math.min(1.2, rana / (zdraviLodi(vlajkaH) * TRIDY[vlajkaH.trida].trup + 1))
+  }
   if (vlajkaH && !vlajkaH.odletel) v += w.vlajkaHrace * (vlajkaH.stav === 'boj' ? 0.4 * mez(zivych(vlajkaH) / vlajkaH.lode.length) + 0.6 * mez(vlajkaH.moralka / 50) : -2.5)
   if (vlajkaH?.odletel) v += w.vlajkaHrace
   let nasTrup = 0, nasStart = 0
@@ -153,3 +159,9 @@ export function hodnotaCilu(po: StavBitvy, meritko: number, w = VAHA_CILE): numb
 
 /** Soupeř na ústupu: kolik si cení svazu, který je blíž svému kraji (0..1). */
 export const unik = (s: Svaz) => (s.odletel ? 1 : mez(1 - (s.poloha[2] + BOJISTE - 30) / (BOJISTE * 1.6)))
+/** Hráčův svaz, který se má stáhnout do průchodu: jak blízko je bezpečí (0..1). null = na něm to nestojí. */
+export function odchod(m: StavMise | undefined, s: Svaz): number | null {
+  if (!m || s.strana !== 'hrac' || s.trida === 'transporty') return null
+  const d = kruhSvazu(m, s.id)
+  return d ? (s.odletel ? 1 : mez(1 - kolDoKruhu(s, d.kam) / 5) * 0.8) : null
+}

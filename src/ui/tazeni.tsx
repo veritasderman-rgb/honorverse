@@ -130,10 +130,20 @@ function Planek({ t, vybrane }: { t: StavTazeni; vybrane: string[] }) {
   const vCas = (x: { prilet?: number }) => !x.prilet || x.prilet <= 1
   const nasi = z.hrac.filter(vCas), oni = z.souper.filter(vCas)
   const pevnost = z.stanice.rezim === 'pevnost'
+  // výřez podle toho, co na plánku je (souřadnice bojiště jsou ±720)
+  const body = [
+    ...[...nasi, ...oni].map(x => [x.poloha[0], x.poloha[1], 45]),
+    ...(z.pole ?? []).map(a => [a.poloha[0], a.poloha[1], a.polomer]),
+    ...kam.map(k => [k.x, k.z, k.polomer]),
+    ...(z.stanice.rezim !== 'zadna' ? [[0, 0, 115]] : []),
+  ]
+  const od = (i: number) => Math.min(...body.map(b => b[i] - b[2])), po = (i: number) => Math.max(...body.map(b => b[i] + b[2]))
+  const strana = Math.max(600, po(0) - od(0), po(1) - od(1)) + 80
+  const x0 = (od(0) + po(0) - strana) / 2, y0 = (od(1) + po(1) - strana) / 2
   return (
     <figure class="planek">
-      <svg viewBox="-760 -760 1520 1520" role="img" aria-label={`Plánek rozestavení: našich svazů ${nasi.length}, jejich ${oni.length}.`}>
-        <rect class="okraj" x="-720" y="-720" width="1440" height="1440" rx="24" />
+      <svg viewBox={`${x0} ${y0} ${strana} ${strana}`} role="img" aria-label={`Plánek rozestavení: našich svazů ${nasi.length}, jejich ${oni.length}.`}>
+        <rect class="okraj" x={x0} y={y0} width={strana} height={strana} rx="24" />
         {z.pole?.map(a => <circle class="pole" cx={a.poloha[0]} cy={a.poloha[1]} r={a.polomer} />)}
         {kam.map(k => <circle class="kam" cx={k.x} cy={k.z} r={k.polomer} />)}
         {z.stanice.rezim !== 'zadna' && <path class={'st ' + z.stanice.drzi} d={pevnost ? 'M0-110 110 0 0 110-110 0Z' : 'M0-55 55 0 0 55-55 0Z'} />}

@@ -72,7 +72,7 @@ export class Kousky {
     for (const k of this.bezi) {
       const { s } = k, zije = cas < k.do_ && s.zivych > 0 && s.vid > 0.3
       if (k.druh === 'prulet') s.stopa += ((zije ? 1 : 0) - s.stopa) * k1
-      else if (k.druh === 'navnada') s.prelud += ((zije ? 1 : 0) - s.prelud) * k1
+      else if (k.druh === 'navnada') s.prelud += ((zije ? (cas - k.t0 < 3.5 ? 1 : 0.4) : 0) - s.prelud) * k1
       else if (k.druh === 'ruseni') {
         ruseni = true
         for (const x of this.fl.svazy) if (x.strana !== s.strana) { const bl = zije && x.poloha.distanceTo(s.poloha) < Math.max(260, s.polomer * 1.6 + x.polomer); x.rusen += ((bl ? 1 : 0) - x.rusen) * k1 }

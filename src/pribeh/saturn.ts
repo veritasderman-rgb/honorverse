@@ -134,7 +134,7 @@ const majak: MisePribehu = {
     const idKaravany = karavana.map((x) => x.id!)
     const lidi = pocet(karavana), staci = Math.ceil(lidi * 0.5)
     const kam = { x: 240, z: -480, hladina: 1 as const, polomer: 130 }
-    const celkem = silaSoupere(s, nasi, 3.2, (vsichni ? 1 : 0.95) * (ma(s, 'toveZajata') ? 0.8 : 1))
+    const celkem = silaSoupere(s, nasi, 3.2, (vsichni ? 1.15 : 1.1) * (ma(s, 'toveZajata') ? 0.8 : 1))
     const driv = ma(s, 'toveVolna') ? 1 : 0
     return bitva(s, {
       id: 'majak', nazev: 'Zhasnutý Maják', misto: 'saturn', maxKol: vsichni ? 11 : 9, zamer: 'lov', stanice: { rezim: 'zadna', drzi: null },

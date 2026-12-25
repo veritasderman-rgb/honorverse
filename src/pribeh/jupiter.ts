@@ -222,7 +222,7 @@ const archiv: MisePribehu = {
   rada: 'Archiv drží, kdo stojí u něj. Koule nemá slabou stranu a tady přiletí ze všech.',
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 210], 0.8)
-    const celkem = silaSoupere(s, nasi, 4.1, 1.12 * poHodine(ma(s, 'hodinaPorusena')))
+    const celkem = silaSoupere(s, nasi, 4.1, 1.35 * poHodine(ma(s, 'hodinaPorusena')))
     const rady = Math.max(6, Math.round(celkem * 0.17 * 30))
     const nejvys = Math.ceil(pocet(nasi) * 0.35)
     return bitva(s, {

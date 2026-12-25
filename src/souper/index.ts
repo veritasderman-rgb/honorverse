@@ -13,9 +13,9 @@ export { povaha }
 /** pokusu = kolik nanečisto přehraných kol; chyby = podíl svazů s náhodným nápadem */
 export interface Usili { pokusu: number; zasahy: boolean; chyby: number; styly: boolean }
 export const USILI: Record<Obtiznost, Usili> = {
-  lehka: { pokusu: 0, zasahy: false, chyby: 0.25, styly: false },
-  stredni: { pokusu: 45, zasahy: true, chyby: 0, styly: true },
-  tezka: { pokusu: 110, zasahy: true, chyby: 0, styly: true },
+  lehka: { pokusu: 20, zasahy: true, chyby: 0.08, styly: false },
+  stredni: { pokusu: 36, zasahy: true, chyby: 0, styly: true },
+  tezka: { pokusu: 52, zasahy: true, chyby: 0, styly: true },
 }
 const VSECHNY_STYLY: Styl[] = [
   { tempo: 'utok', kridel: 1, odstup: 0.5 }, { tempo: 'sevrene', kridel: 2, odstup: 0.62 }, { tempo: 'cekat', kridel: 1, odstup: 0.8 },
@@ -150,7 +150,7 @@ export function naplanuj(stav: StavBitvy, strana: Strana): Rozkaz[] { return pro
 export const naplanujPoCastech = (stav: StavBitvy, strana: Strana, ms?: number) => promysliPoCastech(stav, strana, {}, ms)
 
 /** Jak pečlivě přemýšlí hráčův štáb, bez ohledu na obtížnost. Podle něj se měří, jak těžké bitvy jsou. */
-export const STAB: Volby = { obtiznost: 'stredni' }
+export const STAB: Volby = { usili: { pokusu: 45, zasahy: true, chyby: 0, styly: true } }
 /** Návrh štábu: rozkazy hráče platí, zbytek se jim přizpůsobí. Rozumí cílům mise a kousky nabídne, až se vyplatí. */
 export function poradit(stav: StavBitvy, hotove: Rozkaz[]): Rozkaz[] {
   return promysli(stav, 'hrac', { ...STAB, pevne: hotove })

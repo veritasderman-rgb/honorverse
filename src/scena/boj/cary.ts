@@ -165,13 +165,13 @@ void main(){
   float x=let_(clamp(s-zh*(1.-position.y)*2.4,0.,1.)); x=min(x,konec);
   vec3 p=draha(x), q=draha(min(1.,x+.01))-draha(max(0.,x-.01));
   vec4 v=viewMatrix*vec4(p,1.); vec3 t=(viewMatrix*vec4(q,0.)).xyz; vec3 b=normalize(cross(t,v.xyz)+vec3(1e-5));
-  float w=iC.w*(1.7-position.y*1.1), w2=max(w,uPx*-v.z*.8); v.xyz+=b*position.x*w2;
+  float w=iC.w*(1.7-position.y*1.1), w2=max(w,uPx*-v.z*.8); v.xyz+=b*(position.x*w2+w*2.6*(1.-position.y)*sin(x*46.+iA.x*3.1+uCas*2.)*smoothstep(0.,.1,x));   // starší dým se kroutí
   vA=position.y*position.y*(w/w2)*(1.-smoothstep(1.,1.+zh*2.,s)); gl_Position=projectionMatrix*v;
 }`,
       fragmentShader: /* glsl */ `varying vec2 vU; varying vec3 vC; varying float vA; varying float vH;
 void main(){
   if(vH>.5){ float r=dot(vU,vU); if(r>1.) discard; gl_FragColor=vec4(vC*exp(-r*5.)*(1.-r)*1.3+vec3(1.)*exp(-r*34.)*1.6,1.); }
-  else { float r=vU.x*vU.x; gl_FragColor=vec4((vC*.62+vec3(.5)*vA*vA)*vA*(1.-r)*exp(-r*2.),1.); }
+  else { float r=vU.x*vU.x; gl_FragColor=vec4((vC*.55*exp(-r*2.)+(vC*.6+vec3(.55))*vA*vA*exp(-r*22.)*1.5)*vA*(1.-r),1.); }
   ${GLSL_KONEC}}`,
     }))
     this.sit.frustumCulled = false; this.sit.renderOrder = 6

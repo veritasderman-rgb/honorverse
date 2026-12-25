@@ -75,13 +75,13 @@ const RADA: Record<Trida, [number, Hladina, number][]> = {
   stihaci: [[-340, 1, 10], [340, 0, 10], [340, 1, 90], [-340, -1, 90]],
   transporty: [[0, 0, 230], [130, 0, 230]],
 }
-/** Postaví vybrané svazy do řady. stred = [x, z], sirka = násobek rozestupu do stran. */
-export function rada(vybrane: SvazTazeni[], stred: [number, number], sirka = 1): SestavaSvazu[] {
+/** Postaví vybrané svazy do řady. stred = [x, z], sirka = násobek rozestupu do stran, vlajka = jak hluboko za řadou stojí admirál. */
+export function rada(vybrane: SvazTazeni[], stred: [number, number], sirka = 1, vlajka = 90): SestavaSvazu[] {
   const kolikate: Partial<Record<Trida, number>> = {}
   return vybrane.map((v) => {
     const p = kolikate[v.trida] ?? 0
     kolikate[v.trida] = p + 1
-    const mista = RADA[v.trida], [x, h, z] = v.vlajkova && v.trida === 'krizniky' ? [-60, 0 as Hladina, 90] : mista[p % mista.length]
+    const mista = RADA[v.trida], [x, h, z] = v.vlajkova && v.trida === 'krizniky' ? [-60, 0 as Hladina, vlajka] : mista[p % mista.length]
     const navic = Math.floor(p / mista.length) * 80
     const mez = (c: number) => Math.round(Math.max(-700, Math.min(700, c)))
     const kousek = v.velitel ? POSTAVY[v.velitel]?.kousek : undefined

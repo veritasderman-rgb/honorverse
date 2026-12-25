@@ -1,6 +1,6 @@
 /** Zkušební stránka scény: ?rezim=menu|hra&velikost=armagedon&seed=1&film=1&kvalita=2&kolo=2. Bez &rucne=1 běží sama. */
 import { vytvorScenu } from '../src/scena'
-import { novaBitva, provedKolo, vychoziRozkaz } from '../src/jadro'
+import { novaBitva, novaMise, odhad, provedKolo, vychoziRozkaz } from '../src/jadro'
 import type { Rozkaz, StavBitvy, Velikost } from '../src/jadro/typy'
 
 const q = new URLSearchParams(location.search), i = document.getElementById('i')!
@@ -41,7 +41,14 @@ async function start() {
   const mise = q.get('mise') ?? ''
   if (q.has('zaber')) { sc.zaber(q.get('zaber'), undefined, q.get('misto') ?? 'zeme'); await new Promise((r) => setTimeout(r, +(q.get('cekej') ?? 4000))); return }
   if (q.get('rezim') === 'menu') { sc.menu(true); await new Promise((r) => setTimeout(r, +(q.get('cekej') ?? 6000))); return }
-  let st = novaBitva({ velikost: (q.get('velikost') ?? 'bitva') as Velikost, obtiznost: 'stredni', seed: +(q.get('seed') ?? 1), misto: (q.get('misto') ?? undefined) as any })
+  let st: StavBitvy
+  if (q.has('zadani')) {
+    // skutečná mise tažení: ?zadani=1…12
+    const [{ vytvorTazeni }, { PRIBEH }] = await Promise.all([import('../src/tazeni'), import('../src/pribeh')]), r = vytvorTazeni(PRIBEH)
+    let t = r.nove({ obtiznost: 'stredni', osloveni: 'Admirále', seed: +(q.get('seed') ?? 1) })
+    const N = +q.get('zadani')! - 1, zn = Object.keys(t.priznaky).find((k) => k.endsWith(PRIBEH.mise[0].id)); t = { ...t, dalsi: N, priznaky: { ...Object.fromEntries(Object.entries(t.priznaky).filter(([k]) => k !== zn)), ...(zn ? { [zn.replace(PRIBEH.mise[0].id, PRIBEH.mise[N].id)]: true } : {}) } }
+    st = novaMise(r.zadani(t, t.flotila.map((x) => x.id))); (window as any).mise = st.mise
+  } else st = novaBitva({ velikost: (q.get('velikost') ?? 'bitva') as Velikost, obtiznost: 'stredni', seed: +(q.get('seed') ?? 1), misto: (q.get('misto') ?? undefined) as any })
   if (mise) uprav(st, mise)
   for (let k = 1; k < +(q.get('kolo') ?? 1); k++) st = provedKolo(st, await rozkazy(st)).po
   await sc.zalozit(st)
@@ -50,6 +57,11 @@ async function start() {
   if (mise) upravZaznam(z, mise)
   Object.assign(window, { z, st })
   sc.ukazat(st); sc.kamera.prehled()
+  if (q.has('plan')) {
+    const m: any = await import('../src/souper'), r = m.poradit(st, []), rozkazyH = Object.fromEntries(r.map((x: any) => [x.svaz, x])), zam = m.zamery(st, m.naplanuj(st, 'souper'))
+    Object.assign(window, { planuj: (vybrany: string | null, rezim = 'pohyb') => sc.plan({ stav: st, vybrany, rozkazy: rozkazyH, zamery: zam, odhady: odhad(st, Object.values(rozkazyH) as any, zam), rezim }) })
+    ;(window as any).planuj(q.get('plan') || null, q.get('rezimp') ?? 'pohyb'); return
+  }
   if (!q.has('stuj')) void sc.prehrat(z, { rychlost: +(q.get('rychlost') ?? 1), film: q.has('film') }).then(() => { sc.ukazat(z.po); (window as any).dohrano = true })
 }
 if (q.has('rucne')) sc.zkouska.zastav()

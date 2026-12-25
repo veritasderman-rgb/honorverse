@@ -41,13 +41,14 @@ export class Obaly {
 void main(){
   vec3 f=normalize(iB.xyz+vec3(0.,0.,1e-5)), r=normalize(cross(f,abs(f.y)>.95?vec3(1.,0.,0.):vec3(0.,1.,0.))), u=cross(r,f);
   vec3 n=r*position.x+u*position.y+f*position.z, w=iA.xyz+n*iA.w;
-  vN=n; vL=position; vW=w; vR=roh; vB=iB; vC=iC; vD=iD; vBl=mix(.22,1.,smoothstep(.9,1.8,distance(cameraPosition,iA.xyz)/max(iA.w,.01)));
+  vN=n; vL=position; vW=w; vR=roh; vB=iB; vC=iC; vD=iD; float bk=distance(cameraPosition,iA.xyz)/max(iA.w,.01); vBl=iB.w<.5?mix(.10,1.,smoothstep(1.,3.2,bk)):mix(.10,1.,smoothstep(1.,6.5,bk));   // zblízka mluví lodě, obal je znamení do dálky
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`,
       fragmentShader: /* glsl */ `uniform sampler2D uSum; uniform float uCas; uniform vec4 uDop[${DOPADU}]; uniform vec3 uZdroj;
 varying vec3 vN,vL,vW,vR; flat varying vec4 vB,vC,vD; flat varying float vBl;
 float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 float sum3(vec3 p){ return texture2D(uSum,p.xy).r*.5+texture2D(uSum,p.yz*1.13+.3).g*.5; }
+float jasB(vec3 c){ return dot(c,vec3(.3,.59,.11))*1.6; }
 float cara(float x, float s){ return exp(-x*x*s*s); }
 void main(){
   vec3 N=normalize(vN), V=normalize(cameraPosition-vW), B=vC.rgb, c=vec3(0.); float a=vD.x, kryt=0.;
@@ -57,17 +58,18 @@ void main(){
   int druh=int(vB.w+.5);
   if(druh==${STIT}){
     float k=0.; for(int i=0;i<${DOPADU};i++){ float t=uCas-uDop[i].w; if(t<0.||t>2.6) continue; float d=length(N-uDop[i].xyz); k+=cara(d-t*.62,15.)*exp(-t*2.)*(.35+1.3*hrana)+exp(-d*d*70.)*exp(-t*3.2)*(1.+hrana*1.5)*1.6+exp(-d*d*7.)*exp(-t*4.)*hrana*.6; }
-    c=B*(lem*.34+hrana*(.035+lem*.35)+.008)+mix(B,vec3(1.),.4)*k*1.5; kryt=lem*.12;
+    vec3 M=mix(B,vec3(jasB(B)),.45); float ok=pow(1.-nv,5.);   // v klidu skoro nic: jen tenký okraj a náznak buněk
+    c=M*(ok*.30+hrana*lem*.10+.0015)+mix(B,vec3(1.),.4)*k*1.5; kryt=0.;
     if(vD.y>0.){ // trhá se od generátoru dolů, okraj díry hoří
       float n=sum3(N*.9), m=n*.9+(1.-dot(N,uZdroj))*.55, g=vD.y*2.4-m; if(g>.0) discard;
       c*=1.+2.*vD.y; c+=vec3(1.,.72,.38)*(exp(g*24.)*3.2+exp(g*5.)*(.25+hrana)*1.2); }
   } else if(druh==${ZED}){
     float vlna=a*1.5-(1.-vL.z)*.62, je=smoothstep(0.,.18,vlna), cil=.55+.45*sin(uCas*2.1+sum3(N)*9.), klid=mix(1.,.5,smoothstep(1.4,3.,a));
-    c=B*(hrana*(.42+.9*lem)*cil+lem*.55+.012)*je*klid+vec3(1.)*cara(vlna-.10,9.)*(hrana*1.6+.25);
+    c=B*(hrana*(.13+.75*lem)*cil+lem*.30+.004)*je*klid+vec3(1.)*cara(vlna-.10,9.)*(hrana*1.4+.12);
   } else if(druh==${RUSENI}){
     // ticho: tma s vypadávajícím obrazem
     vec2 q=floor(gl_FragCoord.xy/vec2(5.,2.)); float z=hash(q+floor(uCas*18.)*1.7), pas=step(.52,texture2D(uSum,vec2(floor(gl_FragCoord.y/3.)*.013,floor(uCas*11.)*.37)).r), kr=fract(rs*2.6-uCas*.55);
-    c=B*(lem*.75+step(.72,z)*pas*.34*(.3+rs)+cara(kr-.5,11.)*.22*(1.-rs*.6)); kryt=.34*smoothstep(1.,.75,rs)+lem*.3;
+    c=B*(lem*.16+step(.86,z)*pas*.10*(.2+rs)+cara(kr-.5,26.)*.07*(1.-rs*.6)); kryt=.36*smoothstep(1.,.8,rs);
   } else if(druh==${LOV}){
     // zaměřovač: čtyři svorky a rysky, dorazí, zaklapne a zůstane
     float zam=smoothstep(.75,.95,a), ot=uh+(1.-zam)*(1.-a)*2.2, kv=cos(ot*4.), sv=smoothstep(.10,.22,kv);
@@ -76,11 +78,12 @@ void main(){
   } else if(druh==${SLIB}){
     float p=texture2D(uSum,vec2(uh*.8,rs*.35-a*.45)).r; c=B*(lem*1.05+smoothstep(.5,.85,p)*(.3+rs)*.55*smoothstep(-.9,.6,vL.y))*smoothstep(0.,.25,a);
   } else if(druh==${OPRAVA}){
-    float z=1.25-fract(a*.36)*2.5, d=vL.z-z, pr=cara(d,16.), st=step(0.,d)*exp(-d*3.2); c=B*(pr*(.8+hrana*1.4)+st*(.05+hrana*.55)+lem*.28);
+    float z=1.25-fract(a*.36)*2.5, d=vL.z-z, pr=cara(d,16.), st=step(0.,d)*exp(-d*3.2); c=B*(pr*(.45+hrana*1.5)+st*(.01+hrana*.26)+lem*.08);
   } else if(druh==${NAVNADA}){
-    float s=0.; for(int i=0;i<3;i++){ float p=fract(a*.42+float(i)/3.); s+=cara(rs-p,16.)*(1.-p)*(1.-p); } float tr=step(.38,hash(vec2(floor((uh+3.2)*9.),floor(uCas*9.)))); c=B*(s*1.35*(.35+.65*tr)+lem*.35*tr);
+    float s=0.; for(int i=0;i<3;i++){ float p=fract(a*.42+float(i)/3.); s+=cara(rs-p,34.)*(1.-p); } float tr=step(.38,hash(vec2(floor((uh+3.2)*9.),floor(uCas*9.)))); c=B*(s*.62*(.25+.75*tr)+lem*.12*tr);
   } else {
-    float az=atan(vL.y,vL.x)*1.2732, p=smoothstep(.45,.95,texture2D(uSum,vec2(az*.5,vL.z*.22+uCas*.9)).r+.12), ce=smoothstep(-.35,1.,vL.z); c=B*(p*.75*rs+lem*.8+cara(vL.z-.78,9.)*.35)*ce*ce;
+    float az=atan(vL.y,vL.x)*4.4563, ka=floor(az*1.5), h1=hash(vec2(ka,3.)), p=smoothstep(.62,.0,abs(fract(az*1.5)-.5)*2.)*smoothstep(.0,.2,fract(vL.z*.6+h1+uCas*(1.1+h1)))*smoothstep(.75,.25,fract(vL.z*.6+h1+uCas*(1.1+h1))), ce=smoothstep(-.9,.7,vL.z);
+    c=B*(p*step(.25,h1)*(.22+rs*.75)+lem*.20*ce+cara(vL.z-.80,12.)*.16)*ce;
   }
   float s=vC.a*vBl*(1.-vD.z); gl_FragColor=vec4(c*s,kryt*s); ${GLSL_KONEC}
 }`,
@@ -108,7 +111,7 @@ void main(){
       const k = n++ * 16, D = this.data
       D[k] = o.p.x; D[k + 1] = o.p.y; D[k + 2] = o.p.z; D[k + 3] = o.r()
       D[k + 4] = o.osa.x; D[k + 5] = o.osa.y; D[k + 6] = o.osa.z; D[k + 7] = o.druh
-      D[k + 8] = o.barva.r; D[k + 9] = o.barva.g; D[k + 10] = o.barva.b; D[k + 11] = o.sila
+      D[k + 8] = o.barva.r; D[k + 9] = o.barva.g; D[k + 10] = o.barva.b; D[k + 11] = o.sila * (o.druh === STIT ? 1 : 1 - (o.druh === LOV ? 0.45 : 0.72) * Math.min(1, Math.max(0, (cas - o.t0 - 2.8) / 1.8)))   // po nástupu ztichne, ať nepřekáží boji
       D[k + 12] = cas - o.t0; D[k + 13] = o.roztrh ? Math.max(0, (cas - o.roztrh) / 1.5) : 0; D[k + 14] = cas > o.konec ? Math.min(1, (cas - o.konec) / o.mizi) : 0; D[k + 15] = 0
     }
     this.geo.instanceCount = n; this.sit.visible = n > 0

@@ -47,7 +47,7 @@ interface Tvar { trida: Trida; lod: (T.BufferGeometry | null)[]; nahrada: T.Buff
 interface Sada { tvar: Tvar; lod: Davka[]; dily: Davka[]; puvod: Strana; barva: Strana }
 
 const v1 = new T.Vector3(), v2 = new T.Vector3(), q1 = new T.Quaternion(), m4 = new T.Matrix4(), koule = new T.Sphere()
-const PRAH = [170, 44, 13]                  // px délky lodi pro LOD0, 1, 2; pod BOD jen světlo
+const PRAH = [120, 30, 9]                  // px délky lodi pro LOD0, 1, 2; pod BOD jen světlo
 const BOD = 3.2
 /** dlaždic plechu na délku lodi */
 const DLAZDIC: Record<Trida, number> = { stihaci: 2.2, fregaty: 2.6, torpedovci: 2.6, krizniky: 4, bitevni: 6, transporty: 5 }
@@ -55,7 +55,7 @@ const DLAZDIC: Record<Trida, number> = { stihaci: 2.2, fregaty: 2.6, torpedovci:
 const ZVETSENI: Record<Trida, number> = { stihaci: 1, fregaty: 0.95, torpedovci: 0.95, krizniky: 0.8, bitevni: 0.45, transporty: 0.5 }
 /** o kolik je vlajková bitevní loď větší než ostatní */
 const VLAJKA = 1.16
-const STROP = [[2, 34, 260], [5, 90, 520], [16, 230, 1100]] as const   // podle kvality: nejvýš lodí v LOD0, 1, 2
+const STROP = [[2, 34, 260], [5, 90, 520], [42, 440, 1900]] as const   // podle kvality: nejvýš lodí v LOD0, 1, 2
 
 export class Flotila {
   readonly skupina = new T.Group()
@@ -127,8 +127,8 @@ export class Flotila {
   private doplnDily(x: Sada) { for (let i = x.dily.length; i < x.tvar.dily.length; i++) { const d = new Davka(x.tvar.dily[i].g, this.material(x.puvod, x.barva)[0], 4); x.dily.push(d); this.skupina.add(d.sit) } }
   /** Nejbližší stupeň podrobnosti, který už je nahraný. */
   private nej(t: Tvar, l: number): T.BufferGeometry { for (const k of [l, l + 1, l - 1, l + 2, l - 2, l + 3, l - 3]) if (t.lod[k]) return t.lod[k]!; return t.nahrada }
-  /** Zvláštní model vlajkové lodi: naše Bašta, u soupeře jen Kraheho Penále. */
-  private modelVlajky(s: SvazScena): string | null { return s.vlajkova && s.trida === 'bitevni' && (s.puvod === 'hrac' || s.velitel === 'krahe') ? 'vlajka-' + s.puvod : null }
+  /** První loď svazu s vlastním modelem: Haasova Bašta a Kraheho loď, ať bojuje na kterékoli straně. */
+  private modelVlajky(s: SvazScena): string | null { return s.trida !== 'bitevni' ? null : s.velitel === 'haas' ? 'vlajka-hrac' : s.velitel === 'krahe' ? 'vlajka-souper' : null }
   private sadySvazu(s: SvazScena) {
     if (s.sady?.barva === s.strana) return s.sady
     const m = TRIDY[s.trida].model[s.puvod], vl = this.modelVlajky(s), jina: Strana = s.strana === 'hrac' ? 'souper' : 'hrac'
@@ -425,7 +425,8 @@ export class Flotila {
   /** Místo na trupu, kde poškozená loď hoří a uniká z ní vzduch: v osách lodi, délka 1. */
   rana(j: number, n: number, cil: T.Vector3) {
     const a = sum(j, n * 3 + 11), b = sum(j, n * 3 + 12), u = 6.283 * sum(j, n * 3 + 13)
-    return cil.set(Math.cos(u) * 0.085, Math.sin(u) * 0.075, (a - 0.5) * 0.62 + (b - 0.5) * 0.1)
+    const z = (a - 0.4) * 0.56 + (b - 0.5) * 0.1, r = z < -0.15 ? 0.55 : 1
+    return cil.set(Math.cos(u) * 0.07 * r, Math.sin(u) * 0.05 * r, z)
   }
   /** Roztřídí lodě do instancí podle velikosti na obrazovce. */
   vykresli(kam: T.PerspectiveCamera, vyska: number, cas: number, kvalita: 0 | 1 | 2) {
@@ -457,7 +458,7 @@ export class Flotila {
         koule.center.set(x, y, z); koule.radius = s.delka * 0.9 * prot * (s.stopa > 0 ? 3 : 1)
         if (!this.frustum.intersectsSphere(koule)) continue
         const vz = Math.hypot(x - kx, y - ky, z - kz)
-        const vlajka = i === 0 && sady.vlajka, zv = (1 + (zvM - 1) * Math.min(1, Math.max(0, (vz - 220) / 1080))) * (i === 0 && s.vlajkova && s.trida === 'bitevni' ? VLAJKA : 1)
+        const vlajka = i === 0 && sady.vlajka, zv = (1 + (zvM - 1) * Math.min(1, Math.max(0, (vz - 220) / 1080))) * (i === 0 && (sady.vlajka || (s.vlajkova && s.trida === 'bitevni')) ? VLAJKA : 1)
         const px = (s.delka * zv / Math.max(1, vz)) * naPx, M = s.delka * zv * zm
         let stara = false
         if (meni) { const kdy = 0.2 + r * 2.2; stara = prech < kdy || (prech < kdy + 0.6 && Math.sin(prech * 55 + r * 20) > 0) }
@@ -499,14 +500,14 @@ export class Flotila {
         D[a] = x; D[a + 1] = y; D[a + 2] = z; D[a + 3] = M
         D[a + 4] = qx; D[a + 5] = qy; D[a + 6] = qz; D[a + 7] = qw
         D[a + 8] = 1 - this.trup[j]; D[a + 9] = this.zar[j]; D[a + 10] = 0; D[a + 11] = r
-        D[a + 12] = prot; D[a + 13] = tah; D[a + 14] = DLAZDIC[s.trida]; D[a + 15] = 1 + s.zlato * 1.5
+        D[a + 12] = prot; D[a + 13] = tah; D[a + 14] = DLAZDIC[s.trida]; D[a + 15] = 1 + s.zlato * 1.5 + (meni ? 5 * Math.max(0, 1 - Math.abs(prech - 0.4 - r * 2.2)) : 0)
         D[a + 16] = this.Z[k4]; D[a + 17] = this.Z[k4 + 1]; D[a + 18] = this.Z[k4 + 2]; D[a + 19] = this.Z[k4 + 3]
         // přeludy: tři blikající dvojníci obíhají skutečnou loď
         if (s.prelud > 0.02) for (let n = 0; n < 3; n++) {
           const u = cas * (0.5 + 0.1 * n) + n * 2.09 + r * 0.6, R = s.polomer * (0.75 + 0.25 * n) + s.delka
           const b = this.duch(sada.tvar), E = b.data, g = b.misto()
           E[g] = x + Math.cos(u) * R; E[g + 1] = y + Math.sin(u * 1.7 + n) * R * 0.45; E[g + 2] = z + Math.sin(u) * R; E[g + 3] = M
-          E[g + 4] = qx; E[g + 5] = qy; E[g + 6] = qz; E[g + 7] = qw; E[g + 8] = s.prelud; E[g + 9] = n; E[g + 10] = 0; E[g + 11] = r; E[g + 12] = 1
+          E[g + 4] = qx; E[g + 5] = qy; E[g + 6] = qz; E[g + 7] = qw; E[g + 8] = s.prelud * 0.55; E[g + 9] = n; E[g + 10] = 0; E[g + 11] = r; E[g + 12] = 1
         }
       }
     }
@@ -522,8 +523,8 @@ export class Flotila {
       v1.copy(w.stred).multiplyScalar(-w.meritko).applyQuaternion(w.q).add(w.p)
       D[a] = v1.x; D[a + 1] = v1.y; D[a + 2] = v1.z; D[a + 3] = w.meritko
       D[a + 4] = w.q.x; D[a + 5] = w.q.y; D[a + 6] = w.q.z; D[a + 7] = w.q.w
-      // hrany lomu chladnou zvolna, žhnou ještě dlouho po boji
-      D[a + 8] = 1; D[a + 9] = 0.10 + 0.55 * Math.exp(-st * 0.45) + 0.35 * Math.exp(-st * 0.05); D[a + 10] = w.rez; D[a + 11] = this.S[w.svaz.start + w.lod]
+      // hrany lomu chladnou zvolna, žhnou ještě dlouho po boji; díly mají žár přímo v modelu a hasne s poškozením
+      D[a + 8] = w.dil >= 0 ? 0.45 + 0.5 * (1 - Math.exp(-st * 0.035)) : 1; D[a + 9] = 0.10 + 0.55 * Math.exp(-st * 0.45) + 0.35 * Math.exp(-st * 0.05); D[a + 10] = w.rez; D[a + 11] = this.S[w.svaz.start + w.lod]
       D[a + 12] = 1; D[a + 13] = 0; D[a + 14] = DLAZDIC[w.svaz.trida]; D[a + 15] = 0.12; D[a + 16] = D[a + 17] = D[a + 18] = D[a + 19] = 0
     }
     if (this.stiny.zapnuto) this.vrhni()
@@ -566,7 +567,7 @@ export class Flotila {
       const sady = this.sadySvazu(s)
       for (let j = s.start; j < s.start + s.n; j++) {
         if (!this.zivy[j] || !this.stiny.uvnitr(P[j * 3], P[j * 3 + 1], P[j * 3 + 2], s.delka)) continue
-        const vl = j === s.start && s.vlajkova && s.trida === 'bitevni', d = (vl && sady.vlajka ? sady.vlajka : sady.ted).tvar.stin, a = d.misto(), D = d.data
+        const vl = j === s.start && (!!sady.vlajka || (s.vlajkova && s.trida === 'bitevni')), d = (vl && sady.vlajka ? sady.vlajka : sady.ted).tvar.stin, a = d.misto(), D = d.data
         D[a] = P[j * 3]; D[a + 1] = P[j * 3 + 1]; D[a + 2] = P[j * 3 + 2]; D[a + 3] = s.delka * (vl ? VLAJKA : 1)
         D[a + 4] = Q[j * 4]; D[a + 5] = Q[j * 4 + 1]; D[a + 6] = Q[j * 4 + 2]; D[a + 7] = Q[j * 4 + 3]; D[a + 10] = 0; D[a + 12] = 1
       }
@@ -624,7 +625,7 @@ export class Flotila {
     const g: T.BufferGeometry[] = []
     for (let i = 0; index[`${model}-dil-${i}`]; i++) { const x = await this.modely.lod(`${model}-dil-${i}`, 0); if (x) g.push(x) }
     if (g.length < 2) return
-    t.dily = g.map((x) => { x.computeBoundingBox(); return { g: x, stred: x.boundingBox!.getCenter(new T.Vector3()) } })
+    t.dily = g.map((x, n) => { x.computeBoundingBox(); const c = index[`${model}-dil-${n}`]?.stred; return { g: x, stred: c ? new T.Vector3(...c) : x.boundingBox!.getCenter(new T.Vector3()) } })
     for (const x of this.sady.values()) if (x.tvar === t) this.doplnDily(x)
   }
 

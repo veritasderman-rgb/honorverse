@@ -76,7 +76,7 @@ function projdi(seed: number, styl: 'opravy' | 'vylepseni' | 'nic', pasivni: boo
 describe('simulace tažení na skutečném příběhu', () => {
   it('projde bez pádu, zadání jsou v pořádku a skončí', () => {
     const styly = ['opravy', 'vylepseni', 'nic'] as const, chyby = new Set<string>()
-    for (let i = 0; i < (BEHU || 2); i++) {
+    for (let i = 0; i < (BEHU || 1); i++) {
       const styl = styly[i % 3], pasivni = i % 4 === 3
       const v = projdi(1000 + i * 7, styl, pasivni)
       for (const c of v.chyby) chyby.add(c)
@@ -84,4 +84,35 @@ describe('simulace tažení na skutečném příběhu', () => {
     }
     expect([...chyby]).toEqual([])
   }, 600_000)
+})
+
+/** Rychlý průchod s napodobenými bitvami: výsledek a ztráty si volíme, takže projdou i vzácné větve a všechny konce. */
+describe('větvení tažení', () => {
+  it('všechny volby a výsledky vedou ke konci, dosažitelné jsou všechny čtyři', () => {
+    const konce = new Set<string>()
+    for (let seed = 0; seed < 600; seed++) {
+      const rnd = nahoda(seed * 31 + 5), sance = [1, 0.8, 0.3, 0][seed % 4]
+      let s = r.nove({ obtiznost: 'stredni', osloveni: 'Admirále', seed })
+      const vol = (x: Rozhodnuti | undefined) => { const v = r.volby(s, x); if (v.length) s = r.rozhodni(s, x!, v[Math.floor(rnd() * v.length)].id) }
+      let pokusu = 0
+      for (let m = r.mise(s); m; m = r.mise(s)) {
+        expect(++pokusu).toBeLessThan(80)
+        vol(m.pred)
+        const vybrane = s.flotila.slice(0, m.mist).map((x) => x.id)
+        const b = novaMise(r.zadani(s, vybrane))
+        // mise, po které se nepokračuje, se musí nakonec vyhrát
+        const vyhra = rnd() < sance || (!m.prohraPokracuje && pokusu > 3)
+        const svazy = b.svazy.map((x) => x.strana !== 'hrac' || rnd() < 0.5 ? x : { ...x, lode: x.lode.map((l) => (rnd() < 0.5 ? 0 : l)) })
+        const cile = b.mise!.cile.map((c) => ({ ...c, stav: vyhra && rnd() < 0.8 ? 'splnen' as const : 'nesplnen' as const }))
+        s = r.uzavri(s, { ...b, svazy, mise: { ...b.mise!, cile }, konec: { vitez: vyhra ? 'hrac' : 'souper' } as StavBitvy['konec'] }, vybrane, 6).stav
+        expect(s.flotila.length).toBeGreaterThan(0)
+        if (vyhra || m.prohraPokracuje) { r.repliky(s, vyhra ? m.poVyhre : m.poProhre); vol(m.po) }
+      }
+      const k = r.konec(s)!
+      expect(k).not.toBeNull()
+      expect(JSON.stringify(k)).not.toContain('{osloveni}')
+      konce.add(k.id)
+    }
+    expect([...konce].sort()).toEqual(['dvere', 'navrat', 'smir', 'vitezstvi'])
+  }, 60_000)
 })

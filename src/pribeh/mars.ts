@@ -42,14 +42,14 @@ const kanon: MisePribehu = {
         nasledek: { priznaky: { lazaretPryc: true }, moralka: -5 }, odpoved: scena(['reyes', 'Dvě odletěly. Třetí už ne.'], ['varga', 'Jméno na ní nebylo, jen ten bílý pruh. Musela jsem se zeptat, jak se jmenovala.']) },
     ],
   },
-  ukol: ['Zničte oba reaktory pod loděnicí, tím spadne štít.', 'Pak umlčte přední a obě boční baterie.'],
+  ukol: ['Zničte oba reaktory pod loděnicí, tím spadne štít.', 'Pak umlčte přední a pravou baterii.'],
   rada: 'Reaktory jsou dole: pošlete tam torpédovce a křižníky, ostatní ať zaměstnají baterie.',
   zadani(s, vybrane) {
-    const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 300]), svaz('remorkery', 'Remorkéry', 'krizniky', 12, [-260, -1, 420], { velitel: 'dorn', zkusenost: 0, moralka: 70 })]
-    const celkem = silaSoupere(s, nasi, 4.5, ma(s, 'lazaretPryc') ? 0.66 : 0.82)
-    const nejvys = Math.ceil(pocet(nasi) * 0.35)
+    const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 330], 1, 130), svaz('remorkery', 'Remorkéry', 'krizniky', 24, [-260, -1, 420], { velitel: 'dorn', zkusenost: 0, moralka: 70 })]
+    const celkem = silaSoupere(s, nasi, 4.8, ma(s, 'lazaretPryc') ? 0.28 : 0.33)
+    const nejvys = Math.ceil(pocet(nasi) * 0.5)
     return bitva(s, {
-      id: 'kanon', nazev: 'Nad kaňonem', misto: 'mars', maxKol: 12, zamer: 'obrana', stanice: { rezim: 'pevnost', drzi: 'souper' },
+      id: 'kanon', nazev: 'Nad kaňonem', misto: 'mars', maxKol: 13, zamer: 'obrana', stanice: { rezim: 'pevnost', drzi: 'souper' },
       hrac: nasi,
       souper: soupere(celkem, [
         { id: 'exekuce', jmeno: 'Exekuce', trida: 'krizniky', dil: 0.27, kde: [40, 0, -230], velitel: 'ragna', vlajkova: true, zkusenost: 2 },
@@ -67,8 +67,8 @@ const kanon: MisePribehu = {
       zvraty: [
         zvrat('dorn', { kolo: 1 }, reci(s, ['dorn', 'Tady je zákaz stání! Promiňte. Zvyk.'])),
         zvrat('neslysi', { kolo: 3 }, reci(s, ['ragna', 'Krahe mi poručil vydat loděnici v celku. Měla jsem zrovna poruchu na lince.'])),
-        zvrat('stit', { cil: 'reaktory' }, reci(s, ['reyes', 'Štít je dole! Slyším, jak se tam hádají, kdo to zavinil.'], ['varga', 'Teď baterie. Přední a obě boky, zadní nás nezajímá.']),
-          { typ: 'cil', cil: hlavni('baterie', 'Umlčet přední a obě boční baterie', { druh: 'sekce', sekce: ['baterie-1', 'baterie-2', 'baterie-3'] }) }),
+        zvrat('stit', { cil: 'reaktory' }, reci(s, ['reyes', 'Štít je dole! Slyším, jak se tam hádají, kdo to zavinil.'], ['varga', 'Teď přední a pravou baterii. Tamtudy se dostaneme dovnitř, na zbytek se vykašleme.']),
+          { typ: 'cil', cil: hlavni('baterie', 'Umlčet přední a pravou baterii', { druh: 'sekce', sekce: ['baterie-1', 'baterie-3'] }) }),
         zvrat('jistina', { kolo: 4 }, reci(s, ['reyes', 'Torpédovci zleva zezadu. Přiletí za chvíli.'])),
         zvrat('exekuce', { pryc: 'exekuce' }, reci(s, ['ragna', 'Loděnici si nechte. Já jdu na dům.'])),
       ],
@@ -170,13 +170,13 @@ const veleni: MisePribehu = {
     const kdo = vzbourenec(s)
     // vzbouřencův vlastní svaz letí proti nám pod svým jménem, takže se po bitvě vrátí i se ztrátami
     const jeho = vybrane.length > 1 ? vybrane.find((x) => x.velitel === kdo && !x.vlajkova) : undefined
-    const nasi = rada(vybrane.filter((x) => x !== jeho), [0, 270])
-    const celkem = silaSoupere(s, nasi, 4.2, 1.0)
+    const nasi = rada(vybrane.filter((x) => x !== jeho), [0, 280], 1, 140)
+    const celkem = silaSoupere(s, nasi, 4.2, 0.65)
     const vzb = jeho ? jeho.id : 'odmitnuti'
     const prvni = jeho
       ? svaz(jeho.id, jeho.jmeno, jeho.trida, jeho.lodi, [40, 0, -90], { velitel: kdo, zkusenost: jeho.zkusenost, vylepseni: jeho.vylepseni, moralka: 65 })
       : svaz(vzb, 'Odmítnutí', 'krizniky', Math.max(6, Math.round(celkem * 5)), [40, 0, -90], { velitel: kdo, zkusenost: 1, moralka: 65 })
-    const nejvys = Math.ceil(pocet(nasi) * 0.25)
+    const nejvys = Math.ceil(pocet(nasi) * 0.4)
     return bitva(s, {
       id: 'veleni', nazev: 'Kdo velí', misto: 'mars', maxKol: 10, zamer: 'obrana', stanice: { rezim: 'zadna', drzi: null },
       hrac: nasi,
@@ -262,7 +262,7 @@ const ALMA: Replika[] = scena(
   ['krahe', 'Nespal jsem. Seděl jsem vedle a počítal příděly. Nechtěl jsem, aby to viděla.'],
 )
 const vlajky: MisePribehu = {
-  id: 'vlajky', cislo: 9, kapitola: 'mars', nazev: 'Dvě vlajky', misto: 'mars', mist: 7,
+  id: 'vlajky', cislo: 9, kapitola: 'mars', nazev: 'Dvě vlajky', misto: 'mars', mist: 6,
   popisek: 'Osvald Krahe čeká nad kaňonem. Přiletěl o hodinu dřív, aby nepřišel pozdě.',
   uvod: scena(
     ['krahe', 'Tady Krahe. Stojím nad kaňonem s jednou lodí a s rozsvícenými světly. Chci mluvit.', neni('hodinaPorusena')],
@@ -282,7 +282,7 @@ const vlajky: MisePribehu = {
     ),
     volby: [
       { id: 'mluvit', text: 'Rozsvítit a letět mu naproti', naznak: 'Jeho lidé to neodpustí. Začnou střílet na oba.', kdyz: neni('hodinaPorusena'),
-        nasledek: { priznaky: { jednani: true } }, odpoved: scena(['varga', 'Rozsvítit všechno. I kuchyň.'], ['krahe', 'Vidím vás. Děkuju.']) },
+        nasledek: { priznaky: { jednani: true } }, odpoved: scena(['varga', 'Rozsvítit všechno. I kuchyň.'], ['krahe', 'Vidím vás. Děkuju. Ti, co letí za mnou, to dělají bez rozkazu. Neumím jim to vymluvit.']) },
       { id: 'strelit', text: 'Využít toho, že je sám', naznak: 'Jedna rána a mohl by být konec. Takhle nějak to začalo.', kdyz: neni('hodinaPorusena'),
         nasledek: { priznaky: { souboj: true }, moralka: -5 }, odpoved: scena(['varga', 'Potvrďte mi ten rozkaz, {osloveni}.'], ['varga', 'Rozumím. Já se zeptám jen jednou.'], ['varga', 'Stihl zavolat flotilu. Zhasíná světla. Jedno po druhém, pomalu.']) },
       { id: 'nahravka', text: 'Poslat mu před bitvou hlas jeho dcery', naznak: 'Trik to není. Bude to tak vypadat.', kdyz: je('hodinaPorusena'),
@@ -295,9 +295,9 @@ const vlajky: MisePribehu = {
   rada: 'Při jednání postavte Dluh doprostřed do Koule. Při souboji neútočte na jeho řadu čelně.',
   zadani(s, vybrane) {
     if (ma(s, 'jednani')) {
-      const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 60], 0.8), svaz('dluh', 'Dluh', 'bitevni', 5, [0, 0, -70], { velitel: 'krahe', zkusenost: 3, moralka: 95 })]
-      const celkem = silaSoupere(s, nasi, 5.1, 1.08 * (ma(s, 'ragnaBita') ? 0.92 : 1))
-      const nejvys = Math.ceil(pocet(nasi) * 0.35)
+      const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 60], 0.8), svaz('dluh', 'Dluh', 'bitevni', 9, [0, 0, -70], { velitel: 'krahe', zkusenost: 3, moralka: 95 }), svaz('verni', 'Věrní', 'krizniky', 44, [-190, 0, -40], { zkusenost: 2 })]
+      const celkem = silaSoupere(s, nasi, 7.2, 1.0 * (ma(s, 'ragnaBita') ? 0.92 : 1))
+      const nejvys = Math.ceil(pocet(nasi) * 0.4)
       return bitva(s, {
         id: 'vlajky', nazev: 'Dvě vlajky', misto: 'mars', maxKol: 7, zamer: 'lov', stanice: { rezim: 'zadna', drzi: null },
         hrac: nasi,
@@ -325,9 +325,10 @@ const vlajky: MisePribehu = {
         ],
       })
     }
-    const nasi = rada(vybrane, [0, 280])
-    const celkem = silaSoupere(s, nasi, 4.9, 1.06 * (ma(s, 'hodinaPorusena') ? 0.92 : 1) * (ma(s, 'ragnaBita') ? 0.95 : 1))
-    const nejvys = Math.ceil(pocet(nasi) * 0.35)
+    // Mars se dívá, komu věřit; Dornovi lidé stojí s námi v každém případě
+    const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 280], 1, 200), svaz('molo', 'Molo tři', 'krizniky', 46, [250, 0, 250], { zkusenost: 1 }), svaz('hlidka', 'Přístavní hlídka', 'fregaty', 52, [-250, 0, 260], { zkusenost: 0 })]
+    const celkem = silaSoupere(s, nasi, 7.4, 0.76 * (ma(s, 'hodinaPorusena') ? 0.92 : 1) * (ma(s, 'ragnaBita') ? 0.95 : 1))
+    const nejvys = Math.ceil(pocet(nasi) * 0.4)
     return bitva(s, {
       id: 'vlajky', nazev: 'Dvě vlajky', misto: 'mars', maxKol: 11, zamer: 'utok', stanice: { rezim: 'zadna', drzi: null },
       hrac: nasi,
