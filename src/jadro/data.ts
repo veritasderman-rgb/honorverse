@@ -54,6 +54,7 @@ export const STANICE = { polomer: 180, tempo: 3.5, dosah: 260, sila: 6, oprava: 
 
 /** Pevnost (mise): dostřel a síla baterií, kolik rány projde podle směru, co pohltí živý štít. */
 export const PEVNOST = {
+  /** velikost pevnosti na jeden plný svaz hráče a nejmenší možná */ naSvaz: 0.19, nejmin: 0.3, /** od kolikátého svazu roste pomaleji a o kolik */ zlom: 5, dal: 0.055,
   jadro: 2200, dosah: 340, sila: 7, jinaHladina: 0.5, primo: 1, sikmo: 0.6, skrz: 0.25, stitJadro: 0.9, stitOstatni: 0.3, odstup: 60, posilyPo: 3,
   ucinnost: { stihaci: 0.4, fregaty: 0.5, torpedovci: 1.5, krizniky: 1, bitevni: 1.3, transporty: 0 } as Record<Trida, number>,
 }

@@ -25,7 +25,7 @@ vec3 vybuch(vec3 p){ vec3 s=vec3(0.); for(int i=0;i<3;i++) if(uVyb[i].w>0.){ vec
 float hash1(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 /** blesky v bouřkách: u = mapa × počet buněk; vrací sílu záblesku rozsvěcujícího mrak zevnitř */
 float boure(vec2 u, float hust, vec2 dx, vec2 dy){ vec2 b=floor(u), f=fract(u)-.5; float t=uCas*1.7+hash1(b)*7., k=floor(t), h=hash1(b+k*.37), z=fract(t);
-  if(h<hust) return 0.; vec2 c=vec2(hash1(b+k),hash1(b-k))-.5; float r=length(f-c*.55); float n=texture2D(uSum,u*.9).r; return exp(-r*r*70.)*(.35+1.3*n)*exp(-z*9.)*(step(.12,fract(z*7.3))*.7+.5); }
+  if(h<hust) return 0.; vec2 c=vec2(hash1(b+k),hash1(b-k))-.5; float r=length(f-c*.55); float n=texture2D(uSum,u*.9).r; return exp(-r*r*150.)*(.35+1.3*n)*exp(-z*9.)*(step(.12,fract(z*7.3))*.7+.5); }
 `
 
 const VZDUCH = /* glsl */ `
@@ -110,7 +110,7 @@ vec3 povrch(vec3 N, vec3 V, vec3 gx, vec3 gy, out float cM){
   c=mix(c,cm,a); cM=a;
   c+=vybuch(N)*(b*1.6+vec3(.55)*a+vec3(.05,.07,.10)*voda);
   #if KV>0
-  c+=vec3(.62,.74,1.)*boure(u*vec2(90.,45.),.985,dx,dy)*a*a*noc*1.7;
+  c+=vec3(.62,.74,1.)*boure(u*vec2(130.,65.),.968,dx,dy)*a*a*noc*1.7;
   #endif
   return c;
 }
@@ -214,7 +214,7 @@ void main(){
     #endif
     c=c*uSvit*.31831*1.12+a*vybuch(q)*.55;
     #if KV>0
-    { float noc=1.-smoothstep(-.10,.04,mu0); if(noc>0.) c+=vec3(.70,.80,1.)*noc*a*(boure(u*vec2(56.,34.),.972,dx,dy)*2.4+boure(u*vec2(21.,13.)+.3,.986,dx,dy)*1.2); }
+    { float noc=1.-smoothstep(-.10,.04,mu0); if(noc>0.) c+=noc*a*vec3(.0035,.0045,.0070)+vec3(.70,.80,1.)*noc*a*(boure(u*vec2(110.,62.),.952,dx,dy)*1.7+boure(u*vec2(44.,25.)+.3,.968,dx,dy)*1.3); }
     #endif
     ven=vec4(c,1.)*clamp((1.-bliz)/pix+.5,0.,1.);
   }

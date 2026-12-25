@@ -46,7 +46,7 @@ const kanon: MisePribehu = {
   rada: 'Reaktory jsou dole: pošlete tam torpédovce a křižníky, ostatní ať zaměstnají baterie.',
   zadani(s, vybrane) {
     const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 330], 1, 130), svaz('remorkery', 'Remorkéry', 'krizniky', 24, [-260, -1, 420], { velitel: 'dorn', zkusenost: 0, moralka: 70 })]
-    const celkem = silaSoupere(s, nasi, 4.8, ma(s, 'lazaretPryc') ? 0.28 : 0.33)
+    const celkem = silaSoupere(s, nasi, 4.8, ma(s, 'lazaretPryc') ? 0.31 : 0.36)
     const nejvys = Math.ceil(pocet(nasi) * 0.5)
     return bitva(s, {
       id: 'kanon', nazev: 'Nad kaňonem', misto: 'mars', maxKol: 13, zamer: 'obrana', stanice: { rezim: 'pevnost', drzi: 'souper' },
@@ -171,7 +171,7 @@ const veleni: MisePribehu = {
     // vzbouřencův vlastní svaz letí proti nám pod svým jménem, takže se po bitvě vrátí i se ztrátami
     const jeho = vybrane.length > 1 ? vybrane.find((x) => x.velitel === kdo && !x.vlajkova) : undefined
     const nasi = rada(vybrane.filter((x) => x !== jeho), [0, 280], 1, 140)
-    const celkem = silaSoupere(s, nasi, 4.2, 0.76)
+    const celkem = silaSoupere(s, nasi, 4.2, 0.85)
     const vzb = jeho ? jeho.id : 'odmitnuti'
     const prvni = jeho
       ? svaz(jeho.id, jeho.jmeno, jeho.trida, jeho.lodi, [40, 0, -90], { velitel: kdo, zkusenost: jeho.zkusenost, vylepseni: jeho.vylepseni, moralka: 65 })
@@ -297,7 +297,7 @@ const vlajky: MisePribehu = {
   zadani(s, vybrane) {
     if (ma(s, 'jednani')) {
       const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 60], 0.8), svaz('dluh', 'Dluh', 'bitevni', 9, [0, 0, -70], { velitel: 'krahe', zkusenost: 3, moralka: 95 }), svaz('verni', 'Věrní', 'krizniky', 44, [-190, 0, -40], { zkusenost: 2 })]
-      const celkem = silaSoupere(s, nasi, 7.2, 1.0 * (ma(s, 'ragnaBita') ? 0.92 : 1))
+      const celkem = silaSoupere(s, nasi, 7.2, 1.22 * (ma(s, 'ragnaBita') ? 0.92 : 1))
       const nejvys = Math.ceil(pocet(nasi) * 0.4)
       return bitva(s, {
         id: 'vlajky', nazev: 'Dvě vlajky', misto: 'mars', maxKol: 7, zamer: 'lov', stanice: { rezim: 'zadna', drzi: null },
@@ -328,17 +328,17 @@ const vlajky: MisePribehu = {
     }
     // Mars se dívá, komu věřit; Dornovi lidé stojí s námi v každém případě
     const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 280], 1, 200), svaz('molo', 'Molo tři', 'krizniky', 46, [250, 0, 250], { zkusenost: 1 }), svaz('hlidka', 'Přístavní hlídka', 'fregaty', 52, [-250, 0, 260], { zkusenost: 0 })]
-    const celkem = silaSoupere(s, nasi, 7.4, 0.86 * (ma(s, 'hodinaPorusena') ? 0.92 : 1) * (ma(s, 'ragnaBita') ? 0.95 : 1))
+    const celkem = silaSoupere(s, nasi, 7.4, 0.82 * (ma(s, 'hodinaPorusena') ? 0.92 : 1) * (ma(s, 'ragnaBita') ? 0.95 : 1))
     const nejvys = Math.ceil(pocet(nasi) * 0.4)
     return bitva(s, {
       id: 'vlajky', nazev: 'Dvě vlajky', misto: 'mars', maxKol: 11, zamer: 'utok', stanice: { rezim: 'zadna', drzi: null },
       hrac: nasi,
       souper: soupere(celkem, [
-        { id: 'dluh', jmeno: 'Dluh', trida: 'bitevni', dil: 0.2, kde: [0, 0, -420], velitel: 'krahe', vlajkova: true, zkusenost: 3 },
-        { id: 'penale', jmeno: 'Penále', trida: 'krizniky', dil: 0.18, kde: [-160, 0, -240], zkusenost: 2 },
-        { id: 'jistina', jmeno: 'Jistina', trida: 'krizniky', dil: 0.18, kde: [160, 0, -240], zkusenost: 2 },
-        { id: 'urok', jmeno: 'Úrok', trida: 'fregaty', dil: 0.13, kde: [0, 0, -330], zkusenost: 1 },
-        { id: 'srazka', jmeno: 'Srážka', trida: 'torpedovci', dil: 0.14, kde: [220, -1, -400], zkusenost: 1 },
+        { id: 'dluh', jmeno: 'Dluh', trida: 'bitevni', dil: 0.2, kde: [0, 0, -350], velitel: 'krahe', vlajkova: true, zkusenost: 3 },
+        { id: 'penale', jmeno: 'Penále', trida: 'krizniky', dil: 0.18, kde: [-160, 0, -170], zkusenost: 2 },
+        { id: 'jistina', jmeno: 'Jistina', trida: 'krizniky', dil: 0.18, kde: [160, 0, -170], zkusenost: 2 },
+        { id: 'urok', jmeno: 'Úrok', trida: 'fregaty', dil: 0.13, kde: [0, 0, -260], zkusenost: 1 },
+        { id: 'srazka', jmeno: 'Srážka', trida: 'torpedovci', dil: 0.14, kde: [220, -1, -340], zkusenost: 1 },
         { id: 'exekuce', jmeno: 'Exekuce', trida: 'stihaci', dil: 0.17, kde: [-520, 1, -520], velitel: 'ragna', zkusenost: 2, prilet: 4 },
       ]),
       pole: [{ poloha: [-250, 40], hladina: 0, polomer: 105 }, { poloha: [250, -40], hladina: 0, polomer: 105 }],

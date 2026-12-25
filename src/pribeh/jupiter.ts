@@ -46,7 +46,7 @@ const tanker: MisePribehu = {
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 270])
     const okraden = ma(s, 'rookOkraden'), pritel = ma(s, 'rookPritel')
-    const celkem = silaSoupere(s, nasi, 3.6, 0.98 * poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.12 : 1))
+    const celkem = silaSoupere(s, nasi, 3.6, 0.97 * poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.12 : 1))
     const n: Nepritel[] = [
       { id: 'zastava', jmeno: 'Zástava', trida: 'krizniky', dil: 0.24, kde: [30, 0, -130], vlajkova: true },
       { id: 'urok', jmeno: 'Úrok', trida: 'fregaty', dil: 0.16, kde: [-170, 0, -180] },
@@ -56,7 +56,7 @@ const tanker: MisePribehu = {
     ]
     if (okraden) n.push({ id: 'rookovi', jmeno: 'Bez dokladů', trida: 'fregaty', dil: 0.14, kde: [600, -1, 120], prilet: 3, velitel: 'rook', zkusenost: 2 })
     return bitva(s, {
-      id: 'tanker', nazev: 'Cizí tanker', misto: 'jupiter', maxKol: 9, zamer: 'obrana', stanice: { rezim: 'sporna', drzi: 'souper' },
+      id: 'tanker', nazev: 'Cizí tanker', misto: 'jupiter', maxKol: 11, zamer: 'obrana', stanice: { rezim: 'sporna', drzi: 'souper' },
       hrac: nasi,
       souper: [...soupere(celkem, n), ...(pritel ? [svaz('brigadnici', 'Brigádníci', 'fregaty', 14, [150, 0, -60], { zkusenost: 1 })] : [])],
       pole: [{ poloha: [-300, 120], hladina: 0, polomer: 110 }, { poloha: [320, 130], hladina: 0, polomer: 100 }],
@@ -128,7 +128,7 @@ const mracna: MisePribehu = {
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 240], 0.8)
     const pritel = ma(s, 'rookPritel'), okraden = ma(s, 'rookOkraden')
-    const celkem = silaSoupere(s, nasi, 3.9, poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.15 : 1))
+    const celkem = silaSoupere(s, nasi, 3.9, 1.05 * poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.15 : 1))
     // Rookovy plachty: kdo je prodal, ví i to, jak pod nimi svítí
     const skryty = pritel ? {} : { prilet: 2 }
     return bitva(s, {
@@ -222,7 +222,7 @@ const archiv: MisePribehu = {
   rada: 'Archiv drží, kdo stojí u něj. Koule nemá slabou stranu a tady přiletí ze všech.',
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 210], 0.8)
-    const celkem = silaSoupere(s, nasi, 4.1, 1.35 * poHodine(ma(s, 'hodinaPorusena')))
+    const celkem = silaSoupere(s, nasi, 4.1, 1.62 * poHodine(ma(s, 'hodinaPorusena')))
     const rady = Math.max(6, Math.round(celkem * 0.17 * 30))
     const nejvys = Math.ceil(pocet(nasi) * 0.35)
     return bitva(s, {

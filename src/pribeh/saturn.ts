@@ -25,7 +25,7 @@ const zvoneni: MisePribehu = {
   rada: 'Fregaty nechte krýt Kovárnu a do řady nepřítele palte shora nebo z boku.',
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 250])
-    const celkem = silaSoupere(s, nasi, 3.2, 0.78)
+    const celkem = silaSoupere(s, nasi, 3.2, 1.22)
     return bitva(s, {
       id: 'zvoneni', nazev: 'První zvonění', misto: 'saturn', maxKol: 5, zamer: 'utok', stanice: { rezim: 'zadna', drzi: null },
       hrac: [...nasi, svaz('zvonice', 'Zvonice', 'bitevni', 2, [90, 0, 430], { velitel: 'halm', zkusenost: 3 })],
@@ -134,7 +134,7 @@ const majak: MisePribehu = {
     const idKaravany = karavana.map((x) => x.id!)
     const lidi = pocet(karavana), staci = Math.ceil(lidi * 0.5)
     const kam = { x: 240, z: -480, hladina: 1 as const, polomer: 130 }
-    const celkem = silaSoupere(s, nasi, 3.2, 1.05 * (ma(s, 'toveZajata') ? 0.8 : 1))
+    const celkem = silaSoupere(s, nasi, 3.2, 1.12 * (ma(s, 'toveZajata') ? 0.8 : 1))
     const driv = ma(s, 'toveVolna') ? 1 : 0
     return bitva(s, {
       id: 'majak', nazev: 'Zhasnutý Maják', misto: 'saturn', maxKol: vsichni ? 11 : 9, zamer: 'lov', stanice: { rezim: 'zadna', drzi: null },
@@ -198,7 +198,7 @@ const zadnivoj: MisePribehu = {
   rada: 'Neútočte. Držte řadu a pomalé bitevní lodě pošlete dozadu jako první.',
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 200])
-    const celkem = silaSoupere(s, nasi, 3.2, 1.75)
+    const celkem = silaSoupere(s, nasi, 3.2, 2)
     const vsech = pocet(nasi), staci = Math.ceil(vsech * 0.4)
     return bitva(s, {
       id: 'zadnivoj', nazev: 'Zadní voj', misto: 'saturn', maxKol: 9, zamer: 'utok', stanice: { rezim: 'zadna', drzi: null },

@@ -40,12 +40,12 @@ type Lodstvo = Pick<SestavaSvazu, 'trida' | 'lodi' | 'zkusenost' | 'vylepseni'>[
 export const sila = (x: Lodstvo) => x.reduce((a, s) => a + (s.trida === 'transporty' ? 0 : (s.lodi / LODI_VE_SVAZU[s.trida]) * (1 + 0.04 * (s.zkusenost ?? 0)) * (1 + 0.06 * (s.vylepseni?.length ?? 0))), 0)
 const OBTIZNOST: Record<Obtiznost, number> = { lehka: 0.8, stredni: 1, tezka: 1.18 }
 /**
- * Kolik má mít soupeř. Dvě třetiny podle toho, co hráč opravdu veze, třetina podle toho, co by v té době měl mít:
+ * Kolik má mít soupeř. Hlavně podle toho, co hráč opravdu veze, zčásti podle toho, co by v té době měl mít:
  * ztráty se tedy cítí, ale oslabená flotila není předem mrtvá.
  */
 export function silaSoupere(s: StavTazeni, nasi: Lodstvo, ceka: number, pomer: number): number {
   const mam = Math.max(ceka * 0.45, Math.min(ceka * 1.7, sila(nasi)))
-  return (mam * 0.67 + ceka * 0.33) * pomer * OBTIZNOST[s.obtiznost]
+  return (mam * 0.87 + ceka * 0.13) * pomer * OBTIZNOST[s.obtiznost]
 }
 export interface Nepritel {
   id: string; jmeno: string; trida: Trida; /** podíl na celkové síle soupeře */ dil: number

@@ -186,6 +186,12 @@ function velikostPodle(lodi: number): Velikost {
   return (Object.keys(VELIKOSTI) as Velikost[]).reduce((a, v) => (Math.abs(Math.log(kolik(v) / lodi)) < Math.abs(Math.log(kolik(a) / lodi)) ? v : a))
 }
 
+/** Pevnost roste plynule s tím, co hráč opravdu přivedl: oslabená flotila má proti sobě i slabší pevnost. */
+const pevnostPodle = (hrac: SestavaSvazu[]) => {
+  const n = hrac.reduce((a, s) => a + (s.trida === 'transporty' ? 0 : s.lodi / LODI_VE_SVAZU[s.trida]), 0)
+  return Math.max(PEVNOST.nejmin, PEVNOST.naSvaz * Math.min(n, PEVNOST.zlom) + PEVNOST.dal * Math.max(0, n - PEVNOST.zlom))
+}
+
 /** Bitva podle zadání mise. Čistá funkce, zadání nemění. */
 export function novaMise(z: ZadaniMise): StavBitvy {
   const dana = new Set<string>()
@@ -197,7 +203,7 @@ export function novaMise(z: ZadaniMise): StavBitvy {
   return {
     verze: 1, seed: z.seed, velikost, obtiznost: z.obtiznost, misto: z.misto, kolo: 1,
     maxKol: z.cile.reduce((a, c) => (c.cil.druh === 'prezit' ? Math.max(a, c.cil.kol) : a), z.maxKol), svazy,
-    stanice: stanice(z.stanice.rezim, z.stanice.drzi, VELIKOSTI[velikost].nasobek),
+    stanice: stanice(z.stanice.rezim, z.stanice.drzi, z.stanice.rezim === 'pevnost' ? pevnostPodle(z.hrac) : VELIKOSTI[velikost].nasobek),
     pole: (z.pole ?? []).map((p, i) => ({ id: `a${i + 1}`, poloha: [p.poloha[0], p.hladina * VYSKA_HLADINY, p.poloha[1]], polomer: p.polomer })),
     veleni: { hrac: VELENI_ZA_KOLO, souper: VELENI_ZA_KOLO }, konec: null,
     mise: { id: z.id, nazev: z.nazev, zamer: z.zamer, hotove: [], zvraty: structuredClone(z.zvraty), cile: z.cile.map((c) => ({ ...structuredClone(c), stav: 'bezi', postup: 0 })) },

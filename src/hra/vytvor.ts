@@ -91,15 +91,15 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     zvuk.faze('planovani', bitva)
   }
 
-  async function prehraj(z: ZaznamKola) {
+  async function prehraj(z: ZaznamKola, od?: number, konec?: number) {
     const muj = beh
-    zmen({ faze: 'prehravani', zaznam: z, cas: 0, hlasky: [], vybrany: null })
+    zmen({ faze: 'prehravani', zaznam: z, cas: od ?? 0, hlasky: [], vybrany: null })
     scena.plan(null)
     zvuk.faze('prehravani', z.pred)
     let minuly = -1
     hlasky.noveKolo()
     await scena.prehrat(z, {
-      rychlost: s.rychlost, film: s.film,
+      rychlost: s.rychlost, film: s.film, od, do: konec,
       onUdalost: (e: Udalost) => {
         if (muj !== beh) return
         zvuk.udalost(e, z.pred, s.rychlost, scena.poslech?.(e))
@@ -187,7 +187,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
       zmen({ historie: [...s.historie, z] })
       await prehraj(z)
     },
-    async znovuPrehrat() { if (s.zaznam && (s.faze === 'shrnuti' || s.faze === 'konec')) await prehraj(s.zaznam) },
+    async znovuPrehrat(od, konec) { if (s.zaznam && (s.faze === 'shrnuti' || s.faze === 'konec')) await prehraj(s.zaznam, od, konec) },
     dalsiKolo() {
       if (s.faze === 'zprava') { kampan.pokracujPoZprave(); return }
       if (s.faze !== 'shrnuti' || !s.bitva) return

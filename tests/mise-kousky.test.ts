@@ -136,7 +136,7 @@ describe('pevnost', () => {
     expect(o('jadro', 0, 200, 100)).toBe(1); expect(o('jadro', 0, 0, 300)).toBe(0.6)
   })
   test('štít drží jádro, dokud běží generátor a reaktory', () => {
-    const ubral = (zhasni: string[]) => { const s = pevnost(); for (const id of zhasni) sek(s, id).trup = 0; return 1320 - sek(provedKolo(s, [roz(s, 'nasi', { cil: 'jadro' })]).po, 'jadro').trup }
+    const ubral = (zhasni: string[]) => { const s = pevnost(); for (const id of zhasni) sek(s, id).trup = 0; return sek(s, 'jadro').max - sek(provedKolo(s, [roz(s, 'nasi', { cil: 'jadro' })]).po, 'jadro').trup }
     const plny = ubral([]), pul = ubral(['reaktor-1'])
     expect(plny).toBeGreaterThan(0); expect(pul / plny).toBeCloseTo(5.5, 0)
     expect(ubral(['reaktor-1', 'reaktor-2']) / plny).toBeCloseTo(10, 0); expect(ubral(['stit']) / plny).toBeCloseTo(10, 0)
@@ -156,7 +156,7 @@ describe('pevnost', () => {
   })
   test('odhad řekne ubraný trup a rozkaz bez cíle si sekci najde sám', () => {
     const s = pevnost([sv('nasi', 'krizniky', 30, 0, 350, { vlajkova: true })]), o = odhad(s, [roz(s, 'nasi', { cil: 'baterie-3' })], []).nasi
-    const ubral = 420 - sek(provedKolo(s, [roz(s, 'nasi', { cil: 'baterie-3' })]).po, 'baterie-3').trup
+    const ubral = sek(s, 'baterie-3').max - sek(provedKolo(s, [roz(s, 'nasi', { cil: 'baterie-3' })]).po, 'baterie-3').trup
     expect(o.zasahnu!.na).toBe('baterie-3'); expect(ubral).toBeGreaterThan(o.znicim[0]); expect(ubral).toBeLessThan(o.znicim[1])
     expect(odhad(s, [], []).nasi.zasahnu!.na).toBe('baterie-3')
   })

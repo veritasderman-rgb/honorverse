@@ -8,7 +8,7 @@ export interface Scena {
   /** Klidový stav na začátku plánování. */
   ukazat(stav: StavBitvy): void
   /** Přehraje kolo. onUdalost se volá přesně v čase události (UI hlášky, zvuk). Vrací se po dohrání nebo přeskočení. */
-  prehrat(z: ZaznamKola, o: { rychlost: number; film: boolean; onUdalost?: (u: Udalost) => void; onCas?: (t: number) => void }): Promise<void>
+  prehrat(z: ZaznamKola, o: { rychlost: number; film: boolean; /** výřez záznamu v sekundách; události před `od` se jen tiše promítnou do stavu */ od?: number; do?: number; onUdalost?: (u: Udalost) => void; onCas?: (t: number) => void }): Promise<void>
   nastavRychlost(r: number): void
   preskocit(): void
   /** Plánovací vrstva; null ji schová (při přehrávání). */

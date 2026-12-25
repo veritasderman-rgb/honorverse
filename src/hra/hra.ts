@@ -65,7 +65,8 @@ export interface HraAkce {
   zrusit(id: string): void              // výchozí rozkaz
   poradit(): void                       // štáb vyplní rozkazy všem, kdo ještě žádný nemají
   provest(): Promise<void>
-  znovuPrehrat(): Promise<void>
+  /** celé kolo znovu, nebo jen výřez v sekundách */
+  znovuPrehrat(od?: number, konec?: number): Promise<void>
   dalsiKolo(): void
   preskocit(): void
   rychlost(r: number): void

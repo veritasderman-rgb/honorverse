@@ -76,7 +76,7 @@ void main(){
     float ob=smoothstep(.885,.90,rs)*(1.-smoothstep(.945,.96,rs)), ry=smoothstep(.985,.995,abs(cos(ot*2.+.7854)))*smoothstep(.62,.64,rs)*(1.-smoothstep(.985,.995,rs));
     float bl=exp(-pow((a-.95)*5.,2.)); c=B*(ob*sv*(1.25+.35*sin(uCas*7.))+ry*.9)*(1.+3.*bl)+B*bl*(1.-rs)*.5+B*.012;
   } else if(druh==${SLIB}){
-    float p=texture2D(uSum,vec2(uh*.8,rs*.35-a*.45)).r; c=B*(lem*1.05+smoothstep(.5,.85,p)*(.3+rs)*.55*smoothstep(-.9,.6,vL.y))*smoothstep(0.,.25,a);
+    float p=texture2D(uSum,vec2(uh*.8,rs*.35-a*.45)).r; c=B*(lem*.20+smoothstep(.55,.9,p)*(.15+rs)*.26*smoothstep(-.9,.6,vL.y))*smoothstep(0.,.25,a);
   } else if(druh==${OPRAVA}){
     float z=1.25-fract(a*.36)*2.5, d=vL.z-z, pr=cara(d,16.), st=step(0.,d)*exp(-d*3.2); c=B*(pr*(.45+hrana*1.5)+st*(.01+hrana*.26)+lem*.08);
   } else if(druh==${NAVNADA}){

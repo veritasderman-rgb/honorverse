@@ -71,7 +71,7 @@ const smena: MisePribehu = {
     ]
     const ids = lode.map((x) => x.id!), lidi = pocet(lode), staci = Math.ceil(lidi * 0.5)
     const kam = { x: -120, z: 600, hladina: -1 as const, polomer: 140 }
-    const celkem = silaSoupere(s, nasi, 6.2, 1.24 * (kraheVede(s) ? 0.88 : 1))
+    const celkem = silaSoupere(s, nasi, 6.2, 1.42 * (kraheVede(s) ? 0.88 : 1))
     return bitva(s, {
       id: 'smena', nazev: 'Poslední směna', misto: 'zeme', maxKol: 9 + posun, zamer: 'lov', stanice: { rezim: 'sporna', drzi: 'hrac' },
       hrac: [...nasi, ...lode],
@@ -188,7 +188,7 @@ const evropa: MisePribehu = {
     // nejvýš dvanáct karet: kdo dorazí dřív, má přednost
     let mista = KARET - nasi.length
     const pomocnici = pomoc(s).filter((x) => x.svazy.length <= mista && (mista -= x.svazy.length) >= 0).slice(0, 3)
-    const celkem = silaSoupere(s, nasi, 4.2 + sila(domaci(s)), 1.08) + 0.5 * sila(pomocnici.flatMap((x) => x.svazy))
+    const celkem = silaSoupere(s, nasi, 4.2 + sila(domaci(s)), 1.48) + 0.5 * sila(pomocnici.flatMap((x) => x.svazy))
     const okraden = ma(s, 'rookOkraden') && !ma(s, 'rookSplaceno')
     return bitva(s, {
       id: 'evropa', nazev: 'Noční Evropa', misto: 'zeme', maxKol: 8, zamer: 'utok', stanice: { rezim: 'zadna', drzi: null },
@@ -263,8 +263,8 @@ function druhove(s: StavTazeni, vynech: string[] = [], kolik = 3): SestavaSvazu[
 
 /** Kdo s námi v noci držel Evropu, nestřílí v poledne na nás. */
 const nocniHlidka = (s: StavTazeni): SestavaSvazu[] => [
-  svaz('nocni', 'Noční hlídka', 'krizniky', (ma(s, 'vyhra_evropa') ? 205 : 175) - 22 * pomocnych(s), [240, 0, 290], { zkusenost: 1 }),
-  svaz('letka', 'Ranní letka', 'stihaci', ma(s, 'vyhra_evropa') ? 180 : 150, [-280, 1, 300], { zkusenost: 0 }),
+  svaz('nocni', 'Noční hlídka', 'krizniky', (ma(s, 'vyhra_evropa') ? 220 : 195) - 22 * pomocnych(s), [240, 0, 290], { zkusenost: 1 }),
+  svaz('letka', 'Ranní letka', 'stihaci', ma(s, 'vyhra_evropa') ? 210 : 185, [-280, 1, 300], { zkusenost: 0 }),
 ]
 /** Porazit Prstenec. Zhášedlo je za námi a pálí s námi. */
 function protiPrstenci(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
@@ -275,10 +275,10 @@ function protiPrstenci(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
   return {
     maxKol: 12, zamer: 'utok', stanice: { rezim: 'sporna', drzi: 'hrac' }, hrac: nasi,
     souper: soupere(celkem, [
-      { id: 'dluh', jmeno: ragnaVede ? 'Dědictví' : 'Dluh', trida: 'bitevni', dil: 0.17, kde: [0, 0, -520], vlajkova: true, zkusenost: 3, ...vudce },
-      { id: 'zernov', jmeno: 'Žernov', trida: 'bitevni', dil: 0.1, kde: [-240, 0, -540], zkusenost: 2 },
-      { id: 'penale', jmeno: 'Penále', trida: 'krizniky', dil: 0.14, kde: [-170, 0, -330], zkusenost: 2 },
-      { id: 'jistina', jmeno: 'Jistina', trida: 'krizniky', dil: 0.14, kde: [170, 0, -330], zkusenost: 2 },
+      { id: 'dluh', jmeno: ragnaVede ? 'Dědictví' : 'Dluh', trida: 'bitevni', dil: 0.17, kde: [0, 0, -460], vlajkova: true, zkusenost: 3, ...vudce },
+      { id: 'zernov', jmeno: 'Žernov', trida: 'bitevni', dil: 0.1, kde: [-240, 0, -480], zkusenost: 2 },
+      { id: 'penale', jmeno: 'Penále', trida: 'krizniky', dil: 0.14, kde: [-170, 0, -270], zkusenost: 2 },
+      { id: 'jistina', jmeno: 'Jistina', trida: 'krizniky', dil: 0.14, kde: [170, 0, -270], zkusenost: 2 },
       { id: 'urok', jmeno: 'Úrok', trida: 'fregaty', dil: 0.1, kde: [0, 0, -420] },
       { id: 'srazka', jmeno: 'Srážka', trida: 'torpedovci', dil: 0.12, kde: [260, -1, -460], zkusenost: 1 },
       { id: 'splatka', jmeno: 'Splátka', trida: 'stihaci', dil: 0.11, kde: [-520, 1, -400] },
@@ -301,9 +301,9 @@ function protiPrstenci(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
 function protiRade(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
   const technici = maTechniky(s), cteno = ma(s, 'archivVerejny') || ma(s, 'archivPozde'), verohodne = cteno && ma(s, 'archivarka')
   const nasi = [...rada(vybrane, [0, 340], 1.1, 200), ...nocniHlidka(s), ...druhove(s, [], 4)]
-  const celkem = silaSoupere(s, nasi, 4.2 + sila(nasi.slice(vybrane.length)), 0.41 * (ma(s, 'radaKlidna') ? 1.1 : 1))
+  const celkem = silaSoupere(s, nasi, 4.2 + sila(nasi.slice(vybrane.length)), 0.36 * (ma(s, 'radaKlidna') ? 1.1 : 1))
   const vpad = !ma(s, 'slovoDodrzeno') && !ma(s, 'kraheSpojenec')
-  const kol = technici ? 12 : 10
+  const kol = technici ? 14 : 12
   return {
     maxKol: kol, zamer: 'obrana', stanice: { rezim: 'pevnost', drzi: 'souper' }, hrac: nasi,
     souper: soupere(celkem, [
@@ -337,17 +337,17 @@ function protiRade(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
 function meziNimi(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
   const slovo = ma(s, 'slovoDodrzeno') || ma(s, 'kraheSpojenec'), cteno = ma(s, 'archivVerejny') || ma(s, 'archivPozde')
   const nasi = [...rada(vybrane, [0, 230], 0.9, 180), ...nocniHlidka(s), ...druhove(s, ['svetla'], 3)]
-  const celkem = silaSoupere(s, nasi, 4.2 + sila(nasi.slice(vybrane.length)), 0.95 * (ma(s, 'ragnaOtresena') ? 0.95 : 1))
+  const celkem = silaSoupere(s, nasi, 4.2 + sila(nasi.slice(vybrane.length)), 0.92 * (ma(s, 'ragnaOtresena') ? 0.95 : 1))
   const kam = { x: 0, z: -20, hladina: 0 as const, polomer: 120 }
   return {
     maxKol: 10, zamer: 'utok', stanice: { rezim: 'zadna', drzi: null },
     hrac: [...nasi, svaz('lucerna', 'Lucerna', 'transporty', 7, [0, 0, 520], { velitel: 'tove', moralka: 100, vylepseni: ['pancir', 'clony'], prilet: 3 })],
     souper: soupere(celkem, [
-      { id: 'exekuce', jmeno: 'Exekuce', trida: 'krizniky', dil: 0.17, kde: [-470, 0, -260], velitel: 'ragna', vlajkova: true, zkusenost: 3 },
-      { id: 'penale', jmeno: 'Penále', trida: 'krizniky', dil: 0.14, kde: [-480, 0, 0], zkusenost: 1 },
-      { id: 'splatka', jmeno: 'Splátka', trida: 'stihaci', dil: 0.1, kde: [-560, 1, -140] },
-      { id: 'dohled', jmeno: 'Dohled', trida: 'bitevni', dil: 0.17, kde: [500, 0, -280], velitel: 'moll', zkusenost: 2 },
-      { id: 'domobrana-zeme', jmeno: 'Domobrana Země', trida: 'krizniky', dil: 0.15, kde: [480, 0, 0], moralka: 75 },
+      { id: 'exekuce', jmeno: 'Exekuce', trida: 'krizniky', dil: 0.17, kde: [-400, 0, -200], velitel: 'ragna', vlajkova: true, zkusenost: 3 },
+      { id: 'penale', jmeno: 'Penále', trida: 'krizniky', dil: 0.14, kde: [-390, 0, 20], zkusenost: 1 },
+      { id: 'splatka', jmeno: 'Splátka', trida: 'stihaci', dil: 0.1, kde: [-460, 1, -100] },
+      { id: 'dohled', jmeno: 'Dohled', trida: 'bitevni', dil: 0.17, kde: [430, 0, -220], velitel: 'moll', zkusenost: 2 },
+      { id: 'domobrana-zeme', jmeno: 'Domobrana Země', trida: 'krizniky', dil: 0.15, kde: [390, 0, 20], moralka: 75 },
       { id: 'lhuta', jmeno: 'Lhůta', trida: 'torpedovci', dil: 0.13, kde: [600, 1, -420], prilet: 3 },
       { id: 'drazba', jmeno: 'Dražba', trida: 'krizniky', dil: 0.14, kde: [-560, -1, -500], prilet: 3 },
     ]),

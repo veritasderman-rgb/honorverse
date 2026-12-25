@@ -179,7 +179,7 @@ export class Planeta {
       const o = this.q.set(ro.x, ro.y * zpl, ro.z), r = new T.Vector3(rd.x, rd.y * zpl, rd.z).normalize(), B = o.dot(r), D = B * B - o.lengthSq() + 1
       let t = -1; if (B < 0 && D > 0) t = -B - Math.sqrt(D)
       if (t > 0) o.addScaledVector(r, t); else if (this.m.druh === 3 && ro.y * rd.y < 0) { t = -ro.y / rd.y; o.copy(ro).addScaledVector(rd, t) } else continue
-      const R = Math.max(0.02, (x.dosah / dal) * t * 0.9); v.set(o.x, o.y, o.z, 1 / (R * R)); const s = Math.min(3, x.sila * 0.06) * Math.min(1, 900 / dal); b.set(x.r * s, x.g * s, x.b * s)
+      const R = T.MathUtils.clamp((x.dosah / dal) * t * 0.42, 0.012, 0.075); v.set(o.x, o.y, o.z, 1 / (R * R)); const s = Math.min(1.1, x.sila * 0.028) * Math.min(1, 900 / dal); b.set(x.r * s, x.g * s, x.b * s)
     }
   }
   /** 1 = slunce je vidět, 0 = za planetou. */
