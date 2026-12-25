@@ -42,3 +42,12 @@ Každý průchod: jiná část hry, hrané na RTX 5070 v Chromu (pokud není uve
 - Transporty neměly kartu a nešlo jim velet ani je krýt, přitom na nich mise stojí.
 - Přelet k Majáku nevyžadoval jediné rozhodnutí.
 - Podobizny místo monogramů TS, DŠ, JH.
+
+## 5. Rychlá bitva, Armagedon nad Zemí, střední – vítězství na body, 557 : 641
+**Funguje:** 880 lodí ovládaných třemi kartami; kolo 6 (185 : 12) a kolo 10 (214 : 294) jsou přesně ta velká řež; křivka sil se dvakrát otočila; čtyři medaile.
+**Opraveno**
+- Zaměřovač kousku Lov kreslil přes celý obraz tlusté oranžové pásy: užší, po zaklapnutí ustoupí a zblízka zmizí.
+**Předáno**
+- Do 5. kola padlo dohromady 10 lodí: útočící křídlo čekalo na bitevní lodě, Clona couvala.
+- Při chycení karty se hnula kamera a šipka minula cíl; tažení karty na kartu nic nedělalo.
+- Odhad sliboval 7–52, výsledek 0.

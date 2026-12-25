@@ -41,7 +41,7 @@ export class Obaly {
 void main(){
   vec3 f=normalize(iB.xyz+vec3(0.,0.,1e-5)), r=normalize(cross(f,abs(f.y)>.95?vec3(1.,0.,0.):vec3(0.,1.,0.))), u=cross(r,f);
   vec3 n=r*position.x+u*position.y+f*position.z, w=iA.xyz+n*iA.w;
-  vN=n; vL=position; vW=w; vR=roh; vB=iB; vC=iC; vD=iD; float bk=distance(cameraPosition,iA.xyz)/max(iA.w,.01); vBl=iB.w<.5?mix(.10,1.,smoothstep(1.,3.2,bk)):mix(.10,1.,smoothstep(1.,6.5,bk));   // zblízka mluví lodě, obal je znamení do dálky
+  vN=n; vL=position; vW=w; vR=roh; vB=iB; vC=iC; vD=iD; float bk=distance(cameraPosition,iA.xyz)/max(iA.w,.01); vBl=iB.w<.5?mix(.10,1.,smoothstep(1.,3.2,bk)):mix(iB.w>${LOV}.-.5&&iB.w<${LOV}.+.5?.0:.10,1.,smoothstep(1.4,6.5,bk));   // zblízka mluví lodě, obal je znamení do dálky
   gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`,
       fragmentShader: /* glsl */ `uniform sampler2D uSum; uniform float uCas; uniform vec4 uDop[${DOPADU}]; uniform vec3 uZdroj;
@@ -73,8 +73,8 @@ void main(){
   } else if(druh==${LOV}){
     // zaměřovač: čtyři svorky a rysky, dorazí, zaklapne a zůstane
     float zam=smoothstep(.75,.95,a), ot=uh+(1.-zam)*(1.-a)*2.2, kv=cos(ot*4.), sv=smoothstep(.10,.22,kv);
-    float ob=smoothstep(.885,.90,rs)*(1.-smoothstep(.945,.96,rs)), ry=smoothstep(.985,.995,abs(cos(ot*2.+.7854)))*smoothstep(.62,.64,rs)*(1.-smoothstep(.985,.995,rs));
-    float bl=exp(-pow((a-.95)*5.,2.)); c=B*(ob*sv*(1.25+.35*sin(uCas*7.))+ry*.9)*(1.+3.*bl)+B*bl*(1.-rs)*.5+B*.012;
+    float ob=smoothstep(.915,.925,rs)*(1.-smoothstep(.94,.95,rs)), ry=smoothstep(.985,.995,abs(cos(ot*2.+.7854)))*smoothstep(.62,.64,rs)*(1.-smoothstep(.985,.995,rs));
+    float bl=exp(-pow((a-.95)*5.,2.)); c=B*(ob*sv*(1.25+.35*sin(uCas*7.))+ry*.9)*(1.+3.*bl)+B*bl*(1.-rs)*.5+B*.012; c*=mix(1.,.3,smoothstep(1.3,3.2,a));   // po zaklapnutí ustoupí, ať nezakrývá boj
   } else if(druh==${SLIB}){
     float p=texture2D(uSum,vec2(uh*.8,rs*.35-a*.45)).r; c=B*(lem*.20+smoothstep(.55,.9,p)*(.15+rs)*.26*smoothstep(-.9,.6,vL.y))*smoothstep(0.,.25,a);
   } else if(druh==${OPRAVA}){
