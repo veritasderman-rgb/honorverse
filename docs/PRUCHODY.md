@@ -73,3 +73,10 @@ Každý průchod: jiná část hry, hrané na RTX 5070 v Chromu (pokud není uve
 - „Naši lidi z drbů“ → „naši lidé z drbů“; bílý posuvník v tmavém panelu.
 **Předáno**
 - Štáb útočil přímo na vzbouřené svazy.
+
+## 8. Denní bitva 26. 12. „Sedm kol“, Země, střední – výhra v 6. kole, 73 : 75
+**Funguje:** po opravě jádra se bojuje od 2. kola (6 : 1, 11 : 7, 13 : 29, 34 : 36), rozhodla vlajková loď. Kamera při tažení karty stojí, šipka říká „dorazí za 3 kola“, karta na kartu znamená krýt.
+**Opraveno v jádru:** velký svaz se v letu zastavil o každého, o koho zavadil, a krytý svaz tlačil ochránce dozadu. Útočící křídlo teď v Armagedonu pálí ve 3. kole z 90 % (dřív 33 %).
+**Předáno**
+- Záměr na cíl, který utekl, zůstal na kartě, jako by platil.
+- V hustém středu se štítky křídel lepily přes lodě.
