@@ -302,15 +302,17 @@ describe('odhad', () => {
     const sirka = (znamy: boolean) => { const o = odhad(s, [], s.svazy.filter((v) => v.strana === 'souper').map((v) => ({ svaz: v.id, znamy, rozkaz: znamy ? rozkaz(s, v.id, { postoj: 'utok' }) : null }))).h1.ztratim; return o[1] - o[0] }
     expect(sirka(false)).toBeGreaterThan(sirka(true))
   })
-  test('největší bitva pod 4 ms', () => {
+  test('největší bitva do 5 ms', () => {
     let s = nova('armagedon')
-    s = provedKolo(s, vpred(s)).po
-    const r = vpred(s, 'hrac'), casy: number[] = []
-    for (let i = 0; i < 150; i++) { const t = performance.now(); odhad(s, r, []); casy.push(performance.now() - t) }
-    const c = casy.slice(50).sort((a, b) => a - b), median = c[50]
-    console.log(`odhad armagedonu: medián ${median.toFixed(2)} ms, nejhorší ${Math.max(...casy.slice(50)).toFixed(1)} ms`)
-    // hlídá se rychlejší čtvrtina: medián na vytíženém stroji měří hlavně cizí práci
-    expect(c[25]).toBeLessThan(4)
+    for (let k = 0; k < 2; k++) s = provedKolo(s, vpred(s)).po
+    const r = vpred(s, 'hrac')
+    for (let i = 0; i < 50; i++) odhad(s, r, [])
+    // čas procesoru, ne hodin: na vytíženém stroji by se jinak měřila cizí práce
+    const od = process.cpuUsage()
+    for (let i = 0; i < 100; i++) odhad(s, r, [])
+    const c = process.cpuUsage(od), ms = (c.user + c.system) / 1000 / 100
+    console.log(`odhad armagedonu: ${ms.toFixed(2)} ms`)
+    expect(ms).toBeLessThan(5)
   })
 })
 
@@ -341,20 +343,34 @@ describe('velitelé ve volné bitvě', () => {
 })
 
 describe('kdy se vyplatí Ústup a Plný tah', () => {
-  /** h1 proti křižníkům a bitevním lodím; s2 na něj míří pořád, s1 podle potřeby. */
-  const pole = (z: number, moralka = 90) => situace([{ id: 'h1', trida: 'krizniky', x: 500, z, moralka }, { id: 's1', trida: 'krizniky', x: 500, z: -60 }, { id: 's2', trida: 'bitevni', x: 340, z: -120 }, { id: 'h2', trida: 'krizniky', x: 250, z: 330 }, ...stranou])
-  const hraj = (s: StavBitvy, naH1: string, kola: Partial<Rozkaz>[]) => { for (const k of kola) s = provedKolo(s, [rozkaz(s, 'h1', k), rozkaz(s, 'h2', { cil: 's1' }), rozkaz(s, 's1', { cil: naH1 }), rozkaz(s, 's2', { cil: 'h1' })]).po; return s }
   test('Ústup zachrání svaz na pokraji zlomu, držení ani rozevření ne', () => {
-    const po = (r: Partial<Rozkaz>) => svaz(hraj(pole(200, 25), 'h1', [r, r]), 'h1')
-    expect(po({ postoj: 'ustup' })).toMatchObject({ stav: 'boj' }); expect(po({ postoj: 'ustup' }).moralka).toBeGreaterThan(30)
-    expect(po({ postoj: 'drzet' }).stav).not.toBe('boj'); expect(po({ zasah: 'rozevrit' }).stav).not.toBe('boj')
+    const po = (r: Partial<Rozkaz>) => {
+      let s = situace([{ id: 'h1', trida: 'krizniky', x: 500, z: 200, moralka: 25 }, { id: 's1', trida: 'krizniky', x: 500, z: -60 }, { id: 's2', trida: 'bitevni', x: 340, z: -120 }, { id: 'h2', trida: 'krizniky', x: 250, z: 330 }, ...stranou])
+      for (let k = 0; k < 2; k++) s = provedKolo(s, [rozkaz(s, 'h1', r), rozkaz(s, 'h2', { cil: 's1' }), rozkaz(s, 's1', { cil: 'h1' }), rozkaz(s, 's2', { cil: 'h1' })]).po
+      return { stav: svaz(s, 'h1').stav, ztratil: ztraceno(s, 'h1') }
+    }
+    const ustup = po({ postoj: 'ustup' }), drzet = po({ postoj: 'drzet' }), rozevrit = po({ zasah: 'rozevrit' })
+    expect(ustup.stav).toBe('boj'); expect(drzet.stav).not.toBe('boj'); expect(rozevrit.stav).not.toBe('boj')
+    expect(ustup.ztratil).toBeLessThan(drzet.ztratil * 0.5)
   })
-  test('Plný tah je pod palbou nejlepší cesta nad cíl', () => {
-    const vymena = (k: Partial<Rozkaz>[]) => { const s = hraj(pole(330), 'h2', k); return ztraceno(s, 's1') / ztraceno(s, 'h1') }
-    const strel: Partial<Rozkaz> = { formace: 'rozptyl', cil: 's1', postoj: 'utok' }
-    const tah = vymena([{ kam: { x: 500, z: 30, hladina: 1 }, formace: 'rozptyl', zasah: 'plnyTah', cil: 's1' }, strel, strel])
-    const let_ = vymena([{ kam: { x: 500, z: 130, hladina: 1 }, formace: 'rozptyl', cil: 's1' }, { ...strel, kam: { x: 500, z: 40, hladina: 1 } }, strel])
-    const zepredu = vymena([{ kam: { x: 500, z: 130, hladina: 0 }, cil: 's1', postoj: 'utok' }, { cil: 's1', postoj: 'utok' }, { cil: 's1', postoj: 'utok' }])
-    expect(tah).toBeGreaterThan(let_ * 1.3); expect(let_).toBeGreaterThan(zepredu * 2)
+  test('Ústup vrací morálku a půlí zásahy jen tomu, kdo opravdu couvá', () => {
+    const volny = situace([{ id: 'h1', trida: 'krizniky', x: 500, z: 200, moralka: 25 }, { id: 's1', trida: 'fregaty', x: 500, z: -400 }, ...stranou])
+    const m = (r: Partial<Rozkaz>) => svaz(provedKolo(volny, [rozkaz(volny, 'h1', r)]).po, 'h1').moralka
+    expect(m({ postoj: 'ustup' })).toBeGreaterThan(m({ postoj: 'drzet' }) + 12)
+    // na kraji už není kam: svaz v koutě dostane stejně, jako by stál
+    const kout = situace([{ id: 'h1', trida: 'krizniky', x: BOJISTE, z: BOJISTE }, { id: 's1', trida: 'krizniky', x: BOJISTE, z: BOJISTE - 250, celo: [0, 0, 1] }, ...stranou])
+    const ztr = (r: Partial<Rozkaz>) => ztraceno(provedKolo(kout, [rozkaz(kout, 'h1', r), rozkaz(kout, 's1', { cil: 'h1' })]).po, 'h1')
+    expect(ztr({ postoj: 'ustup', kam: { x: BOJISTE, z: BOJISTE, hladina: 0 } })).toBeGreaterThan(ztr({ postoj: 'drzet' }) * 0.8)
+  })
+  test('Plný tah dostane torpédovce přes palebné pole k bitevním lodím nejlevněji', () => {
+    const utok = (prvni: Partial<Rozkaz>) => {
+      let s = situace([{ id: 'h1', trida: 'torpedovci', x: 200, z: 640 }, { id: 's1', trida: 'bitevni', x: 200, z: -60 }, { id: 's2', trida: 'krizniky', x: 380, z: -100 }, ...stranou])
+      const kam = { x: 200, z: -60, hladina: 1 as const }
+      for (const r of [{ kam, ...prvni }, prvni.zasah === 'plnyTah' ? {} : { kam }] as Partial<Rozkaz>[]) s = provedKolo(s, [rozkaz(s, 'h1', { formace: 'rozptyl', cil: 's1', postoj: 'utok', ...r }), rozkaz(s, 's1', { cil: 'h1' }), rozkaz(s, 's2', { cil: 'h1' })]).po
+      return { ubral: ztraceno(s, 's1'), ztratil: ztraceno(s, 'h1') }
+    }
+    const tah = utok({ zasah: 'plnyTah' }), let_ = utok({}), rozevrit = utok({ zasah: 'rozevrit' })
+    expect(tah.ubral).toBeGreaterThan(4)
+    for (const jinak of [let_, rozevrit]) { expect(tah.ztratil).toBeLessThan(jinak.ztratil * 0.75); expect(tah.ubral).toBeGreaterThan(jinak.ubral * 0.95) }
   })
 })

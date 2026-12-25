@@ -11,7 +11,7 @@ import { vytvorTeleso, type DruhVzhledu, type Teleso3D } from './telesa'
 export interface Svet {
   id: string; skupina: T.Group; slunce: T.Vector3; hotovo: Promise<unknown>
   /** poloměr na mapě teď; drobné stavby se zvětšují, aby šly z dálky vidět */ polomer(id: string, kam: T.Vector3): number
-  /** držitelé stanic a Majáků se mění */ nastav(s: StavSystemu): void; cary(s: Stuhy, barva: T.Color): void; snimek(dt: number, k: T.PerspectiveCamera, cas: number): void; znicit(): void
+  /** držitelé stanic a Majáků se mění */ nastav(s: StavSystemu): void; cary(s: Stuhy, barva: T.Color): void; /** px = pixelů na jednotku ve vzdálenosti 1 */ snimek(dt: number, k: T.PerspectiveCamera, cas: number, px: number): void; znicit(): void
 }
 const bezHacku = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const MESICE: [RegExp, string][] = [[/titan/, 'titan'], [/\bio\b/, 'io'], [/europa/, 'europa'], [/gan[iy]m/, 'ganymed'], [/[ck]al+ist/, 'callisto'], [/phob|fob/, 'phobos'], [/deim/, 'deimos'], [/encel/, 'enceladus'], [/rhea/, 'rhea'], [/[ij]apet/, 'iapetus'], [/mimas/, 'mimas'], [/tet?hy/, 'tethys'], [/dione/, 'dione'], [/^mesic|luna/, 'mesic']]
@@ -39,9 +39,9 @@ class Stavba {
     this.skupina.position.set(...t.poloha).multiplyScalar(M)
     if (majak) {
       this.zar = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({
-        transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: this.u, vertexShader: 'varying vec2 vU; void main(){ vU=position.xy; vec4 v=viewMatrix*vec4(modelMatrix[3].xyz,1.); v.xy+=position.xy*length(modelMatrix[0].xyz)*1.7; gl_Position=projectionMatrix*v; }',
+        transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: this.u, vertexShader: 'varying vec2 vU; void main(){ vU=position.xy; vec4 v=viewMatrix*vec4(modelMatrix[3].xyz,1.); v.xy+=position.xy*length(modelMatrix[0].xyz)*2.2; gl_Position=projectionMatrix*v; }',
         // maják bliká jako maják: jeden dlouhý záblesk za čtyři vteřiny
-        fragmentShader: `uniform vec3 uStr; uniform float uCas; varying vec2 vU; void main(){ float r=length(vU); if(r>1.) discard; float f=fract(uCas*.25),b=exp(-f*5.); float k=.05/(r*r+.03)*pow(1.-r,3.)*(.16+1.1*b)+exp(-pow((r-f*1.0)*16.,2.))*.35*(1.-f); gl_FragColor=vec4(mix(uStr,vec3(1.),exp(-r*r*40.)*.7)*k,1.); ${GLSL_KONEC}}`,
+        fragmentShader: `uniform vec3 uStr; uniform float uCas; varying vec2 vU; void main(){ float r=length(vU); if(r>1.) discard; float f=fract(uCas*.25),b=exp(-f*5.); float k=.07/(r*r+.025)*pow(1.-r,3.)*(.55+1.2*b)+exp(-pow((r-f)*16.,2.))*.5*(1.-f); gl_FragColor=vec4(mix(uStr,vec3(1.),exp(-r*r*40.)*.7)*k,1.); ${GLSL_KONEC}}`,
       })); this.zar.renderOrder = 5; this.zar.frustumCulled = false; this.skupina.add(this.zar)
     }
     this.hotovo = modely.lod(jm, vrak ? 1 : 1).then((g) => { if (g) { const m = new T.Mesh(g, new T.ShaderMaterial({ uniforms: this.u, vertexShader: VS, fragmentShader: FS })); m.frustumCulled = false; m.name = 'model'; m.scale.setScalar(2); if (vrak) m.rotation.set(0.7, 1.1, 0.5); this.skupina.add(m) } })
@@ -55,9 +55,11 @@ class Stavba {
 }
 
 export function postavSvet(r: T.WebGLRenderer, s: StavSystemu, kvalita: 0 | 1 | 2, modely: Modely, spol: SpolecneU, _sum: T.Texture): Svet {
-  const skupina = new T.Group(), v = (t: Teleso) => new T.Vector3(...t.poloha).multiplyScalar(M), sl = s.telesa.find((t) => t.druh === 'slunce'), slunce = sl ? v(sl) : new T.Vector3(-3000, 400, 1200)
+  const skupina = new T.Group(), v = (t: Teleso) => new T.Vector3(...t.poloha).multiplyScalar(M), sl = s.telesa.find((t) => t.druh === 'slunce'), slunce = sl ? v(sl) : new T.Vector3(-2400, 1100, 2000)
   const koule: { t: Teleso; o: Teleso3D; z: T.Vector3; r: number }[] = [], stavby = new Map<string, Stavba>()
+  const saturn = s.telesa.some((t) => t.druh === 'planeta' && vzhled(t, s)[0] === 'saturn')
   for (const t of s.telesa) {
+    if (t.druh === 'pas' && saturn && vzhled(t, s)[0] === 'prstenec') continue // prstence má už planeta
     if (t.druh === 'stanice' || t.druh === 'majak' || t.druh === 'vrak') { const b = new Stavba(t, modely, spol); stavby.set(t.id, b); skupina.add(b.skupina); continue }
     const [d, id] = vzhled(t, s), o = vytvorTeleso(r, d, id, t.polomer * M, kvalita); o.objekt.position.copy(v(t)); skupina.add(o.objekt); koule.push({ t, o, z: o.objekt.scale.clone(), r: t.polomer * M })
   }
@@ -70,9 +72,9 @@ export function postavSvet(r: T.WebGLRenderer, s: StavSystemu, kvalita: 0 | 1 | 
     id: s.id + s.seed, skupina, slunce, hotovo: Promise.all([...koule.map((k) => k.o.hotovo), ...[...stavby.values()].map((b) => b.hotovo)]),
     polomer: (id) => stavby.get(id)?.r ?? koule.find((k) => k.t.id === id)?.r ?? M,
     cary(c, barva) { for (const d of drahy) { const n = Math.floor(d.length / 2); c.pridej(d.slice(0, n + 1), { barva, sirka: 1.1, kryt: [0.03, 0.42] }); c.pridej(d.slice(n), { barva, sirka: 1.1, kryt: [0.42, 0.03] }) } },
-    snimek(dt, k, cas) { for (const x of koule) {
+    snimek(dt, k, cas, px) { for (const x of koule) {
       // malý měsíc zdálky neklesne pod pár pixelů, zblízka má svou skutečnou velikost
-      const nejm = x.t.druh === 'mesic' || x.t.druh === 'planeta' ? k.position.distanceTo(x.o.objekt.position) * (x.t.druh === 'mesic' ? 0.0065 : 0.012) : 0, r = x.t.polomer * M, m = Math.max(1, nejm / r); x.r = r * m; x.o.objekt.scale.copy(x.z).multiplyScalar(m); x.o.snimek(dt, slunce, k)
+      const nejm = x.t.druh === 'mesic' || x.t.druh === 'planeta' ? (k.position.distanceTo(x.o.objekt.position) * (x.t.druh === 'mesic' ? 6.5 : 14)) / px : 0, r = x.t.polomer * M, m = Math.max(1, nejm / r); x.r = r * m; x.o.objekt.scale.copy(x.z).multiplyScalar(m); x.o.snimek(dt, slunce, k)
     } for (const b of stavby.values()) b.snimek(k.position, cas, nynejsi.telesa.find((t) => t.id === b.t.id) ?? b.t) },
     znicit() { skupina.removeFromParent(); for (const x of koule) x.o.znicit(); for (const b of stavby.values()) b.znicit() },
     nastav(n) { nynejsi = n },

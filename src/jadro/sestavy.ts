@@ -56,8 +56,8 @@ export const SESTAVY: Record<string, DataSestavy> = {
   },
   schodiste: {
     id: 'schodiste', jmeno: 'Schodiště', kCemu: 'Tři hladiny za sebou. Kdo míří na jednu, dostává shora i zdola od ostatních.',
-    vyhoda: 'Shora a zdola dostane o 15 % míň a sama tam pálí o desetinu silněji.', slabina: 'Síla je rozdělená na tři patra a soustředěný úder ji láme po schodech.',
-    bonus: { dostava: { shora: 0.85, zdola: 0.85 }, rana: { shora: 1.1, zdola: 1.1 } },
+    vyhoda: 'Shora a zdola dostane o 15 % míň a sama tam o 15 % víc rozdá.', slabina: 'Síla je rozdělená na tři patra a soustředěný úder ji láme po schodech.',
+    bonus: { dostava: { shora: 0.85, zdola: 0.85 }, rana: { shora: 1.15, zdola: 1.15 } },
     mista: [vlajka(0, 'stena'), m('strop', 0, 70, 1, LINIE, 'stena'), m('dno', 0, -120, -1, LINIE, 'stena'), m('celo', 0, -125, 0, [F, S], 'koule'), m('dno', 150, -60, -1, [T, S], 'rozptyl'), m('strop', 170, 10, 1, [S, F, K], 'kuzel'),
       m('strop', -170, 10, 1, [S, T, F], 'kuzel'), m('dno', -150, -60, -1, [T, S, F], 'rozptyl'), ...par('kridlo', 190, -40, 0, [K, F, B], 'stena'), ...par('zaloha', 110, 100, 0, [D, T, F], 'rozptyl'), m('strop', 0, -80, 1, [F, S, K], 'koule'), m('zaloha', 0, 100, -1, [D, T], 'rozptyl')],
   },
@@ -70,8 +70,8 @@ export const SESTAVY: Record<string, DataSestavy> = {
   },
   kleste: {
     id: 'kleste', jmeno: 'Kleště', kCemu: 'Dvě silná křídla, jedno nahoře, druhé dole, a uprostřed skoro nic.',
-    vyhoda: 'Shora, zdola a z boku pálí o 12 % silněji.', slabina: 'Křídla jsou daleko od sebe: rychlý průlet nebo úder středem je potká po jednom.',
-    bonus: { rana: { shora: 1.12, zdola: 1.12, bok: 1.12 } },
+    vyhoda: 'Shora, zdola a z boku pálí o 15 % silněji a zepředu dostane o desetinu míň.', slabina: 'Křídla jsou daleko od sebe: rychlý průlet nebo úder středem je potká po jednom.',
+    bonus: { rana: { shora: 1.15, zdola: 1.15, bok: 1.15 }, dostava: { celo: 0.9 } },
     mista: [vlajka(0, 'stena'), ...par('kridlo', 215, -150, 1, LINIE, 'stena', 15, -1), m('straz', 0, -120, 0, [F, S], 'koule'), ...par('kridlo', 370, -170, 1, [S, F], 'kuzel', 30, -1), ...par('kridlo', 215, 0, 1, [T, S, F], 'rozptyl', 15, -1),
       ...par('kridlo', 380, -30, 1, [K, B, T], 'stena', 25, -1), ...par('zaloha', 115, 60, 0, [D, F, T], 'rozptyl'), ...par('kridlo', 260, -120, 0, [F, S, K], 'rozptyl', 20)],
   },

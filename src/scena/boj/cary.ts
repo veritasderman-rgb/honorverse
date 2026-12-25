@@ -48,7 +48,8 @@ export class Cary {
 void main(){
   // záře se do trupu noří měkce, neřízne ji hloubkový test
   float mek=smoothstep(0.,1.,(hloubkaZ(gl_FragCoord.xy)-vHl.x)/vHl.y+.6); if(mek<=0.) discard;
-  float r=kapsle(), pod=clamp(vXY.y/max(vL,.001),0.,1.);
+  // čára kratší než její šířka je světlo (maják, vlajkový znak): svítí na všechny strany, neubývá podél jako plamen
+  float r=kapsle(), pod=clamp(vXY.y/max(vL,.001),0.,1.)*smoothstep(.2,.8,vL);
   // hořící kužel: zužuje se, chvěje a má uzlíky rázových vln
   float chv=.86+.14*sin(uCas*43.+vSe*90.+vXY.y*1.7)*sin(uCas*29.+vSe*37.);
   r*=1.+pod*1.3; r=min(r,1.);

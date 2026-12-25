@@ -44,7 +44,7 @@
 .vk .pk-duel .prohraje figcaption b { color: var(--jejich); }
 .vk .pk-vyzbroj { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: center; padding: 6px 0; border-top: 1px solid #22304c; }
 .vk .pk-vyzbroj p b { display: block; font-weight: 600; font-size: 15px; }
-.vk .pk .pravitko { --jm: 138px; --cis: 40px; }
+.vk .pk .pravitko { --jm: 150px; --cis: 40px; }
 .vk .pk .pr-radek { height: 21px; }
 .vk .pk-podoby { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 

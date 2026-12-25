@@ -58,7 +58,7 @@ export function novaVyprava(v: Vyprava, o: { seed: number; obtiznost: Obtiznost 
   }
 }
 /** Jak silný je soupeř v prvním, druhém a třetím systému: flotila cestou slábne a hráč se učí. */
-export const TLAK = [0.55, 0.65, 0.75]
+export const TLAK = [0.45, 0.55, 0.65]
 const doBitvy = (moralka: number) => Math.round(Math.max(-12, Math.min(8, (moralka - STRED_MORALKY) / 4)))
 
 /** Vletí do vybraného systému a založí jeho mapu. */
@@ -122,7 +122,7 @@ export function poSystemu(s: StavVypravy): StavVypravy {
     ...s, stavSystemu: null, flotila: proslo,
     useky: [...s.useky, { typ: s.typ, jmeno: m.jmeno, hodin: m.hodina, lhuta: m.lhuta, ztraty, vychod: doslo ? vychod?.id ?? null : null }],
     // mezi systémy se flotila přečerpá, ať další mapa nezačíná na suchu
-    palivo: Math.round(Math.min(PALIVO.max, Math.max(prumer('palivo') + 15, 40))), naboje: Math.round(Math.min(NABOJE.max, prumer('naboje') + 10)),
+    palivo: Math.round(Math.min(PALIVO.max, Math.max(prumer('palivo') + 25, 65))), naboje: Math.round(Math.min(NABOJE.max, Math.max(prumer('naboje') + 15, 40))),
     ocel: s.ocel + (doslo ? sebranaOcel(m) : 0), moralka: Math.max(0, Math.min(100, s.moralka + (ztraty > pocet(s.flotila) * 0.25 ? -8 : 4))),
   }
   if (!doslo) return { ...n, faze: 'konec', vysledek: m.konec.vysledek === 'odrizli' ? 'odrizli' : 'zniceni' }

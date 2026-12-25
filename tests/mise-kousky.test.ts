@@ -48,6 +48,7 @@ describe('kousky', () => {
   })
   test('Návnada: sousedovi se uleví a ztráty dohromady klesnou', () => {
     const s = situace([{ id: 'h1', trida: 'fregaty', x: 420, z: 250, formace: 'koule' }, { id: 'h2', trida: 'torpedovci', x: 560, z: 250 }, { id: 's1', trida: 'krizniky', x: 500, z: 0 }, ...stranou])
+    svaz(s, 'h2').zasoba = { torpedo: 0 } // jinak salva střelce smete dřív, než začne pálit
     const { s: a, bez } = dvakrat(s, 'h1', 'navnada', [rozkaz(s, 's1', { cil: 'h2' }), rozkaz(s, 'h1')])
     expect(a.bilance.h2.ztratil).toBe(0); expect(bez.bilance.h2.ztratil).toBeGreaterThan(5)
     expect(a.bilance.h1.ztratil).toBeLessThan(bez.bilance.h2.ztratil)

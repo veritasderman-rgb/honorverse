@@ -31,7 +31,10 @@ export const BOTI: Record<string, Bot> = {
   vyhybavy(s, u, p) {
     const z = znami(s)
     const cena = (m: Vec3) => vzdal(m, u.poloha) - z.reduce((a, x) => a + Math.max(0, 12 - vzdal(x.p, m)) * -1.6, 0)
-    const m = majaky(s, u).sort((a, b) => cena(a.poloha) + (a.drzi === 'souper' ? 10 : 0) - cena(b.poloha) - (b.drzi === 'souper' ? 10 : 0))[0]
+    const plna = (t: { poloha: Vec3; drzi?: unknown }) => cena(t.poloha) + (t.drzi === 'souper' ? 5 : 0), nej = majaky(s, u).sort((a, b) => plna(a) - plna(b))[0], drzim = s.telesa.find((t) => t.id === p.cil)
+    // rozmyslí si to, jen když je druhá cesta o dost lepší
+    const m = drzim && plna(drzim) - plna(nej) < 9 ? drzim : nej
+    p.cil = m.id
     const let_ = { typ: 'majak' as const, teleso: m.id }, hrozi = S.predpoved(s, u.id, let_).setkani
     if (hrozi && hrozi.hodin < 2.5 && vzdal(m.poloha, u.poloha) > 4 && u.palivo > 12 && (p.hodin ?? 0) < 4) { p.hodin = (p.hodin ?? 0) + 1; const k = z.slice().sort((x, y) => vzdal(x.p, hrozi.poloha) - vzdal(y.p, hrozi.poloha))[0]; if (k) return { typ: 'vyhnout', koho: k.k.id } }
     if (u.palivo < 22) return doplnit(s, u, 14) ?? { typ: 'majak', teleso: m.id }
@@ -46,9 +49,10 @@ export const BOTI: Record<string, Bot> = {
   /** letí k hlídanému Majáku a v půli cesty, hned po tom, co ho uviděli, zatočí k druhému */
   lstivy(s, u, p) {
     const m = vychody(s), a = m[0], b = m[1] ?? m[0]
-    if (p.zlom) return { typ: 'majak', teleso: p.cil! }
+    const cil = p.zlom ? s.telesa.find((t) => t.id === p.cil)! : null
+    if (cil) return u.palivo < 14 && vzdal(cil.poloha, u.poloha) > 10 ? doplnit(s, u, 9) ?? { typ: 'majak', teleso: cil.id } : { typ: 'majak', teleso: cil.id }
     const zbyva = vzdal(u.poloha, a.poloha), lovci = kdyMeUvidi(s, u.id).filter((x) => x.uvidi)
-    if (s.hodina < 2 || (zbyva > 24 && lovci.length)) return { typ: 'let', kam: a.poloha, rychlost: 5 }
+    if (s.hodina < 2 || (zbyva > 17 && lovci.length)) return { typ: 'let', kam: a.poloha, rychlost: 5 }
     // k tomu Majáku, který je od známých lodí dál
     const volno = (x: Vec3) => Math.min(30, ...znami(s).map((q) => vzdal(q.p, x)))
     p.zlom = true; p.cil = volno(b.poloha) >= volno(a.poloha) - 6 ? b.id : a.id
@@ -89,7 +93,7 @@ export function dohraj(s: StavSystemu, o: Volby): Plavba & { stav: StavSystemu; 
 export function vyprava(v: (typeof VYPRAVY)[number], o: Volby): StavVypravy {
   let s = novaVyprava(v, o)
   const r = nahoda(o.seed)
-  const udalost = () => { const u = vyberUdalost(s, 'cesta', o.seed * 7 + s.system); if (!u) return; const z = volbyUdalosti(s, u); if (z.length) s = uplatni(s, u, z[Math.floor(r() * z.length)].id) }
+  const udalost = () => { const u = vyberUdalost(s, 'cesta', o.seed * 7 + s.system); if (!u) return; const z = volbyUdalosti(s, u).filter((x) => x.jde); if (z.length) s = uplatni(s, u, z[Math.floor(r() * z.length)].id) }
   while (s.faze !== 'konec') {
     if (s.system > 1) { udalost(); for (const x of s.flotila) for (let n = x.maxLodi - x.lodi; n > 0; n--) { const q = opravVypravu(s, x.id, n); if (q) { s = q; break } } }
     s = zvolCestu(s, s.nabidka[Math.floor(r() * s.nabidka.length)].id)
@@ -112,7 +116,9 @@ if (process.argv[1]?.endsWith('system.mjs')) {
   if (arg.includes('--prulom')) {
     for (const v of VYPRAVY) for (const bot of kdo) {
       const z = Array.from({ length: N }, (_, i) => vyprava(v, { seed: 500 + i, obtiznost, bot, rychle })), p = (f: (x: StavVypravy) => number) => z.reduce((a, x) => a + f(x), 0) / N
-      console.log(`${v.id} ${bot}`.padEnd(22), `domů ${(p((x) => +(x.vysledek === 'doma')) * 100).toFixed(0)} %  systémů ${p((x) => x.useky.filter((u) => u.vychod).length).toFixed(1)}  tahů ${p((x) => x.useky.reduce((a, u) => a + u.hodin, 0)).toFixed(0)}  střetů ${p((x) => x.stretu).toFixed(1)}  skóre ${p((x) => skore(x).celkem).toFixed(0)}`)
+      const konce: Record<string, number> = {}
+      for (const x of z) konce[x.vysledek!] = (konce[x.vysledek!] ?? 0) + 1
+      console.log(`${v.id} ${bot}`.padEnd(22), JSON.stringify(konce), `domů ${(p((x) => +(x.vysledek === 'doma')) * 100).toFixed(0)} %  systémů ${p((x) => x.useky.filter((u) => u.vychod).length).toFixed(1)}  tahů ${p((x) => x.useky.reduce((a, u) => a + u.hodin, 0)).toFixed(0)}  střetů ${p((x) => x.stretu).toFixed(1)}  skóre ${p((x) => skore(x).celkem).toFixed(0)}`)
     }
     process.exit(0)
   }

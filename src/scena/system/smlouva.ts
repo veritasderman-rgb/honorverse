@@ -19,6 +19,10 @@ export interface ZobrazeniSystemu {
   predpovedi: Record<string, PredpovedPlavby>
   /** id Majáků, které vedou dál */
   vychody?: string[]
+  /** za kolik hodin tam vybrané uskupení doletí; klíč = těleso */
+  prilety?: Record<string, number | null>
+  /** celá cesta k cíli za tříhodinovou předpovědí */
+  trasy?: Record<string, Vec3[]>
   /** za kolik hodin který kontakt uvidí náš manévr */
   uvidi?: Record<string, number>
   /** při přehrávání se plán schová */
@@ -44,7 +48,7 @@ export interface MapaSystemu {
   nastavRychlost(r: number): void
   preskocit(): void
   pozastav(ano: boolean): void
-  kamera: { cely(): void; na(co: { uskupeni?: string; kontakt?: string; teleso?: string; bod?: Vec3 }, blizko?: boolean): void }
+  kamera: { cely(): void; /** kontakt i naše flotila v jednom záběru */ ramec(kontakt: string): void; na(co: { uskupeni?: string; kontakt?: string; teleso?: string; bod?: Vec3 }, blizko?: boolean): void }
   on(f: (u: UdalostMapy) => void): () => void
   /** volá host každý snímek místo svého vykreslení */
   snimek(dt: number): void

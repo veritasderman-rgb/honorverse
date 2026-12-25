@@ -7,6 +7,8 @@ export function stari(h: number): string {
   if (m < 60) return `před ${m < 10 ? m : Math.round(m / 5) * 5} min`
   return `před ${h < 9.5 ? String(Math.round(h * 2) / 2).replace('.', ',') : Math.round(h)} h`
 }
+/** za jak dlouho: „35 min“, „12,5 h“ */
+export const zaCas = (h: number) => (h < 0.95 ? `${Math.max(5, Math.round(h * 12) * 5)} min` : `${String(Math.round(h * 2) / 2).replace('.', ',')} h`)
 /** Malé hodiny: vyplněná výseč je stáří obrazu, celý kruh hodina. */
 export function hodiny(h: number): string {
   const k = Math.min(0.999, Math.max(0.02, h % 1 || (h >= 1 ? 0.999 : 0))), a = k * 6.28319, x = 8 + Math.sin(a) * 6, y = 8 - Math.cos(a) * 6
@@ -32,6 +34,8 @@ export const STYL = `
 .vp .ms-t.hrac{color:#8fc6ff}.vp .ms-t.souper{color:#ff9f82}
 .vp .ms-vychod{font-size:13px;font-weight:600;color:#fff;background:rgba(6,10,19,.72);border-bottom:2px solid #e8eef8;padding:2px 7px 3px}
 .vp .ms-vychod.souper{border-bottom-color:#ff7a55}
+.vp .ms-vychod i{font-style:normal;font-weight:400;margin-left:7px;color:#b9c6dd}
+.vp .ms-vlna{font-size:13px;font-weight:600;color:#06101f;background:#a9d3ff;padding:3px 9px 4px}
 .vp .ms-cil{font-size:12px;font-weight:600;color:#ffe2a3;background:rgba(6,10,19,.72);padding:1px 6px 2px}
 .vp .ms-t.vyb{color:#fff;box-shadow:0 1px 0 #fff}
 .vp .ms-h{font-size:11px;font-weight:600;color:#8fc6ff;text-shadow:0 0 4px #02040a}

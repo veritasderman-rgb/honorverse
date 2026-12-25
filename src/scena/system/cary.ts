@@ -80,7 +80,7 @@ export class Plocha {
     this.u = { uB: { value: new T.Color(barva) }, uS: { value: sila } }
     this.sit = new T.Mesh(new T.PlaneGeometry(2.1, 2.1).rotateX(-Math.PI / 2), new T.ShaderMaterial({
       ...VRSTVA, uniforms: this.u, vertexShader: 'varying vec2 vP; void main(){ vP=position.xz; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: `uniform vec3 uB; uniform float uS; varying vec2 vP; void main(){ float r=length(vP), w=max(fwidth(r),1e-5), k=clamp(1.7-abs(r-1.)/w,0.,1.), a=((.10+.18*r*r*r)*step(r,1.)+k*.8)*uS; if(a<.004) discard; gl_FragColor=vec4(uB,1.); ${GLSL_KONEC} gl_FragColor=vec4(gl_FragColor.rgb*a,a*.6); }`,
+      fragmentShader: `uniform vec3 uB; uniform float uS; varying vec2 vP; void main(){ float r=length(vP), w=max(fwidth(r),1e-5), k=clamp(1.7-abs(r-1.)/w,0.,1.), a=((.04+.10*r*r*r)*step(r,1.)+k*.75)*uS; if(a<.004) discard; gl_FragColor=vec4(uB,1.); ${GLSL_KONEC} gl_FragColor=vec4(gl_FragColor.rgb*a,a*.6); }`,
     }))
     this.sit.renderOrder = 3; this.sit.visible = false; this.sit.frustumCulled = false
   }
@@ -99,7 +99,7 @@ export class Kuzel {
     const ix: number[] = []; for (let i = 0; i < PO - 1; i++) for (let j = 0; j < DO; j++) { const a = i * DO + j, b = i * DO + ((j + 1) % DO); ix.push(a, a + DO, b, b, a + DO, b + DO) } g.setIndex(ix)
     this.sit = new T.Mesh(g, new T.ShaderMaterial({
       ...VRSTVA, uniforms: this.u, vertexShader: 'attribute float k; varying float vK; varying vec3 vN,vV; void main(){ vK=k; vec4 v=viewMatrix*vec4(position,1.); vV=-v.xyz; vN=mat3(viewMatrix)*normal; gl_Position=projectionMatrix*v; }',
-      fragmentShader: `uniform vec3 uB; uniform float uS; varying float vK; varying vec3 vN,vV; void main(){ float f=1.-abs(dot(normalize(vN),normalize(vV))), a=(.035+.30*pow(f,3.2))*mix(.35,1.,vK)*uS; gl_FragColor=vec4(uB,1.); ${GLSL_KONEC} gl_FragColor=vec4(gl_FragColor.rgb*a,a*.5); }`,
+      fragmentShader: `uniform vec3 uB; uniform float uS; varying float vK; varying vec3 vN,vV; void main(){ float f=1.-abs(dot(normalize(vN),normalize(vV))), a=(.010+.42*pow(f,6.))*mix(.35,1.,vK)*uS; gl_FragColor=vec4(uB,1.); ${GLSL_KONEC} gl_FragColor=vec4(gl_FragColor.rgb*a,a*.5); }`,
     }))
     this.sit.frustumCulled = false; this.sit.renderOrder = 4; this.sit.visible = false
   }

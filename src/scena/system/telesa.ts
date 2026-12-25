@@ -170,7 +170,7 @@ function mesic(r: T.WebGLRenderer, id: string, polomer: number, kv: Kvalita): Te
   const nahraj = async () => {
     const [m, v, tvar] = await Promise.all([
       mala(r, 'mesice/' + jm, { srgb: true }),
-      o.bezVysek ? null : ostra(r, `mesice/${jm}-v`, 1024, kv ? 1024 : 512, { sede: true }, () => zije),
+      o.bezVysek ? null : mala(r, `mesice/${jm}-v`, { sede: true }),
       jm === 'phobos' ? fetch((import.meta.env?.BASE_URL ?? '/') + 'svet/mesice/phobos-tvar.bin').then((q) => (q.ok ? q.arrayBuffer() : null), () => null) : null,
     ])
     if (!zije) { m?.dispose(); v?.dispose(); return }
@@ -191,6 +191,8 @@ function mesic(r: T.WebGLRenderer, id: string, polomer: number, kv: Kvalita): Te
     ostre = true
     const t = await ostra(r, 'mesice/' + jm, 2048, 2048, { srgb: true }, () => zije)
     if (t) { const s = u.uMapa.value!; u.uMapa.value = t; textury[textury.indexOf(s)] = t; s.dispose() }
+    const v = o.bezVysek ? null : await ostra(r, `mesice/${jm}-v`, 1024, 4096, { sede: true }, () => zije)
+    if (v) { const s = u.uVys.value!; u.uVys.value = v; textury[textury.indexOf(s)] = v; s.dispose() }
   }
   const W = new T.Vector3(), Q = new T.Quaternion(); let cas = 0
   return {

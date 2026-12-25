@@ -4,7 +4,7 @@ import { novaBitva, odhad, provedKolo, vychoziRozkaz } from '../src/jadro'
 import type { Rozkaz, StavBitvy, ZaznamKola } from '../src/jadro/typy'
 import { coKdyby, jineHladiny, kdoTrefi } from '../src/scena/plan/predpoved'
 import { naplanuj, zamery } from '../src/souper'
-import { okamziky } from '../src/ui/kolo'
+import { okamziky, vyhled } from '../src/ui/kolo'
 import { minuleVolby } from '../src/ui/volby'
 import { PRIBEH, rizeni } from '../src/hra/rizeni'
 
@@ -29,6 +29,17 @@ describe('shrnutí kola', () => {
       if (ztraty > 25) expect(c.length).toBeGreaterThan(0)
     }
     expect(celkem).toBeGreaterThan(z.length)
+  })
+})
+describe('výhled na příští kolo', () => {
+  it('po přiblížení řekne, co průzkum určil, a neprozradí jméno neurčeného svazu', () => {
+    for (const z of kola('bitva', 11).slice(0, 3)) {
+      const v = vyhled(z), tajne = z.po.svazy.filter((s) => s.strana === 'souper' && s.urceny === false).map((s) => s.jmeno)
+      for (const u of v.urceni) { expect(u.s.urceny).not.toBe(false); expect(z.pred.svazy.find((s) => s.id === u.s.id)!.urceny).toBe(false) }
+      const text = JSON.stringify([v.my, v.oni, okamziky(z)])
+      for (const j of tajne) expect(text).not.toContain(j)
+      expect(v.nezname).toBe(z.po.svazy.filter((s) => s.strana === 'souper' && s.urceny === false && s.stav === 'boj' && s.prilet <= z.po.kolo).length)
+    }
   })
 })
 describe('co kdyby', () => {

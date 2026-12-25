@@ -6,7 +6,7 @@
  */
 import { nahoda, smichej } from '../jadro/nahoda'
 import type { Strana, Vec3 } from '../jadro/typy'
-import { DT, KROKU, MINY, NABOJE, ODRIZNUTI, PALIVO, RYCHLOST, SOUPER, STRET } from './cisla'
+import { DT, KROKU, MINY, NABOJE, NAHOZENI, ODRIZNUTI, PALIVO, RYCHLOST, SOUPER, STRET } from './cisla'
 import { noveUskupeni, SESTAVA_PRO, sila, svazySoupere } from './flotily'
 import { chciRychlost, jeUTelesa, krok, zrychleni, type Okoli } from './pohyb'
 import { predpoved } from './predpoved'
@@ -139,6 +139,9 @@ const chceBoj = (s: StavPlavby, u: Uskupeni) => {
   return !!ukol && ukol !== 'ustup' && ukol !== 'navnada' && u.rozkaz?.typ !== 'vyhnout'
 }
 
+/** U Majáku a stanice překáží jen ten, kdo se chce bít: poražený ani ten, s kým právě skončil boj, práci nezastaví. */
+const nepritel = (s: StavPlavby, u: Uskupeni, p: Vec3) => s.uskupeni.some((x) => x.strana !== u.strana && vzdal(x.poloha, p) < 2 && chceBoj(s, x) && (s.vnitrek.klid[u.strana === 'hrac' ? klicKlidu(u.id, x.id) : klicKlidu(x.id, u.id)] ?? -1) <= s.hodina)
+
 function hodina(stav: StavSystemu): ZaznamHodiny {
   const pred = stav
   let s = kopie(stav)
@@ -152,7 +155,7 @@ function hodina(stav: StavSystemu): ZaznamHodiny {
     cil: (id) => { const k = s.kontakty[u.strana].find((x) => x.id === id); return k ? { poloha: odhadPolohy(k), rychlost: k.rychlost } : null },
     hrozby: () => s.kontakty[u.strana].map((k) => ({ poloha: odhadPolohy(k), rychlost: k.rychlost })),
   })
-  const stal = new Map(s.uskupeni.map((u) => [u.id, s.telesa.filter((t) => vzdal(t.poloha, u.poloha) <= t.polomer + 0.7 && delka(u.rychlost) <= 0.6).map((t) => t.id)]))
+  const stal = new Map(s.uskupeni.map((u) => [u.id, s.telesa.filter((t) => vzdal(t.poloha, u.poloha) <= t.polomer + 0.7 && delka(u.rychlost) <= 1.2).map((t) => t.id)]))
   const hori = new Set<string>(), vBoji = new Set<string>(), uMola: Record<string, number> = {}, vPoli = new Set<string>()
 
   for (let i = 1; i <= KROKU; i++) {
@@ -177,7 +180,15 @@ function hodina(stav: StavSystemu): ZaznamHodiny {
     // Majáky
     for (const u of [...s.uskupeni]) if (u.strana === 'hrac' && u.rozkaz?.typ === 'majak' && !vBoji.has(u.id)) {
       const m = s.telesa.find((x) => x.id === (u.rozkaz as { teleso: string }).teleso)
-      if (!m || m.drzi === 'souper' || !jeVychod(s, m) || vzdal(u.poloha, m.poloha) > m.polomer + 0.4 || delka(u.rychlost) > RYCHLOST.majak * 1.05) continue
+      if (m?.drzi === 'souper') {
+        const u0 = u.id, dela = vzdal(u.poloha, m.poloha) <= m.polomer + 0.7 && delka(u.rychlost) <= 1.2 && ozbrojene(u) && !nepritel(s, u, m.poloha)
+        const cas = dela ? (vn.nahazuje?.[u0] ?? 0) + DT : 0
+        vn.nahazuje = { ...vn.nahazuje, [u0]: cas }
+        if (cas < NAHOZENI) continue
+        m.drzi = null
+        udalosti.push({ typ: 'zprava', t, kdo: 'varga', text: `${m.jmeno} svítí. Projít se dá hned.` })
+      }
+      if (!m || !jeVychod(s, m) || vzdal(u.poloha, m.poloha) > m.polomer + 0.4 || delka(u.rychlost) > RYCHLOST.majak * 1.05) continue
       s.proslo.push(u.id)
       ;(vn.prosle ??= []).push(structuredClone(u)); vn.vychod = m.id
       s.uskupeni = s.uskupeni.filter((x) => x !== u)
@@ -237,11 +248,10 @@ function miny(s: StavPlavby, odkud: Map<string, Vec3>, vPoli: Set<string>, r: ()
 
 function poHodine(s: StavPlavby, stal: Map<string, string[]>, uMola: Record<string, number>, udalosti: UdalostPlavby[]) {
   const t = s.hodina, zprava = (kdo: string, text: string) => udalosti.push({ typ: 'zprava', t, kdo, text })
-  const nepritel = (strana: Strana, p: Vec3) => s.uskupeni.some((u) => u.strana !== strana && ozbrojene(u) && vzdal(u.poloha, p) < 2)
   for (const u of s.uskupeni) {
     if (u.rozhazene > 0 && s.stret?.hrac !== u.id && s.stret?.souper !== u.id) u.rozhazene--
     const x = u.rozkaz?.typ === 'doplnit' ? s.telesa.find((y) => y.id === (u.rozkaz as { teleso: string }).teleso) : undefined, cas = uMola[u.id] ?? 0
-    if (x && cas > 0.05 && !(x.drzi && x.drzi !== u.strana && nepritel(u.strana, x.poloha))) {
+    if (x && cas > 0.05 && !(x.drzi && x.drzi !== u.strana && nepritel(s, u, x.poloha))) {
       if (x.druh === 'stanice' && x.drzi !== u.strana) x.drzi = u.strana
       const z = x.zasoby ?? {}
       const vem = (co: 'palivo' | 'naboje', chybi: number, zaHodinu: number) => { const n = Math.min(z[co] ?? 0, Math.max(0, chybi), zaHodinu * cas); if (z[co]) z[co] = +(z[co]! - n).toFixed(1); return n }
@@ -252,9 +262,8 @@ function poHodine(s: StavPlavby, stal: Map<string, string[]>, uMola: Record<stri
       if (p + n < 0.5) u.rozkaz = null
     }
     for (const m of s.telesa) {
-      if (!jeVychod(s, m) || !stal.get(u.id)?.includes(m.id) || vzdal(m.poloha, u.poloha) > m.polomer + 0.7 || delka(u.rychlost) > 0.6 || !ozbrojene(u) || nepritel(u.strana, m.poloha)) continue
+      if (!jeVychod(s, m) || !stal.get(u.id)?.includes(m.id) || vzdal(m.poloha, u.poloha) > m.polomer + 0.7 || delka(u.rychlost) > 1.2 || !ozbrojene(u) || nepritel(s, u, m.poloha)) continue
       if (u.strana === 'souper' && m.drzi !== 'souper') { m.drzi = 'souper'; zprava('reyes', `${m.jmeno} zhasl. Někdo ho zavřel.`) }
-      else if (u.strana === 'hrac' && m.drzi === 'souper') { m.drzi = null; zprava('varga', `${m.jmeno} svítí. Projít se dá hned.`) }
     }
   }
   if (s.hodina === s.lhuta && !s.vnitrek.hlavniSily && s.uskupeni.some((u) => u.strana === 'hrac')) hlavniSily(s, zprava)

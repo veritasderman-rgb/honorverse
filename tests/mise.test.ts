@@ -119,7 +119,9 @@ describe('cíle', () => {
     const s = mise({ hrac: [sv('t1', 'transporty', 10, 0, 150), sv('nasi', 'krizniky', 10, 600, 600, { vlajkova: true })], souper: [sv('cizi', 'krizniky', 25, 0, -100)] })
     const z = provedKolo(s, [])
     expect(z.udalosti.some((u) => u.typ === 'palba' && u.od === 't1')).toBe(false)
-    expect(z.bilance.t1.ztratil).toBeGreaterThan(2)
+    const palby = z.udalosti.flatMap((u) => (u.typ === 'palba' && u.od === 'cizi' ? [u.na] : []))
+    expect(palby.length).toBeGreaterThan(5); expect(new Set(palby)).toEqual(new Set(['t1']))
+    expect(sv_(z.po, 't1').lode.reduce((a, l) => a + 1 - l, 0)).toBeGreaterThan(2)
     expect(odhad(s, [], []).t1).toMatchObject({ znicim: [0, 0], vDosahu: false })
   })
   test('vedlejší cíle se vyhodnotí na konci a výhru nedrží', () => {

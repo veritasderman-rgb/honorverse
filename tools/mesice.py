@@ -2,7 +2,8 @@
 
     python3 -I tools/mesice.py <složka se staženými zdroji> [id ...]
 
-Na každý měsíc: <id>.webp (2048x1024), <id>-m.webp (1024x512), <id>-v.webp (výšky 1024x512, šedé; 128 = nula).
+Na každý měsíc: <id>.webp (2048x1024), <id>-m.webp (1024x512), výšky <id>-v.webp (1024x512) a <id>-v-m.webp (512x256), šedé; 128 = nula.
+Mapa napřed stahuje jen verze -m; velké až při přiblížení a na telefonu nikdy.
 Phobos navíc phobos-tvar.bin (128x64 bajtů, poloměr = 0.6 + b/255*0.8 středního poloměru, řádky od severu, od -180°).
 Výšky ze skutečného měření má jen Měsíc (LRO LOLA) a Phobos (Mars Express HRSC); ostatním je odhaduje horní propust jasu.
 
@@ -128,6 +129,7 @@ for jm in (sys.argv[2:] or ZDROJE):
     else:
         v = vysky_z_jasu(l)
     uloz(c, jm + '.webp', 80)
-    uloz(cv2.resize(c, (1024, 512), interpolation=cv2.INTER_AREA), jm + '-m.webp', 80)
+    uloz(cv2.resize(c, (1024, 512), interpolation=cv2.INTER_AREA), jm + '-m.webp', 72)
     if v is not None:
         uloz(v, jm + '-v.webp', 62)
+        uloz(cv2.resize(v, (512, 256), interpolation=cv2.INTER_AREA), jm + '-v-m.webp', 62)

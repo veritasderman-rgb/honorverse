@@ -2,7 +2,7 @@
 import * as T from 'three'
 
 interface Pohled { cil: T.Vector3; vzdal: number; az: number; sklon: number }
-const MIN = 26, MAX = 3200, MEZ = 1050
+const MIN = 26, MAX = 4200, MEZ = 1400
 export class KameraMapy {
   sirka = 1; vyska = 1
   /** plocha, kterou zakrývá rozhraní, v px */
@@ -46,14 +46,20 @@ export class KameraMapy {
     if (!this.sleduj) { const nx = (x / this.sirka) * 2 - 1, ny = 1 - (y / this.vyska) * 2 - this.sy; P.copy(c.cil).addScaledVector(this.r, nx * this.tg * (this.sirka / this.vyska) * c.vzdal).addScaledVector(this.u, ny * this.tg * c.vzdal); c.cil.sub(P).multiplyScalar(f).add(P) }
     c.vzdal = n; this.omez()
   }
-  /** Nejmenší záběr, do kterého se vejdou koule. */
-  zaramuj(koule: { p: T.Vector3; r: number }[], az = this.chci.az, sklon = this.chci.sklon): Partial<Pohled> {
-    if (!koule.length) return {}
-    this.osy({ ...this.chci, az, sklon }); const { r, u, d } = this, ty = this.tg, tx = (ty * this.sirka) / this.vyska, vy = 1 - (this.okraje.nahore + this.okraje.dole + 24) / this.vyska, vx = 0.9
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z1 = -1e9, zs = 0
-    for (const k of koule) { const x = k.p.dot(r), y = k.p.dot(u), z = k.p.dot(d); x0 = Math.min(x0, x - k.r); x1 = Math.max(x1, x + k.r); y0 = Math.min(y0, y - k.r); y1 = Math.max(y1, y + k.r); z1 = Math.max(z1, z); zs += z / koule.length }
-    const cil = new T.Vector3().addScaledVector(r, (x0 + x1) / 2).addScaledVector(u, (y0 + y1) / 2).addScaledVector(d, zs)
-    return { cil, az, sklon, vzdal: Math.max((x1 - x0) / 2 / tx / vx, (y1 - y0) / 2 / ty / Math.max(0.35, vy)) + (z1 - zs) * 0.7 }
+  /** Nejmenší vzdálenost, ze které se koule vejdou do volné plochy, a střed, který ji vyplní. */
+  zaramuj(koule: { p: T.Vector3; r: number }[], az = this.chci.az, sklon = this.chci.sklon): Partial<Pohled> & { vzdal: number } {
+    this.osy({ ...this.chci, az, sklon }); const { r, u, d } = this, ty = this.tg, tx = (ty * this.sirka) / this.vyska, h = this.vyska, w = this.sirka
+    const bok = Math.min(90, w * 0.1), L = -1 + (2 * bok) / w, R = -L, D = -1 + (2 * (this.okraje.dole + 34)) / h, H = 1 - (2 * (this.okraje.nahore + 40)) / h
+    const b = koule.map((k) => ({ x: k.p.dot(r), y: k.p.dot(u), z: k.p.dot(d), r: k.r })); if (!b.length) return { vzdal: this.chci.vzdal }
+    const zkus = (c: number): [number, number] | null => {
+      let xl = -1e9, xh = 1e9, yl = -1e9, yh = 1e9
+      for (const q of b) { const v = c - q.z; if (v < q.r + 20) return null; xl = Math.max(xl, q.x + q.r - R * tx * v); xh = Math.min(xh, q.x - q.r - L * tx * v); yl = Math.max(yl, q.y + q.r - H * ty * v); yh = Math.min(yh, q.y - q.r - D * ty * v) }
+      return xl <= xh && yl <= yh ? [(xl + xh) / 2, (yl + yh) / 2] : null
+    }
+    let a = Math.max(...b.map((q) => q.z + q.r)), c = a + 12000
+    for (let i = 0; i < 36; i++) { const s = (a + c) / 2; if (zkus(s)) c = s; else a = s }
+    const [cx, cy] = zkus(c) ?? [0, 0], zc = b.reduce((s, q) => s + q.z, 0) / b.length, vzdal = c - zc, sy = (this.okraje.dole - this.okraje.nahore) / h
+    return { cil: new T.Vector3().addScaledVector(r, cx).addScaledVector(u, cy + sy * vzdal * ty).addScaledVector(d, zc), vzdal, az, sklon }
   }
   /** px na jednotku scény ve vzdálenosti 1 */
   get meritko() { return this.vyska / (2 * this.tg) }

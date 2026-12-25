@@ -328,7 +328,7 @@ function rozkazPro(c: Ctx, u: Uskupeni, dom: Domneni[]): RozkazPlavby | null {
   const let_: Let = (kam, chce, brzdit = true, presne = false) => {
     const l0 = vzdal(kam, u.poloha)
     if (r.kam && vzdal(r.kam, kam) < (presne ? Math.max(0.1, 0.05 * l0) : Math.max(0.5, 0.08 * l0))) kam = r.kam
-    else r.kam = kam = kam.map((x) => Math.round(x * 100) / 100) as Vec3
+    else r.kam = kam = kam.map((x) => Math.round(x * 100) / 100 + 0) as Vec3
     return !presne && l0 < 0.5 && delka(u.rychlost) < 0.3 ? null : { typ: 'let', kam, rychlost: Math.round(tempoNaPalivo(u, chce, brzdit) * 10) / 10 }
   }
   const nejbl = dom.filter((x) => x.stari < 2).sort((x, y) => vzdal(x.ted, u.poloha) - vzdal(y.ted, u.poloha))[0]

@@ -121,10 +121,16 @@
 
 /* široké nízké okno: dva sloupce, ať je všechno vidět bez posouvání */
 @media (min-width: 1100px) and (min-height: 501px) and (max-height: 760px) {
-  .vk .ks:not(.kontakt) { width: 716px; }
-  .vk .ks:not(.kontakt) .ks-telo { display: block; columns: 2; column-gap: 20px; }
-  .vk .ks:not(.kontakt) .ks-telo > * { break-inside: avoid; margin-bottom: 9px; }
-  .vk .ks:not(.kontakt) .ks-telo > .ks-uvod { min-height: 104px; }
+  .vk .ks { top: 48px; max-height: calc(100% - 52px - var(--spodek, 0px)); }
+  .vk .ks:not(.kontakt) { width: 780px; }
+  .vk .ks:not(.kontakt) .ks-telo { display: block; columns: 2; column-gap: 20px; padding-bottom: 4px; }
+  .vk .ks:not(.kontakt) .ks-telo > * { break-inside: avoid; margin-bottom: 6px; }
+  .vk .ks:not(.kontakt) .ks-telo > .ks-uvod { min-height: 92px; padding-right: 160px; }
+  .vk .ks:not(.kontakt) .ks-uvod .otocka { width: 166px; top: -4px; }
+  .vk .ks:not(.kontakt) .ks-jinde { display: none; }
+  .vk .ks:not(.kontakt) .patra tbody tr { height: 21px; }
+  .vk .ks:not(.kontakt) .pr-radek { height: 18px; }
+  .vk .ks:not(.kontakt) .ks-proti li { line-height: 18px; }
 }
 @media (max-width: 599px) {
   .vk .ks, .vk .ks.vpravo { left: 0; right: 0; width: auto; top: auto; bottom: 0; max-height: 58%; border-width: 3px 0 0; clip-path: none; box-shadow: 0 -10px 30px rgba(0, 0, 0, .6); }
