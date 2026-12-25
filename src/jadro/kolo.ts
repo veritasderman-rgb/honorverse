@@ -3,7 +3,7 @@
  * Vše se v kroku nejdřív spočítá a teprve pak zapíše, takže pořadí svazů nikoho nezvýhodňuje.
  */
 import {
-  BOJISTE, CENA_HLADINY, DALKA, DELKA_KOLA, FORMACE, HONBA, KROK, KRYT, MORALKA, PEVNOST, POLE, PRULOM, ROZPRASENI, SKLON_CELA, SOUSTREDIT, STANICE, TAH, TEMPO, UTOK, TORPEDO,
+  BOJISTE, CENA_HLADINY, DALKA, DELKA_KOLA, FORMACE, HONBA, KROK, KRYT, MORALKA, PEVNOST, POLE, PRULOM, ROZPRASENI, SKLON_CELA, SOUSTREDIT, STANICE, TAH, TEMPO, TEMPO_VELIKOST, UTOK, TORPEDO,
   TRIDY, UCINKY, UCINNOST, USTUP, VAHA_VYSKY, VELENI_ZA_KOLO, VYSKA_HLADINY, ZASAHY, type DataFormace, type DataTridy,
 } from './data'
 import { delka, letiPruletem, letZaKolo, odkrytiSekce, orizniKam, polomerSvazu, smerVOsach } from './geometrie'
@@ -82,6 +82,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
   const rozkazy = srovnejRozkazy(stav, vstup)
   const podle = new Map(rozkazy.map((r) => [r.svaz, r]))
   const rnd: Nahoda = nahoda(smichej(stav.seed, stav.kolo * 97 + (o.odhad ? 50021 : 0)))
+  const tempo = TEMPO * (stav.mise ? 1 : TEMPO_VELIKOST[stav.velikost])
   const udalosti: Udalost[] = [], snimky: Snimek[] = []
   const hlas = (u: Udalost) => { if (o.zaznam) udalosti.push(u) }
 
@@ -164,7 +165,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
       s.dalsi = tp + s.d.interval
       palil[s.i] = 1
       const sw = smerVOsach(s.cx, s.cy, s.cz, dx, dy, dz)
-      let sila = s.n * s.d.sila * s.d.interval * TEMPO * tabulka(s, 'palba', sw) * dalka(d, s.d.dosah)
+      let sila = s.n * s.d.sila * s.d.interval * tempo * tabulka(s, 'palba', sw) * dalka(d, s.d.dosah)
       sila *= s.r.postoj === 'utok' ? UTOK.palba : s.r.postoj === 'ustup' ? USTUP.palba : s.r.postoj === 'kryt' ? 0.85 : 1
       if (s.rozevrit) sila *= 0.5
       sila *= s.palba
@@ -562,7 +563,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
   }
   function baterie(t: number) {
     if (!drzi) return
-    const sila = STANICE.sila * nasobekStanice * 2 * TEMPO * (pevnost ? PEVNOST.sila * (0.5 + 0.25 * sekce.filter((x) => x.druh === 'reaktor' && x.trup > 0).length) : funguje('reaktor') ? 1 : 0.5)
+    const sila = STANICE.sila * nasobekStanice * 2 * tempo * (pevnost ? PEVNOST.sila * (0.5 + 0.25 * sekce.filter((x) => x.druh === 'reaktor' && x.trup > 0).length) : funguje('reaktor') ? 1 : 0.5)
     for (let j = 0; j < sekce.length; j++) {
       const b = sekce[j]
       if (b.druh !== 'baterie' || b.trup <= 0 || t < baterieDalsi[j]) continue

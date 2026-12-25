@@ -241,7 +241,7 @@ const archiv: MisePribehu = {
         vedlejsi('ztraty', `Ztratit nejvýš ${nejvys} lodí`, { druh: 'ztraty', nejvys }),
       ],
       zvraty: [
-        zvrat('krabice', { kolo: 2 }, reci(s, ['mraz', 'Krabice čtrnáct hotová. A netřeste mi tím, padají mi lístky.'])),
+        zvrat('krabice', { kolo: 2 }, reci(s, ['mraz', 'Krabice čtrnáct, volání ze Saturnu. Alma Krahe, devět let. A netřeste mi tím, padají mi lístky.'], ['varga', 'Krahe? Ten Krahe?'], ['mraz', 'Otec Osvald, topič. Volat mu nikdo nevolal, to bych tu měla.'])),
         zvrat('hrnek', { kolo: 3 }, reci(s, ['mraz', 'Mám tu položku „hrnek, jeden kus, zapomněl badatel J. Halm“. Chcete ho taky?'], ['varga', 'Halm tu byl? Kdy?'], ['mraz', 'Loni v dubnu. Chtěl stejný spis. Nedostal ho.'])),
         zvrat('rada', { kolo: 4 }, reci(s, ['reyes', 'Lodě zezadu! Jsou naše. Jsou z Rady!'], ['moll', 'Komisařka Moll. Archiv bude z bezpečnostních důvodů zlikvidován. Ustupte.'], ['varga', 'Ona na nás vážně míří.']),
           { typ: 'posily', strana: 'souper', svaz: svaz('pecet', 'Pečeť', 'krizniky', rady, [-160, 0, 660], { velitel: 'moll', zkusenost: 1 }) },
@@ -260,6 +260,7 @@ const archiv: MisePribehu = {
       ['varga', 'Proč jste to nikomu neřekl?'],
       ['roth', 'Nikdo se neptal. Jen vy, jednou.']),
     bezHrdiny('roth', ['varga', 'Obsluha trubice: Kilián Roth. Jednou jsem se ho na to ptala. Podruhé už jsem to nestihla.']),
+    ['varga', 'V mém hlášení je to obráceně. Opsala jsem to přesně tak, jak mi to poslali.'],
     ['tove', 'Já vám to říkala. Hned první den.', je('toveZajata')],
   ),
   poProhre: scena(

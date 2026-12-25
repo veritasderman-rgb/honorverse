@@ -10,12 +10,14 @@ export interface Stitek {
   polomer: number
   dulezitost: number
   svaz?: string
+  /** úspornější podoba, když se plná nevejde */
+  kratky?: string
   /** drobný popisek přímo na bodu; když se nevejde, zmizí */
   drobny?: boolean
   /** kterou volbu místa zkusit první (index do VOLBY) */
   prvni?: number
 }
-interface Zivy { s: Stitek; el: HTMLElement; html: string; trida: string; w: number; h: number; x: number; y: number; ma: boolean; volba: number; videt: boolean; ax: number; ay: number; tx: number; ty: number }
+interface Zivy { s: Stitek; el: HTMLElement; html: string; kr: string; trida: string; w: number; h: number; plna: number; uzka: number; zkracen: boolean; mimo: string; x: number; y: number; ma: boolean; volba: number; videt: boolean; ax: number; ay: number; tx: number; ty: number }
 export interface Vyrez { x0: number; y0: number; x1: number; y1: number }
 
 const STYL = `
@@ -38,6 +40,12 @@ const STYL = `
 .vp-sv .ot{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#ffc857;color:#1a1204;font-weight:800;font-size:11px}
 .vp-c{padding:2px 6px;border-radius:2px;background:rgba(5,11,20,.82);font-size:12px;text-align:center}
 .vp-dobre{color:#7ff0a8}.vp-zle{color:#ff9480}.vp-nic{color:#b9cad9}.vp-zlato{color:#ffd787}
+@media (prefers-reduced-motion:no-preference){.vp-sv svg.kou.ted{animation:vp-kou 1s ease-in-out infinite alternate}@keyframes vp-kou{to{filter:drop-shadow(0 0 7px var(--k)) brightness(1.4)}}}
+.vp-sv svg.kou{fill:var(--k);width:12px;height:12px}.vp-sv svg.kou.pry{fill:none;stroke:var(--k);stroke-width:1.5;opacity:.45}.vp-sv svg.kou.ted{width:15px;height:15px;filter:drop-shadow(0 0 4px var(--k))}
+.vp-sv[data-mimo]{opacity:.82}.vp-sv[data-mimo]::before,.vp-sv[data-mimo]::after{color:var(--b);font-size:10px;line-height:1}
+.vp-sv[data-mimo=l]::before{content:'◀'}.vp-sv[data-mimo=p]::after{content:'▶'}.vp-sv[data-mimo=n]::before{content:'▲'}.vp-sv[data-mimo=d]::before{content:'▼'}
+.vp-k{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;border-left:2px solid #ff5638;padding:2px 6px 2px 5px}.vp-k.vyb{box-shadow:0 0 0 1px #ffc857;border-left-color:#ffc857}.vp-k .cil{color:#ffc857;font-size:10px;font-weight:400}
+.vp-k .pr{display:block;width:34px;height:4px;background:rgba(255,255,255,.18);border-radius:1px;overflow:hidden}.vp-k .pr u{display:block;height:100%;background:#ff8a5c}
 .vp-t{font-size:11px;font-weight:500;color:#8fb3d1;text-shadow:0 0 4px #02060c,0 0 2px #02060c}
 .vp-t.vp-zle{color:#ff9f8c;font-weight:700}
 .vp-t.vyb{color:#ffd787;font-weight:700}
@@ -64,32 +72,51 @@ export class Stitky {
       let z = this.mapa.get(s.klic)
       if (!z) {
         const el = document.createElement('div')
-        z = { s, el, html: '', trida: '', w: 0, h: 0, x: 0, y: 0, ma: false, volba: 0, videt: false, ax: 0, ay: 0, tx: 0, ty: 0 }
+        z = { s, el, html: '', kr: '', trida: '', w: 0, h: 0, plna: 0, uzka: 0, zkracen: false, mimo: '', x: 0, y: 0, ma: false, volba: 0, videt: false, ax: 0, ay: 0, tx: 0, ty: 0 }
         this.mapa.set(s.klic, z); this.koren.append(el)
       }
       z.s = s
-      if (z.html !== s.html || z.trida !== s.trida) { z.el.className = 'vp-s ' + s.trida; z.el.innerHTML = s.html; z.html = s.html; z.trida = s.trida; merit.push(z) }
+      if (z.html !== s.html || z.trida !== s.trida || z.kr !== (s.kratky ?? '')) { z.el.className = 'vp-s ' + s.trida; z.html = s.html; z.kr = s.kratky ?? ''; z.trida = s.trida; merit.push(z) }
     }
     for (const [k, z] of this.mapa) if (!jsou.has(k)) { z.el.remove(); this.mapa.delete(k) }
-    for (const z of merit) { z.w = z.el.offsetWidth; z.h = z.el.offsetHeight }
+    // obě podoby se změří naráz, ať se rozvržení nepočítá pro každý štítek zvlášť
+    for (const z of merit) if (z.kr) z.el.innerHTML = z.kr
+    for (const z of merit) if (z.kr) z.uzka = z.el.offsetWidth
+    for (const z of merit) z.el.innerHTML = z.html
+    for (const z of merit) { z.plna = z.el.offsetWidth; z.h = z.el.offsetHeight }
+    for (const z of merit) { if (!z.kr) z.zkracen = false; if (z.zkracen) z.el.innerHTML = z.kr; z.w = z.zkracen ? z.uzka : z.plna }
     this.poradi = [...this.mapa.values()].sort((a, b) => b.s.dulezitost - a.s.dulezitost)
   }
+  /** Přepíše jen polohy, texty zůstanou. */
+  sleduj(f: (svaz: string, bod: T.Vector3) => void) { for (const z of this.poradi) if (z.s.svaz) f(z.s.svaz, z.s.bod) }
   snimek(kamera: T.PerspectiveCamera, w: number, h: number, v: Vyrez, dt: number) {
     const mer = h / (2 * Math.tan((kamera.fov * Math.PI) / 360)), hotove: Zivy[] = [], q = 1 - Math.exp(-dt * 18)
     const d = ['', '']
     for (const z of this.poradi) {
       B.copy(z.s.bod).applyMatrix4(kamera.matrixWorldInverse)
       const hloubka = -B.z
-      let videt = hloubka > 5
-      if (videt) {
+      let videt = hloubka > 5, mimo = ''
+      if (z.s.svaz) {
+        // svaz mimo obraz se drží na kraji a šipkou ukazuje, kam se otočit
+        const f = 1 / Math.max(5, Math.abs(hloubka)), k = mer * f; let x = w / 2 + B.x * k, y = h / 2 - B.y * k
+        if (hloubka <= 5) { const l = Math.max(1, Math.hypot(B.x, B.y)); x = w / 2 + (B.x / l) * 9 * w; y = h / 2 - (B.y / l) * 9 * h }
+        z.ax = x; z.ay = y
+        mimo = x < v.x0 - 12 ? 'l' : x > v.x1 + 12 ? 'p' : y < v.y0 - 24 ? 'n' : y > v.y1 + 30 ? 'd' : ''
+        if (mimo) { z.ax = T.MathUtils.clamp(x, v.x0, v.x1); z.ay = T.MathUtils.clamp(y, v.y0, v.y1) }
+        videt = true
+      } else if (videt) {
         B.applyMatrix4(kamera.projectionMatrix)
         z.ax = (B.x * 0.5 + 0.5) * w; z.ay = (0.5 - B.y * 0.5) * h
         videt = z.ax > -30 && z.ax < w + 30 && z.ay > -30 && z.ay < v.y1 + 40
       }
       if (videt) {
-        const r = Math.min((z.s.polomer * mer) / hloubka, 150) + 5
-        const nej = this.umisti(z, r, v, hotove)
-        if (nej < 0) videt = false
+        const r = mimo ? 4 : Math.min((z.s.polomer * mer) / hloubka, 150) + 5
+        // nejdřív plný štítek, když se tísní, tak zkrácený, a když ani ten ne, schová se (lodě jsou vidět dál)
+        z.w = z.plna; let cena = this.umisti(z, r, v, hotove), zkratit = false
+        if (z.kr && cena >= (z.zkracen ? 150 : 200)) { z.w = z.uzka; cena = this.umisti(z, r, v, hotove); zkratit = true }
+        if (zkratit !== z.zkracen) { z.zkracen = zkratit; z.el.innerHTML = zkratit ? z.kr : z.html }
+        if (cena === Infinity || (cena >= 200 + z.w * z.h * 0.45 && z.s.dulezitost < 80)) videt = false
+        if (mimo !== z.mimo) { z.mimo = mimo; if (mimo) z.el.dataset.mimo = mimo; else delete z.el.dataset.mimo }
       }
       if (videt !== z.videt) { z.videt = videt; z.el.style.visibility = videt ? 'visible' : 'hidden'; if (!videt) z.ma = false }
       if (!videt) continue
@@ -99,14 +126,14 @@ export class Stitky {
       if (!z.ma) { z.x = ox; z.y = oy; z.ma = true } else { z.x += (ox - z.x) * q; z.y += (oy - z.y) * q }
       const x = z.ax + z.x, y = z.ay + z.y
       z.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`
-      if (z.s.svaz && !z.s.drobny) {
+      if (z.s.svaz && !z.s.drobny && !mimo) {
         const bx = T.MathUtils.clamp(z.ax, x, x + z.w), by = T.MathUtils.clamp(z.ay, y, y + z.h)
         if (Math.hypot(bx - z.ax, by - z.ay) > 7) d[z.trida.includes('souper') ? 1 : 0] += `M${bx.toFixed(1)} ${by.toFixed(1)}L${z.ax.toFixed(1)} ${z.ay.toFixed(1)}`
       }
     }
     d.forEach((x, i) => { if (x !== this.dcary[i]) { this.dcary[i] = x; this.cary[i].setAttribute('d', x) } })
   }
-  /** Vybere volné místo kolem bodu. Minulá volba má přednost, ať štítky neposkakují. */
+  /** Vybere volné místo kolem bodu a vrátí jeho cenu (200 a víc = kryje se s jiným). Minulá volba má přednost, ať štítky neposkakují. */
   private umisti(z: Zivy, r: number, v: Vyrez, hotove: Zivy[]): number {
     let nej = -1, nejCena = Infinity
     const poc = z.s.drobny ? 5 : VOLBY.length
@@ -127,7 +154,7 @@ export class Stitky {
       if (cena <= 0) break
     }
     if (nej >= 0) z.volba = nej
-    return nej
+    return nejCena
   }
   /** Štítek svazu pod bodem obrazu. */
   podBodem(x: number, y: number, vule: number): string | null {

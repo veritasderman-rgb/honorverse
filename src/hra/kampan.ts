@@ -83,9 +83,10 @@ export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
       if (!m) return
       if (p.stav().faze === 'brifink' || p.stav().faze === 'lodenice') { p.zmen({ faze: 'brifink' }); return }
       p.zaber('rozhovor', m.misto)
-      vypravej('uvod', m.uvod, undefined, () => vypravej('pred', [], m.pred, () => {
-        p.zmen({ faze: 'brifink', rozhovor: null, vybrane: vychoziVyber(t(), m) }); p.zvukFaze()
-      }))
+      const brifink = () => { p.zmen({ faze: 'brifink', rozhovor: null, vybrane: vychoziVyber(t(), m) }); p.zvukFaze() }
+      // bez vlastní otázky se ptá poslední věta úvodu, volby tedy patří rovnou pod ni
+      if (m.pred && !m.pred.otazka.length) vypravej('uvod', m.uvod, m.pred, brifink)
+      else vypravej('uvod', m.uvod, undefined, () => vypravej('pred', [], m.pred, brifink))
     },
     naMapu: mapa,
     doLodenice() { p.zmen({ faze: 'lodenice' }); p.zvukFaze() },

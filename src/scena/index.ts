@@ -8,6 +8,7 @@ import { Flotila } from './lode/flotila'
 import { Modely } from './lode/modely'
 import { flotilaMenu } from './menuflotila'
 import { vytvorPlan } from './plan'
+import { Popisky } from './plan/popisky'
 import { Post } from './post'
 import { Prulet, Rezie } from './rezie'
 import { platovaTextura, sumovaTextura, vytvorSdilene } from './sdilene'
@@ -102,7 +103,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     kvalita,
   }
   velikost()
-  const plan: PlanVrstva = vytvorPlan(jeviste)
+  const plan: PlanVrstva = vytvorPlan(jeviste), popisky = new Popisky(kontejner, fl)
 
   function nastavKvalitu(q: Kval) { kvalita = q; jeviste.kvalita = q; boj.nastavKvalitu(q); fl.nastavKvalitu(q); stanice.nastavKvalitu(q); pruchod.nastavKvalitu(q); asteroidy.nastavKvalitu(q); opar.nastavKvalitu(q); obloha.nastavKvalitu(q); velikost() }
   // měření: okna po 2 s, ubírá rychle, přidává nejvýš jednou
@@ -206,6 +207,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     for (const f of posluchaci) f(dt)
     posunStred(dt)
     kamera.updateMatrixWorld()
+    if (pr && kresli) popisky.snimek(kamera, kontejner.clientWidth, kontejner.clientHeight, kontejner.clientWidth < 700 ? 240 : 170, pr.film ? rezie.akteriZaberu() : null, dt); else if (!pr) popisky.skryj()
     const vyska = renderer.domElement.height
     sd.uPx.value = (2 * Math.tan((kamera.fov * Math.PI) / 360)) / vyska
     osvetli()
@@ -385,7 +387,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     mereni: () => ({ fps: Math.round(fps), volani: renderer.info.render.calls, trojuhelniky: renderer.info.render.triangles, kvalita: `${NAZVY[kvalita]} · ${Math.round(px * 100)} %` }),
     znicit() {
       zije = false; cancelAnimationFrame(zadost); ro.disconnect(); if (pr) dohraj(true)
-      plan.znicit(); boj.znicit(); fl.znicit(); zare.znicit(); stanice.znicit(); pruchod.znicit(); asteroidy.znicit(); obloha.znicit(); post.znicit(); opar.znicit(); stiny.znicit(); plechy.hrac.value.dispose(); plechy.souper.value.dispose(); sum.dispose(); renderer.dispose(); platno.remove()
+      plan.znicit(); popisky.znicit(); boj.znicit(); fl.znicit(); zare.znicit(); stanice.znicit(); pruchod.znicit(); asteroidy.znicit(); obloha.znicit(); post.znicit(); opar.znicit(); stiny.znicit(); plechy.hrac.value.dispose(); plechy.souper.value.dispose(); sum.dispose(); renderer.dispose(); platno.remove()
     },
   }
   // háčky pro zkušební stránku

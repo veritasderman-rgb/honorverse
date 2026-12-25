@@ -1,6 +1,6 @@
 /** Kapitola 4: Země. Všechno, co se cestou slíbilo, tu někdo připomene. */
 import { LODI_VE_SVAZU } from '../jadro/data'
-import type { AkceZvratu, Cil, SestavaSvazu, Trida, ZadaniMise, Zvrat } from '../jadro/typy'
+import type { AkceZvratu, SestavaSvazu, Trida, ZadaniMise, Zvrat } from '../jadro/typy'
 import type { MisePribehu, Replika, StavTazeni, SvazTazeni, Volba } from '../tazeni/typy'
 import { VZPOURA } from './mars'
 import { bitva, hlavni, je, kdyz, kdyzVse, ma, neni, pocet, rada, reci, scena, sila, silaSoupere, soupere, svaz, vedlejsi, zije, zvrat, type Nepritel } from './pomoc'
@@ -104,6 +104,7 @@ const smena: MisePribehu = {
     ['rook', 'Dvě stě čtyřicet lidí a nikdo nic neplatil. Jestli to někomu řeknete, jsem v oboru vyřízený.', je('prvniRook')],
     ['varga', 'Obsluha Majáku mi to nakreslila na ubrousek. Rada tomu říká Opatření dvanáct. Oni Zhášedlo.', je('prvniTechnici')],
     ['varga', 'Lávka je prázdná. V kantýně stál Halmův hrnek. Už se neptám, jak se tam dostal.'],
+    ['ragna', 'Pusťte si je domů. Já počkám na zbytek flotily a přijdu znovu. Pořádně.'],
   ),
   poProhre: scena(
     ['varga', 'Lávka se láme napůl. Kdo nastoupil, nastoupil.'],
@@ -166,11 +167,12 @@ const evropa: MisePribehu = {
   uvod: scena(
     ['vypravec', 'Země, dvacátý prosinec, tři hodiny ráno. Pod flotilou svítí Evropa od Lisabonu po Oděsu.'],
     ['ragna', 'Vidíte ta světla? Každé z nich mohlo tři roky svítit o trochu míň.'],
-    ['brandl', 'Dávám vám všechno, co umí létat. Vím, že jste kvůli mně mlčeli.', je('radaKlidna')],
+    ['brandl', 'Dávám vám všechno, co umí létat. Vyšli jste mi vstříc a já to nezapomenu.', je('radaKlidna')],
     ['brandl', 'Část domobrany si nechávám u Majáku. Po tom všem jistě chápete proč.', neni('radaKlidna')],
     ['reyes', 'Hlásí se šest transportů ze Saturnu. Přivařili si na ně děla. Na trupu mají namalovanou kozu.', je('lidiVsichni', 'lidiProsli')],
     ['reyes', 'Rampa na Saturnu. Lidi, co jsme tam nechali. Letí tam, s Ragnou. Poznávám hlasy.', je('lidiNechani')],
     ['varga', 'Ragna zná naše rozestavení. Koupila si ho. Bylo prý ve slevě.', kdyz(['rookOkraden'], ['rookSplaceno'])],
+    ['krahe', 'Letím mluvit se svými. Do tří hodin jsem zpátky. Kdyby ne, mluvil jsem špatně.', je('kraheSpojenec')],
     ['sip', 'Kolik jich je?'],
     ['varga', 'U osmi set jsem přestala počítat. Lodě přestaly až mnohem později.'],
     ['roth', 'Nemusíme vyhrát. Ráno tu musíme být.'],
@@ -214,7 +216,7 @@ const evropa: MisePribehu = {
     ['varga', 'Drželi jsme. Ragna couvla k Měsíci a čeká tam na zbytek flotily.'],
     ['brandl', 'Děkuji vám. Teď prosím ustupte od Majáku. Spouštíme Opatření dvanáct.'],
     ['varga', 'To je to z ubrousku.', je('prvniTechnici')],
-    ['reyes', 'Obsluha tomu říká Zhášedlo. Zavře průchody. Všechny a napořád.'],
+    ['varga', 'Obsluha tomu říká Zhášedlo. Zavře průchody. Všechny a napořád.'],
     ['brandl', 'Nikdo už nepřiletí se zbraní. Zase vybírám, kdo přežije zimu. Tentokrát jsem to aspoň nespočítal potají.'],
     ['roth', 'Minule říkal na tři roky.'],
     ['sip', 'Daniel je na druhém konci.'],
@@ -223,7 +225,7 @@ const evropa: MisePribehu = {
     ['varga', 'Prorazili nás nad Balkánem. Pak se zastavili. Ragna čeká na zbytek flotily, aby u toho byli všichni.'],
     ['brandl', 'Udělali jste, co šlo. Zbytek udělám já. Spouštíme Opatření dvanáct.'],
     ['varga', 'To je to z ubrousku.', je('prvniTechnici')],
-    ['reyes', 'Obsluha tomu říká Zhášedlo. Zavře průchody. Všechny a napořád.'],
+    ['varga', 'Obsluha tomu říká Zhášedlo. Zavře průchody. Všechny a napořád.'],
     ['roth', 'Minule říkal na tři roky.'],
     ['sip', 'Daniel je na druhém konci.'],
   ),
@@ -413,7 +415,8 @@ const slunovrat: MisePribehu = {
       ['varga', 'Je ticho. Dvě flotily, jedna loď uprostřed a svítí i na záchodech.'],
       ['ragna', 'Já jsem jí neublížila. Zapište to. Mohla jsem a neublížila.'],
       ['brandl', 'Přiletím sám. Bez Zhášedla a bez komisařky.'],
-      ['krahe', 'Já přiletím taky. Mám u vás hrnek.', neni('kraheMrtev')],
+      ['krahe', 'Já přiletím taky. Kvůli tomu hrnku.', neni('kraheMrtev', 'kraheZajat')],
+      ['varga', 'Krahe už je na cestě. Odemkla jsem mu sama.', kdyz(['kraheZajat'], ['kraheMrtev'])],
       ['tove', 'Pospěšte si. Je tu zima a mám jen jednu čokoládu.'])),
   ),
   poProhre: zavreno,
@@ -439,4 +442,3 @@ const slunovrat: MisePribehu = {
 }
 
 export const ZEME: MisePribehu[] = [smena, evropa, slunovrat]
-export type { Cil }

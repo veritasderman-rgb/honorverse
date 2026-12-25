@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  BOJISTE, DELKA_KOLA, FORMACE, KROK, TRIDY, VELIKOSTI, VYSKA_HLADINY, dosahLetu, novaBitva, odhad, orizniKam, polomerSvazu, provedKolo, urciSmer, vychoziRozkaz,
+  BOJISTE, DELKA_KOLA, FORMACE, KROK, TRIDY, VELIKOSTI, VELITELE, VYSKA_HLADINY, dosahLetu, novaBitva, odhad, orizniKam, polomerSvazu, provedKolo, urciSmer, vychoziRozkaz,
   type Rozkaz, type StavBitvy, type Vec3, type Velikost, type Zamer,
 } from '../src/jadro'
 import { rozkaz, situace, svaz, zivych } from './jadro-pomoc'
@@ -314,4 +314,25 @@ describe('odhad', () => {
 test('data: každá formace má v něčem navrch', () => {
   for (const f of Object.values(FORMACE)) expect(Object.values(FORMACE).some((g) => g !== f && f.palba.celo >= g.palba.celo && f.dostava.celo <= g.dostava.celo && f.dostava.shora <= g.dostava.shora && f.rychlost >= g.rychlost && f.drzi <= g.drzi && f.odboj >= g.odboj)).toBe(false)
   expect(TRIDY.stihaci.otaceni).toBeGreaterThan(TRIDY.bitevni.otaceni)
+})
+
+describe('velitelé ve volné bitvě', () => {
+  test('obě strany mají stejné kousky na stejných svazech a každý své jméno', () => {
+    for (const velikost of Object.keys(VELIKOSTI) as Velikost[]) {
+      const kousky = new Set<string>()
+      for (let seed = 1; seed < 15; seed++) {
+        const s = nova(velikost, seed), h = s.svazy.filter((v) => v.strana === 'hrac'), p = s.svazy.filter((v) => v.strana === 'souper')
+        expect(h.map((v) => [v.kousek, v.zkusenost])).toEqual(p.map((v) => [v.kousek, v.zkusenost]))
+        const s1 = h.filter((v) => v.kousek), jmena = s.svazy.flatMap((v) => (v.velitel ? [v.velitel] : []))
+        expect(s1.length).toBe(VELITELE.pocet[velikost]); expect(new Set(s1.map((v) => v.kousek)).size).toBe(s1.length)
+        expect(jmena.length).toBe(2 * s1.length); expect(new Set(jmena).size).toBe(jmena.length); expect(jmena.every((j) => / /.test(j))).toBe(true)
+        for (const v of s1) { expect(VELITELE.kousky[v.trida]).toContain(v.kousek); kousky.add(v.kousek!) }
+      }
+      expect(kousky.size).toBeGreaterThan(5)
+    }
+  })
+  test('naložené transporty letí s Plným tahem jen o 40 % dál a kužel je nezrychlí', () => {
+    const t = { trida: 'transporty' as const, poloha: [0, 0, 0] as Vec3 }
+    expect(dosahLetu(t, 'kuzel', 'plnyTah', 0)).toBeCloseTo(TRIDY.transporty.let * 1.4); expect(dosahLetu(t, 'kuzel', null, 0)).toBe(TRIDY.transporty.let)
+  })
 })

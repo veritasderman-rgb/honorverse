@@ -62,7 +62,7 @@ void main(){
   postav(z: Zona | null) {
     this.zona = z; this.skupina.visible = !!z; if (!z) return
     const R = this.kruh; this.q.setFromUnitVectors(this.v.set(0, 0, -1), z.osa)
-    this.zavoj.position.copy(z.poloha); this.zavoj.quaternion.copy(this.q); this.zavoj.scale.setScalar(R); this.zavoj.updateMatrix()
+    this.zavoj.position.copy(z.poloha); this.zavoj.quaternion.copy(this.q); this.zavoj.scale.setScalar(R * 1.12); this.zavoj.updateMatrix()
   }
   /** poloměr volného kruhu ve scéně */
   get kruh() { return this.zona ? Math.min(120, Math.max(52, this.zona.polomer * 0.72)) : 0 }

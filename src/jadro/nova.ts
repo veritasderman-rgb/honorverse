@@ -34,7 +34,7 @@ const MISTA: Record<Trida, [number, Hladina, number][]> = {
   stihaci: [[-400, 1, 330], [400, 0, 330], [400, 1, 420], [-400, -1, 420]],
 }
 /** O kolik blíž začínají flotily, aby se v 1. kole už bojovalo (naměřeno, viz docs/DUKAZ.md). */
-const BLIZ: Record<Velikost, number> = { sarvatka: 135, bitva: 90, velkobitva: 55, armagedon: 95 }
+const BLIZ: Record<Velikost, number> = { sarvatka: 100, bitva: 90, velkobitva: 55, armagedon: 95 }
 const FORMACE_START: Record<Trida, Formace> = { krizniky: 'stena', bitevni: 'stena', fregaty: 'koule', torpedovci: 'rozptyl', stihaci: 'kuzel', transporty: 'rozptyl' }
 
 function flotila(strana: Strana, sestava: Trida[], n: NastaveniBitvy, posun: (trida: Trida, poradi: number) => [number, number]): Svaz[] {

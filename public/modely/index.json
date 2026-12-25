@@ -443,5 +443,23 @@
     ]
    }
   }
+ },
+ "vlajka-hrac": {
+  "delka": 1,
+  "lod": [
+   "vlajka-hrac-0.glb",
+   "vlajka-hrac-1.glb",
+   "vlajka-hrac-2.glb",
+   "vlajka-hrac-3.glb"
+  ]
+ },
+ "vlajka-souper": {
+  "delka": 1,
+  "lod": [
+   "vlajka-souper-0.glb",
+   "vlajka-souper-1.glb",
+   "vlajka-souper-2.glb",
+   "vlajka-souper-3.glb"
+  ]
  }
 }

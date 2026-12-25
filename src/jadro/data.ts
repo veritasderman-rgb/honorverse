@@ -27,11 +27,15 @@ export const TRIDY: Record<Trida, DataTridy> = {
   torpedovci: { jmeno: 'Torpédovci', jednotne: 'torpédovec', popis: 'Křehcí zabijáci velkých lodí. Salva letí několik sekund a dá se sestřelit.', let: 300, dosah: 400, zbran: 'torpedo', sila: 5.5, trup: 13, odboj: 0.2, delka: 9, rozestup: 14, otaceni: 12, interval: 5.5, model: { hrac: 'sokol', souper: 'sevilla' } },
   krizniky:   { jmeno: 'Křižníky', jednotne: 'křižník', popis: 'Páteř linie. Umí všechno, nic nejlíp.', let: 230, dosah: 420, zbran: 'paprsek', sila: 1.6, trup: 19, odboj: 1, delka: 16, rozestup: 21, otaceni: 9, interval: 1.5, model: { hrac: 'praporec', souper: 'burgos' } },
   bitevni:    { jmeno: 'Bitevní lodě', jednotne: 'bitevní loď', popis: 'Pomalé pevnosti s největším dostřelem. Boky a záda musí někdo hlídat.', let: 140, dosah: 560, zbran: 'paprsek', sila: 5.7, trup: 80, odboj: 3, delka: 34, rozestup: 46, otaceni: 5, interval: 2, model: { hrac: 'vladar', souper: 'aragon' } },
-  transporty: { jmeno: 'Transporty', jednotne: 'transport', popis: 'Neozbrojené lodě s lidmi a nákladem. Samy se neubrání.', let: 170, dosah: 0, zbran: 'delo', sila: 0, trup: 34, odboj: 0, delka: 26, rozestup: 34, otaceni: 6, interval: 2, model: { hrac: 'transport', souper: 'tanker' } },
+  transporty: { jmeno: 'Transporty', jednotne: 'transport', popis: 'Neozbrojené lodě s lidmi a nákladem. Samy se neubrání a ani Plný tah z nich závodníky neudělá.', let: 170, dosah: 0, zbran: 'delo', sila: 0, trup: 34, odboj: 0, delka: 26, rozestup: 34, otaceni: 6, interval: 2, model: { hrac: 'transport', souper: 'tanker' } },
 }
 
 /** ---- Tempo a pravidla boje ---- */
 export const TEMPO = 0.13                   // společný násobek veškerého poškození
+/** Šarvátka má málo svazů: pomalejší palba, ať se stihne manévrovat. Jen volná bitva, mise mají tempo základní. */
+export const TEMPO_VELIKOST: Record<Velikost, number> = { sarvatka: 0.8, bitva: 1, velkobitva: 1, armagedon: 1 }
+/** Naložené transporty: kolikrát dál letí s Plným tahem; formace je nezrychlí. */
+export const TRANSPORTY_TAH = 1.4
 export const UTOK = { palba: 1.3, dostava: 1.2 }  // postoj Útok
 export const USTUP = { palba: 0.35, dostava: 0.5, moralka: 1.2 }  // postoj Ústup; morálka za sekundu
 export const TAH = { dostava: 0.5 }         // Plný tah: kolik zásahů projde, dokud svaz letí
@@ -128,7 +132,7 @@ export const KOUSKY: Record<Kousek, { jmeno: string; popis: string }> = {
 }
 /** Velitelé ve volné bitvě: kolik na každé straně a které kousky se ke které třídě hodí. Obě strany mají totéž. */
 export const VELITELE: { zapnuto: boolean; pocet: Record<Velikost, number>; kousky: Record<Trida, Kousek[]> } = {
-  zapnuto: false,
+  zapnuto: true,
   pocet: { sarvatka: 2, bitva: 3, velkobitva: 4, armagedon: 4 },
   kousky: { stihaci: ['prulet', 'lov'], fregaty: ['ruseni', 'navnada'], torpedovci: ['salva', 'ruseni'], krizniky: ['zed', 'navnada', 'oprava'], bitevni: ['slib', 'oprava', 'zed'], transporty: [] },
 }

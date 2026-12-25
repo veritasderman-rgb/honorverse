@@ -173,9 +173,11 @@ const majak: MisePribehu = {
     ['reyes', 'Zachytila jsem tu pilotku. Hlásí svým, že jsme ji nakrmili. Zní uraženě.', je('toveVolna')],
   ),
   poProhre: scena(
-    ['varga', 'Prošlo jich málo. Seznam ostatních zůstal na palubách, takže je ani neumím přečíst.'],
+    ['varga', 'Prošlo jich málo.'],
+    ['varga', 'Seznam ostatních zůstal na palubách, takže je ani nemůžu přečíst.'],
     ['sip', 'Daniel drží světlo pro lodě, které už nepřiletí.'],
     ['roth', 'Pro naše přiletí. Pohněte se, jsme na řadě.'],
+    bezHrdiny('roth', ['varga', 'Pro naše přiletí. Za chvíli jsme na řadě my.']),
     ['reyes', 'Na rampě zapnuli hudbu. Čekají na Prstenec a hrají si k tomu.', je('lidiNechani')],
   ),
   prohraPokracuje: true,

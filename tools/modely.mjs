@@ -29,7 +29,7 @@ for (const j of jmena.length ? jmena : Object.keys(STRANA)) {
     zastin(S, { paprsku: rychle ? 16 : u ? 96 : 64, dosah: 0.15 })
     const w = await zapisGlb(VEN, `${j}-${u}`, [[j, S]]); v.push(`${w.troj} tr ${w.kb.toFixed(0)} kB`)
   }
-  index[j] = { delka: 1, lod: [0, 1, 2, 3].map(i => `${j}-${i}.glb`) }
+  index[j] = { ...index[j], delka: 1, lod: [0, 1, 2, 3].map(i => `${j}-${i}.glb`) }
   console.log(j.padEnd(10), v.join(' | '), ((Date.now() - t0) / 1000).toFixed(1) + ' s')
 }
 writeFileSync(cesta, JSON.stringify(index, null, 1) + '\n')

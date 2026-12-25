@@ -256,6 +256,8 @@ const HALM: Replika[] = scena(
 )
 const ALMA: Replika[] = scena(
   ['reyes', 'Já pro vás taky něco mám. Nechtěla jsem to posílat poštou.', neni('nahravkaPoslana')],
+  ['varga', 'Inés Reyes vám tu něco nechala. Je to staré třicet osm let.', kdyz(['odesel_reyes'], ['nahravkaPoslana'])],
+  ['varga', 'Vzal si ty nahrávky s sebou a jednu nám tu pustil nahlas. Nechtěl ji poslouchat sám.', je('nahravkaPoslana')],
   ['alma', 'Hlásí Alma, protože táta spí. Den šest set jedenáct. V ubikaci jsou čtyři stupně. Máme dvě rajčata.'],
   ['krahe', 'Nespal jsem. Seděl jsem vedle a počítal příděly. Nechtěl jsem, aby to viděla.'],
 )
@@ -386,10 +388,10 @@ const vlajky: MisePribehu = {
           ['krahe', 'Adam Šíp tu má vzkaz od bratra. Prý mu dluží dvacku.'], ['sip', 'Lže! On mně!']) },
       { id: 'nechat', text: 'Nechat ho odletět', naznak: 'Zůstane velitelem Prstence. Ještě se potkáte.', kdyz: je('jednani'),
         nasledek: { priznaky: { krahePropusten: true } },
-        odpoved: scena(['krahe', 'Nad Zemí budu jedenadvacátého prosince v poledne. Přiletím včas.'], ['krahe', 'Na transporty nevystřelím. To je slovo, ne poděkování.'], ['varga', 'Ten hrnek tu nechal. Umytý.']) },
+        odpoved: scena(['krahe', 'Nad Zemí budu jedenadvacátého prosince v poledne. Přiletím včas.'], ['krahe', 'Na transporty nevystřelím. Na to máte moje slovo.'], ['varga', 'Ten hrnek tu nechal. Umytý.']) },
       { id: 'nechat', text: 'Nechat ho odletět', naznak: 'Zůstane velitelem Prstence. Ještě se potkáte.', kdyz: je('souboj', 'vyhra_vlajky'),
         nasledek: { priznaky: { krahePropusten: true } },
-        odpoved: scena(['krahe', 'Tomu nerozumím. Dejte mi chvilku.'], ['krahe', 'Nad Zemí budu jedenadvacátého prosince v poledne. Na transporty nevystřelím. To je slovo.']) },
+        odpoved: scena(['krahe', 'Tomu nerozumím. Dejte mi chvilku.'], ['krahe', 'Nad Zemí budu jedenadvacátého prosince v poledne. Na transporty nevystřelím. Na to máte moje slovo.']) },
       { id: 'zatknout', text: 'Zatknout ho', naznak: 'Prstenec povede Ragna. S ní se mluvit nebude.', kdyz: je('jednani'),
         nasledek: { priznaky: { kraheZajat: true }, moralka: -3 },
         odpoved: scena(['krahe', 'Pod rozsvícenými světly. Halm se aspoň ptal třikrát.'], ['varga', 'Dala jsem mu kajutu s oknem. Chtěl jen vodu. Na rajčata.']) },
@@ -398,7 +400,7 @@ const vlajky: MisePribehu = {
         odpoved: scena(['krahe', 'Je to vaše právo. Rajčata zalévejte ráno, večer ne.'], ['varga', 'Dala jsem mu kajutu s oknem.']) },
       { id: 'skoncit', text: 'Skončit to', naznak: 'Jedna salva. Nebrání se.', kdyz: je('souboj', 'vyhra_vlajky'),
         nasledek: { priznaky: { kraheMrtev: true, padl_krahe: true }, moralka: -4 },
-        odpoved: scena(['varga', 'Dluh zmizel z přístrojů. Předtím znovu rozsvítil. Všechno, až po záď.'], ['varga', 'Osvald Krahe. Píšu ho mezi naše. Jiný sešit nemám.']) },
+        odpoved: scena(['varga', 'Dluh zmizel z přístrojů. Předtím znovu rozsvítil. Všechno, až po záď.'], ['varga', 'Posledním člunem poslal květináč. Bez dopisu.'], ['varga', 'Osvald Krahe. Píšu ho mezi naše. Jiný sešit nemám.']) },
     ],
   },
   odmena: { ocel: 120, zaCil: { ragna: { ocel: 30, priznaky: { ragnaBita: true } }, ztraty: { ocel: 30 } } },

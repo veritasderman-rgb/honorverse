@@ -126,8 +126,11 @@ void main(){
   float okraj = pow(1. - nv, 3.);
   c += uStrana*(okraj*mix(.04,.34,dal)+.010*dal)*uOkraj*vT.z*(1.-.75*spal);
   // žhavé trhliny, hrany řezu a čerstvý zásah
-  float zhave = smoothstep(.055,.0, vS.z)*smoothstep(.25,.7,s.r) + smoothstep(.5,.62,s.b)*smoothstep(.35,.9,pos)*.4;
-  c += vec3(2.6,.62,.10)*(.35+s.g)*zhave*min(vS.y,1.2);
+  // plocha lomu je tmavé nitro s doutnajícími žebry, žhne jen její okraj; na zbytku trupu tenké praskliny
+  float nitro = (1.-smoothstep(.001,.006,vS.z)), lomu = 1.-smoothstep(.004,.045,vS.z), zebra = smoothstep(.72,.97,abs(sin(vL.x*64.)*sin(vL.y*58.+1.)));
+  c *= 1.-.86*nitro;
+  float zhave = mix(lomu*(.25+.9*smoothstep(.35,.7,s.r)), zebra*.35+smoothstep(.62,.80,s.r)*.5, nitro) + (1.-smoothstep(.0,.045,abs(s.b-.52)))*smoothstep(.35,.9,pos)*.5;
+  float tep=min(vS.y,1.2); c += mix(vec3(1.5,.16,.02),vec3(2.7,.80,.18),tep)*(.35+s.g)*zhave*tep;
   vec3 dz=vL-vH.xyz; float zh=vH.w*exp(-dot(dz,dz)*(55.+130.*s.g)); c += (vec3(3.,.55,.06)*zh + vec3(2.6,1.9,1.1)*zh*zh*zh)*(.5+s.r);
   gl_FragColor = vec4(c, 1.);
   ${GLSL_KONEC}

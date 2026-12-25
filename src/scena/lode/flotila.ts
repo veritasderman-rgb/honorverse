@@ -19,7 +19,7 @@ const OBRATNOST: Record<Trida, [smer: number, dohon: number, houpani: number]> =
 }
 
 export interface SvazScena {
-  id: string; strana: Strana; trida: Trida; vlajkova: boolean
+  id: string; jmeno: string; strana: Strana; trida: Trida; vlajkova: boolean
   /** strana, která lodě postavila: podle ní je model a plechy, barva jde vždy podle `strana` */
   puvod: Strana
   velitel: string | null; kousek: Kousek | null
@@ -147,7 +147,7 @@ export class Flotila {
   private pridejSvaz(z: Svaz): SvazScena {
     const d = TRIDY[z.trida], n0 = this.n, n = n0 + z.lode.length, k = this.svazy.length
     const s: SvazScena = {
-      id: z.id, strana: z.strana, puvod: z.id[0] === 's' ? 'souper' : z.id[0] === 'h' ? 'hrac' : z.strana, velitel: z.velitel ?? null, kousek: z.kousek ?? null, trida: z.trida, vlajkova: z.vlajkova, start: n0, n: z.lode.length, delka: d.delka, rozestup: d.rozestup,
+      id: z.id, jmeno: z.jmeno, strana: z.strana, puvod: z.id[0] === 's' ? 'souper' : z.id[0] === 'h' ? 'hrac' : z.strana, velitel: z.velitel ?? null, kousek: z.kousek ?? null, trida: z.trida, vlajkova: z.vlajkova, start: n0, n: z.lode.length, delka: d.delka, rozestup: d.rozestup,
       poloha: new T.Vector3(...z.poloha), celo: new T.Vector3(...z.celo), rychlost: new T.Vector3(),
       osaX: new T.Vector3(1, 0, 0), osaY: new T.Vector3(0, 1, 0), osaZ: new T.Vector3(0, 0, 1),
       formaceA: z.formace, formaceB: z.formace, prechod: 1, polomer: polomerFormace(z.formace, z.lode.length, d.rozestup),

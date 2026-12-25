@@ -95,7 +95,7 @@ const krahe: Postava = {
     zasah: ['Beru na vědomí.', 'V zimě bylo hůř.', 'Zavřete přepážku. Potichu, prosím.', 'Drží. Svařovali jsme to sami.', 'Rajčata v pořádku? Dobře.', 'Připište to k jistině.'],
     uspech: ['Přijato na splátku.', 'Nestřílejte, spouštějí čluny.', 'Dobrá posádka. Zapište jméno lodi.', 'To stačí. Další.', 'Nehlaste mi to radostně.', 'Jedna položka uhrazena.'],
     ztraty: ['Čtěte mi jména. Pomalu.', 'Ti kluci se narodili po zimě.', 'Zaplatili za mě. To se dělat nemá.', 'Kdo zůstal, ať mluví. Poslouchám.', 'Řeknu to jejich rodičům sám.', 'Dost. Tohle je moc.'],
-    zlom: ['Stáhněte se. To je rozkaz, ne prosba.', 'Dneska platíme my.', 'Nikdo tu nezůstane. Ani mrtví.', 'Couváme. V řadě, jak se patří.', 'Věděl jsem, že ten den přijde.', 'Zhasněte. Odlétáme.'],
+    zlom: ['Stáhněte se. Tentokrát to nařizuju.', 'Dneska platíme my.', 'Nikdo tu nezůstane. Ani mrtví.', 'Couváme. V řadě, jak se patří.', 'Věděl jsem, že ten den přijde.', 'Zhasněte. Odlétáme.'],
     kousek: ['Tady Krahe. Slíbil jsem vás dovézt zpátky.', 'Poslouchejte. Jsem s vámi na vlně.', 'Přešli jsme zimu. Přejdeme i tohle.', 'Moje slovo znáte. Platí.', 'Držte řadu. Já se nehnu první.', 'Dívejte se na moji loď. Svítí.'],
     vitezstvi: ['Konec. Hodina na raněné, na obou stranách.', 'Dnešek je splacený.', 'Nejásejte. Slyší nás.', 'Vypněte věže. Topení nechte.', 'Přepočítejte se. Já počkám.', 'Tohle jsem nechtěl vyhrát.'],
     rozkaz: ['Dobře.', 'Na minutu přesně.', 'Máte moje slovo.', 'Budu tam.', 'Tak to bude.', 'Splním.'],
@@ -157,7 +157,7 @@ const moll: Postava = {
     zlom: ['Přerušuji jednání.', 'Odcházím z úřední moci.', 'Tohle nepodepíšu.', 'Zásah se odkládá.'],
     kousek: ['Podle paragrafu dvanáct.', 'Mám na to razítko.', 'Vykonejte.', 'Bez odkladu.'],
     vitezstvi: ['Pořádek je obnoven.', 'Podepište se tady dole.', 'Hlášení odesílám.', 'Případ se odkládá.'],
-    rozkaz: ['Beru na vědomí.', 'Provedeme.', 'V mezích předpisu.', 'Orazítkováno.'],
+    rozkaz: ['Vzato na vědomí.', 'Provedeme.', 'V mezích předpisu.', 'Orazítkováno.'],
   },
 }
 const dorn: Postava = {

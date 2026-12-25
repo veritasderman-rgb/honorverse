@@ -1,5 +1,5 @@
 /** Směry, dosahy a poloměry. Čisté funkce, volá je i plánovací vrstva a UI. */
-import { BOJISTE, CENA_HLADINY, FORMACE, PEVNOST, TRIDY, UCINKY, VAHA_VYSKY, VYSKA_HLADINY } from './data'
+import { BOJISTE, CENA_HLADINY, FORMACE, PEVNOST, TRANSPORTY_TAH, TRIDY, UCINKY, VAHA_VYSKY, VYSKA_HLADINY } from './data'
 import type { Formace, Hladina, Rozkaz, Sekce, Smer, Svaz, Trida, Vec3, Zasah } from './typy'
 
 /** Math.hypot je v horkých smyčkách pomalý. */
@@ -27,6 +27,7 @@ export function urciSmer(cil: { poloha: Vec3; celo: Vec3 }, odkud: Vec3): Smer {
 
 /** Celý let svazu za kolo (bez změny hladiny). prulet = kousek Průlet v tomto kole; s Plným tahem se nesčítá. */
 export function letZaKolo(trida: Trida, formace: Formace, zasah: Zasah | null, vylepseni?: string[], prulet = false): number {
+  if (trida === 'transporty') return TRIDY.transporty.let * Math.min(1, FORMACE[formace].rychlost) * (zasah === 'plnyTah' ? TRANSPORTY_TAH : 1) * (vylepseni?.includes('motory') ? UCINKY.motoryLet : 1)
   return TRIDY[trida].let * FORMACE[formace].rychlost * (zasah === 'plnyTah' || prulet ? 2 : 1) * (vylepseni?.includes('motory') ? UCINKY.motoryLet : 1)
 }
 /** Letí svaz v tomto kole Průletem? (rozkaz s kouskem a velitel, který ho umí a ještě nepoužil) */

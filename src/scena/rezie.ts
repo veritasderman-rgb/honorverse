@@ -299,6 +299,11 @@ export class Rezie {
     const e = hladce(this.odj, 0, 1); P.lerpVectors(this.odPol, Q.copy(P), e); L.lerpVectors(this.odPoh, Q.copy(L), e)
     kam.position.copy(P); kam.up.set(0, 1, 0); kam.lookAt(L); kam.updateMatrixWorld()
   }
+  /** Koho popsat ve filmu: útočníka a cíl; u obrazových záběrů nikoho. */
+  akteriZaberu(): (SvazScena | null)[] {
+    const z = this.zaber, n = z?.n; if (!z || !n || z.cas < 0.25 || this.prolnuti < 0.6 || n.druh === 'obrys' || n.druh === 'prulet' || n.druh === 'jadro') return []
+    return n.druh === 'smrt' ? [n.na] : [n.od, n.na].filter(Boolean)
+  }
   popis() { return this.zaber ? this.zaber.druh : '' }
 }
 

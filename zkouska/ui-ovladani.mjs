@@ -25,7 +25,7 @@ await p.keyboard.press('f'); ok('F film', (await st(p, 'hra.stav.film')) === fal
 await p.keyboard.press(' '); ok('mezerník přeskočí', (await st(p, 'hra.stav.faze')) === 'shrnuti')
 await p.click('text=Další kolo'); ok('další kolo', (await st(p, 'hra.stav.bitva.kolo')) === 2)
 await p.keyboard.press(' '); ok('mezerník provede', (await st(p, 'hra.stav.faze')) === 'prehravani')
-await p.click('.pruh .ikonove'); await p.click('text=Vzdát bitvu'); await p.click('.okno button:has-text("Vzdát")'); ok('vzdát → konec', (await p.textContent('.vysledek')) === 'Porážka'); await p.click('.ob-konec .tl:has-text("Do menu"), text=Do menu'); ok('do menu', (await st(p, 'hra.stav.faze')) === 'menu')
+await p.click('.pruh .ikonove'); await p.click('text=Vzdát bitvu'); await p.click('.okno button:has-text("Vzdát")'); ok('vzdát → konec', (await p.textContent('.vysledek')) === 'Porážka'); await p.click('button:has-text("Do menu")'); ok('do menu', (await st(p, 'hra.stav.faze')) === 'menu')
 // průvodce se sám posouvá
 await p.click('text=Jak se hraje'); await p.click('text=Zahrát s průvodcem'); await p.click('.karta >> nth=1'); await p.waitForTimeout(100); ok('průvodce 1→2', (await st(p, 'hra.stav.napoveda')) === 1)
 await st(p, `hra.akce.hladina('h2',1)`); await p.waitForTimeout(100)
