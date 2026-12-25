@@ -16,7 +16,7 @@ import {
 import { spreadPodTargets } from '../sim/firecontrol'
 import { localizeEventText } from '../data/localizeEvent'
 import { dist, vec3, zOf } from '../sim/vec'
-import { cilPlanu, jePlan, rozkazyPlanu, type Plan } from './plany'
+import { cilPlanu, dalsiCil, jePlan, rozkazyPlanu, type BeziciPlan, type Plan } from './plany'
 import { jeRozkazVysky, mimoRovinu, rozkazyVysky, type RozkazVysky } from './plot3d/vyska'
 
 const COMP_LADDER = [0, 1, 10, 100, 1000, 10000]
@@ -228,7 +228,7 @@ export class UIController {
   }
 
   /** běžící bojový plán: drží se, dokud hráč nedá vlastní rozkaz k pohybu */
-  private plan: { p: Plan; cil: number; t: number } | null = null
+  private plan: BeziciPlan | null = null
 
   /** lodě pro plán: hromadný výběr, jinak celá flotila s vlastní lodí v čele */
   private lodePlanu(s: SimState): ShipState[] {
@@ -250,11 +250,8 @@ export class UIController {
     const plan = this.plan
     if (!plan) return
     if (s.outcome !== 'running' || s.t < plan.t) { this.plan = null; return }
-    if (s.t - plan.t < 20) return
-    const c = s.ships.find(x => x.id === plan.cil), zije = c && !c.destroyed && !c.surrendered
-    if (zije && !(plan.p === 'odstup' && s.t - plan.t > 240)) return
-    const cil = zije ? plan.cil : cilPlanu(s, this.lodePlanu(s), null)
-    if (cil !== null) this.spustPlan(plan.p, cil, !zije)
+    const cil = dalsiCil(plan, s, this.lodePlanu(s))
+    if (cil !== null) this.spustPlan(plan.p, cil, cil !== plan.cil)
   }
 
   private doOrder(act: string, shift = false): void {

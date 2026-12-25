@@ -87,3 +87,13 @@ export function rozkazyPlanu(p: Plan, s: SimState, lode: readonly ShipState[], c
   })
   return out
 }
+
+export interface BeziciPlan { p: Plan; cil: number; t: number }
+
+/** má se plán zadat znovu? cíl padl → další cíl; odstup se srovnává, protože se nepřítel hýbe */
+export function dalsiCil(plan: BeziciPlan, s: SimState, lode: readonly ShipState[]): number | null {
+  if (s.t - plan.t < 20) return null
+  const c = s.ships.find(x => x.id === plan.cil), zije = c && !c.destroyed && !c.surrendered
+  if (zije) return plan.p === 'odstup' && s.t - plan.t > 240 ? plan.cil : null
+  return cilPlanu(s, lode, null)
+}

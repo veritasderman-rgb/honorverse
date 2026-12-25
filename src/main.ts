@@ -1213,15 +1213,19 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
     + afterActionHtml(state, controller.stats.report)
     + scoreHtml
     + (bitva?.html ?? '')
+    + (isSkirmish || denni ? '<div id="co-kdyby"></div>' : '')
     + (epilog ? `<div class="brief story story-epilog">${esc(epilog)}</div>` : '')
     + `<div style="margin-top:14px">`
     + (win && !jeVolnaBitva(currentMissionId) && nactiDok() ? `<button id="btn-dok" class="active">${t('mezimise.dok.tlacitko')}</button> ` : '')
     + (win && currentMissionId === POSLEDNI_MISE ? `<button id="btn-zaver" class="active">${t('zaver.tlacitko')}</button> ` : '')
     + (talk ? `<button id="btn-talk">${t('crew.talk')}</button> ` : '')
+    + (isSkirmish ? `<button id="btn-odveta" class="active">${t('plan.ck.odveta')}</button> ` : '')
     + `<button id="btn-again">${t('outcome.again')}</button> `
     + `<button id="btn-menu">${t('outcome.missionSelect')}</button>`
     + `</div>`,
   )
+  const kdyby = el.querySelector<HTMLElement>('#co-kdyby')
+  if (kdyby && bridge.scenar) ukazCoKdyby(kdyby, bridge.scenar, state)
   // namluvený epilog (existuje-li nahr��vka)
   if (epilog) el.querySelector('.story-epilog')?.before(voPlayer(epilogVo))
 
@@ -1297,6 +1301,14 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
   if (talk?.unread) talk.open()
   // ZNOVU = reload se stejnou misí (skirmish znovu otevře stavbu bitvy);
   // VÝBĚR MISE = reload bez parametru → menu
+  onTap(el.querySelector('#btn-odveta'), () => {
+    const sc = bridge.scenar
+    if (!sc) return
+    el.remove()
+    skipBriefing = true
+    bridge.startScenario(sc)
+    track('mission_start', { odveta: 1 }, 'skirmish')
+  })
   onTap(el.querySelector('#btn-again'), () => {
     if (isSkirmish) { el.remove(); showSkirmishBuilder(); return }
     if (denni) { el.remove(); ukazDenni(uiDeps, startDenni, showStarMap); return }
@@ -1305,6 +1317,35 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
   onTap(el.querySelector('#btn-menu'), () => {
     location.href = location.pathname
   })
+}
+
+/** rozbor po volné bitvě: tatáž bitva s ostatními plány, dopočítává se na pozadí */
+function ukazCoKdyby(el: HTMLElement, sc: Scenario, konec: SimState): void {
+  const radek = (jmeno: string, v: { vyhra: boolean; konec: boolean; lodi: number; z: number; trup: number } | null, moje = false): string =>
+    `<div class="ck-radek${moje ? ' ck-moje' : ''}"><b>${esc(jmeno)}</b>`
+    + (v ? `<span class="${v.vyhra ? 'ok' : 'bad'}">${t(v.vyhra ? 'plan.ck.vyhra' : v.konec ? 'plan.ck.prohra' : 'plan.ck.cas')}</span>`
+      + `<span>${tf('plan.ck.lodi', { n: v.lodi, z: v.z })}</span><i style="--p:${Math.round(v.trup * 100)}%"></i>`
+      : `<span class="dim">${t('plan.ck.pocita')}</span>`) + '</div>'
+  void import('./ui/coKdyby').then(async m => {
+    const hotove = new Map<string, Awaited<ReturnType<typeof m.prehraj>>>()
+    const lodi = sc.ships.filter(l => l.side === 'player').length
+    const plany = m.HRANE.filter(p => p !== 'kleste' || lodi > 1)
+    const kresli = (): void => {
+      const serazene = m.serad([...hotove.values()].filter(v => v !== null))
+      el.innerHTML = `<div class="score-block"><div class="score-total">${t('plan.ck.h')}</div>`
+        + radek(t('plan.ck.ty'), m.shrn('utok', konec), true)
+        + serazene.map(v => radek(t(`plan.${v.plan}`), v)).join('')
+        + plany.filter(p => !hotove.has(p)).map(p => radek(t(`plan.${p}`), null)).join('')
+        + `<div class="dim">${t('plan.ck.pozn')}</div></div>`
+    }
+    kresli()
+    for (const p of plany) {
+      const v = await m.prehraj(sc, p, () => new Promise(r => setTimeout(() => r(el.isConnected), 6)))
+      if (!v) return
+      hotove.set(p, v)
+      kresli()
+    }
+  }).catch(() => { el.remove() })
 }
 
 /** pořadí trupů pro volbu HUD (DD a menší → kadetský, od CL plný) */

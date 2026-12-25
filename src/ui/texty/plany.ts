@@ -32,4 +32,16 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
     cs: 'Plným tahem od cíle, návnady ven. Štíty jsou přitom slabé, ustupuj včas.',
     en: 'Full thrust away from the target, decoys out. The shields are weak meanwhile, so withdraw in time.',
   },
+  'plan.ck.h': { cs: 'STEJNÁ BITVA, JINÝ PLÁN', en: 'SAME BATTLE, OTHER PLAN' },
+  'plan.ck.ty': { cs: 'Tvoje velení', en: 'Your command' },
+  'plan.ck.vyhra': { cs: 'výhra', en: 'won' },
+  'plan.ck.prohra': { cs: 'prohra', en: 'lost' },
+  'plan.ck.cas': { cs: 'nerozhodně', en: 'undecided' },
+  'plan.ck.lodi': { cs: 'zbylo {n} z {z}', en: '{n} of {z} left' },
+  'plan.ck.pocita': { cs: 'přehrávám…', en: 'replaying…' },
+  'plan.ck.odveta': { cs: 'STEJNÁ BITVA ZNOVU', en: 'SAME BATTLE AGAIN' },
+  'plan.ck.pozn': {
+    cs: 'Každý plán zadaný jednou na začátku, bez dalších zásahů. Proužek je zbylý trup flotily.',
+    en: 'Each plan given once at the start, with no further orders. The bar is the hull your fleet has left.',
+  },
 }
