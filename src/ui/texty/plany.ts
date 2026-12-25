@@ -44,4 +44,13 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
     cs: 'Každý plán zadaný jednou na začátku, bez dalších zásahů. Proužek je zbylý trup flotily.',
     en: 'Each plan given once at the start, with no further orders. The bar is the hull your fleet has left.',
   },
+  'plan.velitel': { cs: 'Velitel nepřítele:', en: 'Enemy commander:' },
+  'plan.vel.nahodna': { cs: 'Náhodný', en: 'Random' },
+  'plan.vel.aggressive': { cs: 'Útočný', en: 'Aggressive' },
+  'plan.vel.cautious': { cs: 'Opatrný', en: 'Cautious' },
+  'plan.vel.cunning': { cs: 'Lstivý', en: 'Cunning' },
+  'plan.vel.tip.nahodna': { cs: 'Kdo velí, poznáš až v bitvě, po identifikaci lodi.', en: 'You learn who is in command only in battle, once a ship is identified.' },
+  'plan.vel.tip.aggressive': { cs: 'Jde naplno proti tobě. Plný tah mu oslabuje štíty.', en: 'Comes straight at you. Full thrust weakens her shields.' },
+  'plan.vel.tip.cautious': { cs: 'Drží silné štíty a zblízka couvá.', en: 'Keeps strong shields and backs away up close.' },
+  'plan.vel.tip.cunning': { cs: 'Šetří rakety, ruší a brání se návnadami.', en: 'Saves missiles, jams and defends with decoys.' },
 }

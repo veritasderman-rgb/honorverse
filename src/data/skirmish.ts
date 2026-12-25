@@ -31,7 +31,12 @@ export interface SkirmishConfig {
   rangeKm: number
   /** seed simulace (determinismus) */
   seed: number
+  /** povaha nepřátelského velitele; podle ní se vyplatí jiný plán */
+  povaha?: Personality
 }
+
+/** povahy, které se ve volné bitvě hrají znatelně jinak */
+export const VOLITELE_POVAHY = ['aggressive', 'cautious', 'cunning'] as const satisfies readonly Personality[]
 
 /** jmenné zásobníky stran — kódová jména (DD-1) měly obě flotily stejná
  *  a na plotu splývaly; vlastní jména strany odliší na první pohled */
@@ -82,6 +87,7 @@ export const fleetTotal = (counts: Record<string, number>): number =>
 export function buildSkirmish(cfg: SkirmishConfig): Scenario {
   const playerShips = fleet('player', cfg.player, -1, cfg.rangeKm)
   const enemyShips = fleet('enemy', cfg.enemy, 1, cfg.rangeKm)
+  if (cfg.povaha) for (const s of enemyShips) s.personality = cfg.povaha
   // nepřítel přilétá ve dvou výškách: každá druhá loď je nad rovinou, nebo pod ní
   const vyska = Math.min(2_500_000, cfg.rangeKm * 0.2)
   enemyShips.forEach((s, i) => { if (i % 2 === 1) s.pos = { ...s.pos, z: (i + (cfg.seed >>> 0)) % 4 < 2 ? vyska : -vyska } })

@@ -36,6 +36,8 @@ describe('bojové plány', () => {
     const s = bitva(), l = nase(s), cil = cilPlanu(s, l, null)!
     const plan = { p: 'utok', cil, t: 0 } as const
     s.t = 100
+    expect(dalsiCil(plan, s, l), 'plošiny čekají na dostřel').toBe(cil)
+    for (const x of l) x.pods = 0
     expect(dalsiCil(plan, s, l)).toBeNull()
     s.ships.find(x => x.id === cil)!.destroyed = true
     const novy = dalsiCil(plan, s, l)

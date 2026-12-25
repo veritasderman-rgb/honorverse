@@ -17,6 +17,9 @@ export const nabizetPlany = (s: SimState): boolean => nabizetVysku(s) && s.conta
 /** vzdálenost, ze které už rakety doletí a energetické zbraně ještě ne (km) */
 export const ODSTUP = 4_500_000
 
+/** na tuhle dálku přímý útok vypustí plošiny (km) */
+export const UDER = 6_500_000
+
 const poloha = (c: { pos: Vec2; vel: Vec2; age: number }): Vec2 => add(c.pos, scale(c.vel, c.age))
 
 /** cíl plánu: vybraný nepřítel, jinak nejbližší ozbrojený, jinak nejbližší */
@@ -61,8 +64,9 @@ export function rozkazyPlanu(p: Plan, s: SimState, lode: readonly ShipState[], c
     if (p === 'utok' || p === 'kleste') {
       const dz = p === 'kleste' && i > 0 ? (i % 2 ? 1 : -1) * naletKm(l.pos, kde) : 0
       out.push(dz ? { kind: 'intercept', shipId: l.id, targetId: cil, dz } : { kind: 'intercept', shipId: l.id, targetId: cil })
-      tah(0.8)
+      tah(p === 'utok' && dist(l.pos, kde) < UDER ? 0.6 : 0.8)
       palba(l, 'auto')
+      if (p === 'utok' && l.pods > 0 && dist(l.pos, kde) < UDER) out.push({ kind: 'launchPods', shipId: l.id, targetId: cil })
       return
     }
     // směr od cíle; lodě vedle sebe, ať nepluje jedna druhé v zádi
@@ -94,6 +98,11 @@ export interface BeziciPlan { p: Plan; cil: number; t: number }
 export function dalsiCil(plan: BeziciPlan, s: SimState, lode: readonly ShipState[]): number | null {
   if (s.t - plan.t < 20) return null
   const c = s.ships.find(x => x.id === plan.cil), zije = c && !c.destroyed && !c.surrendered
-  if (zije) return plan.p === 'odstup' && s.t - plan.t > 240 ? plan.cil : null
+  if (zije) {
+    if (plan.p === 'odstup') return s.t - plan.t > 240 ? plan.cil : null
+    // plošiny čekaly na dostřel
+    const vidime = s.contacts.player?.some(k => k.shipId === plan.cil && k.memory !== true)
+    return plan.p === 'utok' && vidime && lode.some(l => l.pods > 0 && dist(l.pos, c.pos) < UDER * 0.95) ? plan.cil : null
+  }
   return cilPlanu(s, lode, null)
 }

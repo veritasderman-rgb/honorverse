@@ -27,7 +27,7 @@ import { AudioManager } from './ui/audio'
 import { SCENARIOS } from './data/missions'
 import { SHIP_CLASSES } from './data/defs'
 import {
-  buildSkirmish, fleetTotal, RANGE_PRESETS, SKIRMISH_CLASSES, SKIRMISH_CLASSES_ENEMY,
+  buildSkirmish, fleetTotal, RANGE_PRESETS, SKIRMISH_CLASSES, SKIRMISH_CLASSES_ENEMY, VOLITELE_POVAHY,
   type SkirmishConfig,
 } from './data/skirmish'
 import {
@@ -51,7 +51,7 @@ import {
 } from './ui/leaderboard'
 import { checkNickname, isValidEmail } from './ui/leaderboardRules'
 import { leaderTable } from './ui/leaderboardView'
-import type { Scenario, SimEvent, SimState } from './sim/types'
+import type { Scenario, SimEvent, SimState, Personality } from './sim/types'
 import { VO_SILENT } from './data/voSilent'
 import { localizeEventText } from './data/localizeEvent'
 import { applyDok, nactiDok, zrusDok } from './ui/mezimise/dok'
@@ -696,13 +696,34 @@ function startDenni(s: StartDenni): void {
   track('mission_start', {}, 'skirmish')
 }
 
+/** poslední sestava volné bitvy, ať ji hráč po každé bitvě nestaví znovu */
+const SESTAVA_KEY = 'wob-skirmish-sestava'
+function nactiSestavu(): Partial<Pick<SkirmishConfig, 'player' | 'enemy' | 'rangeKm'>> {
+  try {
+    const x = JSON.parse(localStorage.getItem(SESTAVA_KEY) ?? 'null') as Partial<SkirmishConfig> | null
+    const lode = (o: unknown, tridy: readonly string[]): Record<string, number> | null => {
+      if (!o || typeof o !== 'object') return null
+      const v = Object.fromEntries(Object.entries(o).filter(([k, n]) => tridy.includes(k) && Number.isInteger(n) && n >= 0 && n <= 12)) as Record<string, number>
+      return fleetTotal(v) > 0 ? v : null
+    }
+    const player = lode(x?.player, SKIRMISH_CLASSES), enemy = lode(x?.enemy, SKIRMISH_CLASSES_ENEMY)
+    if (!player || !enemy || !RANGE_PRESETS.some(r => r.km === x?.rangeKm)) return {}
+    return { player, enemy, rangeKm: x!.rangeKm! }
+  } catch { return {} }
+}
+function ulozSestavu(c: SkirmishConfig): void {
+  try { localStorage.setItem(SESTAVA_KEY, JSON.stringify({ player: c.player, enemy: c.enemy, rangeKm: c.rangeKm })) } catch { /* plno */ }
+}
+
 function showSkirmishBuilder(): void {
   const cfg: SkirmishConfig = {
     player: { 'ca-bastion': 1, 'dd-vichr': 2 },
     enemy: { 'ca-burgos': 1, 'dd-cadiz': 2 },
     rangeKm: 6_000_000,
     seed: Math.floor(Math.random() * 1e9),
+    ...nactiSestavu(),
   }
+  let povaha: Personality | 'nahodna' = 'nahodna'
   const clsRow = (side: 'player' | 'enemy', cls: string): string => {
     const hull = SHIP_CLASSES[cls]?.hullCode ?? '?'
     const def = SHIP_CLASSES[cls]
@@ -728,6 +749,7 @@ function showSkirmishBuilder(): void {
     `<h2>${t('sk.title')}</h2>`
     + `<div class="sk-grid">${col('player', t('sk.yours'))}${col('enemy', t('sk.enemy'))}</div>`
     + `<div class="sk-opts"><span>${t('sk.distance')}</span> ${ranges}</div>`
+    + `<div class="sk-opts"><span>${t('plan.velitel')}</span> ${(['nahodna', ...VOLITELE_POVAHY] as const).map(p => `<button class="sk-povaha${p === povaha ? ' active' : ''}" data-povaha="${p}" title="${esc(t(`plan.vel.tip.${p}`))}">${t(`plan.vel.${p}`)}</button>`).join('')}</div>`
     + `<div class="sk-opts"><span>Seed:</span> <b id="sk-seed">${cfg.seed}</b> `
     + `<button id="sk-dice" title="${esc(t('sk.dice'))}">🎲</button></div>`
     + `<div id="sk-vyzva"></div>`
@@ -754,8 +776,13 @@ function showSkirmishBuilder(): void {
 
   // delegace kliknutí (steppery, vzdálenost) — jeden posluchač na overlay
   el.addEventListener('click', e => {
-    const t = (e.target as Element).closest<HTMLElement>('[data-sk],[data-km],[data-clscard]')
+    const t = (e.target as Element).closest<HTMLElement>('[data-sk],[data-km],[data-clscard],[data-povaha]')
     if (!t) return
+    if (t.dataset.povaha) {
+      povaha = t.dataset.povaha as typeof povaha
+      el.querySelectorAll('.sk-povaha').forEach(b => b.classList.toggle('active', b === t))
+      return
+    }
     const card = t.getAttribute('data-clscard')
     if (card) { showClassCard(card); return }
     const km = t.getAttribute('data-km')
@@ -784,7 +811,8 @@ function showSkirmishBuilder(): void {
     if (fleetTotal(cfg.player) === 0 || fleetTotal(cfg.enemy) === 0) return
     el.remove()
     setMenuBg(false)
-    bridge.startScenario(vyzvy.start(cfg))
+    ulozSestavu(cfg)
+    bridge.startScenario(vyzvy.start({ ...cfg, povaha: povaha === 'nahodna' ? VOLITELE_POVAHY[cfg.seed % VOLITELE_POVAHY.length] : povaha }))
     track('mission_start', {}, 'skirmish')
   })
   refresh()

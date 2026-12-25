@@ -1318,8 +1318,10 @@ export class Panels implements HudView {
     const cilPl = plany ? cilPlanu(state, controllableShips(state), ui.targetId) : null
     const cilK = cilPl === null ? undefined : state.contacts.player.find(c => c.shipId === cilPl)
     const cilJm = cilK ? esc(popisKontaktu(state, cilK)) : ''
+    const cilL = cilK && cilK.idQuality >= 1 ? state.ships.find(l => l.id === cilPl) : undefined
+    const cilPov = cilL?.personality ? esc(t(`manevry.velitel.${cilL.personality}`)) : ''
     const planSeg = plany
-      ? `<div class="ob-plany"><span class="ob-plan-h">${t('plan.h')}${cilJm ? `<b>${cilJm}</b>` : ''}</span>`
+      ? `<div class="ob-plany"><span class="ob-plan-h">${t('plan.h')}${cilJm ? `<b>${cilJm}</b>` : ''}${cilPov ? `<i>${cilPov}</i>` : ''}</span>`
         + PLANY.filter(p => p !== 'kleste' || fleetCount > 1).map(p =>
           `<button data-act="plan:${p}" class="${ui.plan === p ? 'active' : ''}" title="${esc(t(`plan.tip.${p}`))}"${dis(!noShip && jdePlan(p, lodiPlanu, cilPl, true))}>`
           + `<b>${t(`plan.${p}`)}</b><small>${t(`plan.kr.${p}`)}</small></button>`).join('')
