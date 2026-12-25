@@ -52,7 +52,8 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
   const slunce = new T.DirectionalLight(0xffffff, 2), nebe = new T.HemisphereLight(0x8fb4d8, 0x20140c, 0.8)
   scena.add(slunce, nebe, obloha.skupina, asteroidy.skupina, stanice.skupina, fl.skupina, zare.sit, boj.skupina)
   fl.onPrilet = (s) => boj.prilet(s, cas)
-  fl.zvetseni = 1.5
+  fl.navic = (z) => stanice.majaky(z, cas)
+  fl.zvetseni = 2.5
 
   let cas = 0, rychlost = 1, snimku = 0, beh = 0, menuBezi = false, menuPalba = 1, zije = true, ztraceno = false
   let pr: Prehravani | null = null
@@ -85,16 +86,19 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
 
   function nastavKvalitu(q: Kval) { kvalita = q; jeviste.kvalita = q; boj.nastavKvalitu(q); velikost() }
   // měření: okna po 2 s, ubírá rychle, přidává nejvýš jednou
-  let fps = 60, okno = 0, oknoSnimku = 0, spatne = 0, dobre = 0, pridano = false, rozjezd = 3
+  let fps = 60, okno = 0, oknoSnimku = 0, spatne = 0, dobre = 0, pridano = false, rozjezd = 3, predUbranim = 0, strop30 = false
   function hlidej(dt: number) {
     okno += dt; oknoSnimku++
     if (okno < 1.5) return
     fps = oknoSnimku / okno; okno = 0; oknoSnimku = 0
-    if (pevna || document.hidden) return
+    if (pevna || strop30 || document.hidden) return
     if (rozjezd > 0) { rozjezd--; return }
     if (fps < 40) { spatne++; dobre = 0 } else if (fps > 56) { dobre++; spatne = 0 } else { spatne = 0; dobre = 0 }
     if (spatne >= 2) {
       spatne = 0; rozjezd = 1
+      // úsporný režim telefonu drží 30 snímků: ubírání nepomáhá, vrať ostrost a nech to být
+      if (predUbranim && fps < predUbranim * 1.1 && Math.abs(fps - 30) < 2.5) { strop30 = true; meritko = 1; velikost(); return }
+      predUbranim = fps
       if (meritko > 0.72) { meritko *= 0.84; velikost() } else if (kvalita > 0) { meritko = 1; nastavKvalitu((kvalita - 1) as Kval) }
     } else if (dobre >= 8 && !pridano && meritko < 1) { pridano = true; dobre = 0; meritko = Math.min(1, meritko / 0.84); velikost() }
   }
@@ -104,7 +108,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     const p = pr; if (!p) return
     pr = null
     if (preskok) { boj.smaz(false); fl.srovnej(p.z.po, true, cas); stanice.srovnej(p.z.po, true); p.onCas?.(p.z.delka) }
-    fl.zvetseni = 1.5
+    fl.zvetseni = 2.5
     if (p.film) plan.ovladani(true)
     p.hotovo()
   }
@@ -127,7 +131,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     if (!zije) return
     zadost = requestAnimationFrame(smycka)
     const surove = (ted - minule) / 1000; minule = ted
-    snimek(Math.min(0.12, Math.max(0, surove)))
+    snimek(Math.min(0.2, Math.max(0, surove)))
     if (surove < 1) hlidej(surove)
   }
   function snimek(dt: number, kresli = true) {
@@ -139,6 +143,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     if (pr?.film) rezie.snimek(kamera, dt, pr.t, rychlost, boj.otres, boj.otresKde)
     else if (menuBezi) prulet.snimek(kamera, dt)
     for (const f of posluchaci) f(dt)
+    posunStred(dt)
     kamera.updateMatrixWorld()
     const vyska = renderer.domElement.height
     sd.uPx.value = (2 * Math.tan((kamera.fov * Math.PI) / 360)) / vyska
@@ -150,6 +155,17 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     if (primo) { renderer.setRenderTarget(null); renderer.render(scena, kamera) } else post.vykresli(scena, kamera, snimku)
     // až po vykreslení, aby konec kola neviděl nedokreslený stav
     if (pr && pr.t >= pr.z.delka - 1e-6) dohraj(false)
+  }
+
+  // ---- spodní lišta zakrývá kus obrazu: ve filmu se střed záběru posune nad ni ----
+  let posunuto = 0
+  function posunStred(dt: number) {
+    const w = kontejner.clientWidth, h = kontejner.clientHeight, dole = w < 700 ? 240 : 190
+    const cil = pr?.film ? Math.min(0.2, (dole - 45) / 2 / Math.max(1, h)) : 0
+    rezie.posun = posunuto
+    if (Math.abs(cil - posunuto) < 0.0005 && posunuto === cil) return
+    posunuto = Math.abs(cil - posunuto) < 0.002 ? cil : posunuto + (cil - posunuto) * (1 - Math.exp(-dt * 6))
+    if (posunuto === 0) kamera.clearViewOffset(); else kamera.setViewOffset(w, h, 0, posunuto * h, w, h)
   }
 
   // ---- menu ----
@@ -191,7 +207,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
         boj.ulomky.uklid((j) => fl.zivy[j] === 1)
         pr = { z, t: 0, i: 0, film: o.film, onUdalost: o.onUdalost, onCas: o.onCas, hotovo }
         plan.ovladani(!o.film)
-        if (o.film) { fl.zvetseni = 1.25; rezie.zacni(z, kamera) }
+        if (o.film) { fl.zvetseni = 1.8; rezie.zacni(z, kamera) }
       })
     },
     nastavRychlost(r) { rychlost = Math.max(0, r) },

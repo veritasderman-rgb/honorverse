@@ -26,11 +26,11 @@ export const pocetLodi = (trida: Trida, velikost: Velikost) => Math.max(3, Math.
 
 /** Místa v sestavě hráče: x, hladina, z. Soupeř je má otočená o 180°. */
 const MISTA: Record<Trida, [number, Hladina, number][]> = {
-  krizniky: [[-150, 0, 480], [150, 0, 480], [0, 1, 530], [0, -1, 530]],
-  bitevni: [[0, 0, 640], [-190, 0, 650]],
-  fregaty: [[0, 0, 410], [200, 0, 610], [-330, 0, 560]],
-  torpedovci: [[190, -1, 600], [-190, -1, 600], [0, 1, 680]],
-  stihaci: [[-420, 1, 500], [420, 0, 500], [420, 1, 580], [-420, -1, 580]],
+  krizniky: [[-150, 0, 330], [150, 0, 330], [0, 1, 360], [0, -1, 360]],
+  bitevni: [[0, 0, 470], [-200, 0, 490]],
+  fregaty: [[0, 0, 300], [210, 0, 480], [-330, 0, 400]],
+  torpedovci: [[190, -1, 420], [-190, -1, 420], [0, 1, 500]],
+  stihaci: [[-400, 1, 330], [400, 0, 330], [400, 1, 420], [-400, -1, 420]],
 }
 const FORMACE_START: Record<Trida, Formace> = { krizniky: 'stena', bitevni: 'stena', fregaty: 'koule', torpedovci: 'rozptyl', stihaci: 'kuzel' }
 

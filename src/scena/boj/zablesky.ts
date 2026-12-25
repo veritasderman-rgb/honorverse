@@ -28,7 +28,7 @@ void main(){
     vec3 n=normalize(iB.xyz+vec3(1e-4,0.,0.)), u=normalize(cross(n,abs(n.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.))), w=cross(n,u);
     gl_Position=projectionMatrix*viewMatrix*vec4(iA.xyz+(u*position.x+w*position.y)*r,1.); return;
   }
-  vec4 v=viewMatrix*vec4(p,1.);
+  vec4 v=viewMatrix*vec4(p,1.); r*=1.+smoothstep(300.,1500.,-v.z)*.9;
   if(iD.z>2.5&&iD.z<3.5){ // jiskra protažená podél letu
     vec3 d=(viewMatrix*vec4(iB.xyz*exp(-t*1.6),0.)).xyz; vec3 b=normalize(cross(d,v.xyz)+vec3(1e-5)); float w=max(iD.x,uPx*-v.z*.7);
     vC.a*=iD.x/w; v.xyz+=b*position.x*w+d*position.y*iD.y; gl_Position=projectionMatrix*v; return;
@@ -40,18 +40,18 @@ void main(){
       fragmentShader: /* glsl */ `uniform sampler2D uSum; varying vec2 vU; varying vec4 vC; varying vec3 vD;
 void main(){
   float s=vD.x, r=length(vU), a=0.; vec3 c=vec3(0.); if(r>1.) discard;
-  if(vD.y<.5){ float z=exp(-r*r*5.)*(1.-r*r); c=(vC.rgb*z+vec3(1.)*exp(-r*r*40.)*.8)*vC.a*pow(1.-s,1.6); }
+  if(vD.y<.5){ float z=exp(-r*r*5.)*(1.-r*r); c=(vC.rgb*z+vec3(1.)*exp(-r*r*40.)*.6)*vC.a*.85*pow(1.-s,1.6); }
   else if(vD.y<1.5){
     vec2 u=vU*.33+vD.z*vec2(7.1,3.7); float n=texture2D(uSum,u+s*.10).r*.6+texture2D(uSum,u*2.3-s*.16).g*.4;
     float te=1.-r*r-n*.95*(.35+s*1.15)+.18; te=smoothstep(.0,.55,te);
     float zar=clamp(te*1.5-s*1.55+n*.45,0.,1.4);
-    vec3 o=mix(vec3(.035,.028,.026),vec3(1.,.20,.035),smoothstep(.02,.42,zar)); o=mix(o,vec3(1.,.62,.18),smoothstep(.36,.8,zar)); o=mix(o,vec3(1.,.93,.78),smoothstep(.75,1.25,zar));
-    a=te*(1.-smoothstep(.55,1.,s)); c=o*a*(.35+zar*1.9)*vC.a*mix(vec3(1.),vC.rgb,.35); a*=.8;
+    vec3 o=mix(vec3(.035,.028,.026),vec3(1.,.20,.035),smoothstep(.02,.42,zar)); o=mix(o,vec3(1.,.62,.18),smoothstep(.36,.8,zar)); o=mix(o,vec3(1.,.93,.78),smoothstep(.95,1.4,zar));
+    a=te*(1.-smoothstep(.55,1.,s)); c=o*a*(.28+zar*zar*.5)*vC.a*mix(vec3(1.),vC.rgb,.35); a*=.8;
   }
   else if(vD.y<2.5){ float k=exp(-pow((r-.86)*13.,2.))+.10*smoothstep(.2,.86,r)*step(r,.86); c=vC.rgb*k*vC.a*pow(1.-s,1.8); }
   else if(vD.y<3.5){ float k=1.-vU.x*vU.x; float y=1.-vU.y*vU.y; c=mix(vC.rgb,vec3(1.,.9,.7),y*.5)*k*k*y*vC.a*(1.-s); }
   else if(vD.y<4.5){ float k=exp(-abs(vU.y)*42.)*exp(-abs(vU.x)*3.2)+.6*exp(-abs(vU.x)*52.)*exp(-abs(vU.y)*7.)+exp(-r*r*26.); c=mix(vC.rgb,vec3(1.),.45)*k*(1.-r)*vC.a*pow(1.-s,1.4); }
-  else { float n=texture2D(uSum,vec2(atan(vU.y,vU.x)*.318,s*.3+vD.z)).r; float k=exp(-pow((r-.88)*(9.+9.*n),2.))+.22*smoothstep(.35,.88,r)*step(r,.88)*n; c=vC.rgb*k*(.4+n)*vC.a*pow(1.-s,1.5); }
+  else { float n=texture2D(uSum,vec2(atan(vU.y,vU.x)*.318,s*.3+vD.z)).r; float k=exp(-pow((r-.90)*(20.+16.*n),2.))+.07*smoothstep(.45,.90,r)*step(r,.90)*n; c=vC.rgb*k*(.4+n)*vC.a*pow(1.-s,1.5); }
   gl_FragColor=vec4(c,a); ${GLSL_KONEC}}`,
     }))
     this.sit.frustumCulled = false; this.sit.renderOrder = 8
@@ -91,7 +91,7 @@ void main(){
   if(iB.w<uPx*w*.45){ gl_Position=vec4(2.,2.,2.,1.); return; }
   vec4 q=osa(iC.xyz,t*iC.w*(.35+.65*exp(-t*.05))+iC.w*9.);
   vN=otoc(q,normal); vec3 p=st+otoc(q,position*vec3(1.,1.,.7+fract(iC.w*7.)*.9))*iB.w; vW=p; vBl=blesky(p,vN);
-  vC=vec4(iD.rgb,iD.a*exp(-t*.35)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+  vC=vec4(iD.rgb,iD.a*exp(-t*.6)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`,
       fragmentShader: /* glsl */ `varying vec3 vN,vW,vBl; varying vec4 vC; ${GLSL_SVETLO}
 void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 c=vC.rgb*(svetlo(N)+vBl)+vec3(2.2,.55,.1)*vC.a; gl_FragColor=vec4(c,1.); ${GLSL_KONEC}}`,

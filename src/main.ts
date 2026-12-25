@@ -13,3 +13,14 @@ if (import.meta.env.PROD) inject()
 void navigator.serviceWorker?.getRegistrations().then((r) => r.forEach((x) => void x.update())).catch(() => {})
 // pro zkoušky z konzole a Playwrightu
 Object.assign(window, { hra, scena })
+
+// klávesa M: plynulost a počty, pro ladění výkonu
+let okenko: HTMLElement | null = null
+window.addEventListener('keydown', (e) => {
+  if (e.key.toLowerCase() !== 'm' || e.ctrlKey || e.metaKey) return
+  if (okenko) { okenko.remove(); okenko = null; return }
+  const o = okenko = document.body.appendChild(document.createElement('div'))
+  o.style.cssText = 'position:fixed;left:8px;top:52px;z-index:99;font:13px monospace;background:#000c;color:#fff;padding:6px 8px;pointer-events:none'
+  const pis = () => { if (okenko !== o) return; const m = scena.mereni(); o.textContent = `${m.fps} fps · ${m.volani} volání · ${Math.round(m.trojuhelniky / 1000)} tis. · ${m.kvalita}`; setTimeout(pis, 500) }
+  pis()
+})

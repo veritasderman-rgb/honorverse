@@ -59,7 +59,7 @@ void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vW); float n=textur
     this.prach = new T.Mesh(pg, new T.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: { ...this.sd, uSum: { value: this.sumTex } },
       vertexShader: 'attribute vec4 iA; varying vec2 vU; varying float vS,vB; void main(){ vU=position.xy; vS=iA.w; vec4 v=viewMatrix*vec4(iA.xyz,1.); vB=smoothstep(iA.w*.5,iA.w*1.6,-v.z); v.xy+=position.xy*iA.w; gl_Position=projectionMatrix*v; }',
-      fragmentShader: `uniform sampler2D uSum; varying vec2 vU; varying float vS,vB; uniform vec3 uSlunceBarva; void main(){ float r=dot(vU,vU); if(r>1.)discard; float n=texture2D(uSum,vU*.4+vS).r; float a=(1.-r)*(1.-r)*smoothstep(.25,.8,n)*.16*vB; gl_FragColor=vec4(vec3(.13,.115,.10)*uSlunceBarva*.7,a); ${GLSL_KONEC}}`,
+      fragmentShader: `uniform sampler2D uSum; varying vec2 vU; varying float vS,vB; uniform vec3 uSlunceBarva; void main(){ float r=dot(vU,vU); if(r>1.)discard; float n=texture2D(uSum,vU*.4+vS).r; float a=(1.-r)*(1.-r)*smoothstep(.25,.8,n)*.10*vB; gl_FragColor=vec4(vec3(.13,.115,.10)*uSlunceBarva*.7,a); ${GLSL_KONEC}}`,
     }))
     this.prach.frustumCulled = false; this.prach.renderOrder = 3; this.skupina.add(this.prach)
   }

@@ -5,11 +5,12 @@ import { GLSL_KONEC, type Sdilene } from '../sdilene'
 const ZAKLAD = (import.meta.env?.BASE_URL ?? '/') + 'svet/'
 export interface Tema { obloha: number; planeta: number; slunce: T.Vector3; barvaSlunce: number; stred: T.Vector3; polomer: number; atmosfera: number; c: [number, number, number]; druh: number }
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
-/** Slunce vždy zboku a mírně zepředu, planeta dole za soupeřem: lodě mají světlou hranu a tmavé pozadí. */
+/** Slunce leží v nejjasnějším místě oblohy. Planeta je malá, dole u pravého okraje přehledu a k hráči noční stranou: svítí jen srpek. */
+const DOLE = V(0.30, -0.70, -0.65).normalize()
 export const TEMATA: Tema[] = [
-  { obloha: 1, planeta: 1, slunce: V(-0.72, 0.42, 0.52), barvaSlunce: 0xfff0da, stred: V(1500, -3300, -3900), polomer: 3000, atmosfera: 0x5aa8ff, c: [0x1d3f7a, 0x3a2a66, 0x0f5a62], druh: 0 },
-  { obloha: 2, planeta: 2, slunce: V(0.7, 0.4, 0.5), barvaSlunce: 0xffe2c0, stred: V(-2300, -2900, -4300), polomer: 2900, atmosfera: 0xffa066, c: [0x6a341d, 0x3a2a66, 0x4a1d2a], druh: 1 },
-  { obloha: 3, planeta: 3, slunce: V(-0.55, 0.5, 0.62), barvaSlunce: 0xf2f4ff, stred: V(2500, -2700, -4600), polomer: 2700, atmosfera: 0x8fd0ff, c: [0x14505a, 0x24306a, 0x2a4a5a], druh: 2 },
+  { obloha: 1, planeta: 1, slunce: V(0.90, 0.10, 0.42), barvaSlunce: 0xfff0da, stred: DOLE.clone().multiplyScalar(9000), polomer: 2050, atmosfera: 0x4a98ff, c: [0x1d3f7a, 0x3a2a66, 0x0f5a62], druh: 0 },
+  { obloha: 2, planeta: 2, slunce: V(0.76, -0.07, -0.64), barvaSlunce: 0xffe2c0, stred: DOLE.clone().multiplyScalar(9000), polomer: 2150, atmosfera: 0xff9a5a, c: [0x6a341d, 0x3a2a66, 0x4a1d2a], druh: 1 },
+  { obloha: 3, planeta: 3, slunce: V(0.56, 0.17, 0.81), barvaSlunce: 0xf2f4ff, stred: DOLE.clone().multiplyScalar(9000), polomer: 1950, atmosfera: 0x7ac4ff, c: [0x14505a, 0x24306a, 0x2a4a5a], druh: 2 },
 ]
 
 const GLSL_SUM = /* glsl */ `
@@ -59,7 +60,7 @@ export class Obloha {
       side: T.BackSide, depthWrite: false, depthTest: false, uniforms: this.uN,
       vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; }',
       fragmentShader: `uniform sampler2D uM; uniform float uJas,uOdm; varying vec3 vD; ${GLSL_UV}
-void main(){ vec3 d=normalize(vD); vec2 u=rozvin(d); vec3 c=textureLod(uM,u,0.).rgb; if(uOdm>.5) c*=c; gl_FragColor=vec4(c*uJas,1.); ${GLSL_KONEC}}`,
+void main(){ vec3 d=normalize(vD); vec2 u=rozvin(d); vec3 c=textureLod(uM,u,0.).rgb; if(uOdm>.5) c*=c; c*=uJas; c/=1.+7.*max(c.r,max(c.g,c.b)); gl_FragColor=vec4(c,1.); ${GLSL_KONEC}}`,
     }))
     this.nebe.renderOrder = -10
     // hvězdy: ostré body navrch
@@ -70,7 +71,7 @@ void main(){ vec3 d=normalize(vD); vec2 u=rozvin(d); vec3 c=textureLod(uM,u,0.).
     }
     const hg = new T.BufferGeometry(); hg.setAttribute('position', new T.BufferAttribute(a, 3)); hg.setAttribute('barva', new T.BufferAttribute(b, 3))
     this.hvezdy = new T.Points(hg, new T.ShaderMaterial({
-      transparent: true, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, uniforms: { uR: { value: 1 } },
+      transparent: true, blending: T.AdditiveBlending, depthWrite: false, uniforms: { uR: { value: 1 } },
       vertexShader: 'attribute vec3 barva; uniform float uR; varying vec3 vC; void main(){ vC=barva; vec4 p=projectionMatrix*vec4(mat3(viewMatrix)*position,1.); gl_Position=p.xyww; gl_PointSize=uR*(1.3+min(1.8,length(barva)*1.3)); }',
       fragmentShader: `varying vec3 vC; void main(){ vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); if(r>1.)discard; gl_FragColor=vec4(vC*(1.-r),1.); ${GLSL_KONEC}}`,
     }))
@@ -78,9 +79,9 @@ void main(){ vec3 d=normalize(vD); vec2 u=rozvin(d); vec3 c=textureLod(uM,u,0.).
     const ctv = new T.PlaneGeometry(2, 2)
     // sluneční kotouč se září
     this.slunce = new T.Mesh(ctv, new T.ShaderMaterial({
-      transparent: true, blending: T.AdditiveBlending, depthWrite: false, depthTest: false, uniforms: { ...this.uS, uD: sd.uSlunce },
+      transparent: true, blending: T.AdditiveBlending, depthWrite: false, uniforms: { ...this.uS, uD: sd.uSlunce },
       vertexShader: 'uniform vec3 uD; uniform float uPom; varying vec2 vU; void main(){ vU=position.xy; vec4 v=viewMatrix*vec4(uD,0.); v=vec4(v.xyz+vec3(position.xy*.62,0.),1.); vec4 p=projectionMatrix*v; gl_Position=p.xyww; }',
-      fragmentShader: `uniform vec3 uB; uniform float uVid; varying vec2 vU; void main(){ float r=length(vU); if(r>1.)discard; float k=smoothstep(.040,.030,r)*9.; float z=.022/(r*r+.012)*(1.-r)*(1.-r); float a=atan(vU.y,vU.x); z*=.92+.08*sin(a*14.+1.3)*sin(a*5.); gl_FragColor=vec4((uB*z+mix(uB,vec3(1.),.7)*k)*uVid,1.); ${GLSL_KONEC}}`,
+      fragmentShader: `uniform vec3 uB; uniform float uVid; varying vec2 vU; void main(){ float r=length(vU); if(r>1.)discard; float k=smoothstep(.026,.019,r)*8.; float z=.0065/(r*r+.0055)*pow(1.-r,3.); float a=atan(vU.y,vU.x); z*=.92+.08*sin(a*14.+1.3)*sin(a*5.); gl_FragColor=vec4((uB*z+mix(uB,vec3(1.),.7)*k)*uVid,1.); ${GLSL_KONEC}}`,
     }))
     this.slunce.renderOrder = -8
     // odlesk v objektivu: řada kotoučků na spojnici slunce–střed obrazu
@@ -93,7 +94,7 @@ void main(){ vec3 d=normalize(vD); vec2 u=rozvin(d); vec3 c=textureLod(uM,u,0.).
     }))
     this.odlesky.renderOrder = 20
     this.uP = {
-      ...sd, uMapa: { value: null }, uMraky: { value: null }, uMaMraky: { value: 0 }, uOdm: { value: 0 }, uAtm: { value: new T.Color() }, uOtoc: { value: 0 }, uVoda: { value: 0 },
+      uSlunce: { value: new T.Vector3(1, 0, 0) }, uSlunceBarva: sd.uSlunceBarva, uMapa: { value: null }, uMraky: { value: null }, uMaMraky: { value: 0 }, uOdm: { value: 0 }, uAtm: { value: new T.Color() }, uOtoc: { value: 0 }, uVoda: { value: 0 },
     }
     this.planeta = new T.Mesh(new T.SphereGeometry(1, kvalita ? 128 : 80, kvalita ? 80 : 48), new T.ShaderMaterial({
       uniforms: this.uP,
@@ -116,13 +117,14 @@ void main(){
   float f=1.-max(dot(N,V),0.);
   c=mix(c,uAtm*den*.62,pow(f,2.6)*.8); c+=uAtm*pow(f,5.)*den*.35;
   c+=b*.012+vec3(1.,.45,.15)*exp(-pow((l+.02)*9.,2.))*.035;
+  c*=.42;
   gl_FragColor=vec4(c,1.); ${GLSL_KONEC}}`,
     }))
     this.planeta.renderOrder = -7
     this.atmo = new T.Mesh(this.planeta.geometry, new T.ShaderMaterial({
       uniforms: this.uP, side: T.BackSide, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
       vertexShader: 'varying vec3 vN,vW; void main(){ vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-      fragmentShader: `uniform vec3 uSlunce,uAtm; varying vec3 vN,vW; void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vW); float k=max(0.,-dot(N,V)); float d=smoothstep(-.35,.5,dot(N,uSlunce)); float a=pow(clamp(k*3.6,0.,1.),2.4); gl_FragColor=vec4(uAtm*a*d*.85,1.); ${GLSL_KONEC}}`,
+      fragmentShader: `uniform vec3 uSlunce,uAtm; varying vec3 vN,vW; void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vW); float k=max(0.,-dot(N,V)); float d=smoothstep(-.35,.5,dot(N,uSlunce)); float a=pow(clamp(k*3.6,0.,1.),2.4); gl_FragColor=vec4(uAtm*a*d*.55,1.); ${GLSL_KONEC}}`,
     }))
     this.atmo.renderOrder = -6
     this.skupina.add(this.nebe, this.hvezdy, this.slunce, this.odlesky, this.planeta, this.atmo)
@@ -136,12 +138,14 @@ void main(){
     const b = new T.Color(t.barvaSlunce); this.sd.uSlunceBarva.value.copy(b).multiplyScalar(2.1); this.uS.uB.value.copy(b); this.uO.uB.value.copy(b)
     this.uP.uAtm.value.setHex(t.atmosfera)
     for (const [m, k] of [[this.planeta, 1], [this.atmo, 1.055]] as const) { m.position.copy(t.stred); m.scale.setScalar(t.polomer * k) }
+    // vlastní světlo planety: skoro proti pohledu z bojiště, ať je vidět jen srpek
+    this.uP.uSlunce.value.copy(t.slunce).normalize().addScaledVector(this.v.copy(t.stred).normalize(), 1.7).normalize()
     this.planeta.updateMatrixWorld(); this.atmo.updateMatrixWorld()
     this.upecNahradu()
     const m = kvalita < 2 ? '-m' : ''
-    const [o, p, mr] = await Promise.all([textura(`obloha-${t.obloha}${m}.jpg`), textura(`planeta-${t.planeta}.jpg`), textura(`planeta-${t.planeta}-mraky.jpg`, false)])
+    const [o, p, mr] = await Promise.all([textura(`obloha-${t.obloha}${m}.jpg`), textura(`planeta-${t.planeta}.jpg`), t.planeta === 2 ? null : textura(`planeta-${t.planeta}-mraky.jpg`, false)])
     if (this.tema !== t) return
-    if (o) { o.generateMipmaps = false; o.minFilter = T.LinearFilter; this.uN.uM.value = o; this.uN.uOdm.value = 0; this.uN.uJas.value = 0.8 }
+    if (o) { o.generateMipmaps = false; o.minFilter = T.LinearFilter; this.uN.uM.value = o; this.uN.uOdm.value = 0; this.uN.uJas.value = 1.1 }
     if (p) { this.uP.uMapa.value = p; this.uP.uOdm.value = 0; this.uP.uMraky.value = mr; this.uP.uMaMraky.value = mr ? 1 : 0 }
   }
   /** Výpočet náhradních textur; volá se i po obnovení ztraceného kontextu. */
@@ -161,7 +165,7 @@ void main(){
  else { c=mix(vec3(.16,.24,.30),vec3(.50,.60,.66),smoothstep(.38,.62,n)); c=mix(c,vec3(.07,.12,.18),smoothstep(.03,.0,abs(fbm(d*5.+w)-.5))*.8); c*=.75+.5*j; mr=smoothstep(.58,.8,fbm(d*3.6+w*2.))*.7; }
  gl_FragColor=vec4(sqrt(c),mr); }`, { uD: { value: t.druh } })
     this.rt = [o, p]
-    this.uN.uM.value = o.texture; this.uN.uOdm.value = 1; this.uN.uJas.value = 1
+    this.uN.uM.value = o.texture; this.uN.uOdm.value = 1; this.uN.uJas.value = 1.2
     this.uP.uMapa.value = p.texture; this.uP.uOdm.value = 1; this.uP.uMaMraky.value = 0; this.uP.uVoda.value = t.druh === 0 ? 1 : 0
   }
 
@@ -176,7 +180,7 @@ void main(){
     const p = this.w.copy(kam.position).addScaledVector(s, 1000).project(kam)
     const pred = this.v.copy(s).applyQuaternion(kam.quaternion.clone().invert()).z < 0
     const kraj = Math.max(Math.abs(p.x), Math.abs(p.y)), sila = pred ? vid * (1 - T.MathUtils.smoothstep(kraj, 0.8, 1.15)) : 0
-    this.uO.uS.value = sila * 0.55; this.odlesky.visible = sila > 0.01
+    this.uO.uS.value = sila * 0.26; this.odlesky.visible = sila > 0.01
     this.uO.uPoz.value.set(p.x, p.y); this.uO.uPom.value = kam.aspect
   }
   znicit() { for (const x of this.rt) x.dispose(); this.skupina.traverse((o) => { const m = o as T.Mesh; m.geometry?.dispose(); (m.material as T.Material | undefined)?.dispose() }) }

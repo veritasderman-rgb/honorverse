@@ -48,7 +48,7 @@ void main(){
   float r=kapsle(), pod=clamp(vXY.y/max(vL,.001),0.,1.);
   float z=exp(-r*r*3.6)*(1.-r*r)*mix(1.,.0,pod*pod);
   float j=exp(-r*r*20.)*(1.-pod);
-  vec3 c=vC.rgb*z*vC.a + vec3(1.)*j*vC.a*.75;
+  vec3 c=vC.rgb*z*vC.a + mix(vC.rgb,vec3(1.),.6)*j*vC.a*.6;
   gl_FragColor=vec4(c*vZes,1.); ${GLSL_KONEC}}`,
     }))
     this.sit.frustumCulled = false; this.sit.renderOrder = 5
@@ -78,6 +78,8 @@ export class Zasoba {
     this.buf = new T.InstancedInterleavedBuffer(this.data, krok, 1).setUsage(T.DynamicDrawUsage) as T.InstancedInterleavedBuffer
     atributy.forEach((k, i) => geo.setAttribute(k, new T.InterleavedBufferAttribute(this.buf, 4, i * 4)))
     geo.instanceCount = kapacita
+    // rozsah se zapomene až po skutečném nahrání: skrytá síť nebo vynechaný snímek nic neztratí
+    this.buf.onUpload(() => { this.od = Infinity; this.doo = -1 })
     this.smaz()
   }
   smaz() { this.data.fill(0); for (let i = 0; i < this.kapacita; i++) this.data[i * this.krok + 3] = -1e6; this.od = 0; this.doo = this.kapacita - 1; this.konec = -1; this.dalsi = 0 }
@@ -93,7 +95,6 @@ export class Zasoba {
   nahraj() {
     if (this.doo < 0) return
     this.buf.clearUpdateRanges(); this.buf.addUpdateRange(this.od * this.krok, (this.doo - this.od + 1) * this.krok); this.buf.needsUpdate = true
-    this.od = Infinity; this.doo = -1
   }
 }
 
@@ -112,13 +113,13 @@ void main(){
   vec3 a=iA.xyz,b=iB.xyz; float w=iD.x, z=iC.a;
   if(iD.y<.5){ float o=smoothstep(0.,.12,s)*pow(1.-s,1.4); z*=o*(.85+.15*sin(uCas*70.+iD.z*50.)); w*=.45+.55*(1.-s); vJ=1.; }
   else { float L=length(b-a), d=min(1.,iD.w/L); a=mix(iA.xyz,iB.xyz,max(0.,s*(1.+d)-d)); b=mix(iA.xyz,iB.xyz,min(1.,s*(1.+d))); vJ=.8; }
-  vC=vec4(iC.rgb,z); gl_Position=cara(a,b,w,.95);
+  vC=vec4(iC.rgb,z); gl_Position=cara(a,b,w,1.25);
 }`,
       fragmentShader: /* glsl */ `varying vec4 vC; varying float vJ; ${GLSL_KAPSLE}
 void main(){
   float r=kapsle(); if(r>1.) discard;
   float j=exp(-r*r*26.), h=exp(-r*r*5.)*(1.-r*r);
-  gl_FragColor=vec4((vC.rgb*(h*.75+j*1.1)+vec3(1.)*j*vJ*.9)*vC.a*mix(1.,vZes,.75),1.); ${GLSL_KONEC}}`,
+  gl_FragColor=vec4((vC.rgb*(h*1.15+j*1.5)+vec3(1.)*j*j*vJ*.28)*vC.a*mix(1.,vZes,.62),1.); ${GLSL_KONEC}}`,
     }))
     this.sit.frustumCulled = false; this.sit.renderOrder = 6
   }

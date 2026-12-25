@@ -8,9 +8,9 @@ import { Strely, Torpeda } from './cary'
 import { DISK, HVEZDA, JISKRA, OHEN, Ulomky, VLNA, Zablesky, ZARE } from './zablesky'
 
 type Kval = 0 | 1 | 2
-const KAPACITA = [{ strel: 260, torped: 160, zablesku: 900, ulomku: 380, dilku: 7 }, { strel: 520, torped: 340, zablesku: 1900, ulomku: 900, dilku: 9 }, { strel: 1100, torped: 620, zablesku: 4200, ulomku: 2200, dilku: 12 }]
+const KAPACITA = [{ strel: 260, torped: 160, zablesku: 900, ulomku: 380, dilku: 7 }, { strel: 700, torped: 340, zablesku: 1900, ulomku: 900, dilku: 9 }, { strel: 1700, torped: 620, zablesku: 4200, ulomku: 2200, dilku: 12 }]
 /** nejvýš střel za sekundu a na jednu salvu */
-const TOK = [38, 80, 150], SALVA = [7, 13, 22]
+const TOK = [45, 110, 230], SALVA = [7, 16, 32]
 const MODRY = new T.Color(0.30, 0.68, 1.0), RUDY = new T.Color(1.0, 0.30, 0.13), ZLATY = new T.Color(1, 0.72, 0.36)
 const barvaStrany = (s: string) => (s === 'hrac' ? MODRY : s === 'souper' ? RUDY : ZLATY)
 
@@ -125,7 +125,7 @@ export class Boj {
     const podilSestrel = u.pocet > 0 ? Math.min(1, u.sestreleno / u.pocet) : 0
     for (let i = 0; i < n; i++) {
       if (!this.odkud(u.od, c, a)) return
-      const t0 = cas + Math.random() * (u.zbran === 'torpedo' ? 1.1 : 0.75), tref = Math.random() < Math.max(0.12, u.zasah)
+      const t0 = cas + Math.random() * (u.zbran === 'torpedo' ? 1.1 : 1.5), tref = Math.random() < Math.max(0.12, u.zasah)
       let loc = -1, L = 14
       if (cil) {
         d.copy(a).sub(cil.poloha).normalize(); loc = this.fl.vyber(cil, d, 3)
@@ -152,7 +152,7 @@ export class Boj {
         continue
       }
       // paprsek
-      const velka = tr === 'bitevni' || !strelec, sirka = velka ? 1.15 : 0.5, trva = (velka ? 0.55 : 0.34) * zp
+      const velka = tr === 'bitevni' || !strelec, sirka = velka ? 1.15 : 0.5, trva = (velka ? 0.7 : 0.48) * zp
       if (!tref) { d.copy(b).sub(a).normalize(); nahSmer(e); b.addScaledVector(e, L * (0.9 + Math.random())).addScaledVector(d, 60 + Math.random() * 140) }
       this.strely.pridej(a, b, t0, trva, sirka, q, velka ? 1.05 : 0.8, 0)
       if (velka) { // souběžný svazek
@@ -246,11 +246,11 @@ export class Boj {
   /** Hlavní výbuch: záblesk, ohnivé koule, vlna, jiskry, úlomky. */
   private vybuch(p: T.Vector3, v: T.Vector3, L: number, t0: number, lod: number, m: number) {
     const z = this.zablesky
-    z.pridej(p.x, p.y, p.z, t0, 0.38 * (0.7 + m * 0.3), L * 0.5, L * 2.1 * m, ZARE, 1, 0.8, 0.5, 1.15, v.x, v.y, v.z)
+    z.pridej(p.x, p.y, p.z, t0, 0.38 * (0.7 + m * 0.3), L * 0.5, L * 1.9 * m, ZARE, 1, 0.66, 0.34, 0.85, v.x, v.y, v.z)
     z.pridej(p.x, p.y, p.z, t0, 0.5, L * 1.2, L * 2.6 * m, HVEZDA, 1, 0.8, 0.55, 0.8, v.x, v.y, v.z)
     nahSmer(d); z.pridej(p.x, p.y, p.z, t0 + 0.04, 1.0 * (0.6 + m * 0.5), L * 0.3, L * 2.3 * m, DISK, 1, 0.68, 0.4, 0.7, d.x, d.y, d.z)
     const n = Math.round((2 + m) * [0.6, 1, 1.2][this.kvalita])
-    for (let k = 0; k < n; k++) { nahSmer(d); c.copy(p).addScaledVector(d, L * 0.24); d.multiplyScalar(L * 0.35).add(v); this.ohen(c, t0 + k * 0.05, 1.3 + Math.random() * 0.9, L * (0.45 + Math.random() * 0.3) * (0.7 + m * 0.3), d, 1.35) }
+    for (let k = 0; k < n; k++) { nahSmer(d); c.copy(p).addScaledVector(d, L * 0.24); d.multiplyScalar(L * 0.35).add(v); this.ohen(c, t0 + k * 0.05, 1.3 + Math.random() * 0.9, L * (0.45 + Math.random() * 0.3) * (0.7 + m * 0.3), d, 1.1) }
     this.jiskry(p, t0, 12 * m, L * 2.6, L * 0.014)
     this.kusy(p, v, L, t0, lod, Math.round(6 * m))
     this.blesk(p, t0, 0.7 * m, 2.2 * m, L * 4.5)
@@ -261,7 +261,7 @@ export class Boj {
     const hrac = this.fl.svazy[this.fl.svazLodi[lod]]?.strana === 'hrac'
     for (let k = 0; k < n; k++) {
       nahSmer(d); c.copy(p).addScaledVector(d, L * 0.18); d.multiplyScalar(L * (0.12 + Math.random() * 0.5)).addScaledVector(v, 0.35)
-      const o = 0.1 + Math.random() * 0.16
+      const o = 0.035 + Math.random() * 0.06
       this.ulomky.pridej(lod, c, d, L * (0.025 + Math.random() ** 2 * 0.085), t0, hrac ? o * 0.85 : o * 1.15, o, hrac ? o * 1.2 : o * 0.85, 0.5 + Math.random())
     }
   }
@@ -290,7 +290,7 @@ export class Boj {
       const p = this.fl.poloha(j, new T.Vector3()), v = this.fl.rychlostLodi(j, new T.Vector3()).multiplyScalar(0.5)
       this.fl.znic(s, i, cas + delka, true)
       this.vybuch(p, v, L, cas + delka, j, m)
-      this.zablesky.pridej(p.x, p.y, p.z, cas + delka + 0.12, 2.4, L * 0.5, L * 5.2 * m, DISK, 0.75, 0.82, 1, 0.55, nah(0.3), 1, nah(0.3))
+      this.zablesky.pridej(p.x, p.y, p.z, cas + delka + 0.12, 2.4, L * 0.5, L * 5.2 * m, DISK, 0.6, 0.78, 1, 0.6, nah(0.3), 1, nah(0.3))
       this.otres = Math.min(1, this.otres + 0.75); this.otresKde.copy(p)
     })
   }

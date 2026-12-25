@@ -3,7 +3,7 @@
  * Vše se v kroku nejdřív spočítá a teprve pak zapíše, takže pořadí svazů nikoho nezvýhodňuje.
  */
 import {
-  BOJISTE, CENA_HLADINY, DALKA, DELKA_KOLA, FORMACE, HONBA, KROK, KRYT, MORALKA, POLE, PRULOM, SKLON_CELA, STANICE, TEMPO, TORPEDO,
+  BOJISTE, CENA_HLADINY, DALKA, DELKA_KOLA, FORMACE, HONBA, KROK, KRYT, MORALKA, POLE, PRULOM, ROZPRASENI, SKLON_CELA, STANICE, TEMPO, TORPEDO,
   TRIDY, UCINNOST, VELENI_ZA_KOLO, VYSKA_HLADINY, ZASAHY, type DataFormace, type DataTridy,
 } from './data'
 import { delka, letZaKolo, orizniKam, polomerSvazu, smerVOsach } from './geometrie'
@@ -218,7 +218,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
       cil: null, sekce: -1, klid: 0, pole: false, dostal: 0, slabina: false, podelnaV: -9,
       soustredit: r.zasah === 'soustredit', rozevrit: r.zasah === 'rozevrit', tah, vzpruha: r.zasah === 'vzpruha', kryje: null,
       jeVlajka: v.vlajkova, poradi,
-      odboj: d.odboj * FORMACE[r.formace].odboj, moral: FORMACE[r.formace].drzi * (v.vlajkova ? 0.8 : 1),
+      odboj: d.odboj * FORMACE[r.formace].odboj, moral: FORMACE[r.formace].drzi * (v.vlajkova ? MORALKA.vlajkovySvaz : 1),
     }
   }
   function tabulka(s: S, co: 'palba' | 'dostava', smer: Smer): number {
@@ -517,9 +517,17 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
       const vitez = (s ?? 99) < (h ?? 99) ? 'hrac' : (h ?? 99) < (s ?? 99) ? 'souper' : v.vitez
       return { ...v, vitez, duvod: 'vlajkova' }
     }
-    const bojuje = (k: Strana) => p.svazy.some((x) => x.strana === k && x.stav === 'boj')
-    const bh = bojuje('hrac'), bs = bojuje('souper')
-    if (!bh || !bs) return { ...v, vitez: bh ? 'hrac' : bs ? 'souper' : v.vitez, duvod: 'rozprasen' }
+    // kolik trupu ještě bojuje proti tomu, s čím strana začínala
+    const sila = (k: Strana) => {
+      let ted = 0, start = 0
+      for (const x of p.svazy) if (x.strana === k) {
+        if (x.prilet === 0) start += x.lode.length * TRIDY[x.trida].trup
+        if (x.stav === 'boj') ted += x.lode.reduce((a, l) => a + (l > 0 ? 1 : 0), 0) * TRIDY[x.trida].trup
+      }
+      return ted / (start || 1)
+    }
+    const sh = sila('hrac'), ss = sila('souper')
+    if (sh < ROZPRASENI || ss < ROZPRASENI) return { ...v, vitez: sh > ss ? 'hrac' : ss > sh ? 'souper' : v.vitez, duvod: 'rozprasen' }
     return p.kolo >= p.maxKol ? v : null
   }
 }

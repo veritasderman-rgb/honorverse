@@ -1,11 +1,11 @@
 /** Soupeř a hráčův štáb. Čisté deterministické funkce: stejný stav = stejný plán. */
-import { ZASAHY } from '../jadro/data'
+import { TRIDY, ZASAHY } from '../jadro/data'
 import { orizniKam } from '../jadro/geometrie'
 import { nahoda, smichej, type Nahoda } from '../jadro/nahoda'
 import { spocti, vBoji } from '../jadro/kolo'
 import type { Obtiznost, Rozkaz, StavBitvy, Strana, Svaz, Zamer } from '../jadro/typy'
 import { hodnota, VAHY } from './sila'
-import { doktrina, domnenky, moznost, prehled, ZASAHY_ZKUS, type Povaha, type Styl } from './taktika'
+import { chut, najezd, doktrina, domnenky, moznost, prehled, ZASAHY_ZKUS, type Povaha, type Styl } from './taktika'
 
 const POVAHY: Povaha[] = ['utocny', 'opatrny', 'obchvatny']
 export const povaha = (seed: number, strana: Strana): Povaha => POVAHY[smichej(seed, strana === 'hrac' ? 311 : 733) % 3]
@@ -22,7 +22,7 @@ const VSECHNY_STYLY: Styl[] = [
   { tempo: 'utok', kridel: 3, odstup: 0.62 }, { tempo: 'sevrene', kridel: 0, odstup: 0.7 },
 ]
 
-export interface Volby { usili?: Partial<Usili>; obtiznost?: Obtiznost; povaha?: Povaha; pevne?: Rozkaz[]; /** pro měření: upraví nebo zakáže nápad */ filtr?: (r: Rozkaz, s: Svaz) => Rozkaz; vahy?: Partial<typeof VAHY> }
+export interface Volby { usili?: Partial<Usili>; obtiznost?: Obtiznost; povaha?: Povaha; pevne?: Rozkaz[]; /** pro měření: upraví nebo zakáže nápad */ filtr?: (r: Rozkaz, s: Svaz) => Rozkaz; vahy?: Partial<typeof VAHY>; zk?: string }
 /** Společné jádro soupeře i štábu: vybere styl, pak zlepšuje plán po jednom svazu na nečisto. */
 export function promysli(stav: StavBitvy, strana: Strana, o: Volby = {}): Rozkaz[] {
   const u = { ...USILI[o.obtiznost ?? stav.obtiznost], ...o.usili }, f = (x: Rozkaz) => (o.filtr ? o.filtr(x, stav.svazy.find((s) => s.id === x.svaz)!) : x)
@@ -39,8 +39,12 @@ export function promysli(stav: StavBitvy, strana: Strana, o: Volby = {}): Rozkaz
   if (!volne.length || !u.pokusu) return plan
 
   const posledni = stav.kolo >= stav.maxKol, vahy = { ...VAHY, ...o.vahy }
+  const zk = 'MP' + (o.zk ?? '')
+  const proti = strana === 'hrac' ? 'souper' : 'hrac'
+  const ciziM = zk.includes('R') ? promysli(stav, proti, { usili: { pokusu: 14, zasahy: false, chyby: 0, styly: true }, zk: '' }) : zk.includes('M') ? doktrina(prehled(stav, proti, 'utocny', domnenky(stav, proti)), VSECHNY_STYLY[zk.includes('N') ? 1 : 0]) : ciziA
+  if (zk.includes('P')) { const p2 = prehled(stav, strana, moje, ciziM); p.kde = p2.kde; plan = uprav(doktrina(p)) }
   let zbyva = u.pokusu
-  const ohodnot = (x: Rozkaz[]) => { zbyva--; return hodnota(spocti(stav, [...x, ...ciziA], { zaznam: false, odhad: true }).po, strana, posledni, vahy) }
+  const ohodnot = (x: Rozkaz[]) => { zbyva--; return hodnota(spocti(stav, [...x, ...ciziM], { zaznam: false, odhad: true }).po, strana, posledni, vahy) }
   const cenaPlanu = (x: Rozkaz[]) => x.reduce((a, y) => a + (y.zasah ? ZASAHY[y.zasah].cena : 0), 0)
   let nej = ohodnot(plan)
   // povaha má malý náskok, aby se velitelé lišili, ale zjevně lepší styl zvítězí
@@ -50,6 +54,14 @@ export function promysli(stav: StavBitvy, strana: Strana, o: Volby = {}): Rozkaz
   }
   for (let k = 0; zbyva > 0 && k < 400; k++) {
     const i = volne[k % volne.length], zkus = plan.slice()
+    if (zk.includes('S') && r() < 0.2 && volne.length > 2) {
+      const c = p.cizi[Math.floor(r() * p.cizi.length)], h = (Math.floor(r() * 3) - 1) as -1 | 0 | 1, kolik = 2 + Math.floor(r() * 2)
+      const jdou = volne.map((j) => ({ j, d: chut(p, p.moji[j], c) })).filter((q) => !(p.moji[q.j].vlajkova && r() < 0.6)).sort((a, b) => b.d - a.d).slice(0, kolik)
+      for (const q of jdou) { const s = p.moji[q.j]; zkus[q.j] = f({ ...najezd(p, s, c, (r() - 0.5) * 1.6, TRIDY[s.trida].dosah * (0.4 + r() * 0.4), s.hladina !== c.hladina && r() < 0.7 ? s.hladina : h, { formace: s.trida === 'stihaci' ? 'kuzel' : r() < 0.5 ? 'rozptyl' : 'stena' }), zasah: plan[q.j].zasah }) }
+      const v = ohodnot(zkus)
+      if (v > nej) { nej = v; plan = zkus }
+      continue
+    }
     zkus[i] = f(u.zasahy && r() < 0.25 ? sZasahem(p.moji[i].moralka, plan[i], r) : moznost(p, p.moji[i], plan[i], r))
     if (cenaPlanu(zkus) > stav.veleni[strana]) continue
     if (zkus[i].kam) zkus[i] = { ...zkus[i], kam: orizniKam(p.moji[i], zkus[i].kam!, zkus[i].formace, zkus[i].zasah) }

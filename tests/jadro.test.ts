@@ -21,7 +21,7 @@ describe('nová bitva', () => {
       expect(h.length).toBe(VELIKOSTI[velikost].sestava.length)
       expect(h.filter((v) => v.vlajkova).map((v) => v.trida)).toEqual([velikost === 'sarvatka' ? 'krizniky' : 'bitevni'])
       expect(new Set(s.svazy.map((v) => v.jmeno)).size).toBe(s.svazy.length)
-      h.forEach((v, i) => { expect(p[i].poloha[0]).toBeCloseTo(-v.poloha[0]); expect(p[i].poloha[1]).toBe(v.poloha[1]); expect(p[i].poloha[2]).toBeCloseTo(-v.poloha[2]); expect(v.poloha[2]).toBeGreaterThan(300) })
+      h.forEach((v, i) => { expect(p[i].poloha[0]).toBeCloseTo(-v.poloha[0]); expect(p[i].poloha[1]).toBe(v.poloha[1]); expect(p[i].poloha[2]).toBeCloseTo(-v.poloha[2]); expect(v.poloha[2]).toBeGreaterThan(250) })
       expect([2, 4]).toContain(s.pole.length)
       for (const a of s.pole) expect(s.pole.some((b) => Math.abs(b.poloha[0] + a.poloha[0]) < 1e-6 && Math.abs(b.poloha[2] + a.poloha[2]) < 1e-6 && b.polomer === a.polomer)).toBe(true)
       for (const a of h) for (const b of h) if (a !== b && a.hladina === b.hladina) expect(Math.hypot(a.poloha[0] - b.poloha[0], a.poloha[2] - b.poloha[2])).toBeGreaterThan(60)
@@ -247,6 +247,23 @@ describe('konec', () => {
       rozdil += (s.konec.body.hrac - s.konec.body.souper) / (s.konec.body.hrac + s.konec.body.souper)
     }
     expect(Math.abs(rozdil / 12)).toBeLessThan(0.08)
+  })
+})
+
+describe('spád', () => {
+  test('pálí se už v prvním kole a stěna zasažená shora ztratí aspoň čtvrtinu', () => {
+    for (const velikost of Object.keys(VELIKOSTI) as Velikost[]) {
+      const s = nova(velikost, 7), z = provedKolo(s, vpred(s))
+      expect(z.udalosti.some((u) => u.typ === 'palba')).toBe(true)
+      expect(z.udalosti.filter((u) => u.typ === 'ztrata').length).toBeGreaterThan(5)
+    }
+    const s = situace([{ id: 'h1', trida: 'krizniky', x: 500, z: 200, h: 1, formace: 'rozptyl' }, { id: 's1', trida: 'krizniky', x: 500, z: 0 }, ...stranou])
+    expect(ztraceno(provedKolo(s, [rozkaz(s, 'h1', { cil: 's1', postoj: 'utok' })]).po, 's1') / 30).toBeGreaterThan(0.25)
+  })
+  test('zdecimovaná flotila se rozprchne', () => {
+    const s = situace([{ id: 'h1', trida: 'krizniky', x: 500, z: 500 }, { id: 's1', trida: 'krizniky', x: -500, z: -500 }])
+    svaz(s, 's1').lode.fill(0, 0, 24)
+    expect(provedKolo(s, []).po.konec).toMatchObject({ vitez: 'hrac', duvod: 'rozprasen' })
   })
 })
 

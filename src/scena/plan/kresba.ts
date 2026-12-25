@@ -26,7 +26,7 @@ void main() {
   vec2 s = nc - na; float d = length(s); s = d > 0.001 ? s / d : vec2(0.0, 1.0);
   if (iP.z < 0.0) { na = nc + s * iP.z; pa = pc; }   // hrot: pevná délka v pixelech
   float w = mix(iP.x, iP.y, position.x);
-  vH = w * 0.5; vK = position.y * (vH + 1.0);
+  vH = w * 0.5; vK = position.y * (vH + 2.5);
   vec2 px = mix(na, nc, position.x) + vec2(-s.y, s.x) * vK;
   vec4 p = mix(pa, pc, position.x);
   gl_Position = vec4(px / pul * p.w, p.z, p.w);
@@ -40,14 +40,17 @@ uniform float cas; uniform float sila;
 varying vec4 vC; varying float vK; varying float vH; varying float vS; varying float vPer;
 void main() {
   #include <logdepthbuf_fragment>
-  float a = clamp(vH + 0.5 - abs(vK), 0.0, 1.0) * min(1.0, vH * 2.0);
+  float d = abs(vK) - vH, a = clamp(0.5 - d, 0.0, 1.0) * min(1.0, vH * 2.0);
+  float lem = (1.0 - smoothstep(0.0, 2.4, d)) * 0.5; // tmavý lem, ať je čára vidět i na světlé planetě
   if (vPer > 0.0) {
     float x = (vS - cas * 46.0) / vPer, fw = fwidth(x), f = abs(fract(x) - 0.5) * 2.0;
-    a *= mix(smoothstep(0.42 - fw, 0.42 + fw, f), 0.55, clamp(fw * 1.6 - 0.4, 0.0, 1.0));
+    float m = mix(smoothstep(0.42 - fw, 0.42 + fw, f), 0.55, clamp(fw * 1.6 - 0.4, 0.0, 1.0));
+    a *= m; lem *= m;
   }
-  a *= vC.a * sila;
-  if (a < 0.004) discard;
-  gl_FragColor = vec4(vC.rgb, a);
+  a *= vC.a * sila; lem *= vC.a * sila;
+  float ven = a + lem * (1.0 - a);
+  if (ven < 0.004) discard;
+  gl_FragColor = vec4(vC.rgb * a / ven, ven);
   #include <colorspace_fragment>
 }`
 
@@ -154,7 +157,7 @@ void main() {
 const ROVINA_F = /* glsl */`
 #include <common>
 #include <logdepthbuf_pars_fragment>
-uniform vec3 barva; uniform vec3 dosah; uniform vec3 barvaDosahu; uniform float jas; uniform float mez;
+uniform vec3 barva; uniform vec3 dosah; uniform vec3 ohnisko; uniform vec3 barvaDosahu; uniform float jas; uniform float mez;
 varying vec2 vM;
 void main() {
   #include <logdepthbuf_fragment>
@@ -163,12 +166,16 @@ void main() {
   vec2 l = (1.0 - clamp(g - 0.1, 0.0, 1.0)) * (1.0 - smoothstep(12.0, 48.0, fw));
   float cara = max(l.x, l.y);
   vec2 k = abs(vM) / mez; float okraj = max(k.x, k.y);
-  float a = (0.010 + cara * 0.085) * mix(0.35, 1.0, smoothstep(1.0, 0.55, okraj)) * jas;
+  float a = (0.006 + cara * 0.085) * smoothstep(1.0, 0.6, okraj) * jas;
   vec3 c = barva;
+  if (ohnisko.z > 0.0) { // hladina vybraného svazu: měkká skvrna kolem něj, nic přes celou obrazovku
+    float o = 1.0 - smoothstep(0.35, 1.0, length(vM - ohnisko.xy) / ohnisko.z);
+    a += o * (0.055 + cara * 0.14);
+  }
   if (dosah.z > 0.0) {
     float d = length(vM - dosah.xy) / dosah.z;
     float uv = 1.0 - smoothstep(0.985, 1.0, d);
-    a += uv * (0.030 + 0.05 * d * d * d + cara * 0.12);
+    a += uv * (0.060 + 0.10 * d * d * d + cara * 0.10);
     c = mix(c, barvaDosahu, uv * 0.8);
   }
   if (a < 0.003) discard;
@@ -186,19 +193,39 @@ export class Roviny {
     this.mat = [-1, 0, 1].map((h) => {
       const m = new T.ShaderMaterial({
         vertexShader: ROVINA_V, fragmentShader: ROVINA_F, transparent: true, depthWrite: false, side: T.DoubleSide, toneMapped: false,
-        uniforms: { barva: { value: new T.Color(0x7fb8e6) }, barvaDosahu: { value: new T.Color(0x49b0ff) }, dosah: { value: new T.Vector3() }, jas: { value: 1 }, mez: { value: mez } },
+        uniforms: { barva: { value: new T.Color(0x7fb8e6) }, barvaDosahu: { value: new T.Color(0x49b0ff) }, dosah: { value: new T.Vector3() }, ohnisko: { value: new T.Vector3() }, jas: { value: 1 }, mez: { value: mez } },
       })
       const o = new T.Mesh(this.geo, m); o.position.y = h * vyska; o.renderOrder = 40 + h; this.skupina.add(o)
       return m
     })
   }
-  nastav(vybrana: number | null, dosah: { x: number; z: number; r: number } | null) {
+  nastav(vybrana: number | null, dosah: { x: number; z: number; r: number } | null, ohnisko: { x: number; z: number; r: number } | null) {
     this.mat.forEach((m, i) => {
       const h = i - 1
-      m.uniforms.jas.value = vybrana === null ? (h === 0 ? 1.1 : 0.5) : h === vybrana ? 1.7 : 0.35
+      m.uniforms.jas.value = h === 0 ? 0.85 : 0.12
       if (dosah && h === vybrana) (m.uniforms.dosah.value as T.Vector3).set(dosah.x, dosah.z, dosah.r)
       else (m.uniforms.dosah.value as T.Vector3).z = 0
+      if (ohnisko && h === vybrana) (m.uniforms.ohnisko.value as T.Vector3).set(ohnisko.x, ohnisko.z, ohnisko.r)
+      else (m.uniforms.ohnisko.value as T.Vector3).z = 0
     })
   }
   znicit() { this.geo.dispose(); for (const m of this.mat) m.dispose() }
+}
+
+/** Ztlumí oblohu a planetu za bojištěm, lodě nechá být: průhledná deska postavená až za ním. */
+export class Zatemneni {
+  readonly sit: T.Mesh
+  private geo = new T.PlaneGeometry(2, 2)
+  private mat: T.ShaderMaterial
+  constructor() {
+    this.mat = new T.ShaderMaterial({
+      transparent: true, depthWrite: false, toneMapped: false, uniforms: { sila: { value: 0 }, dal: { value: 3000 } },
+      vertexShader: 'uniform float dal; void main(){ vec4 p = projectionMatrix * vec4(0., 0., -dal, 1.); gl_Position = vec4(position.xy * p.w, p.z, p.w); }',
+      fragmentShader: 'uniform float sila; void main(){ gl_FragColor = vec4(0.003, 0.006, 0.014, sila); }',
+    })
+    this.sit = new T.Mesh(this.geo, this.mat); this.sit.frustumCulled = false; this.sit.renderOrder = -5
+  }
+  nastav(dal: number, dt: number) { this.mat.uniforms.dal.value = dal; const s = this.mat.uniforms.sila; s.value += (0.6 - s.value) * (1 - Math.exp(-dt * 5)) }
+  zhasni() { this.mat.uniforms.sila.value = 0 }
+  znicit() { this.geo.dispose(); this.mat.dispose() }
 }

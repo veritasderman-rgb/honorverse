@@ -35,6 +35,8 @@ interface Vrak { svaz: SvazScena; lod: number; rez: number; p: T.Vector3; v: T.V
 const v1 = new T.Vector3(), v2 = new T.Vector3(), q1 = new T.Quaternion(), m4 = new T.Matrix4(), koule = new T.Sphere()
 const PRAH = [230, 62, 17]                  // px délky lodi pro LOD0, 1, 2; pod BOD jen světlo
 const BOD = 3.2
+/** velké lodě stojí těsněji, zvětšují se méně, aby se neprotnuly */
+const ZVETSENI: Record<Trida, number> = { stihaci: 1, fregaty: 0.95, torpedovci: 0.95, krizniky: 0.8, bitevni: 0.45 }
 const STROP = [[2, 34, 260], [4, 70, 460], [7, 110, 760]] as const   // podle kvality: nejvýš lodí v LOD0, 1, 2
 
 export class Flotila {
@@ -50,6 +52,8 @@ export class Flotila {
   onPrilet: ((s: SvazScena) => void) | null = null
   /** přídavný tah motorů (v menu flotila letí) */
   tah = 0
+  /** přidá další svítící čáry (majáky stanice) */
+  navic: ((z: Cary) => void) | null = null
   svazLodi = new Uint16Array(0)
   vraky: Vrak[] = []
   private davky = new Map<string, Davka[]>()
@@ -321,6 +325,7 @@ export class Flotila {
     this.vzorek.fill(0)
     for (const s of this.svazy) {
       if (s.vid <= 0.001) continue
+      const zvM = 1 + (this.zvetseni - 1) * ZVETSENI[s.trida]
       const davky = this.davky.get(s.trida + s.strana), hrac = s.strana === 'hrac'
       const cr = hrac ? 0.42 : 1.0, cg = hrac ? 0.78 : 0.42, cb = hrac ? 1.0 : 0.2
       // protažení při skoku do prostoru a z něj
@@ -332,7 +337,7 @@ export class Flotila {
         koule.center.set(x, y, z); koule.radius = s.delka * 0.9 * prot
         if (!this.frustum.intersectsSphere(koule)) continue
         const vz = Math.hypot(x - kx, y - ky, z - kz)
-        const zv = 1 + (this.zvetseni - 1) * Math.min(1, Math.max(0, (vz - 350) / 900))
+        const zv = 1 + (zvM - 1) * Math.min(1, Math.max(0, (vz - 220) / 1080))
         const px = (s.delka * zv / Math.max(1, vz)) * naPx, k4 = j * 4
         const qx = Q[k4], qy = Q[k4 + 1], qz = Q[k4 + 2], qw = Q[k4 + 3], M = s.delka * zv * zm
         // příď = −z otočené kvaternionem
@@ -370,7 +375,7 @@ export class Flotila {
       const d = davky[l], a = d.misto(), D = d.data, st = cas - w.t0
       D[a] = w.p.x; D[a + 1] = w.p.y; D[a + 2] = w.p.z; D[a + 3] = w.meritko
       D[a + 4] = w.q.x; D[a + 5] = w.q.y; D[a + 6] = w.q.z; D[a + 7] = w.q.w
-      D[a + 8] = 1; D[a + 9] = 0.12 + 0.88 * Math.exp(-st * 0.22); D[a + 10] = w.rez; D[a + 11] = this.S[w.svaz.start + w.lod]
+      D[a + 8] = 1; D[a + 9] = 0.05 + 0.95 * Math.exp(-st * 0.35); D[a + 10] = w.rez; D[a + 11] = this.S[w.svaz.start + w.lod]
       D[a + 12] = 1; D[a + 13] = 0; D[a + 14] = 0; D[a + 15] = 0
     }
     // prahy se samy posouvají, aby počet podrobných lodí nepřerostl strop
@@ -379,6 +384,7 @@ export class Flotila {
       else if (this.vzorek[l] < strop[l] * 0.8 && this.prah[l] > PRAH[l]) this.prah[l] = Math.max(PRAH[l], this.prah[l] * 0.97)
     }
     for (const d of this.davky.values()) for (const l of d) l.hotovo()
+    this.navic?.(this.zare)
     this.zare.hotovo()
   }
 

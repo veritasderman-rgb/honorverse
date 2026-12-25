@@ -7,6 +7,7 @@ import { BARVA, type Sdilene } from '../sdilene'
 import { Davka, materialLodi } from '../lode/material'
 import { sjednot, zKusu, type Modely } from '../lode/modely'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import type { Cary } from '../boj/cary'
 import { OHEN, type Zablesky } from '../boj/zablesky'
 
 interface Dil { jmeno: string; davka: [Davka, Davka]; stred: T.Vector3; sekce: number }
@@ -25,7 +26,7 @@ export class Stanice3D {
   private hori = 0
   private v = new T.Vector3()
   constructor(sd: Sdilene, sumTex: T.Texture, private modely: Modely) {
-    this.mat = materialLodi(sd, BARVA.nikdo, sumTex, { nadech: 0.12, okraj: 0.42 })
+    this.mat = materialLodi(sd, BARVA.nikdo, sumTex, { nadech: 0.16, okraj: 0.5, jas: 0.36, svetla: 0.3 })
     this.mat.uniforms.uStrana.value = this.barva
   }
   async nastav(st: StavBitvy) {
@@ -123,6 +124,17 @@ export class Stanice3D {
         const d = this.dilSekce(i)
         if (d) { const q = this.v.copy(d.stred).add(this.stred), r = 3 + Math.random() * 7 * (1.2 - s.je); z.pridej(q.x + (Math.random() - 0.5) * 18, q.y + (Math.random() - 0.5) * 18, q.z + (Math.random() - 0.5) * 18, cas, 1.4 + Math.random(), r * 0.3, r, OHEN, 1, 0.85, 0.7, 0.9, 0, 3, 0) }
       }
+    }
+  }
+  /** Majáky v barvě držitele, blikají dokola. */
+  majaky(z: Cary, cas: number) {
+    if (!this.skupina.visible) return
+    const b = this.barva, n = this.dily.length
+    for (let i = 0; i < n; i++) {
+      const d = this.dily[i], s = d.sekce >= 0 ? this.sekce[d.sekce] : null
+      if (!s || s.je <= 0.001) continue
+      const p = this.v.copy(d.stred).multiplyScalar(1.14).add(this.stred), a = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(cas * 2.2 - i * 0.8), 6)
+      z.pridej(p.x, p.y + 9, p.z, p.x, p.y + 9.1, p.z, 7.5, b.r, b.g, b.b, a)
     }
   }
   viditelna(a: boolean) { this.skupina.visible = a }

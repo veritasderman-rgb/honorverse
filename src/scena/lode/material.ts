@@ -4,15 +4,15 @@ import { GLSL_BLESKY, GLSL_KONEC, GLSL_KVAT, GLSL_SVETLO, type Sdilene } from '.
 /** Plovoucích čísel na instanci: iA poloha+měřítko, iQ natočení, iS poškození/žár/řez/semínko, iT protažení/tah/-/- */
 export const KROK_INSTANCE = 16
 
-export function materialLodi(sd: Sdilene, barva: number, sum: T.Texture, o: { nadech?: number; okraj?: number } = {}): T.ShaderMaterial {
+export function materialLodi(sd: Sdilene, barva: number, sum: T.Texture, o: { nadech?: number; okraj?: number; jas?: number; svetla?: number } = {}): T.ShaderMaterial {
   return new T.ShaderMaterial({
     uniforms: {
       ...sd, uSum: { value: sum }, uStrana: { value: new T.Color(barva) },
-      uNadech: { value: o.nadech ?? 0.36 }, uOkraj: { value: o.okraj ?? 0.5 },
+      uNadech: { value: o.nadech ?? 0.52 }, uOkraj: { value: o.okraj ?? 1.15 }, uJas: { value: o.jas ?? 1 }, uSvetla: { value: o.svetla ?? 0 },
     },
     vertexShader: /* glsl */ `
 attribute vec4 barva, iA, iQ, iS, iT;
-varying vec3 vN, vW, vBl, vL; varying vec4 vB; varying vec4 vS;
+varying vec3 vN, vW, vBl, vL; varying vec4 vB; varying vec4 vS; varying float vO;
 ${GLSL_KVAT}${GLSL_BLESKY}
 void main(){
   vec3 p = position; float rez = 1.;
@@ -24,11 +24,12 @@ void main(){
   vec3 w = otoc(iQ, p*iA.w) + iA.xyz;
   vN = otoc(iQ, normal); vW = w; vB = barva; vS = vec4(iS.xy, rez, iS.w);
   vBl = blesky(w, vN);
+  vO = mix(.34, 1., smoothstep(5., 42., distance(cameraPosition, iA.xyz)/max(iA.w,.01)));   // zblízka jemný obrys, v dálce výrazný
   gl_Position = projectionMatrix*viewMatrix*vec4(w,1.);
 }`,
     fragmentShader: /* glsl */ `
-uniform sampler2D uSum; uniform vec3 uStrana; uniform float uNadech, uOkraj, uCas;
-varying vec3 vN, vW, vBl, vL; varying vec4 vB; varying vec4 vS;
+uniform sampler2D uSum; uniform vec3 uStrana; uniform float uNadech, uOkraj, uCas, uJas, uSvetla;
+varying vec3 vN, vW, vBl, vL; varying vec4 vB; varying vec4 vS; varying float vO;
 ${GLSL_SVETLO}
 void main(){
   vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
@@ -38,19 +39,19 @@ void main(){
   vec3 b = vB.rgb;
   float jas = dot(b, vec3(.3,.55,.15));
   b = mix(b, uStrana*(jas*1.05+.05), uNadech);
-  b *= .84 + .32*s.g;
+  b *= (.46 + .26*s.g)*uJas;
   b *= 1. - .82*spal;
   vec3 c = b*(svetlo(N) + vBl);
   vec3 H = normalize(V + uSlunce);
   float les = pow(max(dot(N,H),0.), 38.)*(1.-spal);
-  c += uSlunceBarva*les*.32*(.3+jas);
-  float okraj = pow(1. - max(dot(N,V),0.), 2.6);
-  c += uStrana*okraj*uOkraj*(1.-.75*spal);
+  c += uSlunceBarva*les*.32*(.3+jas)*uJas;
+  float okraj = pow(1. - max(dot(N,V),0.), 2.2);
+  c += uStrana*okraj*uOkraj*vO*(1.-.75*spal);
   float zivy = 1. - smoothstep(.55,1.,pos)*(.55+.45*step(.45, fract(sin(floor(uCas*9.)+vS.w*91.)*43758.5)));
-  c = mix(c, vB.rgb*2.3*max(zivy,0.), vB.a*step(pos,.985));          // okna a motory
-  float zhave = smoothstep(.10,.0, vS.z) + smoothstep(.5,.62,s.b)*smoothstep(.35,.9,pos)*.55;
-  c += vec3(2.6,.72,.16)*zhave*vS.y;                                 // žhavé hrany a trhliny
-  c += vec3(1.,.62,.35)*max(vS.y-1.,0.);                             // záblesk zásahu
+  c = mix(c, mix(vB.rgb, uStrana*1.25, uSvetla)*2.3*max(zivy,0.), vB.a*step(pos,.985));          // okna a motory
+  float zhave = smoothstep(.055,.0, vS.z)*smoothstep(.25,.7,s.r) + smoothstep(.5,.62,s.b)*smoothstep(.35,.9,pos)*.55;
+  c += vec3(1.9,.48,.09)*(.35+s.g)*zhave*min(vS.y,1.2);                                 // žhavé hrany a trhliny
+  c += vec3(2.6,1.25,.5)*max(vS.y-1.,0.)*smoothstep(.5,.72,s.r);                             // záblesk zásahu
   gl_FragColor = vec4(c, 1.);
   ${GLSL_KONEC}
 }`,

@@ -6,7 +6,7 @@ import type { Formace, Hladina, Rozkaz, Smer, Svaz, Trida, Vec3 } from '../../ja
 import { mistaFormace, polomerFormace } from '../lode/formace'
 import type { Jeviste, PlanVrstva, PlanZobrazeni, UdalostSceny } from '../smlouva'
 import { Rizeni, UZKY } from './kamera'
-import { Cary, CERVENA, LED, MODRA, Plochy, Roviny, SEDA, ZELENA, ZLATA, type Barva } from './kresba'
+import { Cary, CERVENA, LED, MODRA, Plochy, Roviny, SEDA, Zatemneni, ZELENA, ZLATA, type Barva } from './kresba'
 import { Stitky, type Stitek } from './stitky'
 import { pripojVstup } from './vstup'
 
@@ -50,8 +50,8 @@ class Osy {
 export function vytvorPlan(j: Jeviste): PlanVrstva {
   const { kamera, platno } = j
   const skupina = new T.Group(); skupina.name = 'plan'; skupina.visible = false
-  const cary = new Cary(), plochy = new Plochy(), roviny = new Roviny(BOJISTE, VYSKA_HLADINY)
-  skupina.add(roviny.skupina, plochy.sit, cary.skupina); j.scena.add(skupina)
+  const cary = new Cary(), plochy = new Plochy(), roviny = new Roviny(BOJISTE, VYSKA_HLADINY), tma = new Zatemneni()
+  skupina.add(tma.sit, roviny.skupina, plochy.sit, cary.skupina); j.scena.add(skupina)
   const stitky = new Stitky(platno.parentElement ?? document.body); stitky.ukaz(false)
   const rizeni = new Rizeni(kamera)
   const posluchaci = new Set<(u: UdalostSceny) => void>()
@@ -71,6 +71,8 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
   let cekaEmise = false, emise = 0, emiseTrva = 0
   const kresleno = new Map<string, { x: number; y: number; z: number; r: number }>()
 
+  const zBoku = () => Math.abs(rizeni.je.sklon) < 0.2
+
   // ---------- velikost a volná plocha ----------
   let uzka = false // telefon: štítky bez jmen, menší hroty
   const zmer = () => {
@@ -79,7 +81,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     rizeni.sirka = w; rizeni.vyska = h
     const nizka = h < 500
     uzka = w < 700 || nizka
-    rizeni.okraje = { nahore: nizka ? 46 : 62, dole: nizka ? Math.min(166, h * 0.5) : w < 700 ? 238 : 198, bok: uzka ? 10 : 24 }
+    rizeni.okraje = { nahore: nizka ? 44 : 50, dole: nizka ? Math.min(166, h * 0.5) : w < 700 ? 244 : 194, bok: uzka ? 10 : 24 }
     cary.rozliseni.value.set(w, h); cary.hroty = uzka ? 0.76 : 1
     spinavy = true
   }
@@ -158,12 +160,14 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
   // ---------- stavba kresby ----------
   const osy = new Osy(), A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3()
   const seznam: Stitek[] = []
-  const popis = (klic: string, html: string, trida: string, p: T.Vector3, dulezitost: number, polomer = 0, drobny = false) =>
-    seznam.push({ klic, html, trida, bod: p.clone(), polomer, dulezitost, drobny })
+  const popis = (klic: string, html: string, trida: string, p: T.Vector3, dulezitost: number, polomer = 0, drobny = false, prvni = 0) =>
+    seznam.push({ klic, html, trida, bod: p.clone(), polomer, dulezitost, drobny, prvni })
 
   /** Duch formace: každá loď jako čárka mířící vpřed. */
   function duch(s: Svaz, f: Formace, p: T.Vector3, celo: T.Vector3, c: Barva, alfa: number, strop: number) {
-    const d = TRIDY[s.trida], m = mistaFormace(f, s.lode.length, d.rozestup), krok = Math.max(1, Math.ceil(s.lode.length / strop)), pul = Math.max(d.delka, d.rozestup * 0.55) * 0.5
+    const d = TRIDY[s.trida], m = mistaFormace(f, s.lode.length, d.rozestup), krok = Math.max(1, Math.ceil(s.lode.length / strop))
+    // lodě ve scéně s dálkou rostou, duch roste stejně
+    const pul = d.delka * 0.5 * (1 + (ZVETSENI - 1) * T.MathUtils.clamp((kamera.position.distanceTo(p) - 350) / 900, 0, 1))
     osy.z(celo)
     const { r, u, f: v } = osy
     for (let i = 0; i < s.lode.length; i += krok) {
@@ -238,19 +242,13 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     const kryty = my && koho(my)
     const hladina: Hladina | null = my ? kryty ? (Math.round(konecLetu(my).p.y / VYSKA_HLADINY) as Hladina) : kam?.hladina ?? my.hladina : null
 
-    // hladiny: okraje, ať jsou vidět i přesně z boku
-    for (const h of [-1, 0, 1] as Hladina[]) {
-      const y = h * VYSKA_HLADINY, zde = h === hladina, a = zde ? 0.55 : h === 0 ? 0.24 : 0.13, m = BOJISTE
-      const c = zde ? ZLATA : SEDA, w = zde ? 1.5 : 1
-      cary.usek(-m, y, -m, m, y, -m, c, a, w); cary.usek(m, y, -m, m, y, m, c, a, w); cary.usek(m, y, m, -m, y, m, c, a, w); cary.usek(-m, y, m, -m, y, -m, c, a, w)
-      const roh = Math.cos(rizeni.je.az) >= 0 ? 1 : -1, bokem = Math.abs(Math.sin(rizeni.je.az)) > 0.6
-      popis('hl' + h, JMENA_HLADIN[String(h)], 'vp-t' + (zde ? ' vyb' : ''), A.set(-m * roh, y, bokem ? m * Math.sign(Math.sin(rizeni.je.az) || 1) : m * roh), 5, 0, true)
+    // z boku jsou roviny jen čáry, proto jim tam nakreslí okraj a jméno; jinak hladinu ukazuje výplň kolem svazu
+    if (zBoku()) for (const h of [-1, 0, 1] as Hladina[]) {
+      const y = h * VYSKA_HLADINY, zde = h === hladina, a = zde ? 0.7 : 0.35, m = BOJISTE, c = zde ? LED : SEDA
+      cary.usek(-m, y, -m, m, y, -m, c, a, 1.1); cary.usek(m, y, -m, m, y, m, c, a, 1.1); cary.usek(m, y, m, -m, y, m, c, a, 1.1); cary.usek(-m, y, m, -m, y, -m, c, a, 1.1)
+      popis('hl' + h, JMENA_HLADIN[String(h)], 'vp-t' + (zde ? ' vyb' : ''), A.set(m * Math.sign(Math.sin(rizeni.je.az) || 1), y, m * 0.99), 5, 0, true)
     }
-    for (const p of stav.pole) {
-      const [x, y, z] = p.poloha
-      cary.kruh(x, y, z, p.polomer, SEDA, 0.3, 1, 32)
-      if (my && !uzka) popis('p' + p.id, 'kryt', 'vp-t', A.set(x, y, z), 2, 0, true)
-    }
+    for (const p of stav.pole) cary.kruh(p.poloha[0], p.poloha[1], p.poloha[2], p.polomer, SEDA, 0.35, 1, 32)
 
     // dosah letu ve zvolené hladině
     let dosah: { x: number; z: number; r: number } | null = null
@@ -258,7 +256,10 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
       dosah = { x: my.poloha[0], z: my.poloha[2], r: Math.max(0.1, dosahLetu(my, r?.formace ?? my.formace, r?.zasah ?? null, hladina!)) }
       cary.kruh(dosah.x, hladina! * VYSKA_HLADINY, dosah.z, dosah.r, MODRA, tah ? 0.95 : 0.6, tah ? 2 : 1.5, 72, BOJISTE)
     }
-    roviny.nastav(hladina, dosah)
+    const kon = my && konecLetu(my).p
+    roviny.nastav(hladina, dosah, kon && { x: kon.x, z: kon.z, r: 330 })
+    const vPoli = my && kon && stav.pole.find((p) => Math.hypot(kon.x - p.poloha[0], kon.y - p.poloha[1], kon.z - p.poloha[2]) < p.polomer)
+    if (vPoli && kon) popis('kryt', 'v krytu asteroidů', 'vp-c vp-nic', kon, 60, 30)
 
     const zameryPodle = new Map(plan.zamery.map((z) => [z.svaz, z]))
     const cilId = my ? r?.cil ?? plan.odhady[my.id]?.zasahnu?.na ?? null : null
@@ -368,7 +369,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
         const zde = h === (kam?.hladina ?? s.hladina)
         const dojde = dosahLetu(s, f, r?.zasah ?? null, h) > 0
         cary.kruh(z.x, h * V, z.z, zde ? 14 : 17, dojde ? ZLATA : SEDA, zde ? 1 : 0.85, zde ? 3 : 2, 24)
-        if (!zde && plan!.rezim === 'pohyb') popis('th' + h, `${h > (kam?.hladina ?? s.hladina) ? '▲' : '▼'} ${JMENA_HLADIN[String(h)]}`, 'vp-c vp-zlato', A.set(z.x, h * V, z.z), 96, 16)
+        if (!zde && plan!.rezim === 'pohyb') popis('th' + h, `${h > (kam?.hladina ?? s.hladina) ? '▲' : '▼'} ${JMENA_HLADIN[String(h)]}`, 'vp-c vp-zlato', A.set(z.x, h * V, z.z), 96, 16, false, 2)
       }
     }
 
@@ -377,9 +378,8 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     for (const h of [-1, 0, 1]) {
       const dy = h * V - z.y, q = d.dosah * d.dosah - dy * dy, doma = Math.abs(dy) < 5
       if (q <= 900 || (!doma && Math.abs((t?.p.y ?? z.y) - h * V) > 60)) continue
-      cary.kruh(z.x, h * V, z.z, Math.sqrt(q), LED, doma ? 0.75 : 0.4, doma ? 1.5 : 1, 72, 0, doma ? (u) => (Math.cos(u - uhel) > 0.55 ? 1 : 0.28) : undefined)
+      cary.kruh(z.x, h * V, z.z, Math.sqrt(q), LED, doma ? 0.7 : 0.2, doma ? 1.5 : 1, 72, 0, doma ? (u) => (Math.cos(u - uhel) > 0.55 ? 1 : 0.28) : undefined)
     }
-    if (!uzka) popis('dostrel', 'dostřel', 'vp-t', A.set(z.x + celo.x * d.dosah, z.y, z.z + celo.z * d.dosah), 4, 0, true)
 
     // krytí
     if (kryty) {
@@ -399,8 +399,17 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
         if (smer && t.svaz && dobre) slabeStrany(t.svaz, t.p, t.svaz.celo, fc!, ZELENA, 'zs', 'vp-dobre', smer, false)
         popis('palba', smer ? `${JMENA_SMERU[smer]} ${krat(nas)}` : 'v dostřelu', 'vp-c ' + (dobre ? 'vp-dobre' : 'vp-nic'), B.lerpVectors(z, t.p, 0.56), 90, 4)
       } else {
-        usecka(z, A, SEDA, 0.7, 1.6, 0.7); usecka(A, t.p, SEDA, 0.55, 1.2, 0.4, 14)
-        popis('palba', r?.zasah === 'plnyTah' ? 'plný tah: nepálí' : 'mimo dostřel', 'vp-c vp-nic', B.lerpVectors(z, t.p, 0.56), 90, 4)
+        // plná čára končí na dostřelu příčkou, dál už jen tečky
+        usecka(z, A, SEDA, 0.8, 1.8, 0.8); usecka(A, t.p, SEDA, 0.5, 1.2, 0.3, 14)
+        cary.kruh(A.x, A.y, A.z, 9, CERVENA, 0.9, 2, 16)
+        popis('palba', r?.zasah === 'plnyTah' ? 'plný tah: nepálí' : 'mimo dostřel', 'vp-t vp-zle', A, 40, 0, true, 1)
+        // na zvolený cíl nedosáhne: ukaž, koho trefí místo něj
+        const jiny = o?.vDosahu && o.zasahnu && o.zasahnu.na !== cilId ? cilPalby(o.zasahnu.na) : null
+        if (jiny?.svaz) {
+          const n = FORMACE[planFormace(jiny.svaz)].dostava[o!.zasahnu!.smer], b = n >= SLABA
+          usecka(z, jiny.p, b ? ZELENA : SEDA, 0.4, 1.8, 0.9); cary.hrot(z, jiny.p, b ? ZELENA : SEDA, 1, 13)
+          popis('palba2', `${JMENA_SMERU[o!.zasahnu!.smer]} ${krat(n)}`, 'vp-c ' + (b ? 'vp-dobre' : 'vp-nic'), B.lerpVectors(z, jiny.p, 0.56), 88, 4)
+        }
       }
     }
     // odkud to schytám
@@ -458,7 +467,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
   /** Bod v bojišti pod prstem. Z boku se táhne ve svislé rovině, takže výška jde rovnou za prstem. */
   function bodPod(x: number, y: number, s: Svaz, hladina: Hladina): Kam {
     mys.set((x / rizeni.sirka) * 2 - 1, 1 - (y / rizeni.vyska) * 2); paprsek.setFromCamera(mys, kamera)
-    const zboku = Math.abs(rizeni.je.sklon) < 0.2, k = kamLeti(s) ?? vBode(s)
+    const zboku = zBoku(), k = kamLeti(s) ?? vBode(s)
     if (zboku) {
       rovina.setFromNormalAndCoplanarPoint(A.set(Math.sin(rizeni.je.az), 0, Math.cos(rizeni.je.az)), B.set(k.x, 0, k.z))
       const q = paprsek.ray.intersectPlane(rovina, C)
@@ -611,12 +620,12 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
   }
 
   // ---------- kamera ----------
-  const koule = () => (plan ? plan.stav.svazy.filter(naScene).map((s) => { const k = kde(s); return { p: k.p.clone(), r: Math.min(k.r, 170) + 24 } }) : [])
+  const koule = () => (plan ? plan.stav.svazy.filter(naScene).map((s) => { const k = kde(s); return { p: k.p.clone(), r: Math.min(k.r, 170) * 0.7 } }) : [])
   const jeVysoky = () => rizeni.sirka < rizeni.vyska
   function pohled(druh: 'prehled' | 'zboku' | 'shora', hned = false) {
     if (!plan) { cekaPohled = druh; return }
     cekaPohled = null
-    const [az, sklon] = druh === 'prehled' ? (jeVysoky() ? [0.16, 0.8] : [0.6, 0.52]) : druh === 'zboku' ? [Math.PI / 2, 0] : [0, MAX_SHORA]
+    const [az, sklon] = druh === 'prehled' ? (jeVysoky() ? [0.1, 0.92] : [0.34, 0.4]) : druh === 'zboku' ? [Math.PI / 2, 0] : [0, MAX_SHORA]
     let k = koule()
     const my = vybrany()
     if (druh === 'zboku' && my && jeVysoky()) { // na úzkém displeji jen okolí vybraného svazu, jinak by hladiny splynuly
@@ -649,7 +658,8 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
       const { p, r } = kde(s)
       if (Math.abs(p.x - o.x) + Math.abs(p.y - o.y) + Math.abs(p.z - o.z) + Math.abs(r - o.r) > 1.5) { spinavy = true; break }
     }
-    const ctvrt = Math.round(rizeni.je.az * 4)
+    tma.nastav(rizeni.je.vzdal + 1500, dt)
+    const ctvrt = Math.round(rizeni.je.az * 4) + (zBoku() ? 0.5 : 0) + 1000 * Math.round(Math.log2(rizeni.je.vzdal) * 5)
     if (ctvrt !== minulyAz) { minulyAz = ctvrt; spinavy = true }
     if (spinavy) postav()
     kamera.updateMatrixWorld()
@@ -670,7 +680,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     ukazat(p) {
       plan = p; spinavy = true; docasne.clear()
       skupina.visible = !!p; stitky.ukaz(!!p)
-      if (!p) { tah = null; najety = null; zkoumany = null; cekaEmise = false; kresleno.clear(); return }
+      if (!p) { tah = null; najety = null; zkoumany = null; cekaEmise = false; kresleno.clear(); tma.zhasni(); return }
       if (tah && !velim(svaz(tah.svaz))) tah = null
       if (zkoumany && !svaz(zkoumany)) zkoumany = null
       if (!rucne) zapni(true)
@@ -683,8 +693,10 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     ovladani(ano) { rucne = true; zapni(ano) },
     znicit() {
       odpojSnimek(); odpojVstup(); hlidac.disconnect(); posluchaci.clear()
-      j.scena.remove(skupina); cary.znicit(); plochy.znicit(); roviny.znicit(); stitky.znicit(); platno.style.cursor = ''; plan = null
+      j.scena.remove(skupina); cary.znicit(); plochy.znicit(); roviny.znicit(); tma.znicit(); stitky.znicit(); platno.style.cursor = ''; plan = null
     },
   }
 }
+/** Největší zvětšení vzdálených lodí ve scéně (lode/flotila.ts, zvetseni). */
+const ZVETSENI = 2.5
 const MIN_POLO = new T.Vector3(24, 24, 24), MAX_SHORA = 1.53

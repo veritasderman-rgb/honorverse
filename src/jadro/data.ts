@@ -30,7 +30,7 @@ export const TRIDY: Record<Trida, DataTridy> = {
 }
 
 /** ---- Tempo a pravidla boje ---- */
-export const TEMPO = 0.15                   // společný násobek veškerého poškození
+export const TEMPO = 0.13                   // společný násobek veškerého poškození
 export const VAHA_VYSKY = 1.8              // jak snadno se rána z jiné hladiny počítá jako shora/zdola (zhruba do 290 vodorovně)
 export const SKLON_CELA = 0.15             // jak moc se čelo naklání k cíli v jiné hladině
 export const CENA_HLADINY = 0.35           // díl letu, který spolkne změna o jednu hladinu
@@ -40,14 +40,17 @@ export const KRYT = { dosah: 170, podil: 0.35 }    // kryjící svaz přebírá 
 export const TORPEDO = { rychlost: 85, odpor: 2.7 }
 export const HONBA = 1.8                   // stíhači proti utíkajícím
 export const PRULOM = { dosah: 170, moralka: 1.6 } // kužel zblízka, morálka za sekundu
-export const MORALKA = { start: 90, ztraty: 165, slabina: 1.5, drzet: 0.75, soused: 10, vlajkova: 25, stanice: 1.0, uVlajky: 0.6, klid: 0.5 }
-export const STANICE = { polomer: 180, tempo: 5, dosah: 340, sila: 30, oprava: 0.008, posily: 2, posilyDil: 0.5, body: 0.1 }
+export const MORALKA = { start: 90, ztraty: 165, slabina: 1.5, drzet: 0.75, soused: 10, vlajkova: 25, vlajkovySvaz: 0.6, stanice: 0.7, uVlajky: 0.6, klid: 0.5 }
+export const STANICE = { polomer: 180, tempo: 3.5, dosah: 340, sila: 18, oprava: 0.005, posily: 2, posilyDil: 0.5, body: 0.1 }
+
+/** Flotila, které v boji zbývá méně než tenhle díl původního trupu, se rozprchne a bitva končí. */
+export const ROZPRASENI = 0.25
 
 /** útočník → cíl */
 export const UCINNOST: Record<Trida, Record<Trida, number>> = {
   stihaci:    { stihaci: 1.0, fregaty: 0.6, torpedovci: 2.0, krizniky: 0.6, bitevni: 0.45 },
   fregaty:    { stihaci: 2.4, fregaty: 1.0, torpedovci: 1.3, krizniky: 0.5, bitevni: 0.25 },
-  torpedovci: { stihaci: 0.1, fregaty: 0.6, torpedovci: 0.7, krizniky: 1.4, bitevni: 2.4 },
+  torpedovci: { stihaci: 0.1, fregaty: 0.6, torpedovci: 0.7, krizniky: 1.4, bitevni: 2.1 },
   krizniky:   { stihaci: 0.4, fregaty: 1.1, torpedovci: 1.2, krizniky: 1.0, bitevni: 0.8 },
   bitevni:    { stihaci: 0.15, fregaty: 0.8, torpedovci: 0.8, krizniky: 1.3, bitevni: 1.0 },
 }
