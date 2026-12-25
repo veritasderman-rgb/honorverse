@@ -1,11 +1,13 @@
-/** Portrét nebo monogram. */
+/** Portrét, kreslená podobizna, a teprve když není nic, monogram. */
 import type { Postava } from '../tazeni/typy'
 import { monogram } from './data'
+import { podobizna } from './podobizny'
 
 export function Portret({ p, cls }: { p: Postava; cls?: string }) {
   const c = `portret s-${p.strana} ${cls ?? ''}`
-  return p.portret
-    ? <img class={c} src={`${import.meta.env.BASE_URL}img/lide/${p.portret}.webp`} alt="" width="256" height="320" draggable={false} />
+  const soubor = p.portret ?? podobizna(p)
+  return soubor
+    ? <img class={c} src={`${import.meta.env.BASE_URL}img/lide/${soubor}.webp`} alt="" width="256" height="320" draggable={false} />
     : <span class={c + ' bez'} aria-hidden="true">{monogram(p.jmeno)}</span>
 }
 
