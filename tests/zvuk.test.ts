@@ -27,18 +27,19 @@ describe('slučování a limit hlasů', () => {
   })
   it('při plném počtu důležitý zvuk vytlačí slabší, slabý se zahodí', () => {
     const s = new Slucovac()
-    const napln: Druh[] = ['flak', 'flak', 'delo', 'delo', 'delo', 'paprsek', 'paprsek', 'paprsek', 'paprsek', 'vybuchMaly', 'vybuchMaly', 'vybuchMaly', 'vybuchMaly', 'torpedo']
-    napln.forEach((d, i) => s.zadej(d, i * 0.5, 0, 30))
+    // osm palebných (víc jich naráz být nesmí) a šest ostatních
+    const napln: Druh[] = ['flak', 'flak', 'delo', 'delo', 'paprsek', 'paprsek', 'paprsek', 'tezke', 'vybuchMaly', 'vybuchMaly', 'vybuchMaly', 'vybuchVelky', 'vybuchVelky', 'posily']
+    napln.forEach((d, i) => s.zadej(d, i * 0.6, 0, 30))
     expect(s.hlasy.length).toBe(MAX_HLASU)
-    const r = s.zadej('smrt', 8, 0, 4)
+    const r = s.zadej('smrt', 9, 0, 4)
     expect(r?.typ === 'novy' && r.ukradni !== null).toBe(true)
     expect(s.hlasy.filter((h) => h.druh === 'flak').length).toBe(1)
-    s.zadej('zlom', 9, 0, 4)
+    s.zadej('zlom', 10, 0, 4)
     expect(s.hlasy.filter((h) => h.druh === 'flak').length).toBe(0)
     const plny = new Slucovac()
-    napln.slice(2).concat('vybuchVelky', 'vybuchVelky').forEach((d, i) => plny.zadej(d, i * 0.5, 0, 30))
+    napln.slice(2).concat('stanice', 'sekce').forEach((d, i) => plny.zadej(d, i * 0.6, 0, 30))
     expect(plny.hlasy.length).toBe(MAX_HLASU)
-    expect(plny.zadej('flak', 10, 0, 0.5)).toBeNull()
+    expect(plny.zadej('flak', 11, 0, 0.5)).toBeNull()
   })
   it('při 4× se ředí', () => {
     const pocet = (rychlost: number) => {
@@ -60,8 +61,8 @@ describe('události a hudba', () => {
   const b = bitva([svaz('h1', { trida: 'bitevni' }), svaz('s1', { trida: 'stihaci' }), svaz('h2', { vlajkova: true })])
   it('torpédo má start a pozdější zásah, sestřelená salva zásah nemá', () => {
     const u = { typ: 'palba', t: 1, od: 's1', na: 'h1', zbran: 'torpedo', pocet: 20, zasah: 0.5, smer: 'bok', let: 4, sestreleno: 0 } as const
-    expect(zvukyUdalosti(u, b, 2).map((p) => [p.druh, p.za])).toEqual([['torpedo', 0], ['zasahTorpeda', 2]])
-    expect(zvukyUdalosti({ ...u, sestreleno: 20 }, b, 1).length).toBe(1)
+    expect(zvukyUdalosti(u, b, 2).map((p) => [p.druh, p.za])).toEqual([['torpedo', 0], ['torpedoLet', 0.3], ['zasahTorpeda', 2]])
+    expect(zvukyUdalosti({ ...u, sestreleno: 20 }, b, 1).map((p) => p.druh)).not.toContain('zasahTorpeda')
   })
   it('smrt bitevní lodi zní jinak než stíhače', () => {
     expect(zvukyUdalosti({ typ: 'ztrata', t: 0, svaz: 'h1', lod: 0, smer: 'bok' }, b, 1)[0].druh).toBe('smrt')

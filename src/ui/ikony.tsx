@@ -48,6 +48,7 @@ export const IkonaZasahu = ({ z }: { z: Zasah }) => <S d={ZASAHY[z]} />
 export const Hladina = ({ h }: { h: -1 | 0 | 1 }) =>
   <S plne d={h === 1 ? p('M12 5l8 13H4z') : h === -1 ? p('M12 19L4 6h16z') : <circle cx="12" cy="12" r="6" />} />
 
+export const IkonaMin = () => <S d={<><circle cx="12" cy="12" r="5.5" />{p('M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.800 2.800M16.200 16.200L19 19M19 5l-2.800 2.800M7.800 16.200L5 19')}</>} />
 export const Sipka = () => <S d={p('M3 12h17M14 6l6 6-6 6')} />
 export const Cil = () => <S d={<><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="2" /></>} />
 export const Nabidka = () => <S d={p('M4 6h16M4 12h16M4 18h16')} />

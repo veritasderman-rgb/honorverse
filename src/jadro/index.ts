@@ -7,3 +7,9 @@ export { provedKolo, vychoziRozkaz, srovnejRozkazy, sectiVysledek, vBoji } from 
 export { odhad, domnenka } from './odhad'
 export { dosahLetu, letZaKolo, letiPruletem, odkrytiSekce, orizniKam, polomerSvazu, urciSmer } from './geometrie'
 export { nahoda, smichej } from './nahoda'
+export {
+  dohled, dostrelNa, dostrelZbrane, dostrely, hladinaVyska, hrozby, jeRychly, kamDoleti, majiMiny, proti, silneProti, slabeProti, vodorovne, vyzbrojSvazu, zbrane, zbyvaZasoby,
+  type Dolet, type Dostrel, type Hrozba, type Proti, type ZbranPlna,
+} from './vyzbroj'
+export { coVidi, kontakt, znama, vidiMiny, JMENA_VELIKOSTI, type Kontakt, type VelikostKontaktu, type VidenyStav } from './videni'
+export { doPasma, jdeRozestavit, prekryv, rozestav, stabRozestavi, type Rozestaveni } from './rozestaveni'

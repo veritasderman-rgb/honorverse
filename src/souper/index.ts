@@ -1,14 +1,16 @@
 /** Soupeř a hráčův štáb. Čisté deterministické funkce: stejný stav = stejný plán. */
-import { TRIDY, ZASAHY } from '../jadro/data'
+import { PASMO, ZASAHY } from '../jadro/data'
 import { letiPruletem, orizniKam } from '../jadro/geometrie'
 import { nahoda, smichej, type Nahoda } from '../jadro/nahoda'
-import { novaBitva } from '../jadro/nova'
 import { spocti, vBoji, vychoziRozkaz } from '../jadro/kolo'
+import { coVidi } from '../jadro/videni'
 import type { Obtiznost, Rozkaz, StavBitvy, Strana, Svaz, Zamer } from '../jadro/typy'
-import { cena, hodnota, VAHY, vzdal, zivych } from './sila'
+import { cena, hodnota, VAHY, zivych } from './sila'
 import { doktrina, domnenky, mista, moznost, prehled, raneny, sKouskem, ZASAHY_ZKUS, type Povaha, type Prehled, type Styl } from './taktika'
 import { letoraFlotily, obecna, povaha } from './velitele'
 export { povaha }
+import { priblizuje } from './priblizeni'
+export { rozestavSoupere, volbaRozestaveni } from './priblizeni'
 
 /** pokusu = kolik nanečisto přehraných kol; chyby = podíl svazů s náhodným nápadem */
 export interface Usili { pokusu: number; zasahy: boolean; chyby: number; styly: boolean }
@@ -42,7 +44,9 @@ export async function promysliPoCastech(stav: StavBitvy, strana: Strana, o: Volb
   }
 }
 /** Plánování po krocích: každé `yield` je jedno kolo přehrané nanečisto. */
-function* uvazuj(stav: StavBitvy, strana: Strana, o: Volby): Generator<void, Rozkaz[]> {
+function* uvazuj(skutecny: StavBitvy, strana: Strana, o: Volby): Generator<void, Rozkaz[]> {
+  // plánuje se jen z toho, co strana opravdu vidí
+  const stav = coVidi(skutecny, strana)
   const u = { ...USILI[o.obtiznost ?? stav.obtiznost], ...o.usili }, f = (x: Rozkaz) => (o.filtr ? o.filtr(x, stav.svazy.find((s) => s.id === x.svaz)!) : x)
   const r = nahoda(smichej(smichej(stav.seed, stav.kolo * 31 + 5), strana === 'hrac' ? 1 : 2))
   const vudce = o.povaha ? obecna(o.povaha) : letoraFlotily(stav, strana)
@@ -56,6 +60,8 @@ function* uvazuj(stav: StavBitvy, strana: Strana, o: Volby): Generator<void, Roz
   const volne = p.moji.map((_, i) => i).filter((i) => !pevne.has(p.moji[i].id))
   if (u.chyby) plan = plan.map((x, i) => (volne.includes(i) && r() < u.chyby ? f(moznost(p, p.moji[i], x, r)) : x))
   if (!volne.length || !u.pokusu) return plan
+  // než se na sebe dostřelí, platí nacvičený postup: jednokolový odhad by jen hnal svazy dopředu po jednom
+  if (priblizuje(p) && plan.some((x) => x.kam)) return plan
 
   const posledni = stav.kolo >= stav.maxKol, vahy = { ...VAHY, ...o.vahy }
   // jak se nejspíš zachová protivník: kdo dosud stál, bude stát, jinak půjde po svém nejlepším cíli
@@ -133,18 +139,12 @@ function schovaniVzadu(stav: StavBitvy, strana: Strana): boolean {
   for (const s of stav.svazy) if (s.strana === 'hrac' && s.trida !== 'transporty' && vBoji(s, stav.kolo)) { const c = zivych(s) * cena(s); vse += c; if (s.poloha[2] > 520) vzadu += c }
   return vse > 0 && vzadu > vse * 0.6
 }
-/** Pozoruje protivníka: když se od začátku bitvy skoro nehnul, bere ho jako stojící terč. */
+/** Pozoruje protivníka: když je ve 3. kole pořád ve svém pásmu, bere ho jako stojící terč. */
 function stojiNaMiste(stav: StavBitvy, strana: Strana): boolean {
-  if (stav.kolo < 2 || stav.mise) return false
-  const sestava = stav.svazy.filter((s) => s.strana === 'hrac' && s.prilet === 0).map((s) => s.trida)
-  const start = new Map(novaBitva({ velikost: stav.velikost, obtiznost: stav.obtiznost, seed: stav.seed, sestava }).svazy.map((s) => [s.id, s]))
-  let uslo = 0, mohlo = 0
-  for (const s of stav.svazy) {
-    const z = start.get(s.id)
-    if (!z || s.strana !== strana || s.stav !== 'boj' || s.prilet > 0) continue
-    uslo += vzdal(s, z); mohlo += TRIDY[s.trida].let
-  }
-  return mohlo > 0 && uslo < mohlo * 0.2
+  if (stav.kolo < 3 || stav.mise) return false
+  let doma = 0, vse = 0
+  for (const s of stav.svazy) if (s.strana === strana && s.prilet === 0 && vBoji(s, stav.kolo)) { const c = zivych(s) * cena(s); vse += c; if (s.poloha[2] * (strana === 'hrac' ? 1 : -1) > PASMO.od + 20) doma += c }
+  return vse > 0 && doma > vse * 0.6
 }
 function sZasahem(moralka: number, r0: Rozkaz, r: Nahoda): Rozkaz {
   if (r0.zasah && r() < 0.5) return { ...r0, zasah: null }
@@ -164,6 +164,8 @@ export function poradit(stav: StavBitvy, hotove: Rozkaz[]): Rozkaz[] {
 }
 
 const UTAJENI: Record<Obtiznost, (n: number) => number> = { lehka: () => 0, stredni: (n) => (n >= 7 ? 2 : n >= 3 ? 1 : 0), tezka: (n) => Math.max(n > 1 ? 1 : 0, Math.round(n / 3)) }
+/** Kdo ještě není určený, o tom se ví míň: jaký díl kontaktů navíc letí bez známého záměru. */
+const UTAJENI_KONTAKTU: Record<Obtiznost, number> = { lehka: 0, stredni: 0.3, tezka: 0.6 }
 /** Co hráč vidí z plánu soupeře. Utajený bývá spíš obchvat než hlavní linie. */
 export function zamery(stav: StavBitvy, rozkazy: Rozkaz[]): Zamer[] {
   const r = nahoda(smichej(smichej(stav.seed, stav.kolo * 53 + 11), 9))
@@ -176,11 +178,12 @@ export function zamery(stav: StavBitvy, rozkazy: Rozkaz[]): Zamer[] {
     if (x?.kam && x.kam.hladina !== 0) v += 0.4
     if (x?.zasah === 'plnyTah') v += 0.6
     if (x?.kousek) v += 0.5
+    if (x?.miny) v += 1.5
     if (s.trida === 'bitevni') v -= 0.8
     if (s.vlajkova) v -= 0.5
     if (x?.postoj === 'ustup') v -= 0.4
     return v
   }
-  const tajne = new Set(moji.map((s) => ({ id: s.id, v: zajimavost(s.id) })).sort((a, b) => b.v - a.v).slice(0, UTAJENI[stav.obtiznost](moji.length)).map((x) => x.id))
+  const tajne = new Set(moji.map((s) => ({ id: s.id, v: zajimavost(s.id) })).sort((a, b) => b.v - a.v).slice(0, UTAJENI[stav.obtiznost](moji.length) + Math.round(moji.filter((s) => s.urceny === false).length * UTAJENI_KONTAKTU[stav.obtiznost])).map((x) => x.id))
   return moji.map((s) => ({ svaz: s.id, znamy: !tajne.has(s.id) && podle.has(s.id), rozkaz: tajne.has(s.id) ? null : podle.get(s.id) ?? null }))
 }

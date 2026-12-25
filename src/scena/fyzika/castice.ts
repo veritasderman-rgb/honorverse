@@ -145,11 +145,11 @@ void main(){
       fragmentShader: /* glsl */ `uniform sampler2D uSum; uniform highp sampler2D uHl; uniform vec2 uNF,uPP; uniform vec3 uSlunceBarva; varying vec2 vU; varying vec4 vG; varying vec3 vZ,vS,vO; varying float vV,vR;
 void main(){
   float r2=dot(vU,vU); if(r2>1.) discard; vec2 u=vU*.21+vG.y*vec2(7.3,3.1);
-  float n=texture2D(uSum,u).r*.6+texture2D(uSum,u*2.6+vG.z*.07).g*.4, h=(1.-r2)*smoothstep(.22+.30*vG.z,.78,n+(1.-r2)*.32); h*=vG.x;
+  float n=texture2D(uSum,u).r*.5+texture2D(uSum,u*2.6+vG.z*.07).g*.32+texture2D(uSum,u*6.1-vG.z*.05).b*.18, h=(1.-r2)*smoothstep(.36+.20*vG.z,.70,n+(1.-r2)*.20); h*=vG.x;
   float d=textureLod(uHl,gl_FragCoord.xy*uPP,0.).r, z=uNF.x*uNF.y/(uNF.y-d*(uNF.y-uNF.x)); h*=smoothstep(0.,vR*.7,z-vV+vR*.25);   // u povrchu se rozplyne, neřeže
   if(h<.002) discard;
-  vec3 N=vec3(vU+(n-.5)*.9,sqrt(1.-r2)); float o=max(0.,dot(normalize(N),vS)*.65+.35);
-  vec3 c=vec3(.15,.135,.125)*(uSlunceBarva*o*o*.55+vO)+vZ*(.5+n);
+  vec3 N=vec3(vU+(n-.5)*1.6,sqrt(1.-r2)); float o=max(0.,dot(normalize(N),vS)*.65+.35);
+  vec3 c=vec3(.15,.135,.125)*(uSlunceBarva*o*o*.55+vO)+vZ*(.06+2.4*n*n*n);
   gl_FragColor=vec4(c*h,h*mix(.35,.85,vG.w)); ${GLSL_KONEC}}`,
     })
     this.plyn = new T.Mesh(ctverec(), this.plynM); this.plyn.frustumCulled = false; this.sP.add(this.plyn)

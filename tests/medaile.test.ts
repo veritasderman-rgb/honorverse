@@ -45,8 +45,8 @@ describe('medaile', () => {
     expect(ma(slaba, 'david')).toBe(true)
     expect(ma(bitva(), 'jediny')).toBe(false)
     expect(ma(bitva('hrac', (b) => { b.svazy.filter((s) => s.strana === 'hrac').slice(1).forEach((s) => { s.stav = 'pryc' }) }), 'jediny')).toBe(true)
-    expect(ma(bitva('hrac', (b) => { b.kolo = 4 }), 'obed')).toBe(true)
-    expect(ma(bitva('hrac', (b) => { b.kolo = 5 }), 'obed')).toBe(false)
+    expect(ma(bitva('hrac', (b) => { b.kolo = 6 }), 'obed')).toBe(true)
+    expect(ma(bitva('hrac', (b) => { b.kolo = 7 }), 'obed')).toBe(false)
   })
   it('zlom jedinou podélnou palbou chce morálku před zásahem a rychlý zlom', () => {
     const s = (moralka: number, za: number) => bitva('hrac', undefined, (b) => [kolo(b, {

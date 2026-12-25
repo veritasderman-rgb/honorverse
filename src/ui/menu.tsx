@@ -5,6 +5,7 @@ import type { Misto, Obtiznost, Trida, Velikost } from '../jadro/typy'
 import { IkonaTridy, Zvuk } from './ikony'
 import { lodi, lodiSestavy } from './pomoc'
 import { NastaveniZvuku, Okno } from './zaklad'
+import { Prirucka } from './prirucka'
 import { KROKY } from './pruvodce'
 import { PRIBEH, rizeni } from './data'
 import type { StavTazeni } from '../tazeni/typy'
@@ -22,7 +23,7 @@ const RADA: Trida[] = ['bitevni', 'krizniky', 'fregaty', 'torpedovci', 'stihaci'
 
 export function Menu({ hra }: { hra: Hra }) {
   const n = hra.stav.nastaveni
-  const [okno, setOkno] = useState<'sestava' | 'jak' | 'zvuk' | 'nove' | 'rychla' | 'denni' | 'sin' | null>(null)
+  const [okno, setOkno] = useState<'sestava' | 'jak' | 'zvuk' | 'nove' | 'rychla' | 'denni' | 'sin' | 'lode' | null>(null)
   const u = hra.stav.ulozene
   const [volba, setVolba] = useState<{ obtiznost: Obtiznost; osloveni: StavTazeni['osloveni'] }>({ obtiznost: u?.obtiznost ?? 'stredni', osloveni: u?.osloveni ?? 'Admirále' })
   const mise = u ? rizeni.mise(u) : null
@@ -70,11 +71,13 @@ export function Menu({ hra }: { hra: Hra }) {
           </div>
           <div class="pata">
             <button class="tl" onClick={() => setOkno('jak')}>Jak se hraje</button>
+            <button class="tl" onClick={() => setOkno('lode')}>Lodě a zbraně</button>
             <button class="tl" onClick={() => setOkno('zvuk')}><Zvuk ticho={hra.stav.zvuk.ticho} />Zvuk</button>
           </div>
         </nav>
       </div>
 
+      {okno === 'lode' && <Prirucka zavrit={() => setOkno(null)} />}
       {okno === 'denni' && <Okno nazev="Denní bitva" zavrit={() => setOkno(null)}><OknoDenni hra={hra} /></Okno>}
       {okno === 'sin' && <div class="sin-obal"><Okno nazev="Síň slávy" zavrit={() => setOkno(null)}><SinSlavy /></Okno></div>}
       {okno === 'rychla' && (
@@ -144,6 +147,7 @@ export function Menu({ hra }: { hra: Hra }) {
       {okno === 'jak' && (
         <Okno nazev="Jak se hraje" zavrit={() => setOkno(null)}>
           <p>Velíš celým svazům. Obě strany plánují naráz a pak se přehraje dvacet sekund boje.</p>
+          <p>Před rychlou a denní bitvou rozestavíš svazy, vybereš jim výzbroj a sestavu. První kolo je přiblížení a nikdo v něm nepálí.</p>
           <ol class="kroky">{KROKY.map(k => <li>{k.text}</li>)}</ol>
           <p>Vyhraješ, když padne nepřátelská vlajková loď nebo jim zbude méně než čtvrtina flotily a zbytek se rozprchne. Totéž platí pro tebe. V tažení rozhodují úkoly mise a prohraješ, když tvoje vlajková loď padne dřív, než je splníš.</p>
           <button class="zlate" onClick={() => { hra.akce.napoveda(0); void hra.akce.zacit() }}>Zahrát s průvodcem</button>

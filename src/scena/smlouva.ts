@@ -1,4 +1,5 @@
 import type * as T from 'three'
+import type { MapaSystemu } from './system/smlouva'
 import type { Misto, Rozkaz, StavBitvy, Udalost, Zamer, ZaznamKola, Odhad } from '../jadro/typy'
 
 /** Co hlavní smyčka chce po scéně. Implementuje src/scena/index.ts → vytvorScenu(). */
@@ -23,6 +24,8 @@ export interface Scena {
   poslech?(u: Udalost): { dalka: number; pan: number } | undefined
   /** jak blízko je kamera nejbližšímu svazu, 0 daleko … 1 u trupu (hlasitost motorů) */
   blizkost?(): number
+  /** mapa systému; sdílí plátno, vznikne až napoprvé */
+  system?(): MapaSystemu
   mereni(): { fps: number; volani: number; trojuhelniky: number; kvalita: string }
   znicit(): void
 }
@@ -34,10 +37,14 @@ export interface PlanZobrazeni {
   odhady: Record<string, Odhad>
   /** režim výběru cíle po kliknutí na tlačítko v UI */
   rezim: 'pohyb' | 'cil' | 'kryt'
+  /** fáze rozestavení: pásmo hráče a tažení svazů, bez letu a odhadů */
+  rozestaveni?: boolean
 }
 export type UdalostSceny =
   | { typ: 'vybrat'; svaz: string | null }
   | { typ: 'najeti'; svaz: string | null }
+  /** ťuknutí na svaz (i nepřátelský): hráč si chce přečíst jeho kartu */
+  | { typ: 'zkoumat'; svaz: string | null }
   /** Tažení nebo ťuknutí na rovinu hladiny. hotovo=false během tažení (živý odhad). */
   | { typ: 'pohyb'; svaz: string; kam: Rozkaz['kam']; hotovo: boolean }
   | { typ: 'cil'; svaz: string; cil: string }

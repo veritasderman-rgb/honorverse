@@ -85,9 +85,9 @@ export const PRAVIDLA: Pravidlo[] = [
     },
   },
   {
-    id: 'blesk', nazev: 'Pět kol', velikost: 'sarvatka',
-    popis: 'Po pátém kole rozhodnou body. Vyčkávat se nevyplácí.',
-    uprav: (b) => { b.maxKol = 5 },
+    id: 'blesk', nazev: 'Sedm kol', velikost: 'sarvatka',
+    popis: 'Po sedmém kole rozhodnou body. Dvě padnou na přiblížení, vyčkávat se nevyplácí.',
+    uprav: (b) => { b.maxKol = 7 },
   },
   {
     id: 'veterani', nazev: 'Hrstka veteránů', velikost: 'bitva',

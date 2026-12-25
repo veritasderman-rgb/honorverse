@@ -113,8 +113,8 @@ void main(){
   /** Čelo tlakové vlny mezi poloměry c0 a c1. */
   vlna(x: number, y: number, z: number, c0: number, c1: number, sila: (d: number) => number) {
     for (let i = 0; i < this.n; i++) {
-      const dx = this.P[i * 4] - x, dy = this.P[i * 4 + 1] - y, dz = this.P[i * 4 + 2] - z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d < c0 || d >= c1 || d < 0.01) continue
-      const dv = sila(d) * 1.3 / this.P[i * 4 + 3]; if (dv < 0.06) continue
+      const dx = this.P[i * 4] - x, dy = this.P[i * 4 + 1] - y, dz = this.P[i * 4 + 2] - z, d2 = dx * dx + dy * dy + dz * dz; if (d2 < c0 * c0 || d2 >= c1 * c1 || d2 < 1e-4) continue
+      const d = Math.sqrt(d2), dv = sila(d) * 1.3 / this.P[i * 4 + 3]; if (dv < 0.06) continue
       const s = sum(i, 91) - 0.5, r = sum(i, 92) - 0.5, o = 1.6 * dv / this.P[i * 4 + 3]; this.kopni(i, dx / d * dv, dy / d * dv, dz / d * dv, o * r, o * s, o * (s - r))
     }
   }

@@ -1,20 +1,26 @@
 /** Horní proužek a spodní lišta při plánování a přehrávání. */
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Hra } from '../hra/hra'
-import { DELKA_KOLA, FORMACE, HODNOSTI, JMENA_HLADIN, KOUSKY, POSTOJE, TRIDY, VELENI_ZA_KOLO, ZASAHY, HLADINY } from '../jadro/data'
+import { DELKA_KOLA, FORMACE, HODNOSTI, JMENA_HLADIN, KOUSKY, POSTOJE, TRIDY, VELENI_ZA_KOLO, ZASAHY, HLADINY, HLADINY_DATA, ZBRANE } from '../jadro/data'
 import type { Formace, Hladina as CisloHladiny, Odhad, Postoj, Rozkaz, StavBitvy, Svaz, Zasah } from '../jadro/typy'
-import { Cil, Film, Hladina, IkonaFormace, IkonaPostoje, IkonaTridy, IkonaZasahu, Nabidka, Preskocit, Sipka, Stab, Velitelska, Zpet } from './ikony'
+import { Cil, Film, Hladina, IkonaMin, IkonaFormace, IkonaPostoje, IkonaTridy, IkonaZasahu, Nabidka, Preskocit, Sipka, Stab, Velitelska, Zpet } from './ikony'
 import { hlaska, jmeno, lodi, ODKRYTY, SMER, stred, vetaOdhadu, zeZaznamu, zivych, type Hlaska } from './pomoc'
 import { coKdyby, jineHladiny, kdoTrefi, naSekci, stredOdhadu, type Utocnik } from '../scena/plan/predpoved'
 import { NastaveniZvuku, Okno } from './zaklad'
 import { osloveni, postava } from './data'
+import { videno as ocima } from './videno'
+import { Karta as KartaSvazu } from './karta'
+import { TlacitkoSestavy } from './sestavy'
+import { TlacitkoPrirucky } from './vyzbroj'
+import { JMENA_VELIKOSTI, znama } from '../jadro/videni'
+import { majiMiny, zbrane } from '../jadro/vyzbroj'
 import { Portret, Prymky } from './lide'
 import { VSE_OD_ZACATKU } from './pruvodce'
 
 type Zive = ReturnType<typeof zeZaznamu> | null
 
 export function Pruh({ hra, zive }: { hra: Hra; zive: Zive }) {
-  const s = hra.stav, b = s.bitva!
+  const s = hra.stav, b = ocima(s.bitva!)
   const [menu, setMenu] = useState(false)
   const [ovladani, setOvladani] = useState(false)
   const [jisto, setJisto] = useState<'vzdat' | 'menu' | null>(null)
@@ -39,7 +45,7 @@ export function Pruh({ hra, zive }: { hra: Hra; zive: Zive }) {
       <div class="pomer" data-popis={`Naše lodě: ${my}. Jejich lodě: ${oni}.`}>
         <b class="nasi">{my}</b>
         <div class="drazka"><i style={{ width: `${my + oni ? (my / (my + oni)) * 100 : 50}%` }} /></div>
-        <b class="jejich">{oni}</b>
+        <b class="jejich">{b.svazy.some(x => !znama(x, 'hrac') && x.prilet <= b.kolo) ? '~' : ''}{oni}</b>
       </div>
       <span class="veleni" data-popis="Body velení na zásahy v tomto kole." aria-label={`Body velení: ${body}`}>
         <span class="v-popis" aria-hidden="true">Velení</span>
@@ -61,6 +67,7 @@ export function Pruh({ hra, zive }: { hra: Hra; zive: Zive }) {
           <NastaveniZvuku hra={hra} />
           <div class="dvojice">
             <button class="tl" onClick={() => { setMenu(false); setOvladani(true) }}>Ovládání</button>
+            <TlacitkoPrirucky />
             <button class={'tl' + (jisto === 'vzdat' ? ' potvrdit' : '')} onClick={() => potvrd('vzdat', hra.akce.vzdat)}>{jisto === 'vzdat' ? 'Opravdu vzdát?' : 'Vzdát bitvu'}</button>
             <button class={'tl' + (jisto === 'menu' ? ' potvrdit' : '')} onClick={() => potvrd('menu', hra.akce.doMenu)}>{jisto === 'menu' ? 'Opustit bitvu?' : 'Do menu'}</button>
           </div>
@@ -81,7 +88,7 @@ const GESTA_PRST: [string, string][] = [
 ]
 const KLAVESY: [string, string][] = [
   ['1 až 9', 'vybrat svaz'], ['N', 'další svaz bez rozkazu'], ['E, Q', 'hladina nahoru, dolů'], ['A, D, U, K', 'útok, držet, ústup, krýt'], ['R', 'další formace'], ['C', 'vybrat cíl'],
-  ['G', 'kousek velitele'], ['S', 'poradit štábem'], ['X', 'zrušit rozkaz svazu'], ['Z', 'vrátit změnu'], ['Mezerník', 'provést kolo'],
+  ['G', 'kousek velitele'], ['S', 'poradit štábem'], ['I', 'karta svazu: co umí'], ['X', 'zrušit rozkaz svazu'], ['Z', 'vrátit změnu'], ['Mezerník', 'provést kolo'],
 ]
 function Ovladani({ hra, zavrit }: { hra: Hra; zavrit: () => void }) {
   const prst = matchMedia('(pointer: coarse)').matches
@@ -103,7 +110,7 @@ function Karta({ hra, sv, poradi, zive }: { hra: Hra; sv: Svaz; poradi: number; 
   const ceka = sv.prilet > b.kolo
   const planuji = !zive && stav === 'boj' && !ceka
   const r = planuji ? s.rozkazy[sv.id] : undefined
-  const o = planuji ? s.odhady[sv.id] : undefined
+  const o = planuji && (b.mise || b.kolo > 1) ? s.odhady[sv.id] : undefined // v 1. kole volné bitvy nikdo nepálí
   const ztrata = o ? Math.min(zijici, stred(o.ztratim)) : 0
   const varovani = o?.hrozba ? ODKRYTY[o.hrozba.smer] : null
   const hl = r?.kam?.hladina ?? sv.hladina
@@ -214,11 +221,14 @@ function useKlavesy(hra: Hra, cilovani: (v: 'cil' | 'kryt') => void) {
 }
 const bezRozkazu = (r: Rozkaz | undefined) => !!r && !r.kam && !r.cil && !(r.postoj === 'kryt' && r.kryje)
 
+/** Zbývající salvy nebo nálože jako dílky. */
+const Naboje = ({ n, z }: { n: number; z: number }) => <span class="naboje" role="img" aria-label={`${n} z ${z}`}>{Array.from({ length: z }, (_, i) => <i class={i < n ? 'plny' : ''} />)}</span>
+
 const KRATCE: Record<Zasah, string> = { soustredit: 'Terč', rozevrit: 'Úhyb', plnyTah: 'Tah', vzpruha: 'Duch' }
 
 /** Řádek rozkazů vybraného svazu s větou odhadu. */
 export function Rozkazy({ hra }: { hra: Hra }) {
-  const s = hra.stav, b = s.bitva!
+  const s = hra.stav, b = ocima(s.bitva!)
   const sv = b.svazy.find(x => x.id === s.vybrany)
   const [volby, setVolby] = useState<'cil' | 'kryt' | 'zasah' | null>(null)
   const [nestaci, setNestaci] = useState(false)
@@ -242,11 +252,14 @@ export function Rozkazy({ hra }: { hra: Hra }) {
   )
   const id = sv.id
   const hl = r.kam?.hladina ?? sv.hladina
-  const ted = s.odhady[id]
+  const priblizeni = !b.mise && b.kolo === 1
+  const ted = priblizeni ? undefined : s.odhady[id]
   const veta = vetaOdhadu(b, ted, r.zasah === 'plnyTah')
   // kdo tenhle tah trefí a kolik to bude stát, nejhorší první
   const utoci = vyhled?.utoci.filter(u => u.lodi >= 0.5).slice(0, 2) ?? []
   const kdo = utoci.length ? <> Trefí tě {utoci.map((u, i) => <>{i > 0 && ', '}<span class={u.smer !== 'celo' ? 'pozor' : ''}>{jmeno(b, u.od)} {SMER[u.smer]} −{Math.max(1, Math.round(u.lodi))}</span></>)}.</> : veta.pozor ? <span class="pozor"> {veta.pozor}</span> : null
+  const munice = zbrane(sv).filter(z => z.plno !== null && z.zbran !== 'miny')
+  const minySv = zbrane(sv).find(z => z.zbran === 'miny')
   const zavri = () => { setVolby(null); hra.akce.rezim('pohyb') }
   const otevri = (v: 'cil' | 'kryt') => { if (volby === v) zavri(); else { setVolby(v); hra.akce.rezim(v) } }
   const muze = (z: Zasah) => r.zasah === z || ZASAHY[z].cena <= s.veleniZbyva + (r.zasah ? ZASAHY[r.zasah].cena : 0)
@@ -264,6 +277,8 @@ export function Rozkazy({ hra }: { hra: Hra }) {
     <div class="rozkazy">
       <p class="veta" data-pr="odhad" aria-live="polite">
         {nestaci ? <span class="pozor">Na tenhle zásah už nezbývá velení.</span>
+          : priblizeni ? <>V 1. kole se ještě nestřílí. Postav se výhodně a pošli někoho určit kontakty.</>
+          : r.postoj === 'ustup' && !r.kam ? <span class="pozor">Ústup chrání jen svaz, který letí. Táhni ho pryč.</span>
           : r.kousek && sv.kousek ? <><span class="zlaty">{KOUSKY[sv.kousek].jmeno}: {KOUSKY[sv.kousek].popis}</span> {veta.pozor && <span class="pozor">{veta.pozor}</span>}</>
           : <>{veta.text}{kdo}</>}
       </p>
@@ -278,7 +293,7 @@ export function Rozkazy({ hra }: { hra: Hra }) {
         <div class="skupina hladiny" data-pr="hladina" role="group" aria-label="Hladina">
           {[...HLADINY].reverse().map(h => (
             <button class="prik" aria-pressed={hl === h} onClick={() => { if (r.postoj === 'kryt') hra.akce.postoj(id, 'drzet'); hra.akce.hladina(id, h) }}
-              data-popis={h === 0 ? 'Střední hladina (E, Q).' : `${JMENA_HLADIN[h]}. Na svaz v jiné hladině míříš do slabé strany (${h > 0 ? 'E' : 'Q'}).`}>
+              data-popis={`${HLADINY_DATA[h].jmeno}: ${HLADINY_DATA[h].popis} ${HLADINY_DATA[h].slabina} Na svaz v jiné hladině míříš do stropu nebo dna.`}>
               <Hladina h={h} /><small>{JMENA_HLADIN[h]}</small><Dopad b={b} ted={ted} o={vyhled?.hladiny[h]} tady={hl === h} />
             </button>
           ))}
@@ -303,6 +318,14 @@ export function Rozkazy({ hra }: { hra: Hra }) {
           onClick={() => setVolby(volby === 'zasah' ? null : 'zasah')}>
           {r.zasah ? <IkonaZasahu z={r.zasah} /> : <span class="kosoctverec">◆</span>}<small>{r.zasah ? KRATCE[r.zasah] : 'Zásah'}</small>
         </button>
+        {minySv && (
+          <button class={'prik miny' + (minySv.zasoba ? '' : ' pouzity')} aria-pressed={!!r.miny} aria-disabled={!majiMiny(sv)}
+            data-popis="Po doletu položí miny. Ožijí až příští kolo; kdo v poli začal, má 7 vteřin na odlet. Nešetří ani naše svazy."
+            onClick={() => { if (majiMiny(sv)) hra.akce.miny(id, !r.miny) }}>
+            <IkonaMin /><small>Miny</small><Naboje n={minySv.zasoba ?? 0} z={minySv.plno ?? 0} />
+          </button>
+        )}
+        {munice.map(z => <span class={'munice' + (z.zasoba ? '' : ' dosla')} data-popis={z.zasoba ? `Zbývá salv: ${z.zasoba} z ${z.plno}. Každé kolo palby stojí jednu.` : 'Náboje došly. Svaz pálí jen vedlejší zbraní.'}><small>{ZBRANE[z.zbran].jmeno}</small><Naboje n={z.zasoba ?? 0} z={z.plno ?? 0} /></span>)}
         {sv.kousek && (
           <button class={'prik kousek' + (sv.kousekPouzit ? ' pouzity' : '')} data-pr="kousek" aria-pressed={!!r.kousek} aria-disabled={!!sv.kousekPouzit}
             data-popis={`${KOUSKY[sv.kousek].jmeno}. ${KOUSKY[sv.kousek].popis} Jednou za bitvu, bez bodů velení (G).`}
@@ -318,7 +341,7 @@ export function Rozkazy({ hra }: { hra: Hra }) {
         <div class="nabidka">
           <span>Ťukni na nepřítele ve scéně, nebo vyber:</span>
           <button class="tl" aria-pressed={!r.cil} onClick={() => { hra.akce.cil(id, null); zavri() }}>Vybere sám</button>
-          {nepratele.map(x => <button class="tl" aria-pressed={r.cil === x.id} onClick={() => { hra.akce.cil(id, x.id); zavri() }}><IkonaTridy t={x.trida} />{x.jmeno}<em class="tlum">{zivych(x)}</em></button>)}
+          {nepratele.map(x => <button class="tl" aria-pressed={r.cil === x.id} onClick={() => { hra.akce.cil(id, x.id); zavri() }}>{znama(x, 'hrac') ? <IkonaTridy t={x.trida} /> : <b class="neznamy">?</b>}{x.jmeno}<em class="tlum">{znama(x, 'hrac') ? zivych(x) : JMENA_VELIKOSTI[b.kontakty[x.id].velikost].toLowerCase()}</em></button>)}
           {sekce.map(x => <button class="tl" aria-pressed={r.cil === x.id} onClick={() => { hra.akce.cil(id, x.id); zavri() }}>{x.jmeno}<em class="tlum">{stavSekce(x)} %</em></button>)}
         </div>
       )}
@@ -338,7 +361,8 @@ export function Akce({ hra }: { hra: Hra }) {
     <div class="akce">
       <button class="zlate provest" data-pr="provest" aria-keyshortcuts="Space"
         onClick={() => { void hra.akce.provest() }}>Provést kolo</button>
-      <button class="tl poradit" data-pr="poradit" data-popis="Štáb zadá rozkazy svazům, které ještě žádný nemají (S)." onClick={() => hra.akce.poradit()}><Stab /><span>Poradit štábem</span></button>
+      <button class="tl poradit" data-pr="poradit" data-popis="Štáb zadá rozkazy svazům, které ještě žádný nemají (S)." onClick={() => hra.akce.poradit()}><Stab /><span>Štáb</span></button>
+      <TlacitkoSestavy hra={hra} />
       <button class="tl vratit" data-popis="Vrátí poslední změnu rozkazu (Z)." aria-label="Vrátit" onClick={() => hra.akce.zpet()}><Zpet /><span>Vrátit</span></button>
     </div>
   )
@@ -367,7 +391,7 @@ export function Prehravac({ hra }: { hra: Hra }) {
 
 /** Čerstvé události uprostřed nahoře, nejvýš tři. */
 export function Hlasky({ hra }: { hra: Hra }) {
-  const s = hra.stav, b = s.zaznam?.po ?? s.bitva!
+  const s = hra.stav, b = ocima(s.zaznam?.po ?? s.bitva!)
   const videno = useRef(new Map<number, { od: number; h: Hlaska | null }>())
   const [, tik] = useState(0)
   const ted = performance.now()
@@ -464,5 +488,33 @@ export function Vysilacka({ hra }: { hra: Hra }) {
         )
       })}
     </div>
+  )
+}
+
+/** Spodní lišta plánování a karta svazu, na který hráč ťukl. Karta se na počítači otevře sama, na telefonu na tlačítko, ať nezakryje rozkazy. */
+export function Planovani({ hra }: { hra: Hra }) {
+  const s = hra.stav, b = ocima(s.bitva!)
+  const [otevrena, setOtevrena] = useState(() => matchMedia('(min-width: 1100px) and (min-height: 620px)').matches)
+  const id = s.zkoumany ?? s.vybrany, sv = b.svazy.find(x => x.id === id)
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => { if (e.code === 'KeyI' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !(e.target as Element).closest?.('input, textarea, select')) setOtevrena(o => !o) }
+    addEventListener('keydown', f); return () => removeEventListener('keydown', f)
+  }, [])
+  const zavrit = () => { setOtevrena(false); if (hra.stav.zkoumany) hra.akce.zkoumat(null) }
+  return (
+    <>
+      <footer data-spodek class={'lista planovani' + (s.vybrany ? ' s-vyberem' : '')}>
+        {sv && !otevrena && (
+          <button class={'tl kdo-je ' + (sv.strana === 'hrac' ? 'nasi' : 'jejich')} data-prekazka onClick={() => setOtevrena(true)}>
+            {znama(sv, 'hrac') ? <IkonaTridy t={sv.trida} /> : <b class="neznamy">?</b>}
+            <span>{sv.jmeno}<small>{znama(sv, 'hrac') ? TRIDY[sv.trida].jmeno : 'Neurčený kontakt'}</small></span><em>Co umí?</em>
+          </button>
+        )}
+        <Rozkazy hra={hra} />
+        <Karty hra={hra} zive={null} />
+        <Akce hra={hra} />
+      </footer>
+      {otevrena && id && <KartaSvazu hra={hra} svaz={id} zavrit={zavrit} />}
+    </>
   )
 }

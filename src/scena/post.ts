@@ -98,7 +98,7 @@ void main(){ float d=texture2D(uH,vU).r, z=zz(d); vec4 p=uZpet*vec4(vU*2.-1.,d*2
  vec3 c=texture2D(uM,vU).rgb; if(l<.0008){ gl_FragColor=vec4(c,1.); return; } vec3 s=vec3(0.); float w=0., j=ign(gl_FragCoord.xy); for(int i=0;i<9;i++){ vec2 u=vU+v*((float(i)+j)/9.-.5); float zi=zz(texture2D(uH,u).r), q=.03+smoothstep(.12,.5,abs(zi-uPo.y)/uPo.y); s+=min(texture2D(uM,u).rgb,vec3(200.))*q; w+=q; } gl_FragColor=vec4(s/w,1.); }`, { uM: tx(), uH: tx(), uZpet: { value: new T.Matrix4() }, uPo: { value: this.optika.pohyb }, uZav: { value: 1 }, uPomer: { value: 1 }, uNF }),
       // oko: měří logaritmický průměr toho, co svítí; tma kolem se nepočítá. Na záblesk se přivře za zlomek vteřiny, do tmy se otevírá vteřiny.
       expo: mat(`uniform sampler2D uM,uE; uniform float uDt; uniform vec2 uMez; void main(){ float s=0.,w=0.,m=0.; for(int y=0;y<6;y++) for(int x=0;x<8;x++){ vec2 u=(vec2(x,y)+.5)/vec2(8.,6.); float l=dot(texture2D(uM,u).rgb,vec3(.2126,.7152,.0722)); vec2 k=u-.5; float q=(1.-dot(k,k)*.9)*smoothstep(.004,.06,l); s+=log2(max(l,1e-4))*q; w+=q; m+=min(l,30.); } m/=48.;
- float prum=exp2((s-1.6*2.)/(w+2.)); float cil=clamp(.30/pow(max(prum,.02),.62)/(1.+m*.16),uMez.x,uMez.y), e=texture2D(uE,vec2(.5)).r; if(!(e>.05&&e<20.)) e=cil; gl_FragColor=vec4(exp2(mix(log2(e),log2(cil),1.-exp(-uDt*(cil<e?6.5:.55)))),prum,m,1.); }`, { uM: tx(), uE: tx(), uDt: { value: 0 }, uMez: { value: this.optika.oko } }),
+ float prum=exp2((s-1.6*2.)/(w+2.)); float cil=clamp(.25/pow(max(prum,.02),.62)/(1.+m*.16),uMez.x,uMez.y), e=texture2D(uE,vec2(.5)).r; if(!(e>.05&&e<20.)) e=cil; gl_FragColor=vec4(exp2(mix(log2(e),log2(cil),1.-exp(-uDt*(cil<e?6.5:.55)))),prum,m,1.); }`, { uM: tx(), uE: tx(), uDt: { value: 0 }, uMez: { value: this.optika.oko } }),
       /**
        * GTAO v polovičním rozlišení: r = kolik okolí je z bodu vidět, g = kontaktní stín slunce (krátký krok obrazem ke slunci), b = vzdálenost.
        */
@@ -113,15 +113,15 @@ void main(){
   vec3 N=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(e.z)?c:e)), V=normalize(-p);
   float R=min(uR,z*.09), px=R/(z*uPr.y*2.)/uP.y; float ao=0., sum=ign(gl_FragCoord.xy), sum2=ign(gl_FragCoord.yx+17.3);
   if(px<1.3) ao=1.; else { px=min(px,70.);
-  for(int s=0;s<2;s++){
-    float f=(float(s)+sum)*1.5708; vec2 om=vec2(cos(f),sin(f)); vec3 D=vec3(om,0.), oD=D-dot(D,V)*V, osa=normalize(cross(D,V)), pN=N-osa*dot(N,osa); float lN=length(pN)+1e-5, cN=clamp(dot(pN,V)/lN,-1.,1.), n=sign(dot(oD,pN))*acos(cN);
+  for(int s=0;s<3;s++){
+    float f=(float(s)+sum)*1.0472; vec2 om=vec2(cos(f),sin(f)); vec3 D=vec3(om,0.), oD=D-dot(D,V)*V, osa=normalize(cross(D,V)), pN=N-osa*dot(N,osa); float lN=length(pN)+1e-5, cN=clamp(dot(pN,V)/lN,-1.,1.), n=sign(dot(oD,pN))*acos(cN);
     vec2 h=vec2(cos(n+1.5708),cos(n-1.5708)), dolni=h;
-    for(int j=0;j<4;j++){ float q=(float(j)+sum2)/4.; vec2 o=om*uP*max(q*q*px,1.+float(j)*.6);
+    for(int j=0;j<5;j++){ float q=(float(j)+sum2)/5.; vec2 o=om*uP*max(q*q*px,1.+float(j)*.6);
       vec3 A=poz(vU+o)-p, B=poz(vU-o)-p; float la=length(A), lb=length(B);
       h.x=max(h.x,mix(dolni.x,dot(A/la,V),clamp(2.-2.*la/R,0.,1.))); h.y=max(h.y,mix(dolni.y,dot(B/lb,V),clamp(2.-2.*lb/R,0.,1.))); }
     float h0=-acos(clamp(h.y,-1.,1.)), h1=acos(clamp(h.x,-1.,1.)); h0=n+clamp(h0-n,-1.5708,1.5708); h1=n+clamp(h1-n,-1.5708,1.5708);
     ao+=lN*.25*((cN+2.*h0*sin(n)-cos(2.*h0-n))+(cN+2.*h1*sin(n)-cos(2.*h1-n)));
-  } ao*=.5; ao=mix(1.,clamp(ao,0.,1.),smoothstep(1.3,3.5,px)*smoothstep(2600.,1500.,z)); }
+  } ao/=3.; ao=mix(1.,clamp(ao,0.,1.),smoothstep(1.3,3.5,px)*smoothstep(2600.,1500.,z)); }
   // kontaktní stín: detail, na který stínová mapa nemá rozlišení
   float ks=1.; if(dot(N,uSl)>.05){ float dl=min(3.2,z*.045), t=dl*(.12+.88*sum2)/7.; vec3 o=p+N*z*.0012; for(int j=0;j<7;j++){ vec3 q=o+uSl*(t+dl*float(j)/7.); vec2 u=naObr(q); if(u.x<0.||u.y<0.||u.x>1.||u.y>1.) break; float dz=-q.z-zz(textureLod(uH,u,0.).r); if(dz>z*.0009&&dz<dl*.55+z*.003){ ks=float(j)/7.*.5; break; } } }
   gl_FragColor=vec4(ao,mix(1.,ks,smoothstep(900.,350.,z)),z,1.); }`, { uH: tx(), uPr, uP: v2(), uSl, uR: { value: 7 }, uNF }),
@@ -151,7 +151,7 @@ void main(){
   c*=texture2D(uE,vec2(.5)).r;
   #endif
   float l=dot(c,vec3(.2126,.7152,.0722)); c=max(mix(vec3(l),c,uSyt),0.); c*=mix(uStT,uSvT,smoothstep(0.,.55,l));
-  c=ton(c);
+  c=ton(c); c=mix(c,c*c*(3.-2.*c),.22);
   float n=fract(sin(dot(gl_FragCoord.xy+uSnim*7.3,vec2(12.9898,78.233)))*43758.5453); c+=(n-.5)*.010*(1.-.5*dot(c,vec3(.333)));
   gl_FragColor=vec4(c,1.); }`, {
         uM: tx(), uB: tx(), uE: tx(), uMek: tx(), uH: tx(), uS: { value: 0.05 }, uSnim: { value: 0 }, uPomer: { value: 1 }, uSyt: { value: 1 },
@@ -180,7 +180,7 @@ void main(){ vec3 c=t(vec2(0.)); float m=L(c), n=L(t(vec2(0.,1.))), s=L(t(vec2(0
     this.rt = new T.WebGLRenderTarget(w, h, { ...o, samples: kvalita === 2 ? 4 : kvalita === 1 ? 2 : 0 })
     if (kvalita === 2) {
       this.rt.depthTexture = new T.DepthTexture(w, h, T.UnsignedIntType)
-      this.mekke = [cil(2), cil(2)]; this.zast = [0, 1].map(() => cil(2, { minFilter: T.NearestFilter, magFilter: T.NearestFilter })); this.hdr = [cil(1), cil(1)]
+      this.mekke = [cil(2), cil(2)]; this.zast = [0, 1].map(() => cil(2, { minFilter: T.NearestFilter, magFilter: T.NearestFilter })); this.hdr = [cil(1)]
       this.ldr = cil(1, { type: T.UnsignedByteType }); this.vrstva?.velikost(w, h); this.objem?.velikost(w, h)
     }
     const n = [0, 5, 7][kvalita]
@@ -229,6 +229,7 @@ void main(){ vec3 c=t(vec2(0.)); float m=L(c), n=L(t(vec2(0.,1.))), s=L(t(vec2(0
       this.nyniVP.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse)
       if (EFEKTY.pohyb && o.pohyb.x > 0.01 && this.znamVP && dt > 1e-4) {
         const p = m.pohyb.uniforms; p.uM.value = obraz; p.uH.value = H; p.uZpet.value.copy(this.nyniVP).invert().premultiply(this.minVP); p.uZav.value = Math.min(2.5, 1 / 48 / dt); p.uPomer.value = rt.width / rt.height
+        this.hdr[1] ??= this.hdr[0].clone()   // druhý velký cíl je potřeba jen ve filmu
         this.pruchod('pohyb', this.hdr[1]); obraz = this.hdr[1].texture
       }
       this.minVP.copy(this.nyniVP); this.znamVP = true

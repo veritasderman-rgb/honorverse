@@ -12,6 +12,8 @@ export interface Stitek {
   svaz?: string
   /** úspornější podoba, když se plná nevejde */
   kratky?: string
+  /** mimo obraz se nepřestane kreslit, přichytí se na kraj */
+  drz?: boolean
   /** drobný popisek přímo na bodu; když se nevejde, zmizí */
   drobny?: boolean
   /** kterou volbu místa zkusit první (index do VOLBY) */
@@ -47,6 +49,14 @@ const STYL = `
 .vp-k{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:600;border-left:2px solid #ff5638;padding:2px 6px 2px 5px}.vp-k.vyb{box-shadow:0 0 0 1px #ffc857;border-left-color:#ffc857}.vp-k .cil{color:#ffc857;font-size:10px;font-weight:400}
 .vp-k .pr{display:block;width:34px;height:4px;background:rgba(255,255,255,.18);border-radius:1px;overflow:hidden}.vp-k .pr u{display:block;height:100%;background:#ff8a5c}
 .vp-sv.tlum{opacity:.5;font-size:11px;padding:1px 4px;gap:3px;background:rgba(5,11,20,.55)}
+.vp-plocha{font-size:14px;font-weight:700;letter-spacing:.01em;text-align:center;text-shadow:0 0 6px #02060c,0 0 3px #02060c,0 1px 2px #02060c}
+.vp-plocha small{display:block;font-size:12px;font-weight:500;color:#d5e1ec}
+.vp-zelena{color:#7ff0a8}.vp-modra{color:#8ccaff}.vp-zlata{color:#ffd787}.vp-cerv{color:#ff9f8c}
+.vp-patro{padding:3px 9px;border-left:3px solid #3f5a84;background:rgba(5,11,20,.78);font-size:12.5px;font-weight:500;color:#c6d5e4}.vp-patro b{font-weight:800;margin-right:6px;color:#eaf4ff}
+.vp-patro small{display:block;max-width:230px;white-space:normal;font-size:12px;line-height:1.3}
+.vp-patro.vyb{border-left-color:#ffc857;background:rgba(38,27,4,.9)}.vp-patro.vyb b{color:#ffd787}
+.vp-sv .zas{color:#7ff0a8;font-weight:800}.vp-sv.dostrel{box-shadow:0 0 0 1px #7ff0a8}
+.vp-sv svg.ohr{width:15px;height:15px;fill:#ff9480}.vp-sv.ohrozeny{box-shadow:0 0 0 1px #ff5638}
 .vp-uzel{display:flex;gap:6px}.vp-uzel i{font-style:normal;font-variant-numeric:tabular-nums}
 .vp i.lep,.vp .lep{color:#7ff0a8}.vp i.hor,.vp .hor{color:#ff9480}.vp i.nic,.vp .nic{color:#93a7ba;font-weight:500}
 .vp-listek{position:absolute;left:0;top:0;z-index:3;visibility:hidden;padding:6px 10px 7px;background:rgba(6,12,22,.95);border:1px solid #3c5178;border-radius:4px;font-size:13px;line-height:1.4;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -131,7 +141,7 @@ export class Stitky {
       B.copy(z.s.bod).applyMatrix4(kamera.matrixWorldInverse)
       const hloubka = -B.z
       let videt = hloubka > 5, mimo = ''
-      if (z.s.svaz) {
+      if (z.s.svaz || z.s.drz) {
         // svaz mimo obraz se drží na kraji a šipkou ukazuje, kam se otočit
         const f = 1 / Math.max(5, Math.abs(hloubka)), k = mer * f; let x = w / 2 + B.x * k, y = h / 2 - B.y * k
         if (hloubka <= 5) { const l = Math.max(1, Math.hypot(B.x, B.y)); x = w / 2 + (B.x / l) * 9 * w; y = h / 2 - (B.y / l) * 9 * h }
@@ -139,6 +149,7 @@ export class Stitky {
         mimo = x < v.x0 - 12 ? 'l' : x > v.x1 + 12 ? 'p' : y < v.y0 - 24 ? 'n' : y > v.y1 + 30 ? 'd' : ''
         if (mimo) { z.ax = T.MathUtils.clamp(x, v.x0, v.x1); z.ay = T.MathUtils.clamp(y, v.y0, v.y1) }
         videt = kraj || !mimo
+        if (!z.s.svaz) mimo = ''
       } else if (videt) {
         B.applyMatrix4(kamera.projectionMatrix)
         z.ax = (B.x * 0.5 + 0.5) * w; z.ay = (0.5 - B.y * 0.5) * h

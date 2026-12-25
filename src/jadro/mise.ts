@@ -15,7 +15,7 @@
  * Pád soupeřovy vlajkové jen láme morálku. Rozprášený soupeř bez čekajících posil splní vše kromě sekcí.
  * Vedlejší cíle se dopočítají na konci.
  */
-import { DELKA_KOLA, ROZPRASENI, ROZPRASENI_MISE, TRIDY } from './data'
+import { DELKA_KOLA, ROZPRASENI, ROZPRASENI_MISE, TRIDY, VYZBROJ } from './data'
 import { novaMise, svazZeSestavy } from './nova'
 import type { AkceZvratu, Podminka, Snimek, StavBitvy, StavCile, StavMise, Strana, Svaz, Trida, Udalost, ZadaniMise, Zvrat } from './typy'
 import { sectiVysledek } from './vysledek'
@@ -179,6 +179,8 @@ export function uzavriMisi(p: StavBitvy, k: OKole): Zvrat[] {
     }
   }
   rozhodni(p, m, vitez)
+  // průlet končí tím, že flotily proletí a zmizí si z dostřelu
+  if (m.prulet && p.konec) for (const s of p.svazy) if (bojuje(s) && s.prilet <= p.kolo) { s.stav = 'pryc'; s.odletel = true; k.udalosti.push({ typ: 'odlet', t: DELKA_KOLA, svaz: s.id }) }
   return nastaly
 }
 
@@ -219,11 +221,13 @@ export function zkontrolujZadani(z: ZadaniMise): string[] {
   const sek = (id: string, kde: string) => { if (!sekce.has(id)) zle(`${kde}: sekce ${id} neexistuje`) }
   if (!z.hrac.length) zle('hráč nemá svaz')
   if (!z.cile.some((c) => c.hlavni)) zle('chybí hlavní cíl')
+  for (const x of z.miny ?? []) if (Math.abs(x.poloha[0]) > 720 || Math.abs(x.poloha[1]) > 720) zle('miny jsou mimo bojiště')
   for (const [strana, s] of [['hrac', z.hrac], ['souper', z.souper]] as const) if (s.filter((x) => x.vlajkova).length > 1) zle(`${strana}: víc vlajkových`)
   if (new Set(z.zvraty.map((v) => v.id)).size !== z.zvraty.length) zle('dva zvraty se stejným id')
   for (const s of [...z.hrac, ...z.souper, ...posily.map((a) => a.svaz)]) {
     if (Math.abs(s.poloha[0]) > 720 || Math.abs(s.poloha[1]) > 720) zle(`${s.jmeno} je mimo bojiště`)
     if (!(s.lodi >= 1)) zle(`${s.jmeno} nemá lodě`)
+    if (s.vyzbroj && !VYZBROJ[s.trida].some((v) => v.id === s.vyzbroj)) zle(`${s.jmeno}: výzbroj ${s.vyzbroj} pro ${s.trida} neexistuje`)
     if (s.kousek && !s.velitel) zle(`${s.jmeno} má kousek bez velitele`)
   }
   for (const c of cile) {

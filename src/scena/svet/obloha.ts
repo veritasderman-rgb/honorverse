@@ -121,7 +121,7 @@ export class Obloha {
   /** ostré mapy žijí jen v grafice, po ztrátě kontextu se nahrají znovu */
   private ztrata = () => { this.uN.uM.value = null; this.planeta.nahrano = false; this.ostreNebe = false }
   /** V kvalitě 2 záři dělá objektiv z opravdového jasu kotouče (post.ts), malovaná zůstává jen náznakem. */
-  private podleKvality() { if (this.kvalita === 2) this.uS.uHdr.value.set(0.55, 800, 0.22); else this.uS.uHdr.value.set(1, 8, 1); this.uN.uJas.value = this.tema.jasNebe * (this.kvalita === 2 ? 0.55 : 1) }
+  private podleKvality() { if (this.kvalita === 2) this.uS.uHdr.value.set(0.55, 800, 0.22); else this.uS.uHdr.value.set(1, 8, 1); this.uN.uJas.value = this.tema.jasNebe * (this.kvalita === 2 ? 0.42 : 1) }
   /** Změna kvality za běhu: jen přeloží shader, mapy nechá být. */
   nastavKvalitu(q: number) { this.kvalita = q; this.podleKvality(); this.planeta.nastavKvalitu(q) }
 

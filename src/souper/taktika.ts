@@ -1,12 +1,14 @@
 /** Taktické vzory: z role svazu a rozestavení dělají konkrétní rozkazy. Nevědí nic o rozkazech protivníka. */
-import { STANICE, TRIDY, UCINNOST, VYSKA_HLADINY } from '../jadro/data'
+import { STANICE, TRIDY, VYSKA_HLADINY } from '../jadro/data'
 import { dosahLetu, letiPruletem, orizniKam } from '../jadro/geometrie'
 import { domnenka } from '../jadro/odhad'
 import { vBoji, vychoziRozkaz } from '../jadro/kolo'
-import type { Nahoda } from '../jadro/nahoda'
+import { nahoda, smichej, type Nahoda } from '../jadro/nahoda'
 import type { Formace, Hladina, Rozkaz, StavBitvy, Strana, Svaz, Zasah } from '../jadro/typy'
 import { doprovody, klicove, kruhSvazu } from './cile'
+import { kladeMiny, priblizeni, priblizuje } from './priblizeni'
 import { doKruhu, domu, kotva, moznostMise, podleMise, uKotvy } from './mise'
+import { dosah, nejdal, ucinnost } from './zbrane'
 import { cena, druha, vzdal, zivych } from './sila'
 import { letora, letoraFlotily, obecna, type Letora, type Povaha } from './velitele'
 export type { Povaha }
@@ -64,9 +66,9 @@ const HL: Hladina[] = [-1, 0, 1]
 
 /** Jak moc se svazu vyplatí daný cíl. */
 export function chut(p: Prehled, s: Svaz, c: Svaz): number {
-  const d = vzdal(s, c), daleko = Math.max(0, d - TRIDY[s.trida].dosah) / TRIDY[s.trida].let
+  const d = vzdal(s, c), daleko = Math.max(0, d - dosah(s)) / TRIDY[s.trida].let
   const zbyva = zivych(c) / c.lode.length
-  return UCINNOST[s.trida][c.trida] * Math.sqrt(cena(c) * c.lode.length) * (1.25 - 0.35 * zbyva) * (1.2 - 0.3 * c.moralka / 100) * (c.vlajkova ? 1.35 : 1) / (1 + daleko * 1.1)
+  return ucinnost(s, c.trida) * Math.sqrt(cena(c) * c.lode.length) * (1.25 - 0.35 * zbyva) * (1.2 - 0.3 * c.moralka / 100) * (c.vlajkova ? 1.35 : 1) / (1 + daleko * 1.1)
     * (p.vaha.get(c.id) ?? 1) * (1 + Math.max(-0.3, (p.letory.get(s.id)?.slabe ?? 1) - 1) * Math.max(1 - zbyva, 1 - c.moralka / 90))
 }
 export const cile = (p: Prehled, s: Svaz) => p.cizi.map((c) => ({ c, v: chut(p, s, c) })).sort((a, b) => b.v - a.v).map((x) => x.c)
@@ -113,7 +115,11 @@ function vedlejsi(s: Svaz, hc: Hladina): Hladina {
 export function doktrina(p: Prehled, styl: Styl = STYLY[p.povaha]): Rozkaz[] {
   const { moji, cizi, stav } = p
   const plan = new Map<string, Rozkaz>(), bezStanice = stav.stanice.rezim === 'zadna' || (stav.stanice.rezim === 'pevnost' && stav.stanice.drzi !== p.strana)
-  const hotovo = () => { podleMise(p, plan); return moji.map((s) => plan.get(s.id)!) }
+  const hotovo = () => {
+    podleMise(p, plan)
+    if (priblizuje(p)) { const n = priblizeni(p, plan, nahoda(smichej(stav.seed, stav.kolo * 7 + (p.strana === 'hrac' ? 3 : 4)))); for (const [k, v] of n) plan.set(k, v) }
+    return moji.map((s) => plan.get(s.id)!)
+  }
   if (!cizi.length) {
     for (const s of moji) plan.set(s.id, s.vlajkova || bezStanice || s.trida === 'transporty' ? vychoziRozkaz(stav, s.id) : keStanici(p, s))
     return hotovo()
@@ -134,13 +140,13 @@ export function doktrina(p: Prehled, styl: Styl = STYLY[p.povaha]): Rozkaz[] {
     const r = najezd(p, s, c, uhel, odstup, h, z)
     const [cx, cz, ch] = p.kde.get(c.id)!
     const konec = Math.hypot(r.kam!.x - cx, r.kam!.z - cz, (r.kam!.hladina - ch) * VYSKA_HLADINY)
-    if (konec <= TRIDY[s.trida].dosah * 0.95) kZasahu.add(s.id)
+    if (konec <= dosah(s) * 0.95) kZasahu.add(s.id)
     // na pochodu rychlejší formace, stěna se staví až na dostřel
     else if (r.formace === 'stena') { const k = najezd(p, s, c, uhel, odstup, h, { ...z, formace: 'kuzel', postoj: 'drzet' }); plan.set(s.id, k); return }
     plan.set(s.id, r)
   }
   for (const s of moji) {
-    const d = TRIDY[s.trida], cl = cile(p, s)
+    const d = { dosah: dosah(s), let: TRIDY[s.trida].let }, cl = cile(p, s)
     if (s.trida === 'transporty') { plan.set(s.id, vychoziRozkaz(stav, s.id)); kZasahu.add(s.id); continue }
     if ((s.moralka < 20 || raneny(p, s)) && !(s.vlajkova && moji.length < 3)) { plan.set(s.id, ustup(p, s)); continue }
     if (s.id === naStanici?.id) { plan.set(s.id, keStanici(p, s, { formace: s.trida === 'fregaty' ? 'koule' : 'rozptyl' })); kZasahu.add(s.id); continue }
@@ -164,11 +170,12 @@ export function doktrina(p: Prehled, styl: Styl = STYLY[p.povaha]): Rozkaz[] {
     uder(s, korist, 0, 60, korist.hladina, { formace: 'kuzel' })
   }
   // sevřený postup: dokud nedoletí na dostřel většina síly, nikdo se necpe pod palbu sám
-  if (styl.tempo !== 'utok') {
+  // v druhé půlce bitvy se už nečeká: na čas nevyhrává nikdo rád
+  if (styl.tempo !== 'utok' && (stav.mise || stav.kolo <= stav.maxKol / 2)) {
     const bojovni = moji.filter((s) => s.moralka >= 20 && s.trida !== 'transporty' && !s.vlajkova && s.id !== naStanici?.id && plan.get(s.id)!.postoj !== 'kryt')
     const sila = (a: Svaz[]) => a.reduce((x, s) => x + zivych(s) * cena(s), 0)
     const uz = sila(bojovni.filter((s) => kZasahu.has(s.id))), vse = sila(bojovni)
-    const tlaci = cizi.some((c) => bojovni.some((s) => vzdal(s, c) < TRIDY[c.trida].dosah * 0.8))
+    const tlaci = cizi.some((c) => bojovni.some((s) => vzdal(s, c) < nejdal(c) * 0.8))
     if (!tlaci && (styl.tempo === 'cekat' || uz < vse * 0.6)) for (const s of bojovni) {
       const r = plan.get(s.id)!
       if (r.kam) plan.set(s.id, { ...r, kam: predDostrel(p, s, r.kam, styl.tempo === 'cekat' ? 620 : 470), postoj: 'drzet', zasah: null })
@@ -177,7 +184,7 @@ export function doktrina(p: Prehled, styl: Styl = STYLY[p.povaha]): Rozkaz[] {
   return hotovo()
 }
 /** Svaz, který by jeho velitel už stáhl z linie. */
-export const raneny = (p: Prehled, s: Svaz) => zivych(s) < s.lode.length * (p.letory.get(s.id)?.stahuje ?? 0) && p.moji.length > 2 && p.cizi.some((c) => vzdal(c, s) < TRIDY[c.trida].dosah + 60)
+export const raneny = (p: Prehled, s: Svaz) => zivych(s) < s.lode.length * (p.letory.get(s.id)?.stahuje ?? 0) && p.moji.length > 2 && p.cizi.some((c) => vzdal(c, s) < nejdal(c) + 60)
 /** Zkrátí let tak, aby svaz zůstal aspoň `mez` od nejbližšího nepřítele. */
 function predDostrel(p: Prehled, s: Svaz, kam: NonNullable<Rozkaz['kam']>, mez: number): Rozkaz['kam'] {
   for (let k = 1; k > 0.05; k -= 0.15) {
@@ -201,9 +208,10 @@ function naUzde(p: Prehled, r: Rozkaz): Rozkaz {
   return k ? { ...r, kam: uKotvy(r.kam, k) } : r
 }
 function moznostBoje(p: Prehled, s: Svaz, ted: Rozkaz, r: Nahoda): Rozkaz {
+  if (r() < 0.15) { const m = kladeMiny(p, s, r); if (m) return m }
   const cl = cile(p, s)
   if (!cl.length) return ted
-  const c = cl[Math.min(cl.length - 1, Math.floor(r() * r() * Math.min(5, cl.length)))], d = TRIDY[s.trida]
+  const c = cl[Math.min(cl.length - 1, Math.floor(r() * r() * Math.min(5, cl.length)))], d = { dosah: dosah(s), let: TRIDY[s.trida].let }
   const vyber = <T>(a: readonly T[]) => a[Math.floor(r() * a.length)]
   const los = r()
   if (los < 0.36) {
@@ -229,7 +237,7 @@ export const ZASAHY_ZKUS: Zasah[] = ['soustredit', 'rozevrit', 'plnyTah', 'vzpru
 /** Nápad s mistrovským kouskem: rozkaz, ve kterém dává kousek smysl. null = teď ne. */
 export function sKouskem(p: Prehled, s: Svaz, ted: Rozkaz, r: Nahoda): Rozkaz | null {
   if (!s.kousek || s.kousekPouzit || !p.cizi.length) return null
-  const d = TRIDY[s.trida], blizko = (x: number) => p.cizi.filter((c) => vzdal(c, s) < x), vyber = <T>(a: readonly T[]) => a[Math.floor(r() * a.length)]
+  const d = { dosah: dosah(s), let: TRIDY[s.trida].let }, blizko = (x: number) => p.cizi.filter((c) => vzdal(c, s) < x), vyber = <T>(a: readonly T[]) => a[Math.floor(r() * a.length)]
   const z = { ...ted, kousek: true }
   if (s.kousek === 'prulet') {
     const c = cile(p, s).find((x) => vzdal(x, s) < d.let * 1.6)

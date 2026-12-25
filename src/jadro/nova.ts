@@ -1,6 +1,7 @@
 /** Založení bitvy a mise: rozestavení, jména, stanice, pevnost, asteroidy. */
-import { BOJISTE, LODI_VE_SVAZU, MORALKA, PEVNOST, TRIDY, VELENI_ZA_KOLO, VELIKOSTI, VELITELE, VYSKA_HLADINY } from './data'
+import { BOJISTE, LODI_VE_SVAZU, MORALKA, PASMO, PEVNOST, PRULET, TRIDY, VELENI_ZA_KOLO, VELIKOSTI, VELITELE, VYSKA_HLADINY, VYZBROJ } from './data'
 import { nahoda, smichej, type Nahoda } from './nahoda'
+import { vyzbrojSvazu } from './vyzbroj'
 import type { Formace, Hladina, Kousek, NastaveniBitvy, Pole, Sekce, SestavaSvazu, Stanice, StavBitvy, Strana, StranaPevnosti, Svaz, Trida, Vec3, Velikost, ZadaniMise } from './typy'
 
 const JMENA: Record<Strana, Record<Trida | 'posily', string[]>> = {
@@ -24,18 +25,16 @@ function volneJmeno(strana: Strana, druh: Trida | 'posily', obsazena: Set<string
 }
 export const pocetLodi = (trida: Trida, velikost: Velikost) => Math.max(3, Math.round(LODI_VE_SVAZU[trida] * VELIKOSTI[velikost].nasobek))
 
-/** Místa v sestavě hráče: x, hladina, z. Soupeř je má otočená o 180°. */
+/** Místa v sestavě hráče: x, hladina, z v pásmu rozestavení. Soupeř je má otočená o 180°. */
 const MISTA: Record<Trida, [number, Hladina, number][]> = {
-  krizniky: [[-150, 0, 330], [150, 0, 330], [0, 1, 360], [0, -1, 360]],
-  bitevni: [[0, 0, 470], [-200, 0, 490]],
-  fregaty: [[0, 0, 330], [210, 0, 480], [-330, 0, 400]],
-  torpedovci: [[190, -1, 420], [-190, -1, 420], [0, 1, 500]],
-  transporty: [[0, 0, 560], [120, 0, 580]],
-  stihaci: [[-400, 1, 330], [400, 0, 330], [400, 1, 420], [-400, -1, 420]],
+  krizniky: [[-160, 0, 560], [160, 0, 560], [0, 1, 590], [0, -1, 590]],
+  bitevni: [[0, 0, 660], [-220, 0, 670]],
+  fregaty: [[0, 0, 540], [230, 0, 660], [-350, 0, 600]],
+  torpedovci: [[200, -1, 620], [-200, -1, 620], [0, 1, 670]],
+  transporty: [[0, 0, 680], [130, 0, 680]],
+  stihaci: [[-420, 1, 530], [420, 0, 530], [420, 1, 590], [-420, -1, 590]],
 }
-/** O kolik blíž začínají flotily, aby se v 1. kole už bojovalo (naměřeno, viz docs/DUKAZ.md). */
-const BLIZ: Record<Velikost, number> = { sarvatka: 100, bitva: 90, velkobitva: 55, armagedon: 95 }
-const FORMACE_START: Record<Trida, Formace> = { krizniky: 'stena', bitevni: 'stena', fregaty: 'koule', torpedovci: 'rozptyl', stihaci: 'kuzel', transporty: 'rozptyl' }
+export const FORMACE_START: Record<Trida, Formace> = { krizniky: 'stena', bitevni: 'stena', fregaty: 'koule', torpedovci: 'rozptyl', stihaci: 'kuzel', transporty: 'rozptyl' }
 
 function flotila(strana: Strana, sestava: Trida[], n: NastaveniBitvy, posun: (trida: Trida, poradi: number) => [number, number]): Svaz[] {
   const z = strana === 'hrac' ? 1 : -1
@@ -47,7 +46,7 @@ function flotila(strana: Strana, sestava: Trida[], n: NastaveniBitvy, posun: (tr
     poradi[trida] = p + 1
     const mista = MISTA[trida]
     // křižníková vlajková začíná ve druhé řadě, aby malá bitva neskončila hned
-    const [mx, hladina, mz] = i === vlajka && trida === 'krizniky' ? [-60, 0 as Hladina, 440] : mista[p % mista.length]
+    const [mx, hladina, mz] = i === vlajka && trida === 'krizniky' ? [-60, 0 as Hladina, 660] : mista[p % mista.length]
     const [ox, oz] = posun(trida, p)
     const navic = Math.floor(p / mista.length) * 90
     const jmeno = volneJmeno(strana, trida, jmena)
@@ -55,8 +54,8 @@ function flotila(strana: Strana, sestava: Trida[], n: NastaveniBitvy, posun: (tr
     return {
       id: `${strana === 'hrac' ? 'h' : 's'}${i + 1}`, strana, jmeno, trida, vlajkova: i === vlajka,
       lode: new Array<number>(pocetLodi(trida, n.velikost)).fill(1),
-      poloha: [z * (mx + ox + navic), hladina * VYSKA_HLADINY, z * Math.min(700, mz - BLIZ[n.velikost] + oz + navic * 0.5)] as Vec3,
-      hladina, celo: [0, 0, -z] as Vec3, formace: FORMACE_START[trida], moralka: MORALKA.start, stav: 'boj' as const, prilet: 0,
+      poloha: [z * (mx + ox + navic), hladina * VYSKA_HLADINY, z * Math.max(PASMO.od, Math.min(PASMO.do, mz + oz + navic * 0.5))] as Vec3,
+      hladina, celo: [0, 0, -z] as Vec3, formace: FORMACE_START[trida], moralka: MORALKA.start, stav: 'boj' as const, prilet: 0, urceny: false,
     }
   })
 }
@@ -66,7 +65,8 @@ function asteroidy(r: Nahoda): Pole[] {
   for (let i = 0; i < pary; i++) {
     const strana = i === 0 ? (r() < 0.5 ? -1 : 1) : -Math.sign(pole[0].poloha[0])
     const x = strana * (240 + r() * 230), z = 60 + r() * 200
-    const h = (Math.floor(r() * 3) - 1) as Hladina
+    r() // dřív losovala hladinu; asteroidy jsou jen ve střední
+    const h = 0 as Hladina
     const polomer = Math.round(85 + r() * 45)
     pole.push({ id: `a${i * 2 + 1}`, poloha: [x, h * VYSKA_HLADINY, z], polomer }, { id: `a${i * 2 + 2}`, poloha: [-x, h * VYSKA_HLADINY, -z], polomer })
   }
@@ -104,6 +104,12 @@ export function velitele(hrac: Svaz[], souper: Svaz[], n: Pick<NastaveniBitvy, '
   }
 }
 
+/** Výzbroj pro pestrou flotilu: polovina svazů bere výchozí, ostatní se liší. */
+export function vychoziVyzbroj(trida: Trida, poradi: number, r: Nahoda): string {
+  const v = VYZBROJ[trida]
+  return v[(poradi + (r() < 0.5 ? 0 : 1 + Math.floor(r() * (v.length - 1)))) % v.length].id
+}
+
 export function novaBitva(n: NastaveniBitvy): StavBitvy {
   const v = VELIKOSTI[n.velikost]
   const r = nahoda(smichej(n.seed, 7))
@@ -139,7 +145,7 @@ export function posilovySvaz(stav: StavBitvy, strana: Strana, prilet: number, di
     jmeno: volneJmeno(strana, 'posily', new Set(svoje.map((s) => s.jmeno))),
     lode: new Array<number>(Math.max(3, Math.round(pocetLodi(trida, stav.velikost) * dil))).fill(1),
     poloha: [z * (kolikate % 2 ? -260 : 260), 0, z * 600], hladina: 0, celo: [0, 0, -z],
-    formace: FORMACE_START[trida], moralka: MORALKA.start, stav: 'boj', prilet,
+    formace: FORMACE_START[trida], moralka: MORALKA.start, stav: 'boj', prilet, urceny: false,
   }
 }
 export const trupFlotily = (svazy: Svaz[]) => svazy.reduce((a, s) => a + s.lode.length * TRIDY[s.trida].trup, 0)
@@ -170,7 +176,7 @@ export function svazZeSestavy(z: SestavaSvazu, strana: Strana, obsazena: Set<str
   const s: Svaz = {
     id, strana, jmeno: z.jmeno, trida: z.trida, vlajkova: !!z.vlajkova, lode: new Array<number>(Math.max(1, Math.round(z.lodi))).fill(1),
     poloha: [mez(z.poloha[0]), z.hladina * VYSKA_HLADINY, mez(z.poloha[1])], hladina: z.hladina, celo: [0, 0, strana === 'hrac' ? -1 : 1],
-    formace: z.formace ?? FORMACE_START[z.trida], moralka: z.moralka ?? MORALKA.start, stav: 'boj', prilet: Math.max(z.prilet ?? 0, kolo),
+    formace: z.formace ?? FORMACE_START[z.trida], moralka: z.moralka ?? MORALKA.start, stav: 'boj', prilet: Math.max(z.prilet ?? 0, kolo), urceny: false,
   }
   // kdo přilétá během bitvy, míří do středu bojiště, ať přiletí odkudkoli
   if (s.prilet > 0) { const l = Math.hypot(s.poloha[0], s.poloha[2]); if (l > 1) s.celo = [-s.poloha[0] / l, 0, -s.poloha[2] / l] }
@@ -178,6 +184,11 @@ export function svazZeSestavy(z: SestavaSvazu, strana: Strana, obsazena: Set<str
   if (z.kousek) s.kousek = z.kousek
   if (z.zkusenost !== undefined) s.zkusenost = z.zkusenost
   if (z.vylepseni?.length) s.vylepseni = z.vylepseni.slice()
+  if (z.vyzbroj) s.vyzbroj = z.vyzbroj
+  if (z.zasoba !== undefined && z.zasoba < 1) {
+    const omezene = vyzbrojSvazu(s).zbrane.filter((x) => x.zasoba !== undefined)
+    if (omezene.length) s.zasoba = Object.fromEntries(omezene.map((x) => [x.zbran, Math.round(x.zasoba! * Math.max(0, z.zasoba!))]))
+  }
   return s
 }
 /** Která velikost bitvy je počtem lodí nejblíž: podle ní se škáluje stanice, pevnost a posily z doků. */
@@ -199,13 +210,18 @@ export function novaMise(z: ZadaniMise): StavBitvy {
   // svaz bez id nesmí dostat id, které má někdo jiný výslovně zadané
   const svaz = (strana: Strana) => (s: SestavaSvazu) => { if (s.id) dana.delete(s.id); return svazZeSestavy(s, strana, dana) }
   const svazy = [...z.hrac.map(svaz('hrac')), ...z.souper.map(svaz('souper'))]
+  if (z.prulet) for (const s of svazy) {
+    const v = PRULET.nejmin + (PRULET.unasi - PRULET.nejmin) * Math.max(0, Math.min(1, z.prulet.rychlost))
+    s.unasi = [0, s.strana === 'hrac' ? -v : v]
+  }
   const velikost = velikostPodle(svazy.reduce((a, s) => a + s.lode.length, 0))
   return {
     verze: 1, seed: z.seed, velikost, obtiznost: z.obtiznost, misto: z.misto, kolo: 1,
-    maxKol: z.cile.reduce((a, c) => (c.cil.druh === 'prezit' ? Math.max(a, c.cil.kol) : a), z.maxKol), svazy,
+    maxKol: z.cile.reduce((a, c) => (c.cil.druh === 'prezit' ? Math.max(a, c.cil.kol) : a), z.prulet ? Math.min(PRULET.kol, z.maxKol) : z.maxKol), svazy,
     stanice: stanice(z.stanice.rezim, z.stanice.drzi, z.stanice.rezim === 'pevnost' ? pevnostPodle(z.hrac) : VELIKOSTI[velikost].nasobek),
     pole: (z.pole ?? []).map((p, i) => ({ id: `a${i + 1}`, poloha: [p.poloha[0], p.hladina * VYSKA_HLADINY, p.poloha[1]], polomer: p.polomer })),
+    ...(z.miny?.length ? { miny: z.miny.map((m, i) => ({ id: `m${i + 1}`, strana: m.strana, poloha: [m.poloha[0], m.hladina * VYSKA_HLADINY, m.poloha[1]] as Vec3, polomer: m.polomer, sila: m.sila, odhalene: !!m.odhalene })) } : {}),
     veleni: { hrac: VELENI_ZA_KOLO, souper: VELENI_ZA_KOLO }, konec: null,
-    mise: { id: z.id, nazev: z.nazev, zamer: z.zamer, hotove: [], zvraty: structuredClone(z.zvraty), cile: z.cile.map((c) => ({ ...structuredClone(c), stav: 'bezi', postup: 0 })) },
+    mise: { id: z.id, nazev: z.nazev, zamer: z.zamer, hotove: [], zvraty: structuredClone(z.zvraty), cile: z.cile.map((c) => ({ ...structuredClone(c), stav: 'bezi', postup: 0 })), ...(z.prulet ? { prulet: { ...z.prulet } } : {}), ...(z.prekvapeny ? { prekvapeny: z.prekvapeny } : {}) },
   }
 }

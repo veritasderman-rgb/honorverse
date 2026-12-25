@@ -4,8 +4,9 @@ import { useEffect, useReducer } from 'preact/hooks'
 import type { Hra } from '../hra/hra'
 import './styl.css'
 import { Menu, Nahravani } from './menu'
-import { Akce, Cile, Vysilacka, Hlasky, Karty, Prehravac, Pruh, Rozkazy } from './bitva'
+import { Cile, Vysilacka, Hlasky, Karty, Planovani, Prehravac, Pruh } from './bitva'
 import { Konec } from './vysledky'
+import { Rozestaveni } from './rozestaveni'
 import { Shrnuti } from './kolo'
 import { Oznameni } from './zaznamy'
 import { sledujZaznamy } from './zaznamy.uloziste'
@@ -32,16 +33,11 @@ function UI({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
       {s.faze === 'lodenice' && s.tazeni && <Lodenice hra={hra} />}
       {s.faze === 'zprava' && s.tazeni && s.zprava && <Zprava hra={hra} />}
       {s.faze === 'epilog' && s.tazeni && <Epilog hra={hra} />}
+      {s.faze === 'rozestaveni' && s.bitva && <Rozestaveni hra={hra} />}
       {vBitve && <Cile hra={hra} />}
       {vBitve && <Vysilacka hra={hra} />}
       {vBitve && <Pruh hra={hra} zive={zive} />}
-      {vBitve && s.faze === 'planovani' && (
-        <footer data-spodek class={'lista planovani' + (s.vybrany ? ' s-vyberem' : '')}>
-          <Rozkazy hra={hra} />
-          <Karty hra={hra} zive={null} />
-          <Akce hra={hra} />
-        </footer>
-      )}
+      {vBitve && s.faze === 'planovani' && <Planovani hra={hra} />}
       {vBitve && s.faze === 'prehravani' && (
         <footer data-spodek class="lista prehravani">
           <Prehravac hra={hra} />

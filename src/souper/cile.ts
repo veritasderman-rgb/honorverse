@@ -5,7 +5,8 @@
 import { BOJISTE, CENA_HLADINY, ROZPRASENI_MISE, TRIDY, VYSKA_HLADINY } from '../jadro/data'
 import { letZaKolo, odkrytiSekce } from '../jadro/geometrie'
 import type { DruhCile, StavBitvy, StavCile, StavMise, Svaz } from '../jadro/typy'
-import { cena, tlak, zivych } from './sila'
+import { cena, zivych } from './sila'
+import { dosah, tlak } from './zbrane'
 
 export type Dovest = Extract<DruhCile, { druh: 'dovest' }>
 /** Váha cílů v dílech celé síly na bojišti. */
@@ -87,7 +88,7 @@ export function hodnotaCilu(po: StavBitvy, meritko: number, w = VAHA_CILE): numb
       const t = TRIDY[a.trida], c = zivych(a) * cena(a)
       let d = 1e9
       for (const x of cile) d = Math.min(d, Math.hypot(x.poloha[0] - a.poloha[0], x.poloha[1] - a.poloha[1], x.poloha[2] - a.poloha[2]))
-      ma += c * mez(1 - Math.max(0, d - t.dosah * 0.7) / (t.let * 3)); vse += c
+      ma += c * mez(1 - Math.max(0, d - dosah(a) * 0.7) / (t.let * 3)); vse += c
     }
     return vse ? ma / vse : 0
   }
@@ -162,7 +163,7 @@ export function hodnotaCilu(po: StavBitvy, meritko: number, w = VAHA_CILE): numb
       const c = zivych(s) * cena(s) * (s.trida === 'stihaci' || s.trida === 'fregaty' ? 0.2 : 1), t = TRIDY[s.trida]
       let nej = 0
       for (const q of po.stanice.sekce) if (chci.has(q.id) && q.trup > 0) {
-        const daleko = Math.hypot(q.poloha[0] - s.poloha[0], q.poloha[1] - s.poloha[1], q.poloha[2] - s.poloha[2]) - t.dosah * 0.9
+        const daleko = Math.hypot(q.poloha[0] - s.poloha[0], q.poloha[1] - s.poloha[1], q.poloha[2] - s.poloha[2]) - dosah(s) * 0.9
         nej = Math.max(nej, (daleko <= 0 ? 1 : 0.7 * Math.max(0, 1 - daleko / (t.let * 3))) * (daleko <= 0 ? odkrytiSekce(q, po.stanice.poloha, s.poloha) : 0.8))
       }
       ma += c * nej; vse += c

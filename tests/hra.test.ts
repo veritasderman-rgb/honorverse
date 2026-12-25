@@ -20,6 +20,7 @@ async function bitva(seed = 7) {
   const f = falesna()
   f.hra.akce.nastavit({ velikost: 'sarvatka', seed })
   await f.hra.akce.zacit()
+  f.hra.akce.zacitKola()
   return f
 }
 

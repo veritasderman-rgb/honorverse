@@ -9,7 +9,7 @@ import { MAX_VLN, type Sdilene } from '../sdilene'
 import type { Asteroidy } from '../svet/asteroidy'
 import type { Dil, Stanice3D } from '../svet/stanice'
 import { nahoda, nahodnySmer, nasej, otisk } from './nahoda'
-import { BDI, Prekazka, Telesa, ULOMEK, VOLNO, VRAK, type Naraz, type Prekazky } from './telesa'
+import { Prekazka, Telesa, VOLNO, VRAK, type Naraz, type Prekazky } from './telesa'
 import { Tvar } from './tvar'
 
 /** úlomků, vraků, nejvýš bdělých těles */
@@ -19,7 +19,7 @@ const H = 1 / 30, NEJVIC_KROKU = 9
 const TIZE: Record<Misto, number> = { zeme: 0.30, mars: 0.16, jupiter: 0.34, saturn: 0.12 }
 /** náhradní tvar trupu, než dojede model: poloviční šířka a výška v délkách lodi */
 const TRUP: Record<string, [number, number]> = { stihaci: [0.26, 0.07], fregaty: [0.15, 0.09], torpedovci: [0.15, 0.08], krizniky: [0.12, 0.08], bitevni: [0.13, 0.10], transporty: [0.15, 0.11] }
-const LOD = 1, KAMEN = 2, DIL = 3
+export const LOD = 1, KAMEN = 2, DIL = 3
 
 const tvary = new WeakMap<T.BufferGeometry, Tvar>()
 /** Mřížka vzdáleností z geometrie; počítá se jednou. */
@@ -30,7 +30,7 @@ export function tvarZ(g: T.BufferGeometry, dilku = 28): Tvar | null {
 }
 
 interface Vlna { x: number; y: number; z: number; t0: number; trva: number; R: number; r0: number; S: number; celo: number }
-type Otisk = { klic: string; t: ReturnType<Telesa['otisk']>; vraky: Flotila['vraky']; ulomky: unknown }
+type Otisk = { klic: string; t: ReturnType<Telesa['otisk']>; vraky: Flotila['vraky']; ulomky: unknown; dalsi: number }
 /** Co fyzika potřebuje od boje: jiskry a nové úlomky. */
 export interface Ohlas { naraz(n: Naraz, velikost: number): void; ulomek(lod: number, p: T.Vector3, v: T.Vector3, velikost: number, t: number, barvaZ: number, teplota: number): void }
 
@@ -47,9 +47,11 @@ export class Fyzika implements Prekazky {
   ohlas: Ohlas | null = null
   /** měření: ms posledního snímku */
   ms = 0
-  private dalsiVrak = 0
+  private dalsiVrak = 0; private body = new Float32Array(0)
+  /** rozpis času posledního snímku: vlny, překážky, tělesa */
+  casy = [0, 0, 0]
   constructor(private sd: Sdilene, private fl: Flotila, private st: Stanice3D, private ast: Asteroidy, private kvalita: number) {
-    const k = TELES[2]; this.telesa = new Telesa(k.u + k.v + 40, k.b)
+    const k = TELES[2]; this.telesa = new Telesa(k.u + k.v + 40, k.b); this.body = new Float32Array(this.telesa.kapacita * 4)
     this.telesa.onNaraz = (x) => this.naraz(x); this.nastavKvalitu(kvalita)
     fl.fyzika = this
   }
@@ -66,10 +68,10 @@ export class Fyzika implements Prekazky {
   zacatekKola(klic: string, cas: number, ulomky: { otisk(): unknown; vrat(o: unknown): void }) {
     this.t = this.pocatek = cas
     const o = this.otisky.find((x) => x.klic === klic)
-    if (o) { this.telesa.vrat(o.t, cas); this.fl.vraky = o.vraky.slice(); for (const w of this.fl.vraky) w.t0 = cas - w.vek; ulomky.vrat(o.ulomky) }
+    if (o) { this.telesa.vrat(o.t, cas); this.fl.vraky = o.vraky.slice(); for (const w of this.fl.vraky) w.t0 = cas - w.vek; ulomky.vrat(o.ulomky); this.dalsiVrak = o.dalsi }
     else {
       for (const w of this.fl.vraky) w.vek = cas - w.t0
-      this.otisky.push({ klic, t: this.telesa.otisk(cas), vraky: this.fl.vraky.slice(), ulomky: ulomky.otisk() }); if (this.otisky.length > 3) this.otisky.shift()
+      this.otisky.push({ klic, t: this.telesa.otisk(cas), vraky: this.fl.vraky.slice(), ulomky: ulomky.otisk(), dalsi: this.dalsiVrak }); if (this.otisky.length > 3) this.otisky.shift()
     }
     this.srovnejVraky(cas)
   }
@@ -97,22 +99,27 @@ export class Fyzika implements Prekazky {
   // ---- tlakové vlny ----
   /** Výbuch v bodě p: S = rychlost, kterou dostane metrový kus ve vzdálenosti r0; vlna doběhne do R za `trva`. */
   vlna(p: T.Vector3, t0: number, trva: number, R: number, r0: number, S: number) {
-    this.vlny.push({ x: p.x, y: p.y, z: p.z, t0, trva, R, r0, S, celo: 0 }); if (this.vlny.length > 24) this.vlny.shift()
+    this.vlny.push({ x: p.x, y: p.y, z: p.z, t0, trva, R, r0, S, celo: 0 })
+    // příliš mnoho vln najednou: zahodí se nejslabší
+    if (this.vlny.length > 24) { let m = 0; this.vlny.forEach((w, i) => { const q = this.vlny[m]; if (w.S * w.R < q.S * q.R) m = i }); this.vlny.splice(m, 1) }
     // čtyři nejsilnější hýbou i prachem a kouřem v grafice
     const U = this.sd.uVlny.value, W = this.sd.uVlnyS.value; let k = 0, m = Infinity
     for (let i = 0; i < MAX_VLN; i++) { const v = W[i].z <= 0 || t0 > U[i].w + W[i].y + 14 ? -1 : W[i].z * Math.exp(-(t0 - U[i].w) * 0.15); if (v < m) { m = v; k = i } }
     const posun = Math.min(R * 0.4, S * 0.9); if (posun > m) { U[k].set(p.x, p.y, p.z, t0); W[k].set(R, trva, posun, 0) }
   }
   private krokVln(t: number) {
-    const e = this.telesa, { fl, ast } = this
+    const e = this.telesa, { fl, ast } = this, B = this.body
+    // polohy všech těles stačí spočítat jednou za krok
+    let nB = 0; for (let i = 0; i < e.kapacita; i++) { if (e.stav[i] === VOLNO) continue; e.poloha(i, t, a); const o = nB++ * 4; B[o] = a.x; B[o + 1] = a.y; B[o + 2] = a.z; B[o + 3] = i }
     for (let k = this.vlny.length - 1; k >= 0; k--) {
       const w = this.vlny[k], u = Math.min(1, Math.max(0, (t - w.t0) / w.trva)), c0 = w.celo, c1 = (w.celo = w.R * (1 - Math.pow(1 - u, 2.2)))
       if (c1 > c0) {
         const sila = (d: number) => w.S / (1 + (d / w.r0) ** 2)
-        for (let i = 0; i < e.kapacita; i++) {
-          if (e.stav[i] === VOLNO) continue
-          e.poloha(i, t, a); const dx = a.x - w.x, dy = a.y - w.y, dz = a.z - w.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz)
-          if (d < c0 || d >= c1 || d < 1e-3) continue
+        const c02 = c0 * c0, c12 = c1 * c1
+        for (let o = 0; o < nB * 4; o += 4) {
+          const dx = B[o] - w.x, dy = B[o + 1] - w.y, dz = B[o + 2] - w.z, d2 = dx * dx + dy * dy + dz * dz
+          if (d2 < c02 || d2 >= c12 || d2 < 1e-6) continue
+          const i = B[o + 3], d = Math.sqrt(d2)
           // tlak působí na plochu, zpomaluje ho hmotnost: zrychlení klesá s velikostí
           const dv = sila(d) / Math.max(0.6, e.R[i]); if (dv < 0.05) continue
           e.dotahni(i, t); const J = dv / e.M[i], R = e.R[i] * 0.35; nahodnySmer(b)
@@ -229,13 +236,15 @@ export class Fyzika implements Prekazky {
   /** Posune fyziku do času scény. */
   krok(cas: number, dt: number) {
     if (dt <= 0) return
-    const z = performance.now()
+    const z = performance.now(), C = this.casy; C[0] = C[1] = C[2] = 0
     if (cas - this.t > H * NEJVIC_KROKU || cas < this.t) this.t = Math.max(0, cas - H * Math.min(NEJVIC_KROKU, Math.ceil(dt / H)))
     while (this.t + H <= cas) {
       this.t += H; nasej(otisk('krok', Math.round((this.t - this.pocatek) / H)))
+      const t0 = performance.now()
       if (this.vlny.length) this.krokVln(this.t)
-      this.ast.krok(H, this.t)
-      if (this.telesa.nejvyseBdi && (this.telesa.zije || this.st.rozpadla)) { this.pripravDily(); this.sberPrekazky(); this.telesa.krok(H, this.t, this); this.tristi(this.t) }
+      this.ast.krok(H, this.t); const t1 = performance.now(); let t2 = t1
+      if (this.telesa.nejvyseBdi && (this.telesa.zije || this.st.rozpadla)) { this.pripravDily(); this.sberPrekazky(); t2 = performance.now(); this.telesa.krok(H, this.t, this); this.tristi(this.t) }
+      C[0] += t1 - t0; C[1] += t2 - t1; C[2] += performance.now() - t2
     }
     this.srovnejVraky(cas); this.srovnejDily(cas)
     this.ms = performance.now() - z
@@ -243,4 +252,3 @@ export class Fyzika implements Prekazky {
   mereni() { return { ms: this.ms, tel: this.telesa.zije, bdi: this.telesa.nBdi, prekazek: this.n, vln: this.vlny.length } }
 }
 const c1 = new T.Vector3()
-void BDI; void ULOMEK

@@ -1,0 +1,225 @@
+/** Plavba systémem: co je nad mapou. Nahoře čas a hlášení, dole uskupení s rozkazem, vedle karta toho, na co hráč klikl. */
+import { useEffect, useReducer, useState } from 'preact/hooks'
+import { TRIDY } from '../jadro/data'
+import { SESTAVY } from '../jadro/sestavy'
+import { hodiny } from '../scena/system/texty'
+import { NABOJE, RYCHLOST } from '../system/cisla'
+import type { PredpovedPlavby, RozkazPlavby, StavSystemu, Uskupeni } from '../system/typy'
+import { IkonaTridy, Preskocit, Velitelska, Zpet } from './ikony'
+import { sklonuj } from './pomoc'
+import { VyberSestavy } from './sestavy'
+import './system.css'
+import type { OvladacSystemu } from './system.ovladac'
+import { cislo, delka, druhTelesa, najdiTeleso, pocetLodi, popisStretu, rozkazText, sila, stari, vetaSetkani, vetaTelesa, vSvetelnychMinutach, vzdal, zaHodin } from './system.texty'
+import { Okno } from './zaklad'
+
+export { vytvorOvladacSystemu, type OvladacSystemu } from './system.ovladac'
+const TEMPA: [string, number][] = [['Úsporně', 2.5], ['Běžně', RYCHLOST.let], ['Naplno', RYCHLOST.max]]
+const naseUskupeni = (s: StavSystemu) => s.uskupeni.filter(u => u.strana === 'hrac')
+const cas = (h: number) => `${String(Math.floor(h) % 24).padStart(2, '0')}:${String(Math.floor((h % 1) * 60 / 5) * 5).padStart(2, '0')}`
+
+/** Zásoba: co je, a šrafovaně kolik z toho sebere rozkaz. */
+function Zasoba({ popis, je, max, ubude = 0 }: { popis: string; je: number; max: number; ubude?: number }) {
+  const p = (x: number) => `${Math.max(0, Math.min(100, (x / max) * 100))}%`
+  return (
+    <span class={'zasoba' + (je < max * 0.2 ? ' malo' : '')}>
+      <em>{popis}</em>
+      <span class="drazka"><i style={{ width: p(je - ubude) }} />{ubude > 0.5 && <u style={{ left: p(je - ubude), width: p(ubude) }} />}</span>
+      <b>{Math.round(je - ubude)}</b>
+    </span>
+  )
+}
+
+function KartaUskupeni({ o, u }: { o: OvladacSystemu; u: Uskupeni }) {
+  const s = o.stav, p = s.predpovedi[u.id], tridy = [...new Set(u.svazy.map(x => x.trida))]
+  return (
+    <button class={'uskupeni' + (u.rozkaz ? ' zadano' : '')} aria-pressed={u.id === s.vybrane} onClick={() => (u.id === s.vybrane ? o.akce.na(u.id) : o.akce.vybrat(u.id))}
+      aria-label={`${u.jmeno}, ${sklonuj(pocetLodi(u), 'loď', 'lodě', 'lodí')}. ${rozkazText(u, s.system!)}`}>
+      <span class="us-hlava"><b>{u.jmeno}</b>{u.svazy.some(x => x.vlajkova) && <Velitelska />}<strong>{pocetLodi(u)}</strong></span>
+      <span class="us-tridy">{tridy.map(t => <IkonaTridy t={t} />)}</span>
+      <Zasoba popis="Palivo" je={u.palivo} max={u.maxPalivo} ubude={p?.palivo ?? 0} />
+      <Zasoba popis="Náboje" je={u.naboje} max={u.maxNaboje} />
+      <span class="us-rozkaz">{rozkazText(u, s.system!)}</span>
+    </button>
+  )
+}
+
+function Rozkaz({ o }: { o: OvladacSystemu }) {
+  const [okno, setOkno] = useState<'sestava' | 'rozdelit' | null>(null)
+  const s = o.stav, u = s.system!.uskupeni.find(x => x.id === s.vybrane)
+  if (!u) return null
+  const p = s.predpovedi[u.id], r = u.rozkaz, prvni = s.uvidi.filter(x => x.uvidi).sort((a, b) => a.zaHodin - b.zaHodin)[0], tempo = r?.typ === 'let' ? r.rychlost ?? RYCHLOST.let : 0
+  const manevr = r && r.typ !== 'tise'
+  return (
+    <div class="sy-rozkaz">
+      <p class="veta">
+        <b>{rozkazText(u, s.system!)}{p?.prilet != null && r?.typ !== 'stret' ? `, přílet ${zaHodin(p.prilet)}` : ''}.</b>{' '}
+        {r?.typ === 'let' && p && p.prilet == null && <span class="pozor">Na zabrzdění nezbude palivo. </span>}
+        {!r && s.system!.hodina === 0 && 'Vyber na mapě místo, kam má letět. '}
+        {manevr && prvni ? <span class="uvidi">Že jsme zatočili, uvidí {zaHodin(prvni.zaHodin)}.</span> : manevr && s.uvidi.length > 0 ? <span class="nasi">Odsud nás při tom nikdo neuvidí.</span> : null}
+      </p>
+      <div class="rada-tl">
+        {r?.typ === 'let' && (
+          <span class="skupina" role="group" aria-label="Rychlost letu">
+            {TEMPA.map(([j, v]) => <button aria-pressed={Math.abs(tempo - v) < 0.6} onClick={() => o.akce.tempo(v)}>{j}</button>)}
+          </span>
+        )}
+        <span class="skupina" role="group" aria-label="Výška cíle nad rovinou soustavy">
+          <button aria-label="Níž" onClick={() => o.akce.vyska(-1)}>−</button>
+          <span class="udaj" data-popis="Výška cíle ve světelných minutách. Na mapě ji změníš tažením za kroužek nad cílem.">Výška {cislo(r?.typ === 'let' ? r.kam[1] : u.poloha[1])}</span>
+          <button aria-label="Výš" onClick={() => o.akce.vyska(1)}>+</button>
+        </span>
+        <button aria-pressed={r?.typ === 'tise'} onClick={() => o.akce.rozkaz(r?.typ === 'tise' ? null : { typ: 'tise' })} data-popis="Vypnout motory. Letíme dál stejným směrem a uvidí nás jen zblízka.">Tiše</button>
+        <button aria-pressed={r?.typ === 'miny'} aria-disabled={u.naboje < NABOJE.miny} onClick={() => { if (u.naboje >= NABOJE.miny) o.akce.rozkaz(r?.typ === 'miny' ? null : { typ: 'miny' }) }} data-popis={`Zabrzdit a položit pole min. Stojí ${NABOJE.miny} nábojů.`}>Miny</button>
+        <button onClick={() => setOkno('sestava')} data-popis="Jak uskupení letí a jak vstoupí do boje.">Sestava <b class="nasi">{SESTAVY[u.sestava]?.jmeno ?? 'vlastní'}</b></button>
+        {u.svazy.length > 1 && naseUskupeni(s.system!).length < 4 && <button onClick={() => setOkno('rozdelit')}>Rozdělit</button>}
+        {s.spojit.map(id => <button onClick={() => o.akce.spoj(id)}>Spojit s {s.system!.uskupeni.find(x => x.id === id)?.jmeno}</button>)}
+        {r && <button onClick={() => o.akce.rozkaz(null)}>Zrušit rozkaz</button>}
+        <button class="ikonove" aria-label="Vrátit poslední změnu" aria-disabled={!s.zpet} onClick={() => o.akce.zpet()}><Zpet /></button>
+      </div>
+      {okno === 'sestava' && <Okno nazev={`${u.jmeno}: v jaké sestavě letí`} zavrit={() => setOkno(null)}><VyberSestavy vybrana={u.sestava} svazy={u.svazy} onVyber={id => { o.akce.sestava(id); setOkno(null) }} /></Okno>}
+      {okno === 'rozdelit' && <Rozdeleni o={o} u={u} zavrit={() => setOkno(null)} />}
+    </div>
+  )
+}
+
+function Rozdeleni({ o, u, zavrit }: { o: OvladacSystemu; u: Uskupeni; zavrit: () => void }) {
+  const [jde, setJde] = useState<string[]>([])
+  const n = u.svazy.filter(x => jde.includes(x.id)).reduce((a, x) => a + x.lodi, 0), vse = jde.length === u.svazy.length
+  return (
+    <Okno nazev="Kdo poletí zvlášť" zavrit={zavrit}>
+      <ul class="sy-svazy">
+        {u.svazy.map(x => {
+          const je = jde.includes(x.id)
+          return (
+            <li><button class="svaz" aria-pressed={je} onClick={() => setJde(je ? jde.filter(y => y !== x.id) : [...jde, x.id])}>
+              <i class="fajfka" aria-hidden="true" /><IkonaTridy t={x.trida} /><span class="sv-popis"><b>{x.jmeno}{x.vlajkova && <Velitelska />}</b><small>{TRIDY[x.trida].jmeno}</small></span><strong>{x.lodi}</strong>
+            </button></li>
+          )
+        })}
+      </ul>
+      <p class="tlum">{vse ? 'Aspoň jeden svaz musí zůstat.' : 'Palivo a náboje si každý bere s sebou. Spojit se dají, když se zase sejdou.'}</p>
+      <button class="zlate velke" disabled={!jde.length || vse} onClick={() => { if (o.akce.rozdel(jde)) zavrit() }}>{jde.length ? `Oddělit ${sklonuj(n, 'loď', 'lodě', 'lodí')}` : 'Vyber svazy'}</button>
+    </Okno>
+  )
+}
+
+const CO: Partial<Record<RozkazPlavby['typ'], string>> = { stret: 'Střetnout se', vyhnout: 'Vyhnout se jim', majak: 'Projít Majákem', doplnit: 'Doplnit zásoby', zakryt: 'Do zákrytu' }
+function Nabidka({ o, hlavni }: { o: OvladacSystemu; hlavni: RozkazPlavby['typ'] }) {
+  const u = o.stav.system!.uskupeni.find(x => x.id === o.stav.vybrane)
+  const cena = (p: PredpovedPlavby) => (p.palivo > 0.5 ? `palivo −${Math.round(p.palivo)}` : 'bez paliva')
+  return (
+    <div class="sy-nabidka">
+      {o.stav.nabidka.map(({ rozkaz: r, predpoved: p }) => {
+        const prilet = r.typ === 'stret' ? p.setkani?.hodin ?? null : p.prilet, nejde = r.typ === 'stret' && !p.setkani, plati = JSON.stringify(u?.rozkaz) === JSON.stringify(r)
+        return (
+          <button class={r.typ === hlavni && !plati ? 'zlate' : ''} aria-pressed={plati} disabled={nejde} onClick={() => o.akce.rozkaz(plati ? null : r)}>
+            <b>{CO[r.typ]}</b><small>{nejde ? 'nedohoníme je' : [prilet != null ? zaHodin(prilet) : '', cena(p)].filter(Boolean).join(', ')}</small>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+function Karta({ o }: { o: OvladacSystemu }) {
+  const s = o.stav, st = s.system!, k = s.kontakt ? s.kontakty.find(x => x.id === s.kontakt) : undefined, t = s.teleso ? najdiTeleso(st, s.teleso) : undefined, u = st.uskupeni.find(x => x.id === s.vybrane)
+  if (!k && !t) return null
+  const plan = s.faze === 'plan', zavri = <button class="ikonove" aria-label="Zavřít" onClick={() => o.akce.zavritKartu()}>×</button>
+  if (k) {
+    const p = s.nabidka.find(x => x.rozkaz.typ === 'stret')?.predpoved, v = p && vetaSetkani(p, k), vidi = s.uvidi.find(x => x.id === k.id), r = delka(k.rychlost)
+    return (
+      <aside class="sy-karta jejich-k" data-prekazka>
+        <header><h2>{sila(k)}</h2>{zavri}</header>
+        <p class="sy-stari"><span dangerouslySetInnerHTML={{ __html: hodiny(k.stari) }} />{k.ztraceny ? 'Naposled viděni' : 'Vidíme je, kde byli'} {stari(k.stari)}{r > 0.3 ? `, ${cislo(r)} světelné minuty za hodinu` : ', stáli na místě'}.</p>
+        {k.nejistota > 0.6 && <p class="tlum">Teď mohou být kdekoli v červeném prostoru, do {vSvetelnychMinutach(k.nejistota)} od odhadu.</p>}
+        {u && plan && vidi && <p class="tlum">{vidi.uvidi ? `Náš manévr uvidí ${zaHodin(vidi.zaHodin)}.` : 'Na tuhle dálku nás nevidí.'}</p>}
+        {plan && v && <p class="sy-setkani"><b>{v.nadpis}</b> {v.veta} <span class="tlum">{v.rada}</span></p>}
+        {plan && <Nabidka o={o} hlavni="stret" />}
+      </aside>
+    )
+  }
+  const z = t!.zasoby, d = u ? vzdal(u.poloha, t!.poloha) : 0
+  return (
+    <aside class="sy-karta" data-prekazka>
+      <header><h2>{t!.jmeno}</h2>{zavri}</header>
+      <p class="tlum">{druhTelesa(t!)}, {vSvetelnychMinutach(d)} od nás.</p>
+      <p>{vetaTelesa(t!)}</p>
+      {z && Object.values(z).some(x => (x ?? 0) >= 1) && <dl class="sy-zasoby">{([['palivo', 'Palivo'], ['naboje', 'Náboje'], ['ocel', 'Ocel']] as const).filter(([j]) => (z[j] ?? 0) >= 1).map(([j, n]) => <div><dt>{n}</dt><dd>{Math.round(z[j]!)}</dd></div>)}</dl>}
+      {plan && <Nabidka o={o} hlavni={t!.druh === 'majak' ? 'majak' : 'doplnit'} />}
+    </aside>
+  )
+}
+
+function KartaStretu({ o }: { o: OvladacSystemu }) {
+  const s = o.stav.system!, st = s.stret!, p = popisStretu(s, st), u = s.uskupeni.find(x => x.id === st.hrac), k = s.kontakty.hrac.find(x => x.id === st.souper)
+  return (
+    <section class="sy-stret" role="dialog" aria-label={p.nadpis} data-spodek>
+      <div>
+        <h2>{p.nadpis}</h2>
+        <p class="sy-kdo"><b class="nasi">{u?.jmeno} {u ? pocetLodi(u) : ''}</b> proti <b class="jejich">{k ? sila(k).toLowerCase() : 'neznámé síle'}</b></p>
+      </div>
+      <ul>{p.vety.map(v => <li>{v}</li>)}</ul>
+      <div class="dvojice">
+        {o.stav.smiUhnout && <button class="velke" onClick={() => o.akce.uhnout()} data-popis="Rozhodit kurz a minout je. Jde to jen u průletu a stojí to palivo.">Uhnout</button>}
+        <button class="zlate velke" data-dal onClick={() => o.akce.doBoje()}>Do boje</button>
+      </div>
+    </section>
+  )
+}
+
+function Hlaseni({ o }: { o: OvladacSystemu }) {
+  const h = o.stav.hlaseni
+  return <div class="sy-hlaseni" role="log" aria-live="polite">{h.slice(o.stav.faze === 'plan' ? -3 : -2).map(x => <p key={x.klic} class={x.druh}>{x.kdo && <b>{x.kdo}</b>} {x.text}</p>)}</div>
+}
+
+export function System({ o }: { o: OvladacSystemu }) {
+  const [, obnov] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => { const q = o.odber(() => obnov(0)); obnov(0); return q }, [o])
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.vk .okno[role="dialog"]') || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? '')) return
+      const s = o.stav, nasi = s.system ? naseUskupeni(s.system) : []
+      if (e.code === 'Space') { e.preventDefault(); if (e.repeat) return; if (s.faze === 'plan') o.akce.hodina(); else if (s.faze === 'pauza') o.akce.pokracovat(); else if (s.faze === 'prehravani') o.akce.preskocit(); else if (s.faze === 'stret') o.akce.doBoje() }
+      else if (e.key === 'Escape') { if (s.kontakt || s.teleso) o.akce.zavritKartu() }
+      else if (/^[1-4]$/.test(e.key) && nasi[+e.key - 1]) o.akce.vybrat(nasi[+e.key - 1].id)
+      else if (/^[zy]$/i.test(e.key)) o.akce.zpet()
+      else if (/^c$/i.test(e.key)) o.akce.cely()
+      else return
+      e.stopPropagation()
+    }
+    window.addEventListener('keydown', k, true); return () => window.removeEventListener('keydown', k, true)
+  }, [o])
+  const s = o.stav, st = s.system
+  if (s.faze === 'zavreno' || !st) return null
+  if (s.faze === 'nahravani') return <div class="sy-nahravani"><h1>{st.jmeno}</h1><span class="drazka"><i style={{ width: `${s.nahrano * 100}%` }} /></span></div>
+  const zbyva = st.lhuta - st.hodina - s.cas, hraje = s.faze === 'prehravani' || s.faze === 'pauza'
+  return (
+    <>
+      <header class="pruh sy-pruh">
+        <b class="sy-jmeno">{st.jmeno}</b>
+        <span class="sy-cas"><b>{cas(6 + st.hodina + s.cas)}</b> {Math.floor(st.hodina + s.cas) + (hraje ? 0 : 1)}. hodina</span>
+        <span class={'sy-lhuta' + (zbyva < 4 ? ' jejich' : '')} data-popis="Pak se za námi otevře průchod a přiletí to, čemu se silou neubráníme.">{zbyva > 0 ? <>Hlavní síly {zaHodin(zbyva)}</> : 'Hlavní síly jsou tady'}</span>
+        <button class="ikonove" onClick={() => o.akce.cely()} data-popis="Ukázat celou soustavu.">Celá mapa</button>
+        <button class="ikonove" onClick={() => o.akce.menu()}>Menu</button>
+      </header>
+      <Hlaseni o={o} />
+      <Karta o={o} />
+      {s.faze === 'stret' && st.stret ? <KartaStretu o={o} /> : (
+        <footer data-spodek class="lista sy-lista">
+          {s.faze === 'plan' && <Rozkaz o={o} />}
+          <div class="sy-spodek">
+            <div class="sy-karty">{naseUskupeni(st).map(u => <KartaUskupeni o={o} u={u} />)}</div>
+            {hraje ? (
+              <div class="sy-prehravac">
+                <span class="drazka"><i style={{ width: `${s.cas * 100}%` }} /></span>
+                <span class="skupina" role="group" aria-label="Rychlost přehrávání">{[1, 2, 4].map(r => <button aria-pressed={s.rychlost === r} onClick={() => o.akce.rychlost(r)}>{r}×</button>)}</span>
+                {s.faze === 'pauza' ? <button class="zlate" onClick={() => o.akce.pokracovat()}>Pokračovat</button> : <button onClick={() => o.akce.preskocit()}><Preskocit />Přeskočit</button>}
+              </div>
+            ) : <button class="zlate velke sy-hodina" onClick={() => o.akce.hodina()} data-popis="Obě strany letí naráz. Zastaví se, když se něco objeví.">Letět hodinu</button>}
+          </div>
+        </footer>
+      )}
+    </>
+  )
+}

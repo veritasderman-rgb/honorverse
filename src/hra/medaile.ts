@@ -19,7 +19,7 @@ export const MEDAILE: Medaile[] = [
   { id: 'prvni', jmeno: 'První zápis', popis: 'Vyhraj bitvu.' },
   { id: 'zametano', jmeno: 'Zametáno', popis: 'Vyhraj tím, že se jejich flotila rozprchne.' },
   { id: 'hlava', jmeno: 'Bez hlavy', popis: 'Vyhraj zničením jejich vlajkové lodi.' },
-  { id: 'obed', jmeno: 'Do oběda hotovo', popis: 'Vyhraj nejpozději ve 4. kole.' },
+  { id: 'obed', jmeno: 'Do oběda hotovo', popis: 'Vyhraj nejpozději v 6. kole.' },
   { id: 'tezka', jmeno: 'Bez úlev', popis: 'Vyhraj na těžkou obtížnost.' },
   { id: 'armagedon', jmeno: 'Sčítání lidu', popis: 'Vyhraj Armagedon.' },
   { id: 'doma', jmeno: 'Všichni k večeři', popis: 'Vyhraj a ztrať nejvýš 15 % lodí.' },
@@ -95,7 +95,7 @@ export function vyhodnotBitvu(o: OBitve, p: Postup): string[] {
   kdyz('prvni', true)
   kdyz('zametano', k.duvod === 'rozprasen')
   kdyz('hlava', k.duvod === 'vlajkova')
-  kdyz('obed', historie.length > 0 && b.kolo <= 4)
+  kdyz('obed', historie.length > 0 && b.kolo <= 6)
   kdyz('tezka', b.obtiznost === 'tezka')
   kdyz('armagedon', !b.mise && b.velikost === 'armagedon')
   kdyz('doma', celkem > 0 && ztraty <= celkem * 0.15)

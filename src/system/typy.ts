@@ -55,6 +55,8 @@ export interface StavSystemu {
   kontakty: Record<Strana, Kontakt[]>
   /** střet, který čeká na odehrání; do té doby se netáhne */ stret: Stret | null
   proslo: string[]
+  /** světlo na cestě a úvahy soupeře; ukládá se, UI ho nečte a nikdy neukazuje */
+  vnitrek?: unknown
   konec: null | { vysledek: 'prosli' | 'zniceni' | 'odrizli'; proslo: string[] }
 }
 export interface ZaznamHodiny {

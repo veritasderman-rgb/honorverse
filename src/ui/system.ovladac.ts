@@ -1,0 +1,169 @@
+/** Ovládání plavby: drží výběr, živou předpověď a přehrávání, volá pravidla a mapu. Rozhraní jen čte stav a volá akce. */
+import type { MapaSystemu, UdalostMapy } from '../scena/system/smlouva'
+import { kdyMeUvidi } from '../system/svetlo'
+import type { Kontakt, PredpovedPlavby, RizeniSystemu, RozkazPlavby, StavSystemu, Stret, UdalostPlavby, ZaznamHodiny } from '../system/typy'
+import { hlaseni, type Hlaseni } from './system.texty'
+
+export interface VstupOvladace {
+  mapa: MapaSystemu; rizeni: RizeniSystemu
+  uloz(s: StavSystemu): void
+  /** hodina dohrála a stav je uložený */ prehrano(z: ZaznamHodiny): void
+  doBoje(st: Stret): void
+  menu(): void
+}
+export interface StavOvladace {
+  faze: 'zavreno' | 'nahravani' | 'plan' | 'prehravani' | 'pauza' | 'stret'
+  nahrano: number
+  system: StavSystemu | null
+  vybrane: string | null; kontakt: string | null; teleso: string | null
+  predpovedi: Record<string, PredpovedPlavby>
+  /** rozkazy, které karta nabízí, i s předpovědí */ nabidka: { rozkaz: RozkazPlavby; predpoved: PredpovedPlavby }[]
+  /** kdy který kontakt uvidí, že vybrané uskupení zatočilo */ uvidi: { id: string; zaHodin: number; uvidi: boolean }[]
+  /** s kým se dá vybrané uskupení spojit */ spojit: string[]
+  /** podíl přehrané hodiny */ cas: number; rychlost: number
+  /** kontakty tak, jak jsou vidět v přehrávaném okamžiku */ kontakty: Kontakt[]
+  hlaseni: Hlaseni[]
+  /** kolik kroků jde vrátit */ zpet: number
+  smiUhnout: boolean
+}
+export interface OvladacSystemu {
+  readonly stav: StavOvladace
+  odber(f: () => void): () => void
+  otevri(s: StavSystemu): Promise<void>
+  /** nový stav bez otvírání mapy */ nastav(s: StavSystemu): void
+  zavri(): void
+  akce: {
+    vybrat(id: string | null): void; kontakt(id: string): void; teleso(id: string): void; zavritKartu(): void
+    rozkaz(r: RozkazPlavby | null): void; tempo(rychlost: number): void; vyska(o: number): void
+    zpet(): void; sestava(id: string): void; rozdel(svazy: string[]): boolean; spoj(s: string): void
+    hodina(): void; pokracovat(): void; preskocit(): void; rychlost(r: number): void
+    uhnout(): void; doBoje(): void
+    cely(): void; na(id: string): void; menu(): void
+  }
+}
+const HISTORIE = 20
+
+export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
+  const { mapa, rizeni } = o
+  const s: StavOvladace = { faze: 'zavreno', nahrano: 0, system: null, vybrane: null, kontakt: null, teleso: null, predpovedi: {}, nabidka: [], uvidi: [], spojit: [], cas: 0, rychlost: 1, kontakty: [], hlaseni: [], zpet: 0, smiUhnout: false }
+  const posluchaci = new Set<() => void>(), hlas = () => { for (const f of posluchaci) f() }
+  let historie: StavSystemu[] = [], klic = 0, zaznam: ZaznamHodiny | null = null, odhlas: (() => void) | null = null, beh = 0
+  /** stav před tažením prstem, aby šel vrátit jedním krokem */ let predTahem: StavSystemu | null = null
+  const nasi = () => s.system?.uskupeni.filter(u => u.strana === 'hrac') ?? [], vybrane = () => nasi().find(u => u.id === s.vybrane), jePlan = () => s.faze === 'plan'
+
+  function kresli() {
+    const r = vybrane()?.rozkaz, manevr = !!r && r.typ !== 'tise'
+    if (s.system) mapa.ukazat({ uvidi: manevr ? Object.fromEntries(s.uvidi.filter(x => x.uvidi).map(x => [x.id, x.zaHodin])) : undefined, stav: s.system, vybrane: s.vybrane, kontakt: s.kontakt, teleso: s.teleso, predpovedi: s.predpovedi, plan: jePlan() })
+  }
+  /** jen = přepočítat jen vybrané uskupení, při tažení prstem */
+  function spocti(jen = false) {
+    const st = s.system, v = vybrane(); if (!st) return
+    if (jen) { if (v) s.predpovedi = { ...s.predpovedi, [v.id]: rizeni.predpoved(st, v.id, v.rozkaz) }; return }
+    s.predpovedi = Object.fromEntries(nasi().map(u => [u.id, rizeni.predpoved(st, u.id, u.rozkaz)])); s.kontakty = st.kontakty.hrac
+    s.uvidi = v ? kdyMeUvidi(st, v.id) : []; s.spojit = v ? nasi().filter(u => u.id !== v.id && rizeni.spoj(st, v.id, u.id)).map(u => u.id) : []
+    nabidka()
+  }
+  function nabidka() {
+    const v = vybrane(), st = s.system, r: RozkazPlavby[] = []; s.nabidka = []; if (!v || !st) return
+    if (s.kontakt) r.push({ typ: 'stret', cil: s.kontakt }, { typ: 'vyhnout', koho: s.kontakt })
+    const t = s.teleso ? st.telesa.find(x => x.id === s.teleso) : undefined
+    if (t) {
+      if (t.druh === 'majak' && t.vede && t.vede !== 'zpet') r.push({ typ: 'majak', teleso: t.id })
+      if (t.zasoby && Object.values(t.zasoby).some(x => (x ?? 0) >= 1)) r.push({ typ: 'doplnit', teleso: t.id })
+      if (t.druh === 'planeta' || t.druh === 'mesic' || t.druh === 'pas' || t.druh === 'slunce') r.push({ typ: 'zakryt', teleso: t.id })
+    }
+    s.nabidka = r.map(rozkaz => ({ rozkaz, predpoved: rizeni.predpoved(st, v.id, rozkaz) }))
+  }
+  function srovnejVyber() {
+    const z = nasi(); if (!z.some(u => u.id === s.vybrane)) s.vybrane = (z.find(u => u.svazy.some(x => x.vlajkova)) ?? z[0])?.id ?? null
+    if (s.kontakt && !s.system!.kontakty.hrac.some(k => k.id === s.kontakt)) s.kontakt = null
+  }
+  function zmena(n: StavSystemu, pamet = true) {
+    if (!s.system || n === s.system) return
+    if (pamet) { historie.push(s.system); if (historie.length > HISTORIE) historie.shift() }
+    s.zpet = historie.length; s.system = n; o.uloz(n); srovnejVyber(); spocti(); kresli(); hlas()
+  }
+  const rekni = (h: Omit<Hlaseni, 'klic'> | null) => { if (h) s.hlaseni = [...s.hlaseni.slice(-3), { ...h, klic: ++klic }] }
+  const vOkamziku = (z: ZaznamHodiny, t: number) => z.kontakty[Math.min(z.kontakty.length - 1, Math.round(t * (z.kontakty.length - 1)))] ?? s.kontakty
+
+  function udalost(u: UdalostPlavby) {
+    const z = zaznam; if (!z) return
+    s.kontakty = vOkamziku(z, s.cas); rekni(hlaseni(u, z.po, s.kontakty.concat(z.po.kontakty.hrac)))
+    // nový kontakt a střet zastaví čas, ostatní se jen ohlásí
+    if (u.typ === 'kontakt' && u.novy) { s.faze = 'pauza'; s.kontakt = u.id; mapa.pozastav(true); mapa.kamera.na({ kontakt: u.id }) }
+    if (u.typ === 'stret' && u.stret.id === z.po.stret?.id) {
+      s.faze = 'pauza'; s.kontakt = null; mapa.pozastav(true); mapa.kamera.na({ bod: u.stret.poloha })
+      setTimeout(() => { if (zaznam === z && s.faze === 'pauza') { mapa.pozastav(false); mapa.preskocit() } }, 900)
+    }
+    hlas()
+  }
+  async function hodina() {
+    if (!s.system || !jePlan() || s.system.stret || s.system.konec) return
+    const muj = ++beh, z = rizeni.hodina(s.system); zaznam = z
+    Object.assign(s, { faze: 'prehravani', cas: 0, hlaseni: [], kontakt: null, teleso: null }); kresli(); hlas(); o.uloz(z.po)
+    await mapa.prehrat(z, { rychlost: s.rychlost, onUdalost: udalost, onCas: t => { const krok = Math.floor(s.cas * 24) !== Math.floor(t * 24); s.cas = t; if (krok) { s.kontakty = vOkamziku(z, t); hlas() } } })
+    if (muj !== beh) return
+    zaznam = null; historie = []; Object.assign(s, { zpet: 0, system: z.po, faze: 'plan', cas: 0, kontakt: null })
+    dosad(); o.prehrano(z)
+  }
+  /** Stav přišel odjinud než z rozkazu: srovnat výběr, případně ukázat čekající střet. */
+  function dosad() {
+    srovnejVyber(); const st = s.system?.stret; s.smiUhnout = !!st && !!rizeni.vyhnoutStretu(s.system!, st); if (st) { s.vybrane = st.hrac; s.faze = 'stret' }
+    spocti(); kresli(); if (st) mapa.kamera.na({ bod: st.poloha }); hlas()
+  }
+
+  const akce: OvladacSystemu['akce'] = {
+    vybrat(id) { if (id && nasi().some(u => u.id === id)) s.vybrane = id; s.kontakt = s.teleso = null; spocti(); kresli(); hlas() },
+    kontakt(id) { s.kontakt = s.kontakt === id ? null : id; s.teleso = null; nabidka(); kresli(); hlas() },
+    teleso(id) { s.teleso = s.teleso === id ? null : id; s.kontakt = null; nabidka(); kresli(); hlas() },
+    zavritKartu() { s.kontakt = s.teleso = null; nabidka(); kresli(); hlas() },
+    rozkaz(r) { const v = vybrane(); if (!v || !jePlan()) return; s.kontakt = s.teleso = null; const n = rizeni.rozkaz(s.system!, v.id, r); if (n === s.system) { nabidka(); kresli(); hlas() } else zmena(n) },
+    tempo(x) { const v = vybrane(); if (v?.rozkaz?.typ === 'let' && jePlan()) zmena(rizeni.rozkaz(s.system!, v.id, { ...v.rozkaz, rychlost: x })) },
+    vyska(x) {
+      const v = vybrane(); if (!v || !jePlan()) return
+      const r = v.rozkaz?.typ === 'let' ? v.rozkaz : { typ: 'let' as const, kam: v.poloha }
+      zmena(rizeni.rozkaz(s.system!, v.id, { ...r, kam: [r.kam[0], Math.max(-8, Math.min(8, Math.round((r.kam[1] + x) * 2) / 2)), r.kam[2]] }))
+    },
+    zpet() { if (!jePlan()) return; const n = historie.pop(); if (n) zmena(n, false) },
+    sestava(id) { const v = vybrane(); if (v && jePlan()) zmena(rizeni.sestava(s.system!, v.id, id)) },
+    rozdel(svazy) {
+      const v = vybrane(); if (!v || !jePlan()) return false
+      const pred = new Set(nasi().map(u => u.id)), n = rizeni.rozdel(s.system!, v.id, svazy); if (!n) return false
+      s.vybrane = n.uskupeni.find(u => u.strana === 'hrac' && !pred.has(u.id))?.id ?? s.vybrane; zmena(n); return true
+    },
+    spoj(b) { const v = vybrane(), n = v && jePlan() ? rizeni.spoj(s.system!, v.id, b) : null; if (n) zmena(n) },
+    hodina() { void hodina() },
+    pokracovat() { if (s.faze !== 'pauza') return; s.faze = 'prehravani'; s.kontakt = null; kresli(); mapa.pozastav(false); hlas() },
+    preskocit() { if (s.faze !== 'prehravani' && s.faze !== 'pauza') return; s.faze = 'prehravani'; mapa.pozastav(false); mapa.preskocit() },
+    rychlost(r) { s.rychlost = r; mapa.nastavRychlost(r); hlas() },
+    uhnout() { const st = s.system?.stret, n = st && rizeni.vyhnoutStretu(s.system!, st); if (!n) return; s.system = n; s.faze = 'plan'; o.uloz(n); rekni({ druh: 'nasi', text: 'Uhnuli jsme jim. Stálo to palivo.' }); dosad() },
+    doBoje() { const st = s.system?.stret; if (st) o.doBoje(st) },
+    cely() { mapa.kamera.cely() },
+    na(id) { mapa.kamera.na(nasi().some(u => u.id === id) ? { uskupeni: id } : s.system?.telesa.some(t => t.id === id) ? { teleso: id } : { kontakt: id }, true) },
+    menu: () => o.menu(),
+  }
+  function zMapy(u: UdalostMapy) {
+    if (s.faze === 'nahravani' || s.faze === 'zavreno') return
+    if (u.typ === 'uskupeni') akce.vybrat(u.id)
+    else if (u.typ === 'kontakt') akce.kontakt(u.id)
+    else if (u.typ === 'teleso') akce.teleso(u.id)
+    else if (u.typ === 'prazdno') { if (s.kontakt || s.teleso) akce.zavritKartu() } else if (jePlan() && s.system) {
+      const v = vybrane(), n = rizeni.rozkaz(predTahem ?? s.system, u.uskupeni, { typ: 'let', kam: u.kam, ...(v?.rozkaz?.typ === 'let' && v.rozkaz.rychlost ? { rychlost: v.rozkaz.rychlost } : {}) })
+      if (!u.hotovo) { predTahem ??= s.system; s.system = n; spocti(true); kresli(); hlas(); return }
+      if (predTahem) { s.system = predTahem; predTahem = null }
+      s.kontakt = s.teleso = null; zmena(n)
+    }
+  }
+  return {
+    stav: s, akce,
+    odber(f) { posluchaci.add(f); return () => posluchaci.delete(f) },
+    async otevri(n) {
+      const muj = ++beh; odhlas ??= mapa.on(zMapy); historie = []; zaznam = predTahem = null
+      Object.assign(s, { faze: 'nahravani', nahrano: 0, system: n, kontakt: null, teleso: null, zpet: 0, cas: 0, hlaseni: [] }); srovnejVyber(); hlas()
+      await mapa.otevrit(n, p => { s.nahrano = p; hlas() })
+      if (muj === beh) { s.faze = 'plan'; dosad() }
+    },
+    nastav(n) { if (s.faze === 'zavreno') return; historie = []; s.zpet = 0; s.system = n; s.faze = 'plan'; dosad() },
+    zavri() { beh++; s.faze = 'zavreno'; zaznam = null; odhlas?.(); odhlas = null; mapa.zavrit(); hlas() },
+  }
+}

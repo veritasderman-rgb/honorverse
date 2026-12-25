@@ -3,6 +3,7 @@ import type { Hra } from '../hra/hra'
 import { FORMACE, KOUSKY, TRIDY, UCINNOST } from '../jadro/data'
 import type { Smer, Svaz, Udalost, ZaznamKola } from '../jadro/typy'
 import { osloveni } from './data'
+import { videno } from './videno'
 import { Sipka } from './ikony'
 import { jmeno, lodi, sklonuj, SMER, zivych } from './pomoc'
 
@@ -34,7 +35,9 @@ function proc(z: ZaznamKola, s: Svaz, od: number, konec: number, smer: Smer): st
   return odkud
 }
 
-export function okamziky(z: ZaznamKola): Okamzik[] {
+export function okamziky(z0: ZaznamKola): Okamzik[] {
+  // co hráč neurčil ani po kole, zůstane kontaktem i tady
+  const po = videno(z0.po), jm = new Map(po.svazy.map(x => [x.id, x])), z: ZaznamKola = { ...z0, po, pred: { ...z0.pred, svazy: z0.pred.svazy.map(x => ({ ...x, jmeno: jm.get(x.id)?.jmeno ?? x.jmeno })) } }
   const ven: Okamzik[] = [], celkem = { hrac: 0, souper: 0 }
   for (const s of z.pred.svazy) if (s.prilet <= z.kolo) celkem[s.strana] += zivych(s) * trup(s)
   for (const s of z.pred.svazy) {

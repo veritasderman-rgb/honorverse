@@ -5,6 +5,7 @@ import type { Nahoda } from '../jadro/nahoda'
 import type { Formace, Hladina, Rozkaz, Sekce, Svaz, Vec3 } from '../jadro/typy'
 import { chteneSekce, doprovody, kolDoKruhu, kruhSvazu, type Dovest } from './cile'
 import { cena, vzdal, zivych } from './sila'
+import { dosah, nejdal } from './zbrane'
 import { najezd, rozkaz, slozit, ustup, type Prehled } from './taktika'
 
 /** Let do kruhu průchodu, nejkratší cestou. */
@@ -23,7 +24,7 @@ function naCeste(s: Svaz, kam: Dovest['kam'], t: number): Vec3 {
 }
 /** Odříznout: místo na trase, kam lovec doletí dřív než kořist. Marné honičky nahradí číhání u průchodu. */
 export function odriznout(p: Prehled, s: Svaz, c: Svaz, kam: Dovest['kam'], z: Partial<Rozkaz> = {}): Rozkaz {
-  const t = TRIDY[s.trida], formace: Formace = s.trida === 'krizniky' || s.trida === 'bitevni' ? 'kuzel' : s.trida === 'stihaci' ? 'kuzel' : 'rozptyl'
+  const t = { dosah: dosah(s) }, formace: Formace = s.trida === 'krizniky' || s.trida === 'bitevni' ? 'kuzel' : s.trida === 'stihaci' ? 'kuzel' : 'rozptyl'
   for (let k = 1; k <= 4; k++) {
     const m = naCeste(c, kam, k), d = Math.hypot(m[0] - s.poloha[0], m[2] - s.poloha[2]) + Math.abs(m[1] - s.poloha[1]) * 0.4
     if (d - t.dosah * 0.55 > letZaKolo(s.trida, formace, null, s.vylepseni) * k) continue
@@ -36,7 +37,7 @@ export function odriznout(p: Prehled, s: Svaz, c: Svaz, kam: Dovest['kam'], z: P
 }
 /** Poloha, odkud je sekce celá odkrytá: štít shora, reaktory zdola, zbytek z jejího boku. */
 export function naSekci(p: Prehled, s: Svaz, q: Sekce, z: Partial<Rozkaz> = {}, odstup = 0.6): Rozkaz {
-  const st = p.stav.stanice.poloha, d = TRIDY[s.trida].dosah
+  const st = p.stav.stanice.poloha, d = dosah(s)
   const hladina: Hladina = q.druh === 'stit' ? 1 : q.druh === 'reaktor' ? -1 : q.druh === 'jadro' ? (s.hladina || (s.poloha[0] > 0 ? 1 : -1)) as Hladina : 0
   let nx = q.poloha[0] - st[0], nz = q.poloha[2] - st[2]
   if (q.druh === 'stit' || q.druh === 'jadro' || Math.hypot(nx, nz) < 60) { nx = s.poloha[0] - st[0]; nz = s.poloha[2] - st[2] }
@@ -51,7 +52,7 @@ export function sekceNaRade(p: Prehled, s: Svaz): Sekce | null {
   for (const q of p.stav.stanice.sekce) if (chci.has(q.id)) {
     const duleziste = q.druh === 'stit' ? 3 : q.druh === 'jadro' ? (chci.has('stit') ? 0.3 : 2) : q.druh === 'baterie' ? 1.4 : 1
     const d = Math.hypot(q.poloha[0] - s.poloha[0], q.poloha[1] - s.poloha[1], q.poloha[2] - s.poloha[2])
-    const v = duleziste * (1.3 - 0.5 * q.trup / q.max) * (0.5 + 0.5 * odkrytiSekce(q, p.stav.stanice.poloha, s.poloha)) / (1 + Math.max(0, d - TRIDY[s.trida].dosah) / TRIDY[s.trida].let)
+    const v = duleziste * (1.3 - 0.5 * q.trup / q.max) * (0.5 + 0.5 * odkrytiSekce(q, p.stav.stanice.poloha, s.poloha)) / (1 + Math.max(0, d - dosah(s)) / TRIDY[s.trida].let)
     if (v > nv) { nv = v; nej = q }
   }
   return nej
@@ -67,7 +68,7 @@ export function podleMise(p: Prehled, plan: Map<string, Rozkaz>) {
     if (s.trida === 'transporty') {
       const d = hrac ? kruhSvazu(m, s.id) : null
       if (d) { plan.set(s.id, doKruhu(p, s, d.kam)); continue }
-      const blizko = p.cizi.some((c) => vzdal(c, s) < TRIDY[c.trida].dosah + TRIDY[c.trida].let)
+      const blizko = p.cizi.some((c) => vzdal(c, s) < nejdal(c) + TRIDY[c.trida].let)
       plan.set(s.id, blizko && vlajka && vlajka !== s ? slozit(p, s, rozkaz(s, { kam: { x: vlajka.poloha[0], z: Math.max(-700, Math.min(700, vlajka.poloha[2] + (hrac ? 170 : -170))), hladina: vlajka.hladina }, formace: 'koule' })) : rozkaz(s, { formace: 'koule' }))
     }
   }
@@ -85,7 +86,7 @@ export function podleMise(p: Prehled, plan: Map<string, Rozkaz>) {
     if (chci.size) for (const s of p.moji) if (s.trida === 'torpedovci' || s.trida === 'bitevni' || s.trida === 'krizniky') {
       if (plan.get(s.id)?.postoj === 'ustup') continue
       // kdo má nepřítele na krku, řeší nejdřív jeho; polovina linie jde vždycky na pevnost
-      const tlaci = p.cizi.some((c) => vzdal(c, s) < TRIDY[c.trida].dosah && zivych(c) * cena(c) > zivych(s) * cena(s) * 0.5)
+      const tlaci = p.cizi.some((c) => vzdal(c, s) < nejdal(c) && zivych(c) * cena(c) > zivych(s) * cena(s) * 0.5)
       if (tlaci && s.trida === 'krizniky' && !s.vlajkova) continue
       const q = sekceNaRade(p, s)
       if (q) plan.set(s.id, naSekci(p, s, q))
@@ -109,8 +110,8 @@ export function podleMise(p: Prehled, plan: Map<string, Rozkaz>) {
       if (s.trida === 'bitevni' || plan.get(s.id)?.postoj === 'ustup') continue
       if (m.zamer !== 'lov' && s.trida !== 'stihaci' && s.trida !== 'torpedovci') continue
       const nej = lovne.map((x) => ({ ...x, v: vzdal(x.c, s) })).sort((a, b) => a.v - b.v)[0]
-      const v_dosahu = nej.v < TRIDY[s.trida].dosah * 0.9 + TRIDY[s.trida].let
-      plan.set(s.id, v_dosahu ? najezd(p, s, nej.c, 0, s.trida === 'stihaci' ? 60 : TRIDY[s.trida].dosah * 0.55, s.trida === 'stihaci' ? nej.c.hladina : (p.kde.get(nej.c.id)?.[2] ?? nej.c.hladina), { formace: s.trida === 'stihaci' ? 'kuzel' : s.trida === 'krizniky' ? 'stena' : 'rozptyl' }) : odriznout(p, s, nej.c, nej.d.kam))
+      const v_dosahu = nej.v < dosah(s) * 0.9 + TRIDY[s.trida].let
+      plan.set(s.id, v_dosahu ? najezd(p, s, nej.c, 0, s.trida === 'stihaci' ? 60 : dosah(s) * 0.55, s.trida === 'stihaci' ? nej.c.hladina : (p.kde.get(nej.c.id)?.[2] ?? nej.c.hladina), { formace: s.trida === 'stihaci' ? 'kuzel' : s.trida === 'krizniky' ? 'stena' : 'rozptyl' }) : odriznout(p, s, nej.c, nej.d.kam))
     }
   }
   if (m.zamer === 'obrana') {
@@ -155,7 +156,7 @@ export function moznostMise(p: Prehled, s: Svaz, ted: Rozkaz, r: Nahoda): Rozkaz
   if (p.strana === 'souper') {
     if (m.zamer === 'ustup') return domu(p, s, { formace: vyber(['kuzel', 'rozptyl', 'koule']), postoj: vyber(['ustup', 'ustup', 'drzet']), zasah: r() < 0.3 ? 'plnyTah' : null })
     const l = doprovody(m).flatMap(({ d }) => d.svazy.map((id) => ({ d, c: p.cizi.find((x) => x.id === id) }))).filter((x): x is { d: Dovest; c: Svaz } => !!x.c)
-    if (l.length) { const x = vyber(l); return r() < 0.5 ? odriznout(p, s, x.c, x.d.kam, { postoj: vyber(['utok', 'drzet']) }) : najezd(p, s, x.c, vyber([0, 0.7, -0.7, 2]), TRIDY[s.trida].dosah * (0.35 + r() * 0.5), vyber([-1, 0, 1])) }
+    if (l.length) { const x = vyber(l); return r() < 0.5 ? odriznout(p, s, x.c, x.d.kam, { postoj: vyber(['utok', 'drzet']) }) : najezd(p, s, x.c, vyber([0, 0.7, -0.7, 2]), dosah(s) * (0.35 + r() * 0.5), vyber([-1, 0, 1])) }
   } else {
     const chci = chteneSekce(p.stav), q = p.stav.stanice.sekce.filter((x) => chci.has(x.id))
     if (q.length) return naSekci(p, s, vyber(q), { formace: vyber(['stena', 'stena', 'rozptyl', 'koule']), postoj: vyber(['utok', 'utok', 'drzet']) }, 0.4 + r() * 0.5)

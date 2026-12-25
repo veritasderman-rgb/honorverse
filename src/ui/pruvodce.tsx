@@ -38,8 +38,9 @@ export const KROKY: { text: string }[] = [
 ]
 const LEKCE: Krok[] = [
   { kolo: 1, kdo: 'halm', text: s => `${vlajka(s)} je vaše. ${prst() ? 'Ťukněte' : 'Klikněte'} na ni, neurazí se.`, cil: () => '.vk .karta', hotovo: s => !!s.vybrany || rozkazy(s).some(r => r.kam || r.cil) },
-  { kolo: 1, kdo: 'halm', text: () => 'Teď s ní táhněte po scéně. Modrý kruh ukazuje, kam za kolo doletí.', hotovo: s => rozkazy(s).some(r => r.kam) },
-  { kolo: 1, kdo: 'halm', text: () => 'Lístek u kurzoru říká, co vás to bude stát a co z toho budete mít. Až se vám čísla zalíbí, proveďte kolo.', cil: () => '[data-pr="provest"]', hotovo: () => false },
+  { kolo: 1, kdo: 'halm', text: () => 'Teď s ní táhněte. Modrá plocha je, kam za kolo doletí. Zlatá, kam odtamtud dostřelí.', hotovo: s => rozkazy(s).some(r => r.kam) },
+  { kolo: 1, kdyz: s => !s.bitva?.mise, text: () => `V prvním kole se nestřílí. ${prst() ? 'Ťukněte' : 'Najeďte'} na nepřítele: červeně uvidíte, kam doletí a kam pak dostřelí. Postavte se tak, aby se vám to vyplatilo.`, cil: () => '[data-pr="provest"]', hotovo: () => false },
+  { kolo: 1, kdo: 'halm', kdyz: s => !!s.bitva?.mise, text: () => 'Lístek u kurzoru říká, co vás to bude stát a co z toho budete mít. Až se vám čísla zalíbí, proveďte kolo.', cil: () => '[data-pr="provest"]', hotovo: () => false },
   { kolo: 2, kdo: 'halm', text: () => `Zepředu je řada jako zeď. Pošlete někoho o hladinu výš nebo níž, ${prst() ? 'ťuknutím na zlaté kolečko' : 'kolečkem nad svazem'}.`, cil: s => s.vybrany ? '[data-pr="hladina"]' : '', hotovo: s => rozkazy(s).some(r => { const x = s.bitva?.svazy.find(y => y.id === r.svaz); return !!r.kam && !!x && r.kam.hladina !== x.hladina }) },
   { kolo: 2, kdo: 'halm', text: () => `A ${prst() ? 'ťukněte' : 'klikněte'} na nepřítele, ať svaz ví, na koho. Dvakrát znamená: leťte tam a do nich.`, hotovo: s => rozkazy(s).some(r => r.cil) },
   { kolo: 3, kdyz: s => !!letouni(s), text: s => `Torpéda sestřelí ${letouni(s)?.jmeno ?? 'fregaty'}, ale jen svazu, který kryjí. Dejte jim Krýt a vyberte koho.`, cil: s => s.vybrany ? '[data-pr="kryt"]' : '', hotovo: s => rozkazy(s).some(r => r.postoj === 'kryt' && r.kryje) },

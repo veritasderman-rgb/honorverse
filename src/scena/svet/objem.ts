@@ -1,7 +1,7 @@
 /**
  * Objemové mraky prachu a plynu: kolem polí asteroidů, řídké cáry přes bojiště, u Saturnu vrstva ledu v rovině prstenců.
  * Hustota a zastínění od slunce leží předem ve 3D textuře (hustota, propustnost ke slunci, propustnost k planetě),
- * každý snímek se jí projde paprskem v třetinovém rozlišení. Slunce stíní i stínová mapa, proto mezi loděmi vznikají paprsky,
+ * každý snímek se jí projde paprskem v polovičním rozlišení. Slunce stíní i stínová mapa, proto mezi loděmi vznikají paprsky,
  * a stín planety. Šum kroku uhladí skládání s minulými snímky.
  */
 import * as T from 'three'
@@ -17,9 +17,9 @@ const PUL = new T.Vector3(1250, 520, 1250)
 const VS = 'varying vec2 vU; void main(){ vU=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }'
 /** barva prachu (kolik světla vrátí) a hustota řídkých cárů nad bojištěm */
 /** `drob` = jak moc drobná kresba okusuje okraje, vrstva ledu je hladší */
-const DRUH: Record<Misto, { barva: [number, number, number]; cary: number; led: number; drob?: number }> = {
-  zeme: { barva: [0.78, 0.76, 0.74], cary: 0.05, led: 0 }, mars: { barva: [0.86, 0.66, 0.50], cary: 0.07, led: 0 },
-  jupiter: { barva: [0.86, 0.76, 0.60], cary: 0.07, led: 0 }, saturn: { barva: [0.86, 0.90, 0.95], cary: 0, led: 1, drob: 0.42 },
+const DRUH: Record<Misto, { barva: [number, number, number]; cary: number; led: number; drob?: number; hust: number }> = {
+  zeme: { barva: [0.78, 0.76, 0.74], cary: 0.010, led: 0, hust: 0.34 }, mars: { barva: [0.84, 0.70, 0.58], cary: 0.018, led: 0, hust: 0.34 },
+  jupiter: { barva: [0.86, 0.80, 0.70], cary: 0.014, led: 0, hust: 0.34 }, saturn: { barva: [0.86, 0.90, 0.95], cary: 0, led: 1, drob: 0.42, hust: 0.42 },
 }
 
 /** Dlaždice šumu 64³: r oblá mračna, g jemné chuchvalce, b vlákna. Vznikne na grafice při prvním použití. */
@@ -56,7 +56,7 @@ float cesta(vec3 p, vec3 s){ float t=0.; for(int i=0;i<14;i++){ float a=float(i)
 void main(){ vec3 u=vec3(vU,uZ), p=(u*2.-1.)*uPul; gl_FragColor=vec4(texture(uHust,u).r,cesta(p,uKSl),cesta(p,uKPl),1.); }`
 
 const FS_KROK = /* glsl */ `
-uniform sampler2D uH; uniform highp sampler2DShadow uStin; uniform sampler3D uSvet, uSum3; uniform vec3 uPul, uSlunce, uSlunceBarva, uNebe, uPlanBarva, uBarva; uniform mat4 uStinM, uInv; uniform vec4 uStinP; uniform vec2 uNF; uniform float uSnim, uCas, uDrob;
+uniform sampler2D uH; uniform highp sampler2DShadow uStin; uniform sampler3D uSvet, uSum3; uniform vec3 uPul, uSlunce, uSlunceBarva, uNebe, uPlanBarva, uBarva; uniform mat4 uStinM, uInv; uniform vec4 uStinP; uniform vec2 uNF; uniform float uSnim, uCas, uDrob, uSila;
 varying vec2 vU; ${GLSL_STIN_PLANETY}${GLSL_BOD}${GLSL_TLAK}
 float hg(float c, float g){ float a=1.+g*g-2.*g*c; return (1.-g*g)/(a*sqrt(a)); }
 void main(){
@@ -74,7 +74,7 @@ void main(){
     // drobná kresba okusuje okraje; dál od kamery není vidět
     float bl=exp(-t*.0011); vec3 vi=vec3(uCas*.0011,uCas*.0003,-uCas*.0008); vec3 e=textureLod(uSum3,ph*.0093+vi,0.).rgb; float x=(1.-e.g)*.75+(1.-e.r)*.35; if(bl>.25){ float e2=textureLod(uSum3,ph*.031-vi*2.,0.).g; x+=(.55-e2)*.55*bl; }
     float h=max(0.,m.r-x*uDrob*(1.-m.r*.55)*min(1.,m.r*m.r*9.+m.r*.8)); if(h<.002) continue;
-    float ex=h*${SIGMA}, sl=1.;
+    float ex=h*${SIGMA}*uSila, sl=1.;
     if(uStinP.y>.5){ vec3 w=(uStinM*vec4(p,1.)).xyz; vec2 kr=abs(w.xy-.5); float o=max(kr.x,kr.y); if(o<.5&&w.z<1.) sl=mix(texture(uStin,w),1.,smoothstep(.42,.5,o)); }
     vec3 S=uSlunceBarva*stinPlanety(p)*sl, B=vec3(0.);
     for(int l=0;l<SVETEL;l++){ vec3 v=uSv[l].xyz-p; B+=uSvB[l]*utlum(v,uSv[l].w)*exp(-length(v)*m.r*${SIGMA}); }
@@ -98,8 +98,9 @@ export class Objem {
   private mSum: T.ShaderMaterial; private mHust: T.ShaderMaterial; private mSvet: T.ShaderMaterial; private mKrok: T.ShaderMaterial; private mCas: T.ShaderMaterial
   private zdroj: { pole: Pole[]; misto: Misto } | null = null; private vrstva = 0; private ceka = 0; private slunceTed = new T.Vector3(0, 0, 0)
   private nyni = new T.Matrix4(); private min = new T.Matrix4(); private minP = new T.Vector3(1e9, 0, 0); private minS = new T.Vector3(); private v = new T.Vector3(); private snimek = 0
-  /** drobnost okrajů a zapnutí */
   zapnuto = true
+  /** hustota: v boji 1, při plánování zlomek, ať je vesmír černý a svazy čitelné; přechod je plynulý */
+  chci = 1; private sila = { value: 0.35 }; private hust0 = 0.35
   /** osa rotace planety a směr k ní, pro vrstvu ledu u Saturnu */
   readonly rovina = new T.Vector3(0, 1, 0)
   constructor(private sd: Sdilene, stin: Record<string, T.IUniform>) {
@@ -108,7 +109,7 @@ export class Objem {
     this.mSum = mat(FS_SUM, { uZ: { value: 0 } })
     this.mHust = mat(FS_HUST, { ...z(), uSum3, uPole: { value: Array.from({ length: MAX_POLI }, () => new T.Vector4()) }, uCary: { value: 0 }, uLed: { value: 0 }, uRovina: { value: this.rovina }, uKPlan: { value: new T.Vector3(1, 0, 0) } })
     this.mSvet = mat(FS_SVET, { ...z(), uHust, uKSl: { value: this.slunceTed }, uKPl: { value: new T.Vector3(0, -1, 0) } })
-    this.mKrok = mat(FS_KROK, { ...sd, ...stin, uSum3, uH: { value: null }, uSvet: { value: null }, uPul: { value: this.pul }, uBarva: { value: new T.Vector3(1, 1, 1) }, uInv: { value: new T.Matrix4() }, uNF: { value: new T.Vector2() }, uSnim: { value: 0 }, uDrob: { value: 0.62 } }, { SVETEL: 8, KROKU: 30 })
+    this.mKrok = mat(FS_KROK, { ...sd, ...stin, uSum3, uH: { value: null }, uSvet: { value: null }, uPul: { value: this.pul }, uBarva: { value: new T.Vector3(1, 1, 1) }, uInv: { value: new T.Matrix4() }, uNF: { value: new T.Vector2() }, uSnim: { value: 0 }, uDrob: { value: 0.62 }, uSila: this.sila }, { SVETEL: 10, KROKU: 40 })
     this.mCas = mat(FS_CAS, { uM: { value: null }, uMin: { value: null }, uH: { value: null }, uZpet: { value: new T.Matrix4() }, uP: { value: new T.Vector2() }, uNF: { value: new T.Vector2() }, uVaha: { value: 0 } })
     this.q = new T.Mesh(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), this.mKrok); this.q.frustumCulled = false; this.s.add(this.q)
   }
@@ -120,7 +121,7 @@ export class Objem {
   }
   velikost(w: number, h: number) {
     for (const c of this.cile) c.dispose()
-    const d = h > 850 ? 3 : 2, o = { type: T.HalfFloatType, format: T.RGBAFormat, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter } as const
+    const d = 2, o = { type: T.HalfFloatType, format: T.RGBAFormat, depthBuffer: false, minFilter: T.LinearFilter, magFilter: T.LinearFilter } as const
     this.cile = [0, 1, 2].map(() => new T.WebGLRenderTarget(Math.ceil(w / d), Math.ceil(h / d), o)); this.minP.set(1e9, 0, 0)
   }
   private kresliDo(r: T.WebGLRenderer, m: T.ShaderMaterial, cil: T.WebGLRenderTarget | T.WebGL3DRenderTarget, vrstva = 0) { this.q.material = m; r.setRenderTarget(cil as T.WebGLRenderTarget, vrstva); r.render(this.s, this.k) }
@@ -136,7 +137,7 @@ export class Objem {
     if (nova_) {
       const { pole, misto } = this.zdroj!, D = DRUH[misto], u = this.mHust.uniforms
       ;(u.uPole.value as T.Vector4[]).forEach((v, i) => { const p = pole[i]; if (p) v.set(p.poloha[0], p.poloha[1], p.poloha[2], p.polomer); else v.w = 0 })
-      u.uCary.value = D.cary; u.uLed.value = D.led; u.uKPlan.value.copy(this.sd.uPlanSmer.value).addScaledVector(this.rovina, -this.rovina.dot(this.sd.uPlanSmer.value)).normalize(); (this.mKrok.uniforms.uBarva.value as T.Vector3).fromArray(D.barva); this.mKrok.uniforms.uDrob.value = D.drob ?? 0.62
+      u.uCary.value = D.cary; u.uLed.value = D.led; u.uKPlan.value.copy(this.sd.uPlanSmer.value).addScaledVector(this.rovina, -this.rovina.dot(this.sd.uPlanSmer.value)).normalize(); (this.mKrok.uniforms.uBarva.value as T.Vector3).fromArray(D.barva); this.mKrok.uniforms.uDrob.value = D.drob ?? 0.62; this.hust0 = D.hust
       for (let i = 0; i < X; i++) { u.uZ.value = (i + 0.5) / X; this.kresliDo(r, this.mHust, this.hust!, i) }
       this.ceka = X; this.vrstva = 0
     } else if (this.ceka === 0 && this.slunceTed.dot(s) < 0.99996) { this.ceka = X; this.vrstva = 0 }
@@ -147,7 +148,7 @@ export class Objem {
   }
   kresli(r: T.WebGLRenderer, kam: T.PerspectiveCamera, hloubka: T.DepthTexture): T.Texture | null {
     if (!this.zapnuto || !this.zdroj || !this.cile.length) return null
-    this.priprav(r)
+    this.priprav(r); const cil = this.hust0 * this.chci; this.sila.value += (cil - this.sila.value) * 0.06
     const u = this.mKrok.uniforms, c = this.mCas.uniforms, [a, b, d] = this.cile
     // poloha kamery a pohled jdou přes pomocnou kameru, celoobrazovkový trojúhelník je nepotřebuje
     this.k.matrixAutoUpdate = false; this.k.matrixWorldAutoUpdate = false; this.k.matrixWorld.copy(kam.matrixWorld); this.k.matrixWorldInverse.copy(kam.matrixWorldInverse)

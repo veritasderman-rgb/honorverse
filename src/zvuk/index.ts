@@ -2,7 +2,10 @@
 import type { StavBitvy } from '../jadro/typy'
 import type { Faze } from '../hra/hra'
 import type { Zvuk } from './smlouva'
-import { Intenzita, dulezita, hudbaFaze, maStit, urovenKola, zmenyKola, zvukyUdalosti, type Druh, type Stopa, type Uroven } from './mix'
+import {
+  Intenzita, Rozhodujici, STOPY_PLAVBY, casMinuti, dulezita, hudbaFaze, maStit, naladaPlavby, pingHladiny, pingyKontaktu, urovenKola, zmenyKola, zvukyPlavby, zvukyUdalosti,
+  type Druh, type Povel, type StavPlavbyHudby, type Stopa, type Uroven,
+} from './mix'
 import { Motory } from './motory'
 import { vyrobBanku, type Banka } from './synteza'
 import { Efekty, omezovac } from './efekty'
@@ -31,6 +34,9 @@ export function vytvorZvuk(): Zvuk {
   let faze: Faze = 'menu'
   let stopa: Stopa = 'menu'
   const intenzita = new Intenzita()
+  const rozhoduje = new Rozhodujici()
+  /** nálada mapy systému; null = mapa není na obrazovce */
+  let plavba: StavPlavbyHudby | null = null
 
   /** jezdec 0..1 → zisk; druhá mocnina odpovídá sluchu lépe než přímka */
   const krivka = (x: number) => Math.min(1, Math.max(0, x)) ** 2
@@ -106,6 +112,9 @@ export function vytvorZvuk(): Zvuk {
     faze(f: Faze, bitva: StavBitvy | null, o) {
       const minula = faze
       faze = f
+      plavba = null
+      // neurčené kontakty se při plánování ozvou sonarem
+      if ((f === 'planovani' || f === 'rozestaveni') && bitva) for (const p of pingyKontaktu(bitva)) zahraj(p.druh, p.za, p.sila)
       if (bitva?.konec) vyhra = bitva.konec.vitez === 'hrac'
       if (f === 'menu' || f === 'brifink' || f === 'planovani') vyhra = undefined
       if (f !== 'prehravani') {
@@ -120,6 +129,10 @@ export function vytvorZvuk(): Zvuk {
       if (f === 'prehravani') {
         efekty?.zastav()
         predKolem = bitva
+        rozhoduje.vymaz()
+        // průlet: svist ve chvíli, kdy se flotily minou (začátek zvuku o půldruhé sekundy dřív)
+        const miji = bitva?.mise?.prulet ? casMinuti(bitva) : null
+        if (miji !== null) zahraj('rychlyPrulet', Math.max(0, miji - 1.6))
         intenzita.zacni(bitva ? urovenKola(bitva) : 1)
         if (ctx && !nastaveni.ticho) motory?.start()
         const klic = bitva?.mise ? `${bitva.mise.id}-${bitva.seed}` : ''
@@ -136,7 +149,8 @@ export function vytvorZvuk(): Zvuk {
       if (faze === 'prehravani' && n > pred) prepni(BOJ[n], 2)
       if (!slysno()) return
       if (dulezita(u)) ztlum()
-      for (const p of zvukyUdalosti(u, bitva, rychlost)) efekty!.hraj(p.druh, p.za, p.sila, rychlost, ctx!.currentTime, kde)
+      const duraz = u.typ === 'palba' ? rozhoduje.salva(u, bitva) : 1
+      for (const p of zvukyUdalosti(u, bitva, rychlost)) efekty!.hraj(p.druh, p.za, p.sila * duraz, rychlost, ctx!.currentTime, kde, p.trvani)
     },
     klik(druh) {
       if (nastaveni.ticho) return
@@ -150,6 +164,22 @@ export function vytvorZvuk(): Zvuk {
       if (!slysno()) return
       zahraj(strana === 'souper' ? 'radioSouper' : 'radio')
       ztlum(0.55, 2.6) // po dobu, kdy se hláška čte
+    },
+    kontakt(hladina) {
+      zahraj(pingHladiny(hladina))
+    },
+    system(s) {
+      if (!s) { plavba = null; return }
+      plavba = naladaPlavby(s, plavba ?? undefined)
+      prepni(STOPY_PLAVBY[plavba], 5)
+    },
+    plavba(u, s) {
+      if (u.typ === 'zprava') { this.vysilacka!(s.uskupeni.some((x) => x.strana === 'souper' && x.id === u.kdo) ? 'souper' : 'hrac'); return }
+      const povely: Povel[] = zvukyPlavby(u, s)
+      for (const p of povely) zahraj(p.druh, p.za, p.sila)
+      if (u.typ === 'stret' || u.typ === 'miny' || u.typ === 'prosel') ztlum(0.55, 2)
+      // nový kontakt nebo blízký soupeř přeladí hudbu hned, ne až po hodině
+      if (plavba && (u.typ === 'kontakt' || u.typ === 'ztracen')) { plavba = naladaPlavby(s, plavba); prepni(STOPY_PLAVBY[plavba], 5) }
     },
     motory(blizkost) {
       motory?.priblizit(blizkost)

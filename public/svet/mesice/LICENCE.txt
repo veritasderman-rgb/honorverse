@@ -1,0 +1,26 @@
+MAPY MĚSÍCŮ – PŮVOD A LICENCE
+Vyrobeno skriptem tools/mesice.py (zmenšení na 2048 a 1024, doplnění míst bez snímků, barevné srovnání,
+u šedých mozaik obarvení, výšky). Staženo 25. 12. 2026. Vše jsou díla NASA/USGS, ve Spojených státech veřejná doména;
+uvádí se zdroj. NASA ani USGS žádnou podporu této hry nevyjadřují.
+
+1) NASA/JPL – barevné mapy měsíců Saturnu 2014 (Paul Schenk). Kredit: NASA/JPL-Caltech/Space Science Institute/
+   Lunar and Planetary Institute. https://images-assets.nasa.gov/image/PIA184xx/PIA184xx~orig.jpg
+   dione PIA18434, enceladus PIA18435, iapetus PIA18436, mimas PIA18437, rhea PIA18438, tethys PIA18439
+   Podmínky: https://www.jpl.nasa.gov/jpl-image-use-policy (volné použití s uvedením kreditu).
+   Barvy jsou u zdroje zvýrazněné (IR–UV); skript je ubral na čtvrtinu, ať odpovídají oku.
+
+2) USGS Astrogeology Science Center – globální mozaiky (NASA mise, zpracování USGS), veřejná doména.
+   https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/<název>.tif
+   io        Io_GalileoSSI-Voyager_Global_Mosaic_ClrMerge_1km        (NASA/JPL/USGS)
+   europa    Europa_Voyager_GalileoSSI_global_mosaic_500m            (NASA/JPL/USGS)
+   ganymed   Ganymede_Voyager_GalileoSSI_Global_ClrMosaic_1435m      (NASA/JPL/USGS)
+   callisto  Callisto_Voyager_GalileoSSI_global_mosaic_1km           (NASA/JPL/USGS)
+   titan     Titan_ISS_P19658_Mosaic_Global_4km                      (NASA/JPL-Caltech/SSI)
+   phobos    Phobos_Viking_Mosaic_40ppd_DLRcontrol                   (NASA Viking, kontrolní síť DLR)
+   phobos tvar a výšky: Phobos_ME_HRSC_DEM_Global_2ppd              (Mars Express HRSC: ESA/DLR/FU Berlin, distribuuje USGS)
+
+3) NASA Scientific Visualization Studio – CGI Moon Kit (LRO LROC a LOLA), veřejná doména.
+   Kredit: NASA's Scientific Visualization Studio. https://svs.gsfc.nasa.gov/4720/
+   mesic: lroc_color_poles (barva), ldem_16_uint (výšky)
+
+Deimos mapu nemá: povrch i tvar jsou vygenerované (rozměry poloos odpovídají skutečnosti).

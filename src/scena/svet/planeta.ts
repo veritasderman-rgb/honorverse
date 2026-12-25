@@ -209,8 +209,8 @@ export type Zadani = Omit<MistoPlanety, 'stred' | 'slunce'> & { c: [number, numb
 export const smerSlunce = (m: Misto, nad: number, bok?: number) => { const o = ZADANI[m]; return uObzoru(smer(o.c[0], o.c[1]), o.uhel, nad, bok ?? o.s[1]) }
 export const sestav = (o: Zadani): MistoPlanety => { const stred = smer(o.c[0], o.c[1]); return { ...o, stred, slunce: uObzoru(stred, o.uhel, o.s[0], o.s[1]) } }
 export const ZADANI: Record<Misto, Zadani> = {
-  zeme: { druh: 0, c: [68, -44], uhel: 54, s: [24, -40], sirka: 47, delka: 9, azSlunce: 78, sila: 8.4, barva: 0xfff4e6, albedo: [0.30, 0.34, 0.42], vyrez: [-25, 70, 80, 45] },
-  mars: { druh: 1, c: [70, -46], uhel: 52, s: [30, -42], sirka: -12, delka: -86, azSlunce: 84, sila: 6, barva: 0xfff2e2, albedo: [0.34, 0.18, 0.09], vyrez: [-110, 13, 80, 45] },
+  zeme: { druh: 0, c: [68, -44], uhel: 54, s: [24, -40], sirka: 47, delka: 9, azSlunce: 78, sila: 10.8, barva: 0xfff4e6, albedo: [0.30, 0.34, 0.42], vyrez: [-25, 70, 80, 45] },
+  mars: { druh: 1, c: [70, -46], uhel: 52, s: [30, -42], sirka: -12, delka: -86, azSlunce: 84, sila: 6.8, barva: 0xfff2e2, albedo: [0.34, 0.18, 0.09], vyrez: [-110, 13, 80, 45] },
   jupiter: { druh: 2, c: [61, -43], uhel: 48, s: [34, -38], sirka: -13, delka: -66, azSlunce: 88, sila: 5, barva: 0xfff0dc, albedo: [0.55, 0.46, 0.36] },
   saturn: { druh: 3, c: [38, -31], uhel: 23, s: [52, -58], sirka: 7, delka: 20, azSlunce: 112, sila: 4.4, barva: 0xfff0d8, albedo: [0.55, 0.45, 0.30] },
 }

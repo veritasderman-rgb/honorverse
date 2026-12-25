@@ -3,16 +3,17 @@
  * Vše se v kroku nejdřív spočítá a teprve pak zapíše, takže pořadí svazů nikoho nezvýhodňuje.
  */
 import {
-  BOJISTE, CENA_HLADINY, DALKA, DELKA_KOLA, FORMACE, HONBA, KROK, KRYT, MORALKA, PEVNOST, POLE, PRULOM, ROZPRASENI, SKLON_CELA, SOUSTREDIT, STANICE, TAH, TEMPO, TEMPO_VELIKOST, UTOK, TORPEDO,
-  TRIDY, UCINKY, UCINNOST, USTUP, VAHA_VYSKY, VELENI_ZA_KOLO, VYSKA_HLADINY, ZASAHY, type DataFormace, type DataTridy,
+  BOJISTE, CENA_HLADINY, DELKA_KOLA, DOKOLA, FORMACE, HLADINY_DATA, HONBA, KROK, KRYT, LODI_VE_SVAZU, MINY, MORALKA, PALBA, PEVNOST, POLE, PRULET, PRULOM, ROZPRASENI, RYCHLY_CIL, SKLON_CELA, SOUSTREDIT, STANICE,
+  TAH, TEMPO, TEMPO_VELIKOST, UTOK, TORPEDO, TRIDY, UCINKY, UCINNOST_ZBRANI, USTUP, VAHA_VYSKY, VELENI_ZA_KOLO, VYSKA_HLADINY, ZASAHY, type DataFormace, type DataTridy,
 } from './data'
-import { delka, letiPruletem, letZaKolo, odkrytiSekce, orizniKam, polomerSvazu, smerVOsach } from './geometrie'
+import { delka, dosahLetu, letiPruletem, odkrytiSekce, orizniKam, polomerSvazu, smerVOsach } from './geometrie'
 import { nahoda, smichej, type Nahoda } from './nahoda'
 import { uzavriMisi } from './mise'
 import { posilovySvaz } from './nova'
 import { sectiVysledek } from './vysledek'
+import { dohled, hladinaVyska, jeRychly, majiMiny, vyzbrojSvazu, zbyvaZasoby } from './vyzbroj'
 import { mistaFormace } from '../scena/lode/formace'
-import type { Hladina, Kousek, Rozkaz, Smer, Snimek, StavBitvy, Strana, StranaPevnosti, Svaz, Udalost, Vec3, Vysledek, Zasah, ZaznamKola, Zvrat } from './typy'
+import type { Hladina, Kousek, Miny, Rozkaz, Smer, Snimek, StavBitvy, Strana, StranaPevnosti, Svaz, Udalost, Vec3, Vysledek, Zasah, ZaznamKola, Zbran, Zvrat } from './typy'
 export { sectiVysledek }
 
 export const SMERY: Smer[] = ['celo', 'bok', 'zad', 'shora', 'zdola']
@@ -27,6 +28,13 @@ export function vychoziRozkaz(stav: StavBitvy, id: string): Rozkaz {
 }
 export const vBoji = (s: Svaz, kolo: number) => s.stav === 'boj' && s.prilet <= kolo
 
+/** Zbraň během výpočtu. */
+interface Z {
+  zbran: Exclude<Zbran, 'miny'>; ucinnost: Record<Svaz['trida'], number>
+  /** síla jedné salvy jedné lodi */ salva: number; dosah: number; /** hladina střelce mění dostřel jen u paprsků a děl */ vyska: boolean
+  cos: number; dokola: boolean; interval: number; blizko: number; nejmin: number; odpor: number
+  dalsi: number; zasoba: number; cil: S | null; sekce: number
+}
 /** Svaz během výpočtu. */
 interface S {
   i: number; v: Svaz; d: DataTridy; r: Rozkaz
@@ -36,15 +44,19 @@ interface S {
   moralka: number; stav: Svaz['stav']
   kx: number; ky: number; kz: number; leti: boolean; rychlost: number; vmax: number; rezerva: number
   /** přepočet svislé dráhy na vodorovný let */ svisle: number
-  polomer: number; dalsi: number; cil: S | null; sekce: number; klid: number; pole: boolean
+  polomer: number; cil: S | null; sekce: number; klid: number; pole: boolean
   dostal: number; slabina: boolean; podelnaV: number
   soustredit: boolean; rozevrit: boolean; tah: boolean; vzpruha: boolean; kryje: S | null
   jeVlajka: boolean; poradi: number
   odboj: number; moral: number
   /** násobky ze zkušenosti a vylepšení (bez nich 1) */ palba: number; trup: number; clony: number; torpeda: number; obrat: number
   /** kousek použitý v tomto kole */ kousek: Kousek | null; salvaDo: number; odletel: boolean
+  zb: Z[]; /** nejdelší dostřel */ dosah: number; hl: Hladina
+  /** v kole letí víc než 200: těžká děla ho míjejí */ rychly: boolean; dohled: number; urceny: boolean
+  miny: number; polozil: boolean; /** pole min, ve kterých kolo začal */ odPoli: string[]
+  /** setrvačnost průletu za sekundu */ ux: number; uz: number
 }
-interface Torpeda { od: S; na: S | null; sekce: number; dopad: number; sila: number; pocet: number; x: number; y: number; z: number; u: Extract<Udalost, { typ: 'palba' }> | null }
+interface Torpeda { od: S; na: S | null; sekce: number; dopad: number; sila: number; pocet: number; odpor: number; ucinnost: Z['ucinnost']; x: number; y: number; z: number; u: Extract<Udalost, { typ: 'palba' }> | null }
 
 export interface Vypocet {
   po: StavBitvy; rozkazy: Rozkaz[]; snimky: Snimek[]; udalosti: Udalost[]
@@ -67,6 +79,7 @@ export function srovnejRozkazy(stav: StavBitvy, rozkazy: Rozkaz[]): Rozkaz[] {
       if (cena > zbyva[s.strana]) r.zasah = null
       else zbyva[s.strana] -= cena
     }
+    if (r.miny !== undefined && !(r.miny && majiMiny(s))) delete r.miny
     if (r.kousek !== undefined && !(r.kousek && s.kousek && !s.kousekPouzit)) delete r.kousek
     if (r.kam) r.kam = orizniKam(s, r.kam, r.formace, r.zasah, letiPruletem(s, r))
     if (r.cil && !(stav.svazy.some((c) => c.id === r.cil && c.strana !== s.strana && c.stav !== 'pryc' && c.prilet <= stav.kolo) || stav.stanice.sekce.some((c) => c.id === r.cil && c.trup > 0))) r.cil = null
@@ -111,6 +124,12 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
 
   const vlajky: Partial<Record<Strana, number>> = {}   // kdy padla vlajková
   const leti: Torpeda[] = []
+  // volná bitva: první kolo je přiblížení a nikdo nepálí; v misi může být jedna strana zaskočená
+  const priblizeni = !stav.mise && stav.kolo === 1, zaskoceny = stav.kolo === 1 ? stav.mise?.prekvapeny : undefined
+  const presnost = stav.mise?.prulet ? 1 - (1 - PRULET.presnost) * stav.mise.prulet.rychlost : 1
+  const minova: (Miny & { nove?: boolean })[] = (stav.miny ?? []).map((m) => ({ ...m, poloha: [...m.poloha] as Vec3 }))
+  let cisloPole = minova.reduce((a, m) => Math.max(a, Number(m.id.slice(1)) || 0), 0)
+  for (const s of ziva) s.odPoli = minova.filter((m) => vPoli(m, s)).map((m) => m.id)
 
   for (const s of ziva) {
     if (s.stav !== 'boj') continue
@@ -122,7 +141,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
     if (s.r.postoj === 'ustup' && !s.r.kam) {
       const n = nejblizsi(s)
       if (n) {
-        const l = delka(s.x - n.x, s.z - n.z) || 1, k = letZaKolo(s.v.trida, s.r.formace, s.r.zasah, s.v.vylepseni, s.kousek === 'prulet') * 0.6 / l
+        const l = delka(s.x - n.x, s.z - n.z) || 1, k = dosahLetu(s.v, s.r.formace, s.r.zasah, s.v.hladina, s.kousek === 'prulet') * 0.75 / l
         s.kx = mez(s.x + (s.x - n.x) * k); s.kz = mez(s.z + (s.z - n.z) * k); s.leti = true
       }
     }
@@ -152,39 +171,11 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
         if (dx * dx + dy * dy + dz * dz < p.polomer * p.polomer) { s.pole = true; break }
       }
     }
-    // --- palba
-    for (const s of ziva) {
-      if (s.stav !== 'boj' || s.tah || tp < s.dalsi || s.d.sila === 0) continue
-      vyber(s)
-      if (!s.cil && s.sekce < 0) continue
-      const torp = s.d.zbran === 'torpedo'
-      const cx = s.cil ? s.cil.x : sekce[s.sekce].poloha[0], cy = s.cil ? s.cil.y : sekce[s.sekce].poloha[1], cz = s.cil ? s.cil.z : sekce[s.sekce].poloha[2]
-      const dx = cx - s.x, dy = cy - s.y, dz = cz - s.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz)
-      const let_ = torp ? Math.max(1, d / (TORPEDO.rychlost * s.torpeda)) : 0
-      if (torp && tp + let_ > DELKA_KOLA) { s.dalsi = 99; continue }
-      s.dalsi = tp + s.d.interval
-      palil[s.i] = 1
-      const sw = smerVOsach(s.cx, s.cy, s.cz, dx, dy, dz)
-      let sila = s.n * s.d.sila * s.d.interval * tempo * tabulka(s, 'palba', sw) * dalka(d, s.d.dosah)
-      sila *= s.r.postoj === 'utok' ? UTOK.palba : s.r.postoj === 'ustup' ? USTUP.palba : s.r.postoj === 'kryt' ? 0.85 : 1
-      if (s.rozevrit) sila *= 0.5
-      sila *= s.palba
-      if (s.kousek === 'salva') { if (s.salvaDo < 0) s.salvaDo = tp + UCINKY.salvaDoba; if (tp < s.salvaDo) sila *= UCINKY.salva }
-      if (s.kousek === 'lov' && s.cil && slaby(s.cil)) sila *= UCINKY.lov
-      for (const g of rusici) if (g.v.strana !== s.v.strana && g.stav === 'boj' && vzd(g, s) < UCINKY.ruseniDosah) { sila *= UCINKY.ruseni; break }
-      if (s.soustredit && (!s.r.cil || s.cil?.v.id === s.r.cil || (s.sekce >= 0 && sekce[s.sekce].id === s.r.cil))) sila *= SOUSTREDIT
-      if (!o.odhad) sila *= 0.96 + rnd() * 0.08
-      if (torp) {
-        const u: Torpeda['u'] = o.zaznam ? { typ: 'palba', t: tp, od: s.v.id, na: s.cil ? s.cil.v.id : sekce[s.sekce].id, zbran: 'torpedo', pocet: s.n, zasah: 0, smer: 'celo', let: Math.round(let_ * 100) / 100, sestreleno: 0 } : null
-        if (u) udalosti.push(u)
-        leti.push({ od: s, na: s.cil, sekce: s.sekce, dopad: tp + let_, sila, pocet: s.n, x: s.x, y: s.y, z: s.z, u })
-      } else if (s.cil) {
-        const { smer, zasah } = zasahni(s, s.cil, sila, s.x, s.y, s.z, tp)
-        hlas({ typ: 'palba', t: tp, od: s.v.id, na: s.cil.v.id, zbran: s.d.zbran, pocet: s.n, zasah, smer, let: 0, sestreleno: 0 })
-      } else {
-        hlas({ typ: 'palba', t: tp, od: s.v.id, na: sekce[s.sekce].id, zbran: s.d.zbran, pocet: s.n, zasah: 0.8, smer: smerSekce(sekce[s.sekce].poloha, s.x, s.y, s.z), let: 0, sestreleno: 0 })
-        doSekce(s.sekce, sila, tp, s, s.x, s.y, s.z)
-      }
+    if (k % 4 === 1) pruzkum(tp)
+    // --- palba: každá zbraň si hledá cíl sama, zadaný má přednost
+    if (!priblizeni) for (const s of ziva) {
+      if (s.stav !== 'boj' || s.tah || s.v.strana === zaskoceny) continue
+      for (const w of s.zb) if (tp >= w.dalsi && w.zasoba > 0) vystrel(s, w, tp)
     }
     // --- dopady torpéd
     for (let j = leti.length - 1; j >= 0; j--) {
@@ -194,11 +185,13 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
       if (!w.na) { if (w.u) { w.u.zasah = 0.8; w.u.smer = smerSekce(sekce[w.sekce].poloha, w.x, w.y, w.z) } doSekce(w.sekce, w.sila, w.dopad, w.od, w.x, w.y, w.z); continue }
       if (w.na.stav === 'pryc') continue
       const obrana = odbojKolem(w)
-      const dil = obrana / (obrana + TORPEDO.odpor * w.pocet)
-      const { smer, zasah } = zasahni(w.od, w.na, w.sila * (1 - dil), w.x, w.y, w.z, w.dopad)
+      const dil = obrana / (obrana + TORPEDO.odpor * w.odpor * w.pocet)
+      const { smer, zasah } = zasahni(w.od, w.na, w.sila * (1 - dil), w.x, w.y, w.z, w.dopad, w.ucinnost, nejslabsi(w.na))
       if (w.u) { w.u.smer = smer; w.u.zasah = zasah * (1 - dil); w.u.sestreleno = Math.round(w.pocet * dil) }
     }
-    baterie(tp)
+    if (!priblizeni) baterie(tp)
+    polozMiny(t)
+    if (minova.length) vybuchy(k, t)
     // --- zápis zásahů, morálka, zlom
     for (const h of zasahy) zapis(h, t)
     zasahy.length = 0
@@ -225,6 +218,96 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
   return { po, rozkazy, snimky, udalosti, matice, pocet: N, ids: vse.map((s) => s.v.id), znicil, ztratil, palil, sekcim, zvraty }
 
   // ================= pomocné =================
+  /** Jedna salva jedné zbraně. */
+  function vystrel(s: S, w: Z, tp: number) {
+    const torp = w.zbran === 'torpedo', p = pevnyCil.get(s)!
+    vyber(s, w)
+    // torpéd je málo: dokud se k zadanému cíli letí, čekají na něj
+    if (torp && p.cil && p.cil.stav === 'boj' && w.cil !== p.cil && s.leti && tp < 12) return
+    if (!w.cil && w.sekce < 0) return
+    const c = w.cil, q = c ? null : sekce[w.sekce].poloha
+    const dx = (c ? c.x : q![0]) - s.x, dy = (c ? c.y : q![1]) - s.y, dz = (c ? c.z : q![2]) - s.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz)
+    const let_ = torp ? Math.max(1, d / (TORPEDO.rychlost * s.torpeda)) : 0
+    if (torp && tp + let_ > DELKA_KOLA) { w.dalsi = 99; return }
+    w.dalsi = tp + w.interval; w.zasoba--
+    palil[s.i] = 1
+    if (!s.urceny) { s.urceny = true; hlas({ typ: 'urcen', t: tp, svaz: s.v.id, kdo: c?.v.id ?? '' }) }   // kdo vystřelí, prozradí se
+    let sila = s.n * w.salva * tempo * smerPalby(s, w, dx, dy, dz) * dalka(d, w, dostrel(s, w, c))
+    sila *= s.r.postoj === 'utok' ? UTOK.palba : s.r.postoj === 'ustup' ? USTUP.palba : s.r.postoj === 'kryt' ? 0.85 : 1
+    if (s.rozevrit) sila *= 0.5
+    sila *= s.palba * presnost
+    if (s.kousek === 'salva') { if (s.salvaDo < 0) s.salvaDo = tp + UCINKY.salvaDoba; if (tp < s.salvaDo) sila *= UCINKY.salva }
+    if (s.kousek === 'lov' && c && slaby(c)) sila *= UCINKY.lov
+    for (const g of rusici) if (g.v.strana !== s.v.strana && g.stav === 'boj' && vzd(g, s) < UCINKY.ruseniDosah) { sila *= UCINKY.ruseni; break }
+    if (s.soustredit && (!s.r.cil || c?.v.id === s.r.cil || (!c && sekce[w.sekce].id === s.r.cil))) sila *= SOUSTREDIT
+    if (w.zbran === 'tezke' && c?.rychly) sila *= RYCHLY_CIL.projde
+    if (!o.odhad) sila *= 0.96 + rnd() * 0.08
+    if (torp) {
+      const u: Torpeda['u'] = o.zaznam ? { typ: 'palba', t: tp, od: s.v.id, na: c ? c.v.id : sekce[w.sekce].id, zbran: 'torpedo', pocet: s.n, zasah: 0, smer: 'celo', let: Math.round(let_ * 100) / 100, sestreleno: 0 } : null
+      if (u) udalosti.push(u)
+      leti.push({ od: s, na: c, sekce: w.sekce, dopad: tp + let_, sila, pocet: s.n, odpor: w.odpor, ucinnost: w.ucinnost, x: s.x, y: s.y, z: s.z, u })
+    } else if (c) {
+      const { smer, zasah } = zasahni(s, c, sila, s.x, s.y, s.z, tp, w.ucinnost)
+      hlas({ typ: 'palba', t: tp, od: s.v.id, na: c.v.id, zbran: w.zbran, pocet: s.n, zasah: w.zbran === 'tezke' && c.rychly ? zasah * RYCHLY_CIL.projde : zasah, smer, let: 0, sestreleno: 0 })
+    } else {
+      hlas({ typ: 'palba', t: tp, od: s.v.id, na: sekce[w.sekce].id, zbran: w.zbran, pocet: s.n, zasah: 0.8, smer: smerSekce(q!, s.x, s.y, s.z), let: 0, sestreleno: 0 })
+      doSekce(w.sekce, sila, tp, s, s.x, s.y, s.z)
+    }
+  }
+  /** Dostřel zbraně na cíl: shora se dostřelí dál, dolů hůř. */
+  function dostrel(s: S, w: Z, c: S | null): number {
+    return w.dosah * (w.vyska ? HLADINY_DATA[s.hl].dostrel : 1) * (c ? HLADINY_DATA[c.hl].naMe : 1)
+  }
+  function vyseci(s: S, w: Z, dx: number, dy: number, dz: number, d: number): boolean { return w.cos <= -1 || dx * s.cx + dy * s.cy + dz * s.cz >= w.cos * d }
+  /** Kolik lodí formace dostane tím směrem ke střelbě. Děla míří jen dopředu, baterie dokola, torpéda si cestu najdou. */
+  function smerPalby(s: S, w: Z, dx: number, dy: number, dz: number): number {
+    if (w.zbran === 'tezke') return tabulka(s, 'palba', 'celo')
+    const v = tabulka(s, 'palba', smerVOsach(s.cx, s.cy, s.cz, dx, dy, dz))
+    return w.zbran === 'torpedo' ? Math.max(0.9, v) : w.dokola ? Math.max(v, tabulka(s, 'palba', 'celo') * DOKOLA) : v
+  }
+  /** Torpéda hledají nejslabší stranu svazu. */
+  function nejslabsi(c: S): Smer {
+    let nej: Smer = 'celo', nv = 0
+    for (const k of SMERY) { const v = tvarObrany(c, k); if (v > nv + 1e-9) { nv = v; nej = k } }
+    return nej
+  }
+  /** Průzkum: kontakt určí kdokoli na dohled, nahoře je vidět odkudkoli. Pole min je vidět jen zblízka. */
+  function pruzkum(t: number) {
+    for (const s of ziva) if (!s.urceny) {
+      let kdo: S | null = null, nd = 1e9
+      for (const g of ziva) if (g.v.strana !== s.v.strana && g.stav === 'boj') { const d = vzd(g, s); if (d < nd && (s.hl === 1 || d < g.dohled * HLADINY_DATA[g.hl].rozhled)) { nd = d; kdo = g } }
+      if (kdo) { s.urceny = true; hlas({ typ: 'urcen', t, svaz: s.v.id, kdo: kdo.v.id }) }
+    }
+    for (const m of minova) if (!m.odhalene) m.odhalene = ziva.some((g) => g.v.strana !== m.strana && g.stav === 'boj' && delka(g.x - m.poloha[0], g.y - m.poloha[1], g.z - m.poloha[2]) < g.dohled * HLADINY_DATA[g.hl].rozhled * MINY.videt)
+  }
+  function vPoli(m: Miny, s: S) { return Math.abs(s.y - m.poloha[1]) < VYSKA_HLADINY * 0.3 && delka(s.x - m.poloha[0], s.z - m.poloha[2]) < m.polomer }
+  /** Miny se kladou na konci letu a ožijí až příští kolo. */
+  function polozMiny(t: number) {
+    for (const s of ziva) if (s.r.miny && s.miny > 0 && !s.polozil && s.stav === 'boj' && (!s.leti || t >= 16)) {
+      s.polozil = true; s.miny--
+      const m = { id: `m${++cisloPole}`, strana: s.v.strana, poloha: [s.x, s.hl * VYSKA_HLADINY, s.z] as Vec3, polomer: MINY.polomer, sila: 1, odhalene: ziva.some((g) => g.v.strana !== s.v.strana && g.stav === 'boj' && vzd(g, s) < g.dohled * HLADINY_DATA[g.hl].rozhled), nove: true }
+      minova.push(m)
+      hlas({ typ: 'miny', t, co: 'polozeno', pole: m.id, svaz: s.v.id, poloha: [...m.poloha] as Vec3 })
+    }
+  }
+  function vybuchy(k: number, t: number) {
+    const ted = k % Math.round(MINY.kazdych / KROK) === 0
+    for (const m of minova) {
+      if (m.nove || m.sila <= 0) continue
+      let posledni = ''
+      if (ted) for (const s of ziva) if (s.n > 0 && vPoli(m, s) && (t > MINY.naOdlet || !s.odPoli.includes(m.id))) {
+        zasahy.push({ na: s, od: null, smer: 0, trup: MINY.rana * tempo / TEMPO * UCINNOST_ZBRANI.miny[s.v.trida] * (s.rozevrit ? 0.5 : 1), lx: 0, ly: 0, lz: -1, slabina: 0 })
+        m.sila -= MINY.ubyva; m.odhalene = true; posledni = s.v.id
+        hlas({ typ: 'miny', t, co: 'vybuch', pole: m.id, svaz: s.v.id, poloha: [s.x, s.y, s.z] })
+      }
+      // odklízení: flak a stíhači druhé strany, jakmile o poli vědí
+      if (m.odhalene) for (const s of ziva) if (s.v.strana !== m.strana && s.stav === 'boj' && !s.tah) {
+        const flak = s.zb.find((w) => w.zbran === 'flak'), dal = flak ? flak.dosah : s.v.trida === 'stihaci' ? MINY.dosahStihacu : 0
+        if (dal && delka(s.x - m.poloha[0], s.y - m.poloha[1], s.z - m.poloha[2]) < dal) { m.sila -= MINY.odklid * KROK * Math.min(1.5, s.n / LODI_VE_SVAZU[s.v.trida]); posledni = s.v.id }
+      }
+      if (m.sila <= 0.02 && posledni) { m.sila = 0; hlas({ typ: 'miny', t, co: 'zniceno', pole: m.id, svaz: posledni, poloha: [...m.poloha] as Vec3 }) }
+    }
+  }
   function mez(v: number) { return Math.max(-BOJISTE, Math.min(BOJISTE, v)) }
 
   function zaloz(v: Svaz, i: number, r: Rozkaz, poradi: number): S {
@@ -232,35 +315,49 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
     const lode = v.lode.slice(), zive: number[] = []
     for (let j = 0; j < lode.length; j++) if (lode[j] > 0) zive.push(j)
     const kousek = r.kousek && v.kousek && !v.kousekPouzit && v.stav === 'boj' ? v.kousek : null
-    const R = letZaKolo(v.trida, r.formace, r.zasah, v.vylepseni, kousek === 'prulet')
     const zk = v.zkusenost ?? 0, ma = (x: string) => !!v.vylepseni?.includes(x)
     const hl = r.kam ? r.kam.hladina : v.hladina
+    // celý let za kolo; změna hladiny z něj část spolkne (svisle). Bonus střední hladiny má jen ten, kdo v ní začal i skončí.
+    const R = dosahLetu({ ...v, poloha: [0, hl * VYSKA_HLADINY, 0] }, r.formace, r.zasah, hl, kousek === 'prulet') / (hl === 0 && Math.abs(v.poloha[1]) >= 1 ? HLADINY_DATA[0].let : 1)
+    const ux = v.unasi?.[0] ?? 0, uz = v.unasi?.[1] ?? 0
+    const kx = r.kam ? r.kam.x : v.poloha[0] + ux, kz = r.kam ? r.kam.z : v.poloha[2] + uz
+    const vb = vyzbrojSvazu(v)
+    const zb = vb.zbrane.flatMap((z, j): Z[] => {
+      if (z.zbran === 'miny' || !d.sila) return []
+      const p = PALBA[z.zbran]
+      return [{
+        zbran: z.zbran, ucinnost: UCINNOST_ZBRANI[z.zbran], salva: d.sila * z.sila * p.doba, dosah: d.dosah * z.dosah, vyska: z.zbran === 'paprsek' || z.zbran === 'tezke',
+        cos: z.dokola || p.uhel >= 360 ? -1 : Math.cos(p.uhel * Math.PI / 360), dokola: !!z.dokola, interval: p.interval, blizko: p.blizko, nejmin: p.nejmin, odpor: z.odpor ?? 1,
+        dalsi: (z.zbran === 'torpedo' ? 0.5 + (poradi % 3) * 0.5 : z.zbran === 'tezke' ? 0.5 + (poradi % 4) : (poradi % 4) * 0.5) + j * 0.5, zasoba: zbyvaZasoby(v, z.zbran), cil: null, sekce: -1,
+      }]
+    })
     return {
       i, v, d, r, x: v.poloha[0], y: v.poloha[1], z: v.poloha[2], cx: v.celo[0], cy: v.celo[1], cz: v.celo[2], uhel: Math.atan2(v.celo[0], v.celo[2]),
       lode, zive, n: zive.length, trup0: lode.length * d.trup,
       fm: FORMACE[v.formace], fs: FORMACE[r.formace], prechod: v.formace === r.formace ? 1 : 0,
       moralka: v.moralka, stav: v.stav,
-      kx: r.kam ? r.kam.x : v.poloha[0], ky: hl * VYSKA_HLADINY, kz: r.kam ? r.kam.z : v.poloha[2],
+      kx: kx - ux, ky: hl * VYSKA_HLADINY, kz: kz - uz,
       leti: !!r.kam || Math.abs(hl * VYSKA_HLADINY - v.poloha[1]) > 1, rychlost: 0, vmax: R / LETOVY_CAS, rezerva: R * 1.001,
       svisle: (CENA_HLADINY * R) / VYSKA_HLADINY,
-      polomer: polomerSvazu(v.trida, zive.length), dalsi: d.zbran === 'torpedo' ? 0.5 + (poradi % 3) * 0.5 : (poradi % 4) * 0.5,
+      polomer: polomerSvazu(v.trida, zive.length),
       cil: null, sekce: -1, klid: 0, pole: false, dostal: 0, slabina: false, podelnaV: -9,
       soustredit: r.zasah === 'soustredit', rozevrit: r.zasah === 'rozevrit', tah, vzpruha: r.zasah === 'vzpruha', kryje: null,
       jeVlajka: v.vlajkova, poradi,
-      odboj: d.odboj * FORMACE[r.formace].odboj, moral: FORMACE[r.formace].drzi * (v.vlajkova ? MORALKA.vlajkovySvaz : 1) * (1 - UCINKY.zkusenostMoralka * zk) * (ma('hlasnice') ? UCINKY.hlasnice : 1) * (v.trida === 'transporty' ? MORALKA.transporty : 1),
+      odboj: d.odboj * (vb.odboj ?? 1) * FORMACE[r.formace].odboj, moral: FORMACE[r.formace].drzi * (v.vlajkova ? MORALKA.vlajkovySvaz : 1) * (1 - UCINKY.zkusenostMoralka * zk) * (ma('hlasnice') ? UCINKY.hlasnice : 1) * (v.trida === 'transporty' ? MORALKA.transporty : 1),
       palba: (1 + UCINKY.zkusenostPalba * zk) * (ma('zamerovace') ? UCINKY.zamerovace : 1), trup: d.trup * (ma('pancir') ? UCINKY.pancir : 1),
       clony: ma('clony') ? UCINKY.clony : 1, torpeda: ma('torpeda') ? UCINKY.torpeda : 1, obrat: ma('motory') ? UCINKY.motoryObrat : 1,
       kousek, salvaDo: -1, odletel: false,
+      zb, dosah: zb.reduce((a, z) => Math.max(a, z.dosah), 0), hl: hladinaVyska(v.poloha[1]), rychly: v.stav === 'boj' && jeRychly(delka(kx - v.poloha[0], kz - v.poloha[2], hl * VYSKA_HLADINY - v.poloha[1])),
+      dohled: dohled(v, 0), urceny: v.urceny !== false, miny: zbyvaZasoby(v, 'miny'), polozil: false, odPoli: [], ux: ux / DELKA_KOLA, uz: uz / DELKA_KOLA,
     }
   }
   function tabulka(s: S, co: 'palba' | 'dostava', smer: Smer): number {
     const b = s.fs[co][smer]
     return s.prechod >= 1 ? b : s.fm[co][smer] * (1 - s.prechod) + b * s.prechod
   }
-  function dalka(d: number, dosah: number): number {
+  function dalka(d: number, w: Z, dosah: number): number {
     const p = d / dosah
-    if (p >= 1) return p > 1 ? 0 : DALKA.nejmin
-    return p <= DALKA.blizko ? 1 : 1 - (1 - DALKA.nejmin) * (p - DALKA.blizko) / (1 - DALKA.blizko)
+    return p > 1 ? 0 : p <= w.blizko ? 1 : 1 - (1 - w.nejmin) * (p - w.blizko) / (1 - w.blizko)
   }
   function vzd(a: S, b: S) { const x = a.x - b.x, y = a.y - b.y, z = a.z - b.z; return Math.sqrt(x * x + y * y + z * z) }
   function nejblizsi(s: S): S | null {
@@ -270,6 +367,8 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
   }
 
   function pohyb(s: S, dt: number) {
+    if (s.ux || s.uz) { s.x += s.ux * dt; s.kx += s.ux * dt; s.z += s.uz * dt; s.kz += s.uz * dt }
+    s.hl = hladinaVyska(s.y)
     if (s.stav === 'utek') {
       const n = nejblizsi(s), dom = s.v.strana === 'hrac' ? 1 : -1
       let ux = Math.sign(s.x) * 0.25, uz = dom
@@ -308,7 +407,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
       const dy = Math.abs(p.y - q.y)
       const min = (p.polomer + q.polomer) * 0.85
       if (dy > min * 0.9) continue
-      if ((p.kousek === 'prulet' || q.kousek === 'prulet') && p.v.strana !== q.v.strana) continue
+      if ((p.kousek === 'prulet' || q.kousek === 'prulet' || p.uz || q.uz) && p.v.strana !== q.v.strana) continue
       let dx = q.x - p.x, dz = q.z - p.z
       let d = delka(dx, dz)
       if (d >= min) continue
@@ -337,8 +436,8 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
     let tx = s.kx - s.x, ty = 0, tz = s.kz - s.z, na = s.leti || s.stav === 'utek'
     if (s.stav === 'boj') {
       const p = pevnyCil.get(s)!
-      let c = p.cil && p.cil.stav !== 'pryc' ? p.cil : s.cil && s.cil.stav !== 'pryc' && !s.leti ? s.cil : s.cil && s.cil.stav === 'boj' && vzd(s, s.cil) < s.d.dosah * 1.1 ? s.cil : null
-      if (!c && p.sekce < 0) { const n = nejblizsi(s); if (n && (!s.leti || s.r.postoj === 'ustup' || vzd(s, n) < s.d.dosah * 1.2)) c = n }
+      let c = p.cil && p.cil.stav !== 'pryc' ? p.cil : s.cil && s.cil.stav !== 'pryc' && !s.leti ? s.cil : s.cil && s.cil.stav === 'boj' && vzd(s, s.cil) < s.dosah * 1.1 ? s.cil : null
+      if (!c && p.sekce < 0) { const n = nejblizsi(s); if (n && (!s.leti || s.r.postoj === 'ustup' || vzd(s, n) < s.dosah * 1.2)) c = n }
       if (c) { tx = c.x - s.x; ty = c.y - s.y; tz = c.z - s.z; na = true }
       else if (p.sekce >= 0 && sekce[p.sekce].trup > 0) { tx = sekce[p.sekce].poloha[0] - s.x; ty = -s.y; tz = sekce[p.sekce].poloha[2] - s.z; na = true }
     }
@@ -353,41 +452,49 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
     s.cy = cy; s.cx = Math.sin(s.uhel) * h; s.cz = Math.cos(s.uhel) * h
   }
 
-  /** Vybere cíl; Návnada na sebe strhne palbu mířenou na své sousedy. */
-  function vyber(s: S) {
-    vyberCil(s)
-    const c = s.cil
-    if (c && navnady.length) for (const g of navnady) if (g !== c && g.v.strana === c.v.strana && g.stav === 'boj' && g.n > 0 && vzd(g, c) < UCINKY.navnadaDosah && vzd(g, s) <= s.d.dosah) { s.cil = g; break }
+  /** Vybere cíl zbraně; Návnada na sebe strhne palbu mířenou na své sousedy. */
+  function vyber(s: S, w: Z) {
+    vyberCil(s, w)
+    const c = w.cil
+    if (c && navnady.length) for (const g of navnady) if (g !== c && g.v.strana === c.v.strana && g.stav === 'boj' && g.n > 0 && vzd(g, c) < UCINKY.navnadaDosah && naRane(s, w, g)) { w.cil = g; break }
+    if (w === s.zb[0] || !s.cil || s.cil.stav === 'pryc') { s.cil = w.cil; s.sekce = w.sekce }
   }
-  /** Zadaný cíl, když je v dosahu, jinak ten, kterému teď svaz ublíží nejvíc. */
-  function vyberCil(s: S) {
+  function naRane(s: S, w: Z, c: S): boolean {
+    const dx = c.x - s.x, dy = c.y - s.y, dz = c.z - s.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz)
+    return d <= dostrel(s, w, c) && vyseci(s, w, dx, dy, dz, d)
+  }
+  /** Zadaný cíl, když je na ráně, jinak ten, kterému teď zbraň ublíží nejvíc. */
+  function vyberCil(s: S, w: Z) {
     const p = pevnyCil.get(s)!
-    if (p.cil && p.cil.stav !== 'pryc' && p.cil.n > 0 && vzd(s, p.cil) <= s.d.dosah) { s.cil = p.cil; s.sekce = -1; return }
+    if (p.cil && p.cil.stav !== 'pryc' && p.cil.n > 0 && w.ucinnost[p.cil.v.trida] > 0.15 && naRane(s, w, p.cil)) { w.cil = p.cil; w.sekce = -1; return }
     if (p.sekce >= 0 && sekce[p.sekce].trup > 0 && drzi !== s.v.strana) {
-      const q = sekce[p.sekce].poloha
-      if (delka(q[0] - s.x, q[1] - s.y, q[2] - s.z) <= s.d.dosah) { s.sekce = p.sekce; s.cil = null; return }
+      const q = sekce[p.sekce].poloha, dx = q[0] - s.x, dy = q[1] - s.y, dz = q[2] - s.z, d = delka(dx, dy, dz)
+      if (d <= dostrel(s, w, null) && vyseci(s, w, dx, dy, dz, d)) { w.sekce = p.sekce; w.cil = null; return }
     }
     let nej: S | null = null, ns = 0
     for (const c of ziva) {
       if (c.v.strana === s.v.strana || c.n === 0) continue
-      const dx = c.x - s.x, dy = c.y - s.y, dz = c.z - s.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz)
-      if (d > s.d.dosah) continue
-      let h = UCINNOST[s.v.trida][c.v.trida] * tabulka(s, 'palba', smerVOsach(s.cx, s.cy, s.cz, dx, dy, dz)) * dalka(d, s.d.dosah) * obrana(c, smerVOsach(c.cx, c.cy, c.cz, -dx, -dy, -dz))
-      if (c === s.cil) h *= 1.3
+      const dx = c.x - s.x, dy = c.y - s.y, dz = c.z - s.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), dos = dostrel(s, w, c)
+      if (d > dos || !vyseci(s, w, dx, dy, dz, d)) continue
+      let h = w.ucinnost[c.v.trida] * smerPalby(s, w, dx, dy, dz) * dalka(d, w, dos) * obrana(c, w.zbran === 'torpedo' ? nejslabsi(c) : smerVOsach(c.cx, c.cy, c.cz, -dx, -dy, -dz))
+      if (w.zbran === 'tezke' && c.rychly) h *= RYCHLY_CIL.projde
+      if (c === w.cil) h *= 1.3
       if (c.jeVlajka) h *= 1.15
       if (c.v.trida === 'transporty') h *= 1.25
       if (c.stav === 'utek') h *= s.v.trida === 'stihaci' ? HONBA : 0.6
       if (h > ns) { ns = h; nej = c }
     }
-    s.cil = nej; s.sekce = -1
+    // torpéda na drobotinu neplýtvají
+    if (nej && w.zbran === 'torpedo' && w.ucinnost[nej.v.trida] < 0.3) nej = null
+    w.cil = nej; w.sekce = -1
     // proti pevnosti nikdo nezahálí: bez svazu v dosahu se pálí na sekci, která je odsud nejvíc odkrytá
     if (!nej && pevnost && drzi !== s.v.strana) {
       let nv = 0
       for (let j = 0; j < sekce.length; j++) if (sekce[j].trup > 0) {
-        const q = sekce[j].poloha, d = delka(q[0] - s.x, q[1] - s.y, q[2] - s.z)
-        if (d > s.d.dosah) continue
-        const h = odkrytiSekce(sekce[j], stav.stanice.poloha, [s.x, s.y, s.z]) * dalka(d, s.d.dosah) * (sekce[j].druh === 'baterie' ? 1.3 : sekce[j].druh === 'jadro' ? 1 - PEVNOST.stitJadro * stit() : 1)
-        if (h > nv) { nv = h; s.sekce = j }
+        const q = sekce[j].poloha, dx = q[0] - s.x, dy = q[1] - s.y, dz = q[2] - s.z, d = delka(dx, dy, dz), dos = dostrel(s, w, null)
+        if (d > dos || !vyseci(s, w, dx, dy, dz, d)) continue
+        const h = odkrytiSekce(sekce[j], stav.stanice.poloha, [s.x, s.y, s.z]) * dalka(d, w, dos) * (sekce[j].druh === 'baterie' ? 1.3 : sekce[j].druh === 'jadro' ? 1 - PEVNOST.stitJadro * stit() : 1)
+        if (h > nv) { nv = h; w.sekce = j }
       }
     }
   }
@@ -399,33 +506,35 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
     const v = tabulka(c, 'dostava', smer)
     return c.clony !== 1 && v >= 1.15 ? v * c.clony : v
   }
+  /** Ústup chrání jen toho, kdo opravdu couvá; na kraji bojiště už není kam. */
+  function couva(c: S) { return c.leti && c.rychlost > 2 }
   /** Násobek poškození, které svaz z daného směru dostane. */
   function obrana(c: S, smer: Smer): number {
     if (c.stav === 'utek') return UTEK_KRYT
     let m = tvarObrany(c, smer)
-    m *= c.r.postoj === 'utok' ? UTOK.dostava : c.r.postoj === 'ustup' ? USTUP.dostava : 1
+    m *= c.r.postoj === 'utok' ? UTOK.dostava : c.r.postoj === 'ustup' && couva(c) ? USTUP.dostava : 1
     if (c.rozevrit) m *= 0.5
     if (c.tah && c.leti) m *= TAH.dostava
     if (c.pole) m *= POLE.zasah
     if (c.kousek === 'navnada') m *= UCINKY.navnada
     return m
   }
-  function zasahni(od: S, na: S, sila: number, x: number, y: number, z: number, t: number): { smer: Smer; zasah: number } {
+  function zasahni(od: S, na: S, sila: number, x: number, y: number, z: number, t: number, ucinnost: Z['ucinnost'], kam?: Smer): { smer: Smer; zasah: number } {
     let dil = 1
     for (const g of ziva) if (g.kryje === na && g.stav === 'boj' && g.n > 0 && vzd(g, na) < KRYT.dosah) {
-      zaradDo(od, g, sila * KRYT.podil, x, y, z); dil = 1 - KRYT.podil; break
+      zaradDo(od, g, sila * KRYT.podil, x, y, z, ucinnost[g.v.trida]); dil = 1 - KRYT.podil; break
     }
-    const v = zaradDo(od, na, sila * dil, x, y, z)
+    const v = zaradDo(od, na, sila * dil, x, y, z, ucinnost[na.v.trida], kam)
     if (v.tvar >= 1.5 && t - na.podelnaV > 5) { na.podelnaV = t; hlas({ typ: 'podelna', t, od: od.v.id, na: na.v.id, smer: v.smer }) }
     return { smer: v.smer, zasah: Math.max(0.05, Math.min(1, 0.5 * v.m * dil)) }
   }
-  function zaradDo(od: S | null, na: S, sila: number, x: number, y: number, z: number, ucinnost?: number) {
+  function zaradDo(od: S | null, na: S, sila: number, x: number, y: number, z: number, ucinnost: number, kam?: Smer) {
     const dx = x - na.x, dy = y - na.y, dz = z - na.z
-    const smer = smerVOsach(na.cx, na.cy, na.cz, dx, dy, dz), m = obrana(na, smer)
+    const smer = kam ?? smerVOsach(na.cx, na.cy, na.cz, dx, dy, dz), m = obrana(na, smer)
     const tvar = na.stav === 'utek' ? 1 : tvarObrany(na, smer)
     const l = delka(dx, dy, dz) || 1, h = delka(na.cx, na.cz) || 1
     zasahy.push({
-      na, od, smer: SI[smer], trup: sila * m * (ucinnost ?? UCINNOST[od!.v.trida][na.v.trida]) * (od && od.v.trida === 'stihaci' && na.stav === 'utek' ? HONBA : 1),
+      na, od, smer: SI[smer], trup: sila * m * ucinnost * (od && od.v.trida === 'stihaci' && na.stav === 'utek' ? HONBA : 1),
       lx: (dx * -na.cz + dz * na.cx) / h / l, ly: dy / l, lz: -(dx * na.cx + dy * na.cy + dz * na.cz) / l, slabina: tvar >= 1.5 ? 1 : 0,
     })
     return { smer, m, tvar }
@@ -533,7 +642,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
     s.klid += dt
     let zisk = 0
     if (s.klid > 4) zisk += MORALKA.klid
-    if (s.r.postoj === 'ustup') zisk += USTUP.moralka
+    if (s.r.postoj === 'ustup' && couva(s)) zisk += USTUP.moralka
     if (drzi === s.v.strana && uStanice(s)) zisk += MORALKA.stanice
     for (const g of ziva) if (g.jeVlajka && g !== s && g.v.strana === s.v.strana && g.stav === 'boj' && vzd(g, s) < 260) { zisk += MORALKA.uVlajky; break }
     // kužel zblízka
@@ -597,7 +706,21 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
       ...stav, svazy, stanice: { ...(stav.stanice.rezim ? { rezim } : {}), poloha: [...stav.stanice.poloha] as Vec3, drzi, obsazeni, sekce },
       pole: stav.pole.map((p) => ({ ...p, poloha: [...p.poloha] as Vec3 })), veleni: { hrac: VELENI_ZA_KOLO, souper: VELENI_ZA_KOLO }, konec: stav.konec,
     }
-    vse.forEach((s, i) => { if (s.odletel) svazy[i].odletel = true; if (s.kousek) svazy[i].kousekPouzit = true })
+    vse.forEach((s, i) => {
+      const n = svazy[i]
+      if (s.odletel) n.odletel = true
+      if (s.kousek) n.kousekPouzit = true
+      if (s.urceny && n.urceny === false) n.urceny = true
+      if (s.v.prilet > stav.kolo || s.v.stav === 'pryc') return
+      const omezene = vyzbrojSvazu(s.v).zbrane.filter((z) => z.zasoba !== undefined)
+      if (!omezene.length) return
+      // u držené stanice se dobíjí jedna salva torpéd za kolo
+      const dobij = !!drzi && drzi === s.v.strana && s.stav === 'boj' && funguje('jadro') && uStanice(s), zas: NonNullable<Svaz['zasoba']> = {}
+      for (const z of omezene) zas[z.zbran] = z.zbran === 'miny' ? s.miny : Math.min(z.zasoba!, (s.zb.find((w) => w.zbran === z.zbran)?.zasoba ?? 0) + (dobij ? 1 : 0))
+      n.zasoba = zas
+    })
+    const zbyle = minova.filter((m) => m.sila > 0.02)
+    if (zbyle.length || stav.miny) vysledny.miny = zbyle.map(({ nove: _, ...m }) => m)
     if (o.odhad) return vysledny
     if (stav.mise) zvraty = uzavriMisi(vysledny, { udalosti, snimky, ztratil })
     else vysledny.konec = stav.konec ?? konec(vysledny)

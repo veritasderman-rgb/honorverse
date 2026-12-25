@@ -6,13 +6,24 @@ import { HLOUBKA_STINU } from '../svet/stiny'
 /**
  * Plovoucích čísel na instanci: iA poloha+měřítko, iQ natočení, iS poškození/žár/řez/semínko,
  * iT protažení/tah/dlaždic plechu/síla obrysu, iH místo posledního zásahu (v osách lodi) + jeho žár,
- * iR lom: náklon roviny řezu (x, y normály), střed a poloviční tloušťka kusu podél ní; tloušťka 0 = celá loď
+ * iR lom: náklon roviny řezu (x, y normály), střed a poloviční tloušťka kusu podél ní; tloušťka 0 = celá loď,
+ * iV směr k cíli v osách lodi a jak moc se k němu věže natočily (0 = klidová poloha)
  */
-export const KROK_INSTANCE = 24
+export const KROK_INSTANCE = 28
 
 /** Společné posazení instance, používá ho i stínová mapa. */
 const GLSL_INSTANCE = /* glsl */ `
 attribute vec4 iA, iQ, iS, iT, iR;
+#ifdef VEZE
+attribute vec4 iV; attribute vec3 vezP, vezU, vezF;
+/* otočí věž kolem její osy k cíli; vrcholy mimo věže mají nulovou osu */
+void naMir(inout vec3 p, inout vec3 n){
+  if(iV.w<.004||dot(vezU,vezU)<.5) return;
+  vec3 b=cross(vezU,vezF), t=iV.xyz-vezU*dot(iV.xyz,vezU); if(dot(iV.xyz,vezU)<-.35) return;   // cíl za palubou: věž zůstane v klidu
+  float a=clamp(atan(dot(t,b),dot(t,vezF)),-2.5,2.5)*iV.w, c=cos(a), s=sin(a);
+  vec3 d=p-vezP; p=vezP+d*c+cross(vezU,d)*s+vezU*dot(vezU,d)*(1.-c); n=n*c+cross(vezU,n)*s+vezU*dot(vezU,n)*(1.-c);
+}
+#endif
 vec3 usad(vec3 p, out float rez){
   rez = 1.;
   if(iR.w > 0.){                            // kus mezi dvěma rovnoběžnými řezy: vrcholy za řezem se přitisknou k zubaté ploše lomu
@@ -23,13 +34,14 @@ vec3 usad(vec3 p, out float rez){
   return p;
 }
 `
-export interface VolbyMaterialu { nadech?: number; okraj?: number; jas?: number; svetla?: number; detail?: boolean; kvalita?: number }
+export interface VolbyMaterialu { nadech?: number; okraj?: number; jas?: number; svetla?: number; detail?: boolean; /** natáčet věže (model má atributy vezP, vezU, vezF) */ veze?: boolean; kvalita?: number }
 
 /** Kovový trup: slunce s GGX leskem, světlo okolí a planety, bodová světla boje, stíny, plechy. Barva strany sílí se vzdáleností. */
 export function materialLodi(sd: Sdilene, barva: number, sum: T.Texture, plechy: { value: T.Texture }, o: VolbyMaterialu = {}): T.ShaderMaterial {
   const q = o.kvalita ?? 2
   const defines: Record<string, string | number> = { SVETEL: SVETEL[q] }
   if (o.detail && q > 0) defines.DETAIL = 1
+  if (o.veze && q > 0) defines.VEZE = 1
   if (o.detail && q > 1) defines.BOD_PIXEL = 1
   if (q > 1) defines.SONDA = 1
   return new T.ShaderMaterial({
@@ -49,14 +61,18 @@ varying vec3 vBl;
 #endif
 ${GLSL_KVAT}${GLSL_BOD}${GLSL_INSTANCE}
 void main(){
-  float rez; vec3 p = usad(position, rez);
+  float rez; vec3 p0 = position, n0 = normal;
+  #ifdef VEZE
+  naMir(p0, n0);
+  #endif
+  vec3 p = usad(p0, rez);
   vL = p; p.z *= iT.x;
   vec3 w = otoc(iQ, p*iA.w) + iA.xyz;
-  vN = otoc(iQ, normal); vW = w; vB = barva; vD = data; vS = vec4(iS.xy, rez, iS.w); vH = iH;
+  vN = otoc(iQ, n0); vW = w; vB = barva; vD = data; vS = vec4(iS.xy, rez, iS.w); vH = iH;
   // 0 zblízka … 1 v dálce: odtud sílí barva strany a obrys
   vT = vec4(iT.yzw, smoothstep(9., 60., distance(cameraPosition, iA.xyz)/max(iA.w,.01)));
   #ifdef DETAIL
-  vNl = normal; vQ = iQ;
+  vNl = n0; vQ = iQ;
   #endif
   #ifndef BOD_PIXEL
   vBl = bodova(w, normalize(vN));
@@ -122,8 +138,8 @@ void main(){
   float rp=dot(R,uPlanSmer);
   #ifdef SONDA
   if(uSondaS>0.){ // skutečné okolí: co mají pod sebou, to na nich svítí; slabé vedlejší světlo drží čitelnost i ve stínu planety
-    float p=dot(N,uPlanSmer)*.5+.5; vec3 e=textureLod(uSondaE,N,0.).rgb*1.3, l=textureLod(uSonda,R,1.6+dr*5.).rgb*1.5;
-    c += (dif*(uNebe*(1.2+.4*N.y+2.2*nv)+max(e,uPlanBarva*p*p*.9)) + Fo*(uNebe*1.6+max(l,uPlanBarva*smoothstep(.1,1.,rp)*.8)))*ao*mix(ao,1.,.3);
+    float p=dot(N,uPlanSmer)*.5+.5; vec3 e=textureLod(uSondaE,N,0.).rgb*1.05, l=textureLod(uSonda,R,1.6+dr*5.).rgb*1.25;
+    c += (dif*(uNebe*(1.3+.4*N.y+3.6*nv)+max(e,uPlanBarva*p*p*.9)) + Fo*(uNebe*1.6+max(l,uPlanBarva*smoothstep(.1,1.,rp)*.8)))*ao*mix(ao,1.,.3);
   } else
   #endif
   c += (dif*okoli(N) + Fo*(uNebe*1.6+uPlanBarva*(smoothstep(.1,1.,rp)*.9+2.2*smoothstep(.82,.97,rp))))*ao*ao;
@@ -183,7 +199,7 @@ export function materialStinu(): T.ShaderMaterial {
   })
 }
 
-const ATRIBUTY = ['position', 'normal', 'barva', 'data']
+const ATRIBUTY = ['position', 'normal', 'barva', 'data', 'vezP', 'vezU', 'vezF']
 /** Síť s vlastním polem instancí; kapacita roste po dvojnásobcích. */
 export class Davka {
   readonly sit: T.Mesh
@@ -211,7 +227,7 @@ export class Davka {
     this.pripoj()
   }
   private pripoj() {
-    ['iA', 'iQ', 'iS', 'iT', 'iH', 'iR'].forEach((k, i) => this.geo.setAttribute(k, new T.InterleavedBufferAttribute(this.buf, 4, i * 4)))
+    ['iA', 'iQ', 'iS', 'iT', 'iH', 'iR', 'iV'].forEach((k, i) => this.geo.setAttribute(k, new T.InterleavedBufferAttribute(this.buf, 4, i * 4)))
   }
   zacni() { this.pocet = 0 }
   /** Vrátí index do `data`, kam zapsat KROK_INSTANCE čísel. */

@@ -107,35 +107,38 @@ export class Zasoba {
   }
 }
 
-/** Paprsky (druh 0) a letící střely (druh 1). */
+/** Paprsky (druh 0), letící střely (druh 1) a střely z těžkých děl (druh 2: krátká bílá hlava, za ní žhavá stopa). `rez` = o kolik konec paprsku přejede po trupu. */
 export class Strely {
   readonly sit: T.Mesh
   readonly z: Zasoba
   constructor(sd: Sdilene, kapacita: number) {
-    this.z = new Zasoba(ctverec(), kapacita, 16, ['iA', 'iB', 'iC', 'iD'])
+    this.z = new Zasoba(ctverec(), kapacita, 20, ['iA', 'iB', 'iC', 'iD', 'iE'])
     this.sit = new T.Mesh(this.z.geo, new T.ShaderMaterial({
       ...SVITIVY, uniforms: { ...sd },
-      vertexShader: /* glsl */ `attribute vec4 iA,iB,iC,iD; uniform float uCas; varying vec4 vC; varying float vJ; ${GLSL_CARA}
+      vertexShader: /* glsl */ `attribute vec4 iA,iB,iC,iD,iE; uniform float uCas; varying vec4 vC; varying float vJ,vT; ${GLSL_CARA}
 void main(){
   float s=(uCas-iA.w)/max(iB.w,.01);
   if(s<0.||s>1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
   vec3 a=iA.xyz,b=iB.xyz; float w=iD.x, z=iC.a;
-  if(iD.y<.5){ float o=smoothstep(0.,.12,s)*pow(1.-s,1.4); z*=o*(.85+.15*sin(uCas*70.+iD.z*50.)); w*=.45+.55*(1.-s); vJ=1.; }
+  if(iD.y<.5){ float o=smoothstep(0.,.12,s)*pow(1.-s,1.4); z*=o*(.85+.15*sin(uCas*70.+iD.z*50.)); w*=.45+.55*(1.-s); vJ=1.; b+=iE.xyz*(s-.5); }
   else { float L=length(b-a), d=min(1.,iD.w/L); a=mix(iA.xyz,iB.xyz,max(0.,s*(1.+d)-d)); b=mix(iA.xyz,iB.xyz,min(1.,s*(1.+d))); vJ=.8; }
+  vT=iD.y;
   vC=vec4(iC.rgb,z); gl_Position=cara(a,b,w,1.5);
 }`,
-      fragmentShader: /* glsl */ `varying vec4 vC; varying float vJ; uniform float uCas; ${GLSL_KAPSLE}
+      fragmentShader: /* glsl */ `varying vec4 vC; varying float vJ,vT; uniform float uCas; ${GLSL_KAPSLE}
 void main(){
-  float r=kapsle(); if(r>1.) discard; float vl=1.-vZes*.14*(.5+.5*sin(vXY.y*.55-uCas*85.));
+  float r=kapsle(); if(r>1.) discard;
+  if(vT>1.5){ float y=clamp(vXY.y/max(vL,.001),0.,1.), hl=smoothstep(1.-4./(vL+4.),1.,y), st=y*y*exp(-r*r*7.); gl_FragColor=vec4((vec3(1.,.93,.78)*(exp(-r*r*3.)*hl*5.)+mix(vC.rgb,vec3(1.,.42,.08),.45)*st*1.5)*vC.a*mix(1.,vZes,.4),1.); ${GLSL_KONEC} return; }
+  float vl=1.-vZes*.14*(.5+.5*sin(vXY.y*.55-uCas*85.));
   float j=exp(-r*r*26.), h=exp(-r*r*5.)*(1.-r*r);
   gl_FragColor=vec4((vC.rgb*(h*.8+j*3.4)*vl+vec3(1.)*j*j*vJ*1.1)*vC.a*mix(1.,vZes,.62),1.); ${GLSL_KONEC}}`,
     }))
     this.sit.frustumCulled = false; this.sit.renderOrder = 6
   }
-  pridej(a: T.Vector3, b: T.Vector3, t0: number, trva: number, w: number, c: T.Color, sila: number, druh: 0 | 1, delka = 0) {
+  pridej(a: T.Vector3, b: T.Vector3, t0: number, trva: number, w: number, c: T.Color, sila: number, druh: 0 | 1 | 2, delka = 0, rez: T.Vector3 | null = null) {
     const k = this.z.misto(t0 + trva), d = this.z.data
     d[k] = a.x; d[k + 1] = a.y; d[k + 2] = a.z; d[k + 3] = t0; d[k + 4] = b.x; d[k + 5] = b.y; d[k + 6] = b.z; d[k + 7] = trva
-    d[k + 8] = c.r; d[k + 9] = c.g; d[k + 10] = c.b; d[k + 11] = sila; d[k + 12] = w; d[k + 13] = druh; d[k + 14] = nahoda(); d[k + 15] = delka
+    d[k + 8] = c.r; d[k + 9] = c.g; d[k + 10] = c.b; d[k + 11] = sila; d[k + 12] = w; d[k + 13] = druh; d[k + 14] = nahoda(); d[k + 15] = delka; d[k + 16] = rez?.x ?? 0; d[k + 17] = rez?.y ?? 0; d[k + 18] = rez?.z ?? 0
   }
   snimek(cas: number) { this.z.nahraj(); this.sit.visible = cas < this.z.konec }
   znicit() { this.z.geo.dispose(); (this.sit.material as T.Material).dispose() }

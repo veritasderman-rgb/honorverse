@@ -88,10 +88,10 @@ vec3 povrch(vec3 N, vec3 V, vec3 gx, vec3 gy, out float cM){
   vec2 um=u; float mv=.5;
   #if KV>1
   { float cv=max(.10,dot(N,V)); vec3 Vt=V-N*dot(N,V); vec2 po=vec2(dot(Vt,vych)/sqrt(w2)*.15915494,-dot(Vt,sev)*.31830989)*(HM/cv);
-    float h=1., hp=1., mp=0.; um=u+po; for(int i=0;i<5;i++){ float mm=mrak(u+po*h,dx,dy); if(mm*.92>=h-.04){ float k=clamp((hp-mp*.92)/max(1e-3,(hp-mp*.92)+(mm*.92-h)),0.,1.); h=mix(hp,h,k); break; } hp=h; mp=mm; h-=.2; } h=max(h,0.); um=u+po*h; mv=h; }
+    float h=1., hp=1., mp=0.; um=u+po; for(int i=0;i<5;i++){ float mm=mrak(u+po*h,dx*3.5,dy*3.5); if(mm*.92>=h-.04){ float k=clamp((hp-mp*.92)/max(1e-3,(hp-mp*.92)+(mm*.92-h)),0.,1.); h=mix(hp,h,k); break; } hp=h; mp=mm; h-=.2; } h=max(h,0.); um=u+po*h; mv=h; }
   #endif
   float m=mrak(um,dx,dy); vec4 sm=sumR(um,80.), sm2=sumR(um,290.);
-  float drob=(sm.g*.55+sm2.b*.45)-.5; m=clamp(m+drob*mix(.12,.50,smoothstep(-.08,.10,mu))*blizko*m*(1.35-m)*(.4+1.2*sumR(um,17.).r),0.,1.);
+  float drob=(sm.g*.55+sm2.b*.45)-.5; m=clamp(m+drob*mix(.06,.24,smoothstep(-.08,.10,mu))*blizko*m*(1.35-m)*(.4+1.2*sumR(um,17.).r),0.,1.);
   // stín mraku leží na zemi tam, kam ho dovede sklon slunce
   #if KV>1
   float stin=max(mrak(u+kam*min(HM*.45/tg,.045),dx*1.5,dy*1.5),mrak(u+kam*min(HM*.8/tg,.07),dx*2.,dy*2.)*.85);
@@ -111,7 +111,7 @@ vec3 povrch(vec3 N, vec3 V, vec3 gx, vec3 gy, out float cM){
   #endif
   // vrchy mraků: nízké slunce kreslí jejich reliéf, vyšší kupy vrhají stín na nižší
   #if KV>1
-  float vys=mrak(um+kam*.0011,dx*1.2,dy*1.2)-m, zk=0.; for(int i=1;i<=3;i++){ float t=HM*.55*float(i)*float(i); zk=max(zk,(mrak(um+kam*t,dx*1.5,dy*1.5)-m)*HM*.92-t*tg); } zk=smoothstep(0.,HM*.30,zk);
+  float mh=mrak(um,dx*2.5,dy*2.5), vys=mix(mrak(um+kam*.0011,dx*2.5,dy*2.5)-mh,mrak(um+kam*.0011,dx*1.2,dy*1.2)-m,.35), zk=0.; for(int i=1;i<=3;i++){ float t=HM*.55*float(i)*float(i); zk=max(zk,(mrak(um+kam*t,dx*1.5,dy*1.5)-m)*HM*.92-t*tg); } zk=smoothstep(0.,HM*.30,zk);
   #else
   float vys=mrak(u+kam*.0011,dx*1.2,dy*1.2)-m, zk=0.;
   #endif

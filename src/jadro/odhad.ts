@@ -2,6 +2,7 @@
 import { FORMACE, TRIDY } from './data'
 import { orizniKam } from './geometrie'
 import { SMERY, spocti, vBoji, vychoziRozkaz } from './kolo'
+import { coVidi } from './videni'
 import type { Odhad, Rozkaz, StavBitvy, Svaz, Zamer } from './typy'
 
 /** Domněnka o utajeném svazu: letí k nejbližšímu na slušnou vzdálenost a pálí na něj. */
@@ -22,12 +23,14 @@ export function domnenka(stav: StavBitvy, s: Svaz): Rozkaz {
   return r
 }
 
-export function odhad(stav: StavBitvy, rozkazyHrace: Rozkaz[], zamery: Zamer[]): Record<string, Odhad> {
+export function odhad(skutecny: StavBitvy, rozkazyHrace: Rozkaz[], zamery: Zamer[]): Record<string, Odhad> {
+  // odhad neprozradí nic, co hráč neví: kontakty mají zástupnou třídu a skryté miny tu nejsou
+  const stav = coVidi(skutecny, 'hrac')
   const podle = new Map(zamery.map((z) => [z.svaz, z]))
   const vse = rozkazyHrace.slice(), tajne = new Set<string>()
   for (const s of stav.svazy) if (s.strana === 'souper' && vBoji(s, stav.kolo)) {
     const z = podle.get(s.id)
-    if (z?.znamy && z.rozkaz) vse.push(z.rozkaz)
+    if (z?.znamy && z.rozkaz) { vse.push(z.rozkaz); if (s.urceny === false) tajne.add(s.id) }
     else { tajne.add(s.id); vse.push(domnenka(stav, s)) }
   }
   const v = spocti(stav, vse, { zaznam: false, odhad: true })

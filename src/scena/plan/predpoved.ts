@@ -2,6 +2,7 @@
 import { dosahLetu, letiPruletem } from '../../jadro/geometrie'
 import { SMERY, spocti, vBoji } from '../../jadro/kolo'
 import { domnenka, odhad } from '../../jadro/odhad'
+import { coVidi } from '../../jadro/videni'
 import type { Hladina, Odhad, Rozkaz, Smer, StavBitvy, Zamer } from '../../jadro/typy'
 
 /** odhady jsou nové po každém přepočtu, podle nich se pozná, že výsledek zestárl */
@@ -34,7 +35,8 @@ export function jineHladiny(v: Vstup, id: string): { hladina: Hladina; zmena: Pa
 }
 /** Kdo svaz v tomto kole trefí a odkud, nejhorší první. */
 export const kdoTrefi = (v: Vstup, id: string): Utocnik[] => jednou(v, 'kdo' + id, () => spocitejKdo(v, id))
-function spocitejKdo(v: Vstup, id: string): Utocnik[] {
+function spocitejKdo(v0: Vstup, id: string): Utocnik[] {
+  const v = { ...v0, stav: coVidi(v0.stav, 'hrac') }
   const i = v.stav.svazy.findIndex((s) => s.id === id)
   if (i < 0 || !v.rozkazy[id]) return []
   const znam = new Map(v.zamery.map((z) => [z.svaz, z])), vse = Object.values(v.rozkazy)

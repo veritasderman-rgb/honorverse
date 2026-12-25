@@ -12,6 +12,8 @@ export interface HraStav {
   bitva: StavBitvy | null
   vybrany: string | null
   najety: string | null
+  /** svaz, jehož kartu hráč čte (i nepřátelský) */
+  zkoumany: string | null
   rozkazy: Record<string, Rozkaz>       // rozkazy hráče na toto kolo (vždy kompletní)
   zamery: Zamer[]
   odhady: Record<string, Odhad>
@@ -59,6 +61,17 @@ export interface HraAkce {
   /** dnešní denní bitva; `datum` jen pro opakování téže */
   denni(datum?: string): Promise<void>
   vybrat(id: string | null): void
+  zkoumat(id: string | null): void
+  /** po doletu položit miny (jen svaz s náloží) */
+  miny(id: string, ano: boolean): void
+  /** rozestavení: přesun svazu ve vlastním pásmu (ořízne se) */
+  presun(id: string, x: number, z: number, hladina?: -1 | 0 | 1): void
+  vyzbroj(id: string, vyzbroj: string): void
+  /** v rozestavení postaví flotilu do sestavy, za boje ji do ní přeřadí (rozkazy na toto kolo) */
+  sestava(id: string): void
+  stabRozestavi(): void
+  /** z rozestavení do prvního kola */
+  zacitKola(): void
   rezim(r: HraStav['rezim']): void
   formace(id: string, f: Formace): void
   postoj(id: string, p: Postoj): void

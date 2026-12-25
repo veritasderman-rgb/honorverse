@@ -125,3 +125,19 @@ export function najdiTrysky(g: T.BufferGeometry): number[][] {
   }
   return [...m.values()].map((a) => [(a[0] + a[1]) / 2, (a[2] + a[3]) / 2, a[4], Math.max(a[1] - a[0], a[3] - a[2]) / 2]).filter((a) => a[3] > 0.006 && a[2] > 0.1).sort((a, b) => b[3] - a[3]).slice(0, 8)
 }
+
+/** Vrcholům otočných věží připíše střed a osy věže, ke které patří. Trojúhelník na rozhraní věže a paluby zůstane stát. */
+export function oznacVeze(g: T.BufferGeometry, veze: number[][]) {
+  if (g.attributes.vezP || !g.index || !veze.length) return
+  const p = g.attributes.position, n = p.count, kdo = new Int8Array(n).fill(-1)
+  for (let i = 0; i < n; i++) for (let k = 0; k < veze.length; k++) {
+    const v = veze[k], x = p.getX(i) - v[0], y = p.getY(i) - v[1], z = p.getZ(i) - v[2], r = v[9], u = x * v[3] + y * v[4] + z * v[5], f = x * v[6] + y * v[7] + z * v[8]
+    if (u < r * 0.3 || u > r * 1.6 || f < -r * 1.08 || f > (r * 0.9 + v[10]) * 1.05) continue
+    if (Math.hypot(x - u * v[3] - f * v[6], y - u * v[4] - f * v[7], z - u * v[5] - f * v[8]) < r) { kdo[i] = k; break }
+  }
+  const ix = g.index.array
+  for (let o = 0; o < 3; o++) for (let t = 0; t < ix.length; t += 3) { const a = ix[t], b = ix[t + 1], c = ix[t + 2]; if (kdo[a] !== kdo[b] || kdo[b] !== kdo[c]) kdo[a] = kdo[b] = kdo[c] = -1 }
+  const P = new Float32Array(n * 3), U = new Int8Array(n * 4), F = new Int8Array(n * 4)
+  for (let i = 0; i < n; i++) { if (kdo[i] < 0) continue; const v = veze[kdo[i]]; for (let c = 0; c < 3; c++) { P[i * 3 + c] = v[c]; U[i * 4 + c] = Math.round(v[3 + c] * 127); F[i * 4 + c] = Math.round(v[6 + c] * 127) } }
+  g.setAttribute('vezP', new T.BufferAttribute(P, 3)); g.setAttribute('vezU', new T.BufferAttribute(U, 4, true)); g.setAttribute('vezF', new T.BufferAttribute(F, 4, true))
+}

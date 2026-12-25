@@ -61,7 +61,7 @@
   padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   background: var(--sklo); border-top: 1px solid var(--hrana);
 }
-.vk .lista.planovani { display: grid; grid-template-columns: minmax(0, 1fr) 196px; grid-template-areas: 'rozkazy rozkazy' 'karty akce'; column-gap: 10px; }
+.vk .lista.planovani { display: grid; grid-template-columns: minmax(0, 1fr) 224px; grid-template-areas: 'rozkazy rozkazy' 'karty akce'; column-gap: 10px; }
 .vk .lista.prehravani { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .vk .prehravani .karty { grid-area: auto; }
 
@@ -130,7 +130,7 @@
 .vk .zasahy-nabidka .jm { display: block; font-size: 11px; white-space: normal; line-height: 12px; }
 
 /* provést */
-.vk .akce { grid-area: akce; display: grid; grid-template-columns: 1fr 44px; grid-template-rows: 1fr 40px; gap: 4px; height: 96px; align-self: end; }
+.vk .akce { grid-area: akce; display: grid; grid-template-columns: 1fr 1fr 44px; grid-template-rows: 1fr 40px; gap: 4px; height: 96px; align-self: end; }
 .vk .akce .provest { grid-column: 1 / -1; font-size: 19px; }
 .vk .akce .tl { padding: 0 6px; white-space: nowrap; }
 .vk .akce .vratit span { display: none; }
@@ -279,9 +279,8 @@
   .vk .k-pocet strong { font-size: 18px; }
   .vk .k-trup { height: 5px; }
   .vk .k-pata { height: 14px; }
-  .vk .akce { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: 40px; height: 40px; }
-  .vk .akce .provest { grid-column: 3; grid-row: 1; font-size: 17px; white-space: nowrap; }
-  .vk .akce .poradit { grid-column: 2; grid-row: 1; }
+  .vk .akce { grid-template-columns: 44px auto auto minmax(0, 1fr); grid-template-rows: 40px; height: 40px; }
+  .vk .akce .provest { grid-column: 4; grid-row: 1; font-size: 17px; white-space: nowrap; }
   .vk .akce .vratit { grid-column: 1; grid-row: 1; }
   .vk .prehravac { gap: 4px; }
   .vk .cas { flex-basis: 100%; }

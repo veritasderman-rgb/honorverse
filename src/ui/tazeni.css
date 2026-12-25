@@ -530,3 +530,18 @@
 }
 /* na velmi širokém monitoru zůstanou rozkazy, karty i Provést pohromadě uprostřed */
 @media (min-width: 2000px) { .vk .lista.planovani, .vk .lista.prehravani { padding-left: calc((100% - 1800px) / 2); padding-right: calc((100% - 1800px) / 2); } }
+
+/* miny a zbývající salvy */
+.vk button.prik.miny { width: 58px; }
+.vk .naboje { display: inline-flex; gap: 2px; }
+.vk .naboje i { width: 7px; height: 4px; background: #33466b; }
+.vk .naboje i.plny { background: var(--zlato); }
+.vk .munice { align-self: center; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 4px; pointer-events: auto; }
+.vk .munice small { font-size: 11px; color: var(--tlum); }
+.vk .munice.dosla small { color: var(--jejich); }
+.vk .neznamy { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--zlato); color: #1b1204; font-weight: 800; font-size: 12px; }
+.vk .kdo-je { position: absolute; left: 8px; bottom: calc(100% + 8px); background: var(--sklo); gap: 8px; min-height: 44px; border-left: 3px solid var(--nasi); }
+.vk .kdo-je.jejich { border-left-color: var(--jejich); }
+.vk .kdo-je span { text-align: left; line-height: 1.15; font-weight: 600; color: var(--text); }
+.vk .kdo-je small { display: block; font-weight: 400; color: var(--tlum); }
+.vk .kdo-je em { color: var(--zlato); font-weight: 600; margin-left: 4px; }

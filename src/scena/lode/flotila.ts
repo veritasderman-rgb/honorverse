@@ -12,7 +12,8 @@ import { mistaFormace, polomerFormace, sum } from './formace'
 import type { Stiny } from '../svet/stiny'
 import { KOUSEK_BARVA } from '../znaky'
 import { Davka, materialDucha, materialLodi, materialStinu } from './material'
-import { Modely, nahradniLod, najdiTrysky, type Index } from './modely'
+import { Modely, nahradniLod, najdiTrysky, oznacVeze, type Index } from './modely'
+import { VEZE } from './veze'
 import type { Cary } from '../boj/cary'
 import { tvarZ, type Fyzika } from '../fyzika/fyzika'
 import type { Tvar as TvarTelesa } from '../fyzika/tvar'
@@ -44,6 +45,10 @@ export interface SvazScena {
   stav: 'boj' | 'utek' | 'pryc'; zivych: number
   /** 0 = není v prostoru, 1 = je; mezi tím skok dovnitř/ven */
   vid: number; vidCil: number
+  /** kam míří věže svazu (bod ve scéně), jak moc jsou natočené a do kdy mají cíl */
+  mir: T.Vector3; mirCil: T.Vector3; mira: number; miraDo: number
+  /** 0 = jen kontakt na radaru, 1 = určený svaz; mezi tím se zaostřuje */
+  urcen: number; urcenCil: number
   /** nájezdy stíhačů: na koho a jak moc */
   najezdNa: SvazScena | null; najezd: number; najezdDo: number
   /** čas scény, kdy svaz přeběhl (lodě přebarvují jedna po druhé); -1e3 = už dávno */
@@ -123,7 +128,7 @@ export class Flotila {
   }
   private material(puvod: Strana, barva: Strana) {
     const k = puvod + barva; let m = this.mat.get(k)
-    if (!m) { const f = (detail: boolean) => materialLodi(this.sd, BARVA[barva], this.sumTex, this.plechy[puvod], { detail, kvalita: this.kvalita, jas: 0.6 }); this.mat.set(k, (m = [f(true), f(false)])) }
+    if (!m) { const f = (detail: boolean) => materialLodi(this.sd, BARVA[barva], this.sumTex, this.plechy[puvod], { detail, veze: detail, kvalita: this.kvalita, jas: 0.6 }); this.mat.set(k, (m = [f(true), f(false)])) }
     return m
   }
   /** Tvar modelu; dokud nedojede, drží místo náhradní loď. */
@@ -172,7 +177,7 @@ export class Flotila {
       poloha: new T.Vector3(...z.poloha), celo: new T.Vector3(...z.celo), rychlost: new T.Vector3(),
       osaX: new T.Vector3(1, 0, 0), osaY: new T.Vector3(0, 1, 0), osaZ: new T.Vector3(0, 0, 1),
       formaceA: z.formace, formaceB: z.formace, prechod: 1, polomer: polomerFormace(z.formace, z.lode.length, d.rozestup),
-      stav: z.stav, zivych: 0, vid: 0, vidCil: 0, najezdNa: null, najezd: 0, najezdDo: 0, snimky: null, prebeh: -1e3, stopa: 0, prelud: 0, zlato: 0, rusen: 0, sady: null,
+      stav: z.stav, zivych: 0, vid: 0, vidCil: 0, mir: new T.Vector3(), mirCil: new T.Vector3(), mira: 0, miraDo: -1, urcen: z.strana === 'souper' && z.urceny === false ? 0 : 1, urcenCil: z.strana === 'souper' && z.urceny === false ? 0 : 1, najezdNa: null, najezd: 0, najezdDo: 0, snimky: null, prebeh: -1e3, stopa: 0, prelud: 0, zlato: 0, rusen: 0, sady: null,
     }
     const f = (a: Float32Array, m: number) => { const b = new Float32Array(n * m); b.set(a); return b }
     this.P = f(this.P, 3); this.V = f(this.V, 3); this.Q = f(this.Q, 4); this.Z = f(this.Z, 4); this.K = f(this.K, 3); this.KV = f(this.KV, 3); this.U = f(this.U, 3); this.UV = f(this.UV, 3); this.OM = f(this.OM, 3); this.AL = f(this.AL, 3); this.AF = f(this.AF, 1)
@@ -194,6 +199,7 @@ export class Flotila {
       let s = this.podle.get(z.id)
       const cerstvy = !s || s.zivych === 0
       if (!s) { s = this.pridejSvaz(z); novy = true }
+      s.urcenCil = z.strana === 'souper' && z.urceny === false ? 0 : 1; if (skok || s.urcenCil < s.urcen) s.urcen = s.urcenCil
       s.snimky = null; s.stav = z.stav; s.velitel = z.velitel ?? null; s.kousek = z.kousek ?? null
       if (s.strana !== z.strana) this.prebehni(s, z.strana, skok || s.vid === 0 ? -1e3 : cas)
       s.formaceA = s.formaceB = z.formace; s.prechod = 1; s.najezdDo = 0
@@ -236,6 +242,9 @@ export class Flotila {
     if (s.vidCil === 1 && s.vid > 0 && s.zivych > 0 && !hned) this.onOdlet?.(s)
     s.vidCil = 0; if (hned) s.vid = 0
   }
+  /** Průzkum svaz určil: odrazy se sevřou a z nich se zaostří lodě. */
+  urci(s: SvazScena) { s.urcenCil = 1 }
+  kvat(j: number, q: T.Quaternion) { const k = j * 4; return q.set(this.Q[k], this.Q[k + 1], this.Q[k + 2], this.Q[k + 3]) }
   /** Svaz mění stranu: lodě přepínají světla a nátěr jedna po druhé od času t0. */
   prebehni(s: SvazScena, strana: Strana, t0: number) { if (s.strana === strana) return; s.strana = strana; s.prebeh = t0; s.sady = null }
   /** Jak moc je loď v prostoru: 0 pryč, 1 celá. Lodě svazu skáčou postupně podle semínka. */
@@ -293,6 +302,10 @@ export class Flotila {
       this.osy(s, 1 - Math.exp(-dt * 3))
       if (s.vid !== s.vidCil) s.vid = s.vidCil > s.vid ? Math.min(1, s.vid + dt / 1.5) : Math.max(0, s.vid - dt / 1.8)
       s.najezd += ((cas < s.najezdDo && s.najezdNa && s.najezdNa.zivych > 0 ? 1 : 0) - s.najezd) * (1 - Math.exp(-dt * 0.9))
+      if (s.urcen < s.urcenCil) s.urcen = Math.min(1, s.urcen + dt / 1.6)
+      // věže se otáčejí pomalu a po boji se vracejí do klidové polohy
+      if (s.mira < 0.01) s.mir.copy(s.mirCil); else s.mir.lerp(s.mirCil, 1 - Math.exp(-dt * 0.9))
+      s.mira = Math.max(0, Math.min(1, s.mira + (cas < s.miraDo ? 0.55 : -0.25) * dt))
       if (s.vid > 0) this.lode(s, dt, t, cas)
     }
     for (const w of this.vraky) {
@@ -433,10 +446,21 @@ export class Flotila {
   }
   /** Zpomalí otáčení starého vraku (klidné záběry). */
   zklidni(w: Vrak, k: number) { w.tocivost *= k; const e = this.fyzika?.telesa; if (e && w.telo >= 0) for (let c = w.telo * 3; c < w.telo * 3 + 3; c++) { e.W[c] *= k; e.L[c] *= k } }
+  /** Ústí náhodné věže lodi, která na cíl vidí. false = loď věže nemá. */
+  usti(j: number, kam: T.Vector3, ven: T.Vector3): boolean {
+    const s = this.svazy[this.svazLodi[j]], vl = j === s.start && this.modelVlajky(s), veze = VEZE[(vl && this.tvary.get(vl)?.nahrano ? vl : TRIDY[s.trida].model[s.puvod])]; if (!veze) return false
+    const k = j * 4; this.poloha(j, v1); q1.set(-this.Q[k], -this.Q[k + 1], -this.Q[k + 2], this.Q[k + 3]); v2.copy(kam).sub(v1).normalize().applyQuaternion(q1)
+    for (let p = 0; p < 5; p++) {
+      const v = veze[(nahoda() * veze.length) | 0], u = v2.x * v[3] + v2.y * v[4] + v2.z * v[5]; if (u < -0.25 && p < 4) continue
+      const tx = v2.x - u * v[3], ty = v2.y - u * v[4], tz = v2.z - u * v[5], l = Math.hypot(tx, ty, tz) || 1, d = (v[9] * 0.9 + v[10]) / l
+      this.doSveta(j, ven.set(v[0] + v[3] * v[9] * 0.62 + tx * d, v[1] + v[4] * v[9] * 0.62 + ty * d, v[2] + v[5] * v[9] * 0.62 + tz * d).multiplyScalar(s.delka)); return true
+    }
+    return false
+  }
   poloha(j: number, cil: T.Vector3) { const k = j * 3; return cil.set(this.P[k] + this.K[k], this.P[k + 1] + this.K[k + 1], this.P[k + 2] + this.K[k + 2]) }
   /** Strčí do lodi: přidá rychlost výchylky a jejího natočení. Dráha ze záznamu se nemění, pružina ji vrátí. */
   kopni(j: number, x: number, y: number, z: number, wx: number, wy: number, wz: number) {
-    const k = j * 3, s = this.svazy[this.svazLodi[j]], m = s.delka * 1.6, o = 1.5, { KV, UV } = this, c = (v: number, q: number) => (v > q ? q : v < -q ? -q : v)
+    const k = j * 3, s = this.svazy[this.svazLodi[j]], w = VRATNOST[s.trida], m = s.delka * 0.55 * w, o = w * 0.26, { KV, UV } = this, c = (v: number, q: number) => (v > q ? q : v < -q ? -q : v)
     KV[k] = c(KV[k] + x, m); KV[k + 1] = c(KV[k + 1] + y, m); KV[k + 2] = c(KV[k + 2] + z, m); UV[k] = c(UV[k] + wx, o); UV[k + 1] = c(UV[k + 1] + wy, o); UV[k + 2] = c(UV[k + 2] + wz, o)
   }
   /** Tvar trupu pro nárazy; dokud nedojede model, null. */
@@ -521,8 +545,8 @@ export class Flotila {
       for (let i = 0; i < s.n; i++) {
         const j = s.start + i
         if (!this.zivy[j]) continue
-        const r = this.S[j], e = this.vidLodi(s, r)
-        if (e <= 0.001) continue
+        const r = this.S[j], e = this.vidLodi(s, r), zao = s.urcen >= 1 ? 1 : Math.max(0, Math.min(1, s.urcen * 2.4 - 0.7 - r * 0.7))
+        if (e <= 0.001 || zao <= 0) continue
         const j3 = j * 3, k4 = j * 4; let qx = Q[k4], qy = Q[k4 + 1], qz = Q[k4 + 2], qw = Q[k4 + 3]
         const ux = U[j3] * 0.5, uy = U[j3 + 1] * 0.5, uz = U[j3 + 2] * 0.5
         if (ux !== 0 || uy !== 0 || uz !== 0) { const l = 1 / Math.sqrt(1 + ux * ux + uy * uy + uz * uz), X = qx, Y = qy, Z = qz, W = qw; qx = (X + ux * W + uy * Z - uz * Y) * l; qy = (Y + uy * W + uz * X - ux * Z) * l; qz = (Z + uz * W + ux * Y - uy * X) * l; qw = (W - ux * X - uy * Y - uz * Z) * l }
@@ -579,8 +603,10 @@ export class Flotila {
         D[a] = x; D[a + 1] = y; D[a + 2] = z; D[a + 3] = M
         D[a + 4] = qx; D[a + 5] = qy; D[a + 6] = qz; D[a + 7] = qw
         D[a + 8] = 1 - this.trup[j]; D[a + 9] = this.zar[j]; D[a + 10] = 0; D[a + 11] = r
-        D[a + 12] = prot; D[a + 13] = tah; D[a + 14] = DLAZDIC[s.trida]; D[a + 15] = 1 + s.zlato * 1.5 + (meni ? 5 * Math.max(0, 1 - Math.abs(prech - 0.4 - r * 2.2)) : 0)
+        D[a + 12] = prot; D[a + 13] = tah; D[a + 14] = DLAZDIC[s.trida]; D[a + 15] = 1 + (1 - zao) * 9 + s.zlato * 1.5 + (meni ? 5 * Math.max(0, 1 - Math.abs(prech - 0.4 - r * 2.2)) : 0)
         D[a + 16] = this.Z[k4]; D[a + 17] = this.Z[k4 + 1]; D[a + 18] = this.Z[k4 + 2]; D[a + 19] = this.Z[k4 + 3]; D[a + 23] = 0
+        D[a + 27] = s.mira
+        if (l < 2 && s.mira > 0) { q1.set(-qx, -qy, -qz, qw); v1.set(s.mir.x - x, s.mir.y - y, s.mir.z - z).normalize().applyQuaternion(q1); D[a + 24] = v1.x; D[a + 25] = v1.y; D[a + 26] = v1.z }
         // přeludy: tři blikající dvojníci obíhají skutečnou loď
         if (s.prelud > 0.02) for (let n = 0; n < 3; n++) {
           const u = cas * (0.5 + 0.1 * n) + n * 2.09 + r * 0.6, R = s.polomer * (0.75 + 0.25 * n) + s.delka
@@ -605,7 +631,7 @@ export class Flotila {
       // hrany lomu chladnou vyzařováním; v utrženém kusu ještě chvíli blikají okna, než dojde proud
       const K = chladne(2450, Math.max(0, st), 0.045)
       D[a + 8] = w.dil >= 0 ? 0.45 + 0.5 * (1 - Math.exp(-st * 0.035)) : 0.62 + 0.38 * (1 - Math.exp(-st * 0.22)); D[a + 9] = Math.max(0, (K - 700) / 1800) + 0.45 * Math.exp(-st * 1.2); D[a + 10] = 0; D[a + 11] = this.S[w.svaz.start + w.lod]
-      D[a + 12] = 1; D[a + 13] = 0; D[a + 14] = DLAZDIC[w.svaz.trida]; D[a + 15] = 0.12; D[a + 16] = D[a + 17] = D[a + 18] = D[a + 19] = 0; D[a + 20] = w.rez[0]; D[a + 21] = w.rez[1]; D[a + 22] = w.rez[2]; D[a + 23] = w.rez[3]
+      D[a + 12] = 1; D[a + 13] = 0; D[a + 14] = DLAZDIC[w.svaz.trida]; D[a + 15] = 0.12; D[a + 16] = D[a + 17] = D[a + 18] = D[a + 19] = 0; D[a + 20] = w.rez[0]; D[a + 21] = w.rez[1]; D[a + 22] = w.rez[2]; D[a + 23] = w.rez[3]; D[a + 27] = 0
     }
     if (this.stiny.zapnuto) this.vrhni()
     // prahy se samy posouvají, aby počet podrobných lodí nepřerostl strop
@@ -657,7 +683,7 @@ export class Flotila {
     for (const t of this.tvary.values()) t.stin.zacni()
     const { P, Q } = this
     for (const s of this.svazy) {
-      if (s.vid < 1) continue
+      if (s.vid < 1 || s.urcen < 1) continue
       const sady = this.sadySvazu(s)
       for (let j = s.start; j < s.start + s.n; j++) {
         if (!this.zivy[j] || !this.stiny.uvnitr(P[j * 3], P[j * 3 + 1], P[j * 3 + 2], s.delka)) continue
@@ -698,7 +724,7 @@ export class Flotila {
       const t = this.tvar(model, trida); if (t.nahrano) { hotovo += 3; postup?.(hotovo / celkem); return }
       const nacti = async (l: number) => {
         const g = await this.modely.lod(model, l); if (!g) return
-        t.lod[l] = g
+        t.lod[l] = g; if (l < 2 && VEZE[model]) oznacVeze(g, VEZE[model])
         if (l === 1 || (!t.trysky && l === 0)) {
           const u = najdiTrysky(g)
           if (u.length) { const w = u.reduce((a, q) => a + q[3] * q[3], 0), st = [0, 1, 2].map((k) => u.reduce((a, q) => a + q[k] * q[3] * q[3], 0) / w); t.trysky = { usti: u, stred: [...st, Math.min(0.11, Math.sqrt(w))] } }

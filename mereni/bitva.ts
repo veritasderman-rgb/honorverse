@@ -1,8 +1,9 @@
 /** Jedna simulovaná bitva mezi dvěma veliteli. */
 import { novaBitva, provedKolo, vychoziRozkaz } from '../src/jadro'
 import { vBoji } from '../src/jadro/kolo'
-import type { NastaveniBitvy, Rozkaz, StavBitvy, Strana, Trida, Vec3, ZaznamKola } from '../src/jadro/typy'
-import { promysli, type Volby } from '../src/souper'
+import type { NastaveniBitvy, Rozkaz, StavBitvy, Strana, Svaz, Trida, Vec3, ZaznamKola } from '../src/jadro/typy'
+import { promysli, volbaRozestaveni, type Volby } from '../src/souper'
+import { rozestav } from '../src/jadro'
 
 export type Velitel = 'pasivni' | Volby | ((s: StavBitvy, strana: Strana) => Rozkaz[])
 export const rozkazy = (s: StavBitvy, strana: Strana, v: Velitel): Rozkaz[] =>
@@ -19,9 +20,14 @@ function sestavaSoupere(s: StavBitvy, n: NastaveniBitvy, sestava: Trida[]): Stav
   }))
   return { ...s, svazy: [...s.svazy.filter((x) => x.strana === 'hrac'), ...jina] }
 }
-export function bitva(n: NastaveniBitvy, hrac: Velitel, souper: Velitel, o: { sestava?: Partial<Record<Strana, Trida[]>>; dil?: Partial<Record<Strana, number>>; kazdeKolo?: (z: ZaznamKola) => void } = {}): StavBitvy {
+export function bitva(n: NastaveniBitvy, hrac: Velitel, souper: Velitel, o: { sestava?: Partial<Record<Strana, Trida[]>>; dil?: Partial<Record<Strana, number>>; kazdeKolo?: (z: ZaznamKola) => void; rozestavit?: boolean; /** pro měření: výzbroj svazu, undefined = podle velitele */ vyzbroj?: (strana: Strana, s: Svaz) => string | undefined } = {}): StavBitvy {
   let s = novaBitva({ ...n, sestava: o.sestava?.hrac ?? n.sestava })
   if (o.sestava?.souper) s = sestavaSoupere(s, n, o.sestava.souper)
+  // obě strany se rozestaví a vyzbrojí samy, pokud měření neurčí výzbroj
+  if (o.rozestavit !== false) for (const k of ['hrac', 'souper'] as const) {
+    const v = volbaRozestaveni(s, k)
+    s = { ...rozestav(s, v.presuny.map((x) => ({ ...x, ...(o.vyzbroj?.(k, s.svazy.find((y) => y.id === x.svaz)!) && { vyzbroj: o.vyzbroj(k, s.svazy.find((y) => y.id === x.svaz)!)! }) }))), sestavy: { ...s.sestavy, [k]: v.sestava } }
+  }
   for (const k of ['hrac', 'souper'] as const) if (o.dil?.[k]) s = zmensi(s, k, o.dil[k]!)
   while (!s.konec) { const z = provedKolo(s, [...rozkazy(s, 'hrac', hrac), ...rozkazy(s, 'souper', souper)]); o.kazdeKolo?.(z); s = z.po }
   return s

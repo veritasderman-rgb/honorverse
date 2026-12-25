@@ -52,6 +52,8 @@ export interface Svaz {
   zasoba?: Partial<Record<Zbran, number>>
   /** druhá strana už ví, co je zač (průzkum); false = jen kontakt */
   urceny?: boolean
+  /** průlet: o kolik svaz za kolo unáší setrvačnost [x, z]; rozkaz k ní jen přidává */
+  unasi?: [number, number]
   /** doletěl do cíle doprovodu nebo se spořádaně stáhl z bojiště: v bezpečí, nepočítá se jako ztráta */
   odletel?: boolean
 }
@@ -100,6 +102,8 @@ export interface StavBitvy {
   svazy: Svaz[]
   stanice: Stanice
   pole: Pole[]
+  /** v jaké sestavě flotila letí (id ze SESTAVY nebo vlastní) */
+  sestavy?: Partial<Record<Strana, string>>
   miny?: Miny[]
   /** Body velení na zásahy v tomto kole */
   veleni: Record<Strana, number>
@@ -171,6 +175,8 @@ export interface SestavaSvazu {
   poloha: [number, number]; hladina: Hladina; formace?: Formace
   velitel?: string; kousek?: Kousek; vlajkova?: boolean; prilet?: number; moralka?: number
   zkusenost?: 0 | 1 | 2 | 3; vylepseni?: string[]
+  /** id z VYZBROJ, jinak výchozí pro třídu */ vyzbroj?: string
+  /** 0..1, kolik munice omezených zbraní svaz veze; bez pole plná */ zasoba?: number
 }
 export type DruhCile =
   | { druh: 'znicit'; svazy: string[] | 'vlajkova' | 'vse' }      // zničit nebo zahnat
@@ -198,7 +204,11 @@ export interface ZadaniMise {
   stanice: { rezim: 'sporna' | 'pevnost' | 'zadna'; drzi: StranaPevnosti }
   pole?: { poloha: [number, number]; hladina: Hladina; polomer: number }[]
   cile: Cil[]; zvraty: Zvrat[]
+  /** průlet: flotily se minou vysokou rychlostí (0..1, 1 = nejrychlejší), nejvýš 4 kola, na konci všichni odletí */ prulet?: { rychlost: number }
+  /** kdo je zaskočený: v prvním kole nepálí */ prekvapeny?: Strana
+  miny?: { strana: Strana; poloha: [number, number]; hladina: Hladina; polomer: number; sila: number; odhalene?: boolean }[]
+  /** rozestavit podle sestavy (id ze SESTAVY); polohy u svazů jsou pak jen záloha */ sestavy?: Partial<Record<Strana, string>>
   /** co dělá soupeř: podle toho plánuje */
   zamer: 'utok' | 'obrana' | 'lov' | 'ustup'
 }
-export interface StavMise { id: string; nazev: string; cile: StavCile[]; zvraty: Zvrat[]; hotove: string[]; zamer: ZadaniMise['zamer']; /** hráčovy lodě padlé scénářem (akce zkaza); nepočítají se do cíle 'ztraty' */ zkaza?: number }
+export interface StavMise { id: string; nazev: string; cile: StavCile[]; zvraty: Zvrat[]; hotove: string[]; zamer: ZadaniMise['zamer']; /** hráčovy lodě padlé scénářem (akce zkaza); nepočítají se do cíle 'ztraty' */ zkaza?: number; prulet?: { rychlost: number }; prekvapeny?: Strana }
