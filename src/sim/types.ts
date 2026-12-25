@@ -268,6 +268,8 @@ export interface ShipState {
   activeSensors: boolean
   /** loď je odvalená klínem k hrozbě (směr hrozby v rad), null = normální poloha */
   rolledTo: number | null
+  /** stráž na klíně: před dopadem salvy se loď sama odvalí a pak se vrátí (straz.ts) */
+  straz?: boolean
   subsystems: Subsystems
   hull: number           // zbývající hullPoints
   missiles: number       // zásoba útočných raket
@@ -459,6 +461,7 @@ export type Order =
   | { kind: 'setWedge'; shipId: number; on: boolean }
   | { kind: 'setActiveSensors'; shipId: number; on: boolean }
   | { kind: 'roll'; shipId: number; towards: number | null }
+  | { kind: 'setStraz'; shipId: number; on: boolean }
   | { kind: 'launchSalvo'; shipId: number; targetId: number; count: number; mode: DriveModeOrder; autonomous?: boolean; escortJammer?: boolean }
   /** odpal VŠECH tažených raketových plošin najednou (PODS_PER_POD raket/ks) — alfa úder */
   | { kind: 'launchPods'; shipId: number; targetId: number }

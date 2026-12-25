@@ -749,7 +749,7 @@ export class Panels implements HudView {
       ? `<div class="bad">${t('ownShip.destroyed')}</div>`
       : `<div class="row"><span>${t('ownShip.wedge')} <b class="${own.wedgeOn ? 'ok' : 'amber'}">${(own.wedgeSpinUp ?? 0) > 0 ? tf('manevry.wedgeIn', { s: Math.ceil(own.wedgeSpinUp!) }) : own.wedgeOn ? t('state.on') : t('state.off')}</b></span>`
         + `<span>${t('ownShip.sensors')} <b class="${own.activeSensors ? 'amber' : 'ok'}">${own.activeSensors ? t('sensors.active') : t('sensors.passive')}</b></span></div>`
-        + `<div class="row"><span>${t('ownShip.attitude')} <b class="${own.rolledTo != null ? 'amber' : 'ok'}">${own.rolledTo != null ? t('attitude.rolled') : t('attitude.normal')}</b></span>`
+        + `<div class="row"><span>${t('ownShip.attitude')} <b class="${own.rolledTo != null ? 'amber' : 'ok'}">${own.rolledTo != null ? t('attitude.rolled') : t('attitude.normal')}</b>${own.straz ? ` · ${t('plan.straz')}` : ''}</span>`
         + `<span>${t('ownShip.throttle')} ${Math.round(own.throttle * 100)} %</span></div>`
         // rozpočet reaktoru: výkon bočních štítů klesá s tahem (sim: applyBeamDamage)
         + (() => {

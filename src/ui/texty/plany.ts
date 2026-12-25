@@ -10,7 +10,7 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
   'plan.kr.utok': { cs: 'všichni na cíl', en: 'everyone at the target' },
   'plan.kr.kleste': { cs: 'ze dvou výšek naráz', en: 'from two altitudes at once' },
   'plan.kr.odstup': { cs: 'rakety zdálky, silný štít', en: 'missiles from afar, strong shield' },
-  'plan.kr.obrana': { cs: 'pomalu, návnady, štíty', en: 'slow, decoys, shields' },
+  'plan.kr.obrana': { cs: 'klín před velké salvy', en: 'wedge against big salvos' },
   'plan.kr.ustup': { cs: 'plným tahem pryč', en: 'full thrust away' },
   'plan.tip.utok': {
     cs: 'Všechny lodě nalétnou na cíl a pálí soustředěně. Rychlé, ale s vysokým tahem jsou slabé štíty. Hodí se na slabšího nebo poškozeného soupeře.',
@@ -25,9 +25,10 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
     en: 'The ships keep about 4.5 million km from the target, broadside on and at lower thrust. Missiles reach, enemy energy weapons do not. Costs ammunition and time.',
   },
   'plan.tip.obrana': {
-    cs: 'Tah 40 %, štíty naplno, návnady ven, palba na nejbližšího. Přečkáš salvu nebo počkáš na opravy, bitvu tím většinou nevyhraješ.',
-    en: 'Thrust 40 %, shields at full, decoys out, fire at the nearest. You ride out a salvo or wait for repairs, but it rarely wins a battle.',
+    cs: 'Pomalý let s návnadami. Před velkou salvou se loď odvalí za klín, pak se vrátí a střílí dál. Menší salvy nechá na bodové obraně.',
+    en: 'Slow flight with decoys. Before a big salvo hits, the ship rolls behind her wedge, then rolls back and fires on. Smaller salvos are left to point defence.',
   },
+  'plan.straz': { cs: 'hlídá klínem', en: 'wedge guard' },
   'plan.tip.ustup': {
     cs: 'Plným tahem od cíle, návnady ven. Štíty jsou přitom slabé, ustupuj včas.',
     en: 'Full thrust away from the target, decoys out. The shields are weak meanwhile, so withdraw in time.',

@@ -60,7 +60,8 @@ export function rozkazyPlanu(p: Plan, s: SimState, lode: readonly ShipState[], c
   lode.forEach((l, i) => {
     const tah = (throttle: number): void => { if (Math.abs(l.throttle - throttle) > 0.001) out.push({ kind: 'setThrottle', shipId: l.id, throttle }) }
     if (l.formation) out.push({ kind: 'clearFormation', shipId: l.id })
-    if (l.rolledTo !== null && p !== 'ustup') out.push({ kind: 'roll', shipId: l.id, towards: null })
+    if (p !== 'obrana' && l.straz) out.push({ kind: 'setStraz', shipId: l.id, on: false })
+    if (l.rolledTo !== null && !l.straz && p !== 'ustup') out.push({ kind: 'roll', shipId: l.id, towards: null })
     if (p === 'utok' || p === 'kleste') {
       const dz = p === 'kleste' && i > 0 ? (i % 2 ? 1 : -1) * naletKm(l.pos, kde) : 0
       out.push(dz ? { kind: 'intercept', shipId: l.id, targetId: cil, dz } : { kind: 'intercept', shipId: l.id, targetId: cil })
@@ -78,6 +79,7 @@ export function rozkazyPlanu(p: Plan, s: SimState, lode: readonly ShipState[], c
       tah(0.6)
       palba(l, 'auto')
     } else if (p === 'obrana') {
+      if (!l.straz) out.push({ kind: 'setStraz', shipId: l.id, on: true })
       tah(0.4)
       navnada(l)
       palba(l, 'nearest')
