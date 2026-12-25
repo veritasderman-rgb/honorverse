@@ -435,9 +435,11 @@ export class Rezie {
   }
   // ---- po kole: pomalý odjezd na celek obou flotil ----
   private odj = 1; private odjAz = 0.4
-  zacniOdjezd(kam: T.PerspectiveCamera) {
-    this.odPol.copy(kam.position); kam.getWorldDirection(D); this.odPoh.copy(kam.position).addScaledVector(D, 600); this.odj = 0; this.hloubka = 0
-    const a = Math.atan2(kam.position.x, kam.position.z); this.odjAz = mez(a, -0.75, 0.75)   // vždy ze strany hráče
+  /** skok = hráč přehrávání přeskočil: neletět z posledního záběru, rovnou ukázat celek */
+  zacniOdjezd(kam: T.PerspectiveCamera, skok = false) {
+    this.odPol.copy(kam.position); kam.getWorldDirection(D); this.odPoh.copy(kam.position).addScaledVector(D, 600); this.odj = skok ? 0.7 : 0; this.hloubka = 0
+    // vždy ze strany hráče, a radši odtamtud, odkud svítí slunce, ať celek nekončí ve tmě
+    const a = Math.atan2(kam.position.x, kam.position.z), sv = Math.atan2(this.slunce.x, Math.max(0.05, this.slunce.z)); this.odjAz = mez(a, -0.75, 0.75) * 0.3 + mez(sv, -0.75, 0.75) * 0.7
   }
   odjezd(kam: T.PerspectiveCamera, dt: number) {
     this.odj = Math.min(1, this.odj + dt / 4.5); this.odjAz += dt * 0.012

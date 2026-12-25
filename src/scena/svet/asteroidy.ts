@@ -60,6 +60,8 @@ void main(){
   #endif
   float nl=dot(N,uSlunce); float st=nl>0.?stin(vW,N):0.;
   vec3 c=b*(uSlunceBarva*max(nl,0.)*st*dut+okoli(N)*dut+vBl); c+=uSlunceBarva*st*b*pow(1.-max(dot(N,V),0.),4.)*max(dot(-V,uSlunce),0.)*.8;
+  // slabé světlo od kamery: ve stínu planety zůstane tvar kamene znát
+  c+=b*vec3(.11,.13,.18)*(.3+.7*max(dot(N,V),0.))*dut;
   gl_FragColor=vec4(c,1.); ${GLSL_KONEC}}`,
     })
     for (const o of this.skupina.children) (o as T.Mesh).material = this.mat

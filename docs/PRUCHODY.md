@@ -22,3 +22,13 @@ Každý průchod: jiná část hry, hrané na RTX 5070 v Chromu (pokud není uve
 - „Hlavní síly jsou tady“ nic neříká: kdy nás dostihnou.
 - Hodně slabý soupeř (71 : 7) nemá nutit k 11 kolům: „Nechat na štábu“.
 - Fialová mlhovina vypadá jako skvrna na monitoru.
+
+## 3. Tažení, mise 1 První zvonění, střední – splněno, 43 ztrát
+**Funguje:** úvodní záběry u Saturnu, Halmova smrt má váhu, shrnutí po 1. kole, porada s mapou a výzbrojí.
+**Opraveno**
+- Závěrečný záběr kola po přeskočení končil ve tmě za planetou: teď rovnou celek ze strany, odkud svítí slunce.
+- Kameny ve stínu Saturnu byly v plánování černé díry: slabé světlo od kamery.
+**Předáno**
+- Štáb nechal Kovárnu (vlajkovou) spadnout z 26 na 6 lodí a ztratil celé Krtky.
+- Výuka v 1. misi ukazuje najednou příliš: přechází na tři křídla.
+**Chybí:** portréty Halma a dalších šesti postav (monogramy).
