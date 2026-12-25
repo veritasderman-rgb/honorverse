@@ -319,7 +319,7 @@ vec4 mapa(vec3 n){
  vec3 w=vec3(fbm(n*2.+uZ,4),fbm(n*2.+uZ+9.,4),fbm(n*2.+uZ+21.,4))-.5;
  float a=fbm(n*1.9+w+uZ,6), jem=fbm(n*26.,4);
  float more=smoothstep(.50,.44,a); // tmavé lávové pláně
- vec3 col=mix(uB,uC,smoothstep(.5,.68,a+(jem-.5)*.3)); col=mix(col,uA,more*.45); col=mix(col,uD,smoothstep(.55,.7,fbm(n*3.+uZ+40.,4))*.25);
+ vec3 col=mix(uB,mix(uB,uC,.55),smoothstep(.46,.72,a+(jem-.5)*.3)); col=mix(col,uA,more*.45); col=mix(col,uD,smoothstep(.55,.7,fbm(n*3.+uZ+40.,4))*.25);
  float h=(a-.5)*.2+(jem-.5)*.07;
  vec2 k=krat(n+w*.02,3.2,.45,uZ)+krat(n+w*.015,7.,.65,uZ+3.)*.65+krat(n,16.,.75,uZ+7.)*.45+krat(n,38.,.8,uZ+11.)*.28;
  h+=k.x*.42*(1.-more*.55); col*=1.+(k.y*.4+k.x*.32)*(1.-more*.4)+(jem-.5)*.35;
@@ -391,7 +391,7 @@ function vymysleny(r: T.WebGLRenderer, druh: Svet, id: string, polomer: number, 
   const skala = druh === 'mrtvy' || druh === 'deimos'
   const mat = skala ? new T.ShaderMaterial({ uniforms: u, vertexShader: VS_SVET, fragmentShader: FS_SKALA }) : new T.ShaderMaterial({ defines: { TYP: TYP[druh] }, uniforms: u, vertexShader: VS_SVET, fragmentShader: FS_SVET })
   const geo = druh === 'deimos'
-    ? tvarovana(kv, (v) => { const a = v.x / 1.21, b = v.y / 0.82, c = v.z / 0.98; return (1 / Math.sqrt(a * a + b * b + c * c)) * (1 + 0.05 * Math.sin(v.x * 4 + 1) * Math.sin(v.y * 5 + 2) + 0.04 * Math.sin(v.z * 7 + v.x * 3)) })
+    ? tvarovana(kv, (v) => { const a = v.x / 1.21, b = v.y / 0.82, c = v.z / 0.98; return (1 / Math.sqrt(a * a + b * b + c * c)) * (1 + 0.025 * Math.sin(v.x * 4 + 1) * Math.sin(v.y * 3 + 2) + 0.015 * Math.sin(v.z * 5 + v.x * 3)) })
     : HLADKY(kv)
   const koule = new T.Mesh(geo, mat); telo.add(koule)
   if (druh === 'plynny') koule.scale.y = 0.93
@@ -470,9 +470,9 @@ function skutecna(r: T.WebGLRenderer, misto: Skutecna, polomer: number, kv: Kval
 
 interface Hvezda { okraj: Trojice; stred: Trojice; korona: Trojice; svetlo: number; skvrny: number; zrno: number; vybezky: number; jas: number }
 const HVEZDY: Record<'zlute' | 'cerveny' | 'bile', Hvezda> = {
-  zlute: { okraj: [1, 0.36, 0.05], stred: [1, 0.80, 0.46], korona: [1, 0.62, 0.30], svetlo: 0xfff0da, skvrny: 0.7, zrno: 9, vybezky: 1, jas: 2.1 },
-  cerveny: { okraj: [0.55, 0.05, 0.01], stred: [1, 0.30, 0.08], korona: [1, 0.24, 0.08], svetlo: 0xff9a68, skvrny: 1, zrno: 6, vybezky: 1.6, jas: 1.5 },
-  bile: { okraj: [0.38, 0.55, 1], stred: [0.90, 0.94, 1], korona: [0.55, 0.70, 1], svetlo: 0xdce8ff, skvrny: 0.2, zrno: 12, vybezky: 0.3, jas: 2.3 },
+  zlute: { okraj: [1, 0.36, 0.05], stred: [1, 0.80, 0.46], korona: [1, 0.62, 0.30], svetlo: 0xfff0da, skvrny: 0.7, zrno: 14, vybezky: 1, jas: 2.1 },
+  cerveny: { okraj: [0.55, 0.05, 0.01], stred: [1, 0.30, 0.08], korona: [1, 0.24, 0.08], svetlo: 0xff9a68, skvrny: 1, zrno: 9, vybezky: 1.6, jas: 1.5 },
+  bile: { okraj: [0.38, 0.55, 1], stred: [0.90, 0.94, 1], korona: [0.55, 0.70, 1], svetlo: 0xdce8ff, skvrny: 0.2, zrno: 18, vybezky: 0.3, jas: 2.3 },
 }
 /** granule a skvrny: R = zrnitost povrchu, G = skvrny, B = vlákna */
 const PECENI_SLUNCE = `uniform float uZ,uF;

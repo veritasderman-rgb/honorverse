@@ -1,7 +1,7 @@
 MAPY MĚSÍCŮ – PŮVOD A LICENCE
 Vyrobeno skriptem tools/mesice.py (zmenšení na 2048 a 1024, doplnění míst bez snímků, barevné srovnání,
-u šedých mozaik obarvení, výšky). Staženo 25. 12. 2026. Vše jsou díla NASA/USGS, ve Spojených státech veřejná doména;
-uvádí se zdroj. NASA ani USGS žádnou podporu této hry nevyjadřují.
+u šedých mozaik obarvení, výšky). Staženo 25. 12. 2026. Zdroje jsou NASA a USGS (podmínky u každé skupiny);
+všude se uvádí zdroj. NASA ani USGS žádnou podporu této hry nevyjadřují.
 
 1) NASA/JPL – barevné mapy měsíců Saturnu 2014 (Paul Schenk). Kredit: NASA/JPL-Caltech/Space Science Institute/
    Lunar and Planetary Institute. https://images-assets.nasa.gov/image/PIA184xx/PIA184xx~orig.jpg
@@ -18,6 +18,12 @@ uvádí se zdroj. NASA ani USGS žádnou podporu této hry nevyjadřují.
    titan     Titan_ISS_P19658_Mosaic_Global_4km                      (NASA/JPL-Caltech/SSI)
    phobos    Phobos_Viking_Mosaic_40ppd_DLRcontrol                   (NASA Viking, kontrolní síť DLR)
    phobos tvar a výšky: Phobos_ME_HRSC_DEM_Global_2ppd              (Mars Express HRSC: ESA/DLR/FU Berlin, distribuuje USGS)
+   Stránky USGS (ověřeno 25. 12. 2026):
+   - DEM Phobos: Access Constraints "public domain", Use Constraints "Please cite authors"
+     (Mars Express HRSC Instrument Team). https://astrogeology.usgs.gov/search/map/phobos_mars_express_hrsc_dem_global_100m
+     Pozn.: jde o misi ESA; řídíme se údajem USGS, smlouvy ESA/DLR jsme neověřovali.
+   - Mozaika Phobos Viking 40ppd: Access i Use Constraints "None", kredit Phil Stooke.
+   U ostatních mozaik USGS jsme text stránek jednotlivě neověřovali.
 
 3) NASA Scientific Visualization Studio – CGI Moon Kit (LRO LROC a LOLA), veřejná doména.
    Kredit: NASA's Scientific Visualization Studio. https://svs.gsfc.nasa.gov/4720/
