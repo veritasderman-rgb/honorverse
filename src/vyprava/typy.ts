@@ -54,6 +54,8 @@ export interface StavVypravy {
   /** zajaté lodě čekají na rozhodnutí */
   korist: VLod[]
   padli: string[]
+  /** kapitán Arriaga, který nám letí v patách: jedna loď, jedna paměť na celou cestu */
+  lovec: { stav: 'zije' | 'padl' | 'zajat' | 'dluzi'; trup: number; setkani: number; minule: 'nic' | 'porazen' | 'vyhral' }
   denik: Zapis[]
   statistika: { bitev: number; vyher: number; velel: number; zajato: number; zachranenych: number }
   konec: { vyhra: boolean; jak: 'domov' | 'archa' | 'sami' | 'zavreno' } | null

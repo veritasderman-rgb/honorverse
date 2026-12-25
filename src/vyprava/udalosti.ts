@@ -27,6 +27,9 @@ export const ROZHODNUTI: Rozhodnuti[] = [
   { id: 'boure', hlasy: ['engineer', 'tactical'], kdyz: od(2), volby: [{ id: 'stin', d: { naskok: -1 } }, { id: 'skrz', d: { trup: 1, archa: -3 } }] },
   { id: 'mytne', hlasy: ['tactical', 'comms'], volby: [{ id: 'zaplatit', d: { ruda: -38 } }, { id: 'blaf', d: { stopa: 'blaf' }, lze: s => s.lode.length >= 4 }, { id: 'utek', d: { palivo: -5, naskok: -1 } }] },
   { id: 'zahrada', hlasy: ['engineer', 'comms'], kdyz: od(3), volby: [{ id: 'sklidit', d: { lide: 8, naskok: -1 } }, { id: 'zustat', d: { lide: -10, stopa: 'osada', ruda: 25 } }, { id: 'dal', d: {} }] },
+  { id: 'havarie', hlasy: ['comms', 'tactical'], kdyz: s => s.lovec.stav === 'zije' && s.lovec.setkani > 0 && od(4)(s), volby: [{ id: 'pomoci', d: { ruda: -25, palivo: -3, stopa: 'dluh' } }, { id: 'lide', d: { lide: 12, naskok: -1, stopa: 'zajatec' } }, { id: 'nechat', d: { naskok: 2 } }] },
+  // jen když se vzdá v bitvě
+  { id: 'zajatec', hlasy: ['tactical', 'xo'], kdyz: () => false, volby: [{ id: 'pustit', d: { stopa: 'dluh' } }, { id: 'lod', d: { lide: -LODE['ca-burgos'].lide, lod: ['ca-burgos', 0.4], stopa: 'zajatec' }, lze: s => s.lode.length < MAX_LODI }, { id: 'srot', d: { ruda: 60, stopa: 'zajatec' } }] },
   { id: 'vdecni', hlasy: ['comms', 'xo'], kdyz: s => ma('vdek')(s) && od(4)(s), volby: [{ id: 'spojenci', d: { stopa: 'spojenci' } }, { id: 'zasoby', d: { ruda: 45, palivo: 6 } }] },
   { id: 'klic', hlasy: ['tactical', 'xo'], kdyz: s => ma('zbeh')(s) && od(5)(s), volby: [{ id: 'verit', d: { palivo: -3, stopa: 'klic' } }, { id: 'never', d: { naskok: 1 } }] },
   { id: 'majitele', hlasy: ['xo', 'engineer'], kdyz: s => ma('zlodeji')(s) && od(4)(s), volby: [{ id: 'vratit', d: { palivo: -8, lide: 4 } }, { id: 'ujet', d: { trup: 2 } }] },
@@ -37,7 +40,7 @@ export const rozhodnuti = (id: string | null): Rozhodnuti | undefined => ROZHODN
 export function losuj(s: StavVypravy): void {
   const z = ROZHODNUTI.filter(r => !s.bylo.includes(r.id) && (r.kdyz?.(s) ?? true) && r.volby.some(v => lzeVolba(s, v)))
   // co se vrací kvůli dřívější volbě, má přednost
-  const vraci = z.filter(r => ['vdecni', 'klic', 'majitele', 'ozvena'].includes(r.id)), k = vraci.length ? vraci : z
+  const vraci = z.filter(r => ['vdecni', 'klic', 'majitele', 'ozvena', 'havarie'].includes(r.id)), k = vraci.length ? vraci : z
   s.udalost = k.length ? k[Math.floor(nahoda(s) * k.length)].id : null
 }
 export function lzeVolba(s: StavVypravy, v: VolbaU): boolean {
@@ -52,6 +55,8 @@ export function zvol(s: StavVypravy, id: string): boolean {
   if (d.trup) for (const l of s.lode) l.trup = Math.max(1, l.trup - d.trup)
   if (d.lod) pridejLod(s, d.lod[0], { trup: Math.round(HODNOTY[d.lod[0]].trupMax * d.lod[1]) })
   if (d.stopa) s.stopy.push(d.stopa)
+  if (d.stopa === 'dluh') s.lovec.stav = 'dluzi'
+  else if (d.stopa === 'zajatec') s.lovec.stav = 'zajat'
   s.bylo.push(r.id)
   s.udalost = null
   zapis(s, `u.${r.id}.${v.id}.log`)

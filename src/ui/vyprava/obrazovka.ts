@@ -33,7 +33,7 @@ export function platna(x: unknown): x is StavVypravy {
   const s = x as StavVypravy
   return !!s && s.v === 1 && [s.seed, s.rng, s.den, s.kde, s.ruda, s.palivo, s.lide, s.naskok, s.archa].every(cislo) && Array.isArray(s.uzly) && s.uzly.length > 9 && !!s.uzly[s.kde]
     && s.uzly.every((u, i) => u.id === i && Array.isArray(u.dal) && u.dal.every(j => !!s.uzly[j])) && [s.lode, s.korist].every(p => Array.isArray(p) && p.every(l => l.trida in LODE && cislo(l.trup) && Array.isArray(l.moduly) && Array.isArray(l.kapitan?.perky)))
-    && [s.volni, s.stopy, s.bylo, s.padli, s.denik].every(Array.isArray) && !!s.statistika
+    && [s.volni, s.stopy, s.bylo, s.padli, s.denik].every(Array.isArray) && !!s.statistika && cislo(s.lovec?.trup)
 }
 const nacti = (): StavVypravy | null => { try { const x: unknown = JSON.parse(localStorage.getItem(KLIC) ?? 'null'); return platna(x) ? x : null } catch { return null } }
 const uloz = (s: StavVypravy): void => { try { localStorage.setItem(KLIC, JSON.stringify(s)) } catch { /* plno */ } }
@@ -283,7 +283,8 @@ class Vyprava {
     const s = this.s, d = s.bitva!.druh, oni = V.nepritel(s), bez = V.bezVelitele(s), vyhra = bez.vysledek!.vitez === 'my', padne = bez.lode.filter(l => l.strana === 'my' && l.id !== V.ID_ARCHY && (l.stav === 'znicena' || l.stav === 'zajata')).length
     const radek = (trida: string, jmeno: string, popis: string): string => `<div class="pz-lod"><img src="${obr(trida)}" alt=""><span><b>${esc(jmeno)}</b><small class="dim">${typ(trida)}${popis}</small></span></div>`
     const n = Math.max(1, Math.ceil(s.lode.length * 0.6)), ukol = d === 'boj' || d === 'stihaci' ? '' : d === 'blokada' ? tf(n === 1 ? 'vy.u.blokada1' : 'vy.u.blokada', { n }) : t(`vy.u.${d}`)
-    const el = this.okno(`<h2>${t(`vy.b.${d}`)}</h2><div class="pz-ud">${avatarHtml('tactical')}<div class="brief">${t(`vy.bt.${d}`)}</div></div>${ukol ? `<div class="amber">${ukol}</div>` : ''}<div class="pz-proti"><div>${s.lode.map(l => radek(l.trida, l.jmeno, ` · ${tf('vy.trup', { n: l.trup, c: maxT(l) })}`)).join('')}</div><div>${oni.map(l => radek(l.trida, l.jmeno, '')).join('')}</div></div>`
+    const lovec = V.lovecHraje(s) || V.lovecPlati(s), rec = V.lovecPlati(s) ? 'splaceno' : d === 'brana' ? 'brana' : s.lovec.minule === 'nic' ? 'prvni' : s.lovec.minule
+    const el = this.okno(`<h2>${t(`vy.b.${d}`)}</h2><div class="pz-ud">${avatarHtml('tactical')}<div class="brief">${t(`vy.bt.${d}`)}</div></div>${lovec ? `<div class="pz-ud vy-lovec">${avatarHtml('rival')}<div class="brief"><b>Tadeo Arriaga</b> ${esc(t(`vy.l.${rec}`))}</div></div>` : ''}${ukol ? `<div class="amber">${ukol}</div>` : ''}<div class="pz-proti"><div>${s.lode.map(l => radek(l.trida, l.jmeno, ` · ${tf('vy.trup', { n: l.trup, c: maxT(l) })}`)).join('')}</div><div>${oni.map(l => radek(l.trida, l.jmeno, '')).join('')}</div></div>`
       + `<div class="pz-bez"><small>${t('pomezi.bitva.bez')}</small><span><b class="${vyhra ? 'ok' : 'bad'}">${t(vyhra ? 'pomezi.bitva.bezVyhra' : 'pomezi.bitva.bezProhra')}</b> ${tf('pomezi.bitva.bezZtraty', { n: padne, m: bez.lode.filter(l => l.strana === 'oni' && (l.stav === 'znicena' || l.stav === 'zajata')).length })}</span></div>`
       + `<div class="pz-dole"><button id="vy-velet" class="pz-hlavni">${t('pomezi.bitva.velet')}</button><button id="vy-nechat">${t('pomezi.bitva.nechat')}</button>${d === 'stihaci' || d === 'brana' ? '' : `<button id="vy-obejit" ${s.palivo < V.CENA_OBEJITI ? 'disabled' : ''}>${tf('vy.obejit', { p: V.CENA_OBEJITI })}</button>`}</div>`)
     const tap = this.v.ui.onTap
@@ -296,7 +297,7 @@ class Vyprava {
       this.sceny++
       this.scena?.zlikviduj()
       this.scena = null
-      hrajBitvu({ bitva: V.bitvaVypravy(s), styl: V.stylVypravy(s), vzhled: { ...this.vzhled(), zarOni: V.jeDorada(s) ? 'imperium' : 'civil' }, titul: V.uzel(s).jmeno, ...(ukol ? { ukol } : {}), barvaOni: '#ff8d78', ui: this.v.ui, konec: st => { this.el.hidden = false; this.stoji = false; this.minule = performance.now(); this.poBitve(st, true) } })
+      hrajBitvu({ bitva: V.bitvaVypravy(s), styl: V.stylVypravy(s), vzhled: { ...this.vzhled(), zarOni: V.jeDorada(s) ? 'imperium' : 'civil' }, titul: V.uzel(s).jmeno, ...(ukol ? { ukol } : {}), barvaOni: '#ff8d78', ui: this.v.ui, ...(V.lovecHraje(s) ? { protivnik: { id: V.LOVEC.id, hlas: kdy => `${avatarHtml('rival')}<p><b>Tadeo Arriaga</b> ${esc(t(`vy.l.${kdy}`))}</p>` } } : {}), konec: st => { this.el.hidden = false; this.stoji = false; this.minule = performance.now(); this.poBitve(st, true) } })
     })
   }
   private poBitve(st: Bitva, velel: boolean): void {

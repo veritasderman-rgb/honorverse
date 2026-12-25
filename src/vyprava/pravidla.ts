@@ -33,7 +33,7 @@ export const zapis = (s: StavVypravy, klic: string, v?: Zapis['v'], ton?: Zapis[
 export function novaVyprava(seed: number, obt: Obt = 1): StavVypravy {
   const s: StavVypravy = {
     v: 1, seed, rng: seed >>> 0, obt, den: 1, dalsiId: 10, uzly: [], kde: 0, ruda: [110, 80, 60][obt], palivo: 14, lide: [50, 42, 34][obt], naskok: [4, 3, 3][obt], archa: ARCHA_MAX, lode: [], volni: [], stopy: [], bylo: [],
-    udalost: null, bitva: null, korist: [], padli: [], denik: [], statistika: { bitev: 0, vyher: 0, velel: 0, zajato: 0, zachranenych: 0 }, konec: null,
+    udalost: null, bitva: null, korist: [], padli: [], lovec: { stav: 'zije', trup: HODNOTY[LOVEC.trida].trupMax, setkani: 0, minule: 'nic' }, denik: [], statistika: { bitev: 0, vyher: 0, velel: 0, zajato: 0, zachranenych: 0 }, konec: null,
   }
   const jmena = [...JMENA], jmeno = (): string => jmena.splice(Math.floor(nahoda(s) * jmena.length), 1)[0]
   const uzel = (sloupec: number, radek: number, druh: DruhUzlu): Uzel => {
@@ -173,14 +173,23 @@ const CENA_NEPR: [string, number][] = [['bc-aragon', 4.6], ['ca-burgos', 3.1], [
 const JO = ['Toledo', 'Granada', 'León', 'Murcia', 'Navarra', 'Huelva', 'Jaén', 'Almería', 'Zaragoza'], POVAHY: Povaha[] = ['palebna', 'utocna', 'lstiva', 'opatrna']
 const seedBitvy = (s: StavVypravy): number => (s.seed ^ (uzel(s).id * 7919) ^ (s.bitva?.druh === 'stihaci' ? s.den * 104729 : 0)) >>> 0
 
+/** Arriagova loď. Poškození si nese dál, mezi setkáními ji zčásti opraví a pokaždé přidá obranu podle toho, co viděl. */
+export const LOVEC = { id: 150, trida: 'ca-burgos', jmeno: 'Regulus' }
+export const lovecHraje = (s: StavVypravy): boolean => !!s.bitva && s.lovec.stav === 'zije' && (s.bitva.druh === 'stihaci' || s.bitva.druh === 'brana' || uzel(s).sloupec === 3 || uzel(s).sloupec === 6)
+/** kdo nám dluží život, u brány přivře oči */
+export const lovecPlati = (s: StavVypravy): boolean => s.bitva?.druh === 'brana' && s.lovec.stav === 'dluzi'
 /** o kolik je blokáda u brány silnější než běžná hlídka */
 const SILA_BRANY = 1.35
 /** nepřátelská flotila podle vzdálenosti od startu; stejná pokaždé, když se na ni podíváš */
 export function nepritel(s: StavVypravy): Zadani[] {
-  const r = { rng: seedBitvy(s) }, c = uzel(s).sloupec, d = s.bitva!.druh, dorada = d === 'stihaci' || d === 'brana' || d === 'blokada' || c > 4
-  let b = (1.5 + c * 0.72) * [0.82, 1.12, 1.38][s.obt] * (d === 'stihaci' ? 1.2 : d === 'brana' ? SILA_BRANY : d === 'obrana' ? 0.95 : 1)
+  const r = { rng: seedBitvy(s) }, c = uzel(s).sloupec, d = s.bitva!.druh, dorada = lovecHraje(s) || d === 'stihaci' || d === 'brana' || d === 'blokada' || c > 4
+  let b = (1.5 + c * 0.72) * [0.82, 1.18, 1.38][s.obt] * (d === 'stihaci' ? 1.2 : d === 'brana' ? SILA_BRANY : d === 'obrana' ? 0.95 : 1)
   if (d === 'brana' && s.stopy.includes('klic')) b *= 0.78
-  const out: Zadani[] = []
+  const out: Zadani[] = [], lov = lovecHraje(s)
+  if (lov) {
+    out.push({ id: LOVEC.id, trida: LOVEC.trida, jmeno: LOVEC.jmeno, povaha: s.lovec.setkani % 2 ? 'lstiva' : 'opatrna', o: { trup: s.lovec.trup, po: HODNOTY[LOVEC.trida].po + Math.min(3, s.lovec.setkani) } })
+    b = Math.max(1, b - 3.1)
+  }
   while (b >= 0.65 && out.length < 8) {
     const z = CENA_NEPR.filter(([t, k]) => k <= b + 0.12 && (dorada ? !t.endsWith('korzar') || b < 1 : t.endsWith('korzar') || (t === 'cl-sevilla' && c > 2)) && !(t === 'bc-aragon' && c < 5))
     if (!z.length) break
@@ -207,7 +216,8 @@ export function bitvaVypravy(s: StavVypravy): Bitva {
     seed: seedBitvy(s), my, oni: vsichni.filter(l => !vlna.includes(l)), utocnik: d === 'boj' ? 'my' : 'oni', asteroidy: u.druh === 'tezba' || u.seed % 3 === 0, bedny: d === 'boj' ? 2 : 1, kol: d === 'brana' ? 10 : 8,
     ...(sArchou ? { ukol: d === 'brana' ? { druh: 'prulom' as const, kolik: 1, lod: ID_ARCHY } : { druh: 'ochrana' as const, lod: ID_ARCHY, kol: 6 }, pozice: { [ID_ARCHY]: { q: -5, r: 0, l: 0, smer: 0 } } } : d === 'blokada' ? { ukol: { druh: 'prulom' as const, kolik: Math.max(1, Math.ceil(s.lode.length * 0.6)) } } : {}),
   }
-  if (vlna.length) v.posily = [{ kolo: 4, strana: 'oni', lode: vlna }]
+  // kdo nám dluží, druhou vlnu nepošle
+  if (vlna.length && !lovecPlati(s)) v.posily = [{ kolo: 4, strana: 'oni', lode: vlna }]
   if (d === 'brana' && s.stopy.includes('spojenci')) v.posily = [...(v.posily ?? []), { kolo: 2, strana: 'my', lode: [{ id: 900, trida: 'cl-korzar', jmeno: 'Vděčná' }, { id: 901, trida: 'dd-korzar', jmeno: 'Drobná' }] }]
   return postavBitvu(v)
 }
@@ -258,7 +268,7 @@ export function poBitve(s: StavVypravy, t: Bitva, velel: boolean): { vyhra: bool
     for (const l of t.lode) {
       if (l.strana !== 'oni' || l.stanice || l.id === ID_STANICE) continue
       if (l.stav === 'znicena') ruda += 6
-      if (l.stav === 'zajata' && LODE[l.trida]) { s.korist.push({ id: s.dalsiId++, trida: l.trida, jmeno: l.jmeno, trup: Math.max(2, l.trup), bitvy: 0, moduly: [], kapitan: { jmeno: '', perky: [], bitvy: 0 } }); zajato.push(l.jmeno); s.statistika.zajato++ }
+      if (l.stav === 'zajata' && l.id !== LOVEC.id && LODE[l.trida]) { s.korist.push({ id: s.dalsiId++, trida: l.trida, jmeno: l.jmeno, trup: Math.max(2, l.trup), bitvy: 0, moduly: [], kapitan: { jmeno: '', perky: [], bitvy: 0 } }); zajato.push(l.jmeno); s.statistika.zajato++ }
     }
     zapis(s, `vyhra.${d}`, { s: uzel(s).jmeno, n: t.kolo - 1 }, 'dobre')
   } else {
@@ -267,6 +277,7 @@ export function poBitve(s: StavVypravy, t: Bitva, velel: boolean): { vyhra: bool
     zapis(s, `prohra.${d}`, { s: uzel(s).jmeno, n: vzato }, 'zle')
   }
   s.ruda = Math.max(0, s.ruda + ruda)
+  setkani(s, t, vyhra)
   if (d === 'stihaci') s.naskok = vyhra ? 3 : 2
   else { uzel(s).hotovo = true; if (!vyhra) s.naskok = Math.max(1, s.naskok - 1) }
   if (archa && (archa.stav === 'znicena' || archa.stav === 'zajata')) konec(s, false, 'archa')
@@ -274,6 +285,18 @@ export function poBitve(s: StavVypravy, t: Bitva, velel: boolean): { vyhra: bool
   else if (d === 'brana') konec(s, false, 'zavreno')
   else if (!s.lode.length && !s.korist.length && !(s.ruda >= LODE['dd-vichr'].ruda && s.lide >= LODE['dd-vichr'].lide)) konec(s, false, 'sami')
   return { vyhra, ruda, ztraceno, zajato }
+}
+/** co si z bitvy odnesl Arriaga */
+function setkani(s: StavVypravy, t: Bitva, vyhra: boolean): void {
+  const l = t.lode.find(a => a.id === LOVEC.id) ?? t.zaloha.find(a => a.id === LOVEC.id), v = s.lovec
+  if (!l) return
+  v.setkani++
+  v.minule = vyhra ? 'porazen' : 'vyhral'
+  if (l.stav === 'znicena') { v.stav = 'padl'; zapis(s, 'lovec.padl', {}, 'dobre'); return }
+  if (l.stav === 'zajata') { v.stav = 'zajat'; if (!s.konec) s.udalost = 'zajatec'; zapis(s, 'lovec.zajat', {}, 'dobre'); return }
+  const c = HODNOTY[LOVEC.trida].trupMax
+  v.trup = Math.min(c, Math.max(4, l.trup) + Math.ceil((c - l.trup) / 2))
+  zapis(s, v.setkani === 1 ? 'lovec.prvni' : vyhra ? 'lovec.znovu' : 'lovec.vyhral', { n: v.setkani })
 }
 function konec(s: StavVypravy, vyhra: boolean, jak: 'domov' | 'archa' | 'sami' | 'zavreno'): void { s.konec = { vyhra, jak }; zapis(s, `konec.${jak}`, { n: s.lode.length, l: s.padli.length }, vyhra ? 'dobre' : 'zle') }
 

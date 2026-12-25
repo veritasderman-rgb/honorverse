@@ -108,6 +108,42 @@ describe('Výprava: mapa a pravidla', () => {
   })
 })
 
+describe('Výprava: Arriaga', () => {
+  const uBrany = (): StavVypravy => { const s = V.novaVyprava(21, 1); s.kde = s.uzly.find(u => u.druh === 'brana')!.id; s.bitva = { druh: 'brana' }; return s }
+  it('nese si poškození a pokaždé přidá obranu', () => {
+    const s = V.novaVyprava(7, 1)
+    s.bitva = { druh: 'stihaci' }
+    const b = V.bitvaVypravy(s), r = b.lode.find(l => l.id === V.LOVEC.id)!, po = r.po
+    r.trup = 5
+    b.vysledek = { vitez: 'my', jak: 'orbita' }
+    V.poBitve(s, b, true)
+    expect(s.lovec).toMatchObject({ stav: 'zije', setkani: 1, minule: 'porazen' })
+    s.bitva = { druh: 'stihaci' }
+    const z = V.bitvaVypravy(s).lode.find(l => l.id === V.LOVEC.id)!
+    expect(z.po).toBe(po + 1)
+    expect(z.trup).toBeLessThan(z.trupMax)
+    expect(z.trup).toBeGreaterThan(5)
+  })
+  it('když se vzdá, rozhodne se o něm na můstku; puštěný u brány neposlechne', () => {
+    const s = V.novaVyprava(7, 1)
+    s.bitva = { druh: 'stihaci' }
+    const b = V.bitvaVypravy(s)
+    b.lode.find(l => l.id === V.LOVEC.id)!.stav = 'zajata'
+    b.vysledek = { vitez: 'my', jak: 'zniceni' }
+    V.poBitve(s, b, true)
+    expect(s.udalost).toBe('zajatec')
+    expect(s.korist.some(l => l.id === V.LOVEC.id)).toBe(false)
+    expect(zvol(s, 'pustit')).toBe(true)
+    expect(s.lovec.stav).toBe('dluzi')
+    const lode = (x: StavVypravy): number => { const t = V.bitvaVypravy(x); return [...t.lode, ...t.zaloha, ...t.posily.flatMap(p => p.lode)].filter(l => l.strana === 'oni').length }
+    const dluh = uBrany(), bez = uBrany()
+    dluh.lovec.stav = 'dluzi'
+    expect(V.nepritel(bez)[0].id).toBe(V.LOVEC.id)
+    expect(V.nepritel(dluh).some(l => l.id === V.LOVEC.id)).toBe(false)
+    expect(lode(dluh)).toBeLessThan(lode(bez))
+  })
+})
+
 describe('Výprava: rozhodnutí', () => {
   it('každé jde provést, má dva hlasy a texty v obou jazycích', () => {
     for (const r of ROZHODNUTI) {

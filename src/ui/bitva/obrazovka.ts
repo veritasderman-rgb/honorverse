@@ -42,6 +42,8 @@ export interface VolbyBoje {
   rady?: string[]
   /** co je potřeba splnit, když nejde o obyčejnou bitvu */
   ukol?: string
+  /** soupeř, který mluví: co řekne v dané chvíli, nebo null */
+  protivnik?: { id: number; hlas: (kdy: 'pul' | 'nase' | 'unik' | 'padl') => string | null }
 }
 
 type Miri = { co: 'salva' | 'plosiny' | 'energie' | 'vyzva' | 'rusit'; druha: boolean } | { co: 'ticho' } | { co: 'presmeruj'; salva: number | null }
@@ -102,7 +104,7 @@ class Boj {
     this.ted = { ...this.cil, d: this.cil.d * 2.4, yaw: this.cil.yaw - 1.1, sklon: 0.25 }
     this.el.id = 'boj'
     this.el.innerHTML = '<canvas class="tb-3d" aria-hidden="true"></canvas><canvas class="tb-vrstva"></canvas><i class="tb-pruh"></i><i class="tb-pruh dole"></i>'
-      + '<header class="tb-lista"></header><div class="tb-lode"></div><aside class="tb-info"></aside><div class="tb-posadka"></div><div class="tb-rozkazy"></div><div class="tb-provest"></div><div class="tb-uceni"></div>'
+      + '<header class="tb-lista"></header><div class="tb-lode"></div><aside class="tb-info"></aside><div class="tb-posadka"></div><div class="tb-rozkazy"></div><div class="tb-provest"></div><div class="tb-uceni"></div><div class="tb-hlas" role="status"></div>'
       + `<button class="tb-zavrit" data-a="film">${t('tb.filmKonec')}</button>`
     document.body.append(this.el)
     this.vrstva = this.el.querySelector('.tb-vrstva')!
@@ -330,6 +332,7 @@ class Boj {
         this.el.classList.remove('bezi')
         this.s = s
         this.scena?.stav(s)
+        this.promluv(s0, s)
         this.noveKolo()
         if (s.vysledek) this.konec()
       },
@@ -802,6 +805,20 @@ class Boj {
   // ---------- konec a film ----------
 
   private okno: HTMLElement | null = null
+  private hlasu = 0
+  /** soupeř se ozve, když se s ním nebo kolem něj něco stane; každou větu řekne jednou */
+  private promluv(a: Bitva, b: Bitva): void {
+    const p = this.v.protivnik, x = p && lodId(a, p.id), y = p && lodId(b, p.id)
+    if (!p || !x || !y || x.stav !== 'boj') return
+    const nase = (s: Bitva): number => s.lode.filter(l => l.strana === 'my' && l.stav === 'znicena').length
+    const kdy = y.stav === 'znicena' ? 'padl' : y.stav === 'odletela' ? 'unik' : y.trup <= y.trupMax / 2 && x.trup > x.trupMax / 2 ? 'pul' : nase(b) > nase(a) ? 'nase' : null
+    const h = kdy && p.hlas(kdy)
+    if (!h) return
+    const el = this.el.querySelector('.tb-hlas')!, n = ++this.hlasu
+    el.innerHTML = h
+    el.classList.add('ted')
+    window.setTimeout(() => { if (n === this.hlasu) el.classList.remove('ted') }, 7000)
+  }
   /** hudba podle toho, jak je zle: přiblížení, bitva, vlastní loď na dně */
   private podkresli(): void {
     const s = this.s, moje = zive(s, 'my'), zle = moje.some(l => l.trup < l.trupMax * 0.35) || s.lode.some(l => l.strana === 'my' && (l.stav === 'znicena' || l.stav === 'zajata'))
