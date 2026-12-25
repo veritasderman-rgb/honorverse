@@ -403,7 +403,8 @@ const slunovrat: MisePribehu = {
         nasledek: { priznaky: { cestaMezi: true } }, odpoved: scena(['tove', 'Někdo tam musí letět první, neozbrojený a s rozsvícenými světly. Tak já.'], ['varga', 'Dáme vám doprovod. To minule nikoho nenapadlo.']) },
     ],
   },
-  ukol: ['Proti Prstenci: porazte jejich vlajkový svaz.', 'Proti Radě: zničte reaktory a jádro Zhášedla včas.', 'Mezi nimi: doveďte Lucernu a vydržte 7 kol.'],
+  // úkol záleží na volbě, porada ho bere z cílů bitvy
+  ukol: [],
   rada: 'Dneska už není co šetřit. Kousky velitelů použijte hned, jak se hodí.',
   zadani(s, vybrane) {
     const v = ma(s, 'cestaRada') ? protiRade(s, vybrane) : ma(s, 'cestaMezi') ? meziNimi(s, vybrane) : protiPrstenci(s, vybrane)

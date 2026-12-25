@@ -166,7 +166,7 @@ export function Brifink({ hra }: { hra: Hra }) {
   if (!m) return null
   const vybrane = t.flotila.filter(x => s.vybrane.includes(x.id))
   const cile = cileMise(m, t, vybrane.length ? vybrane : t.flotila)
-  const vedlejsi = cile.filter(c => !c.hlavni)
+  const vedlejsi = cile.filter(c => !c.hlavni), hlavniCile = cile.filter(c => c.hlavni).map(c => c.text)
   const sila = vybrane.reduce((a, x) => a + x.lodi, 0)
   const plno = vybrane.length >= m.mist
   return (
@@ -179,7 +179,7 @@ export function Brifink({ hra }: { hra: Hra }) {
         <section class="zadani">
           <p class="kde">{MISTA[m.misto].jmeno}. {osloveni(m.popisek, t)}</p>
           <h2>Úkol</h2>
-          <ul class="ukoly">{m.ukol.map(u => <li>{osloveni(u, t)}</li>)}</ul>
+          <ul class="ukoly">{(m.ukol.length ? m.ukol : hlavniCile).map(u => <li>{osloveni(u, t)}</li>)}</ul>
           {vedlejsi.length > 0 && <>
             <h2>Navíc za odměnu</h2>
             <ul class="ukoly vedlejsi">{vedlejsi.map(c => <li>{osloveni(c.text, t)}{m.odmena.zaCil?.[c.id]?.ocel ? <em> +{m.odmena.zaCil[c.id].ocel} oceli</em> : null}</li>)}</ul>

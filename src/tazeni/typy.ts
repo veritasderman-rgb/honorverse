@@ -32,7 +32,7 @@ export interface MisePribehu {
   popisek: string
   /** scéna před bojem */
   uvod: Replika[]
-  /** úkol v bodech, přesně a krátce */
+  /** úkol v bodech, přesně a krátce; prázdný = porada vypíše hlavní cíle bitvy */
   ukol: string[]
   /** rada štábu, jedna věta */
   rada: string

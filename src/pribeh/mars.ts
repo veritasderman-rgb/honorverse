@@ -291,7 +291,8 @@ const vlajky: MisePribehu = {
         nasledek: { priznaky: { souboj: true } }, odpoved: scena(['varga', 'Na stanoviště. Kdo chce ještě někomu něco říct, má na to čtyři minuty.']) },
     ],
   },
-  ukol: ['Při jednání: ubraňte Krahovu loď Dluh do konce 7. kola.', 'Při souboji: zničte nebo zažeňte Dluh.'],
+  // úkol záleží na volbě, porada ho bere z cílů bitvy
+  ukol: [],
   rada: 'Při jednání postavte Dluh doprostřed do Koule. Při souboji neútočte na jeho řadu čelně.',
   zadani(s, vybrane) {
     if (ma(s, 'jednani')) {
