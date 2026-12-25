@@ -1,0 +1,92 @@
+/** Načítání modelů z public/modely a náhradní geometrie, dokud (nebo když) modely nejsou. */
+import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+
+export type Index = Record<string, { delka?: number; lod: string[] }>
+const ZAKLAD = (import.meta.env?.BASE_URL ?? '/') + 'modely/'
+
+/** Převede cokoliv z GLB na plovoucí čísla: position, normal, barva (vec4). */
+export function sjednot(z: T.BufferGeometry, m?: T.Matrix4, barvaMat?: T.Color, svit = 0): T.BufferGeometry {
+  const g = new T.BufferGeometry(), poc = z.attributes.position.count
+  const cti = (a: T.BufferAttribute | T.InterleavedBufferAttribute, k: number) => {
+    const f = new Float32Array(a.count * k)
+    for (let i = 0; i < a.count; i++) for (let j = 0; j < k; j++) f[i * k + j] = j < a.itemSize ? a.getComponent(i, j) : 0
+    return f
+  }
+  g.setAttribute('position', new T.BufferAttribute(cti(z.attributes.position as T.BufferAttribute, 3), 3))
+  if (z.attributes.normal) g.setAttribute('normal', new T.BufferAttribute(cti(z.attributes.normal as T.BufferAttribute, 3), 3))
+  if (z.index) g.setIndex(new T.BufferAttribute(poc > 65535 ? new Uint32Array(z.index.array) : new Uint16Array(z.index.array), 1))
+  if (m) g.applyMatrix4(m)
+  if (!g.attributes.normal) g.computeVertexNormals()
+  const c = z.attributes.color as T.BufferAttribute | undefined, b = new Float32Array(poc * 4)
+  for (let i = 0; i < poc; i++) {
+    b[i * 4] = c ? c.getX(i) : barvaMat?.r ?? 0.5
+    b[i * 4 + 1] = c ? c.getY(i) : barvaMat?.g ?? 0.5
+    b[i * 4 + 2] = c ? c.getZ(i) : barvaMat?.b ?? 0.5
+    b[i * 4 + 3] = c && c.itemSize > 3 ? c.getW(i) : svit
+  }
+  g.setAttribute('barva', new T.BufferAttribute(b, 4))
+  return g
+}
+
+export class Modely {
+  private index: Promise<Index> | null = null
+  private cache = new Map<string, Promise<T.BufferGeometry | null>>()
+  private nahravac = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+
+  nactiIndex(): Promise<Index> {
+    return (this.index ??= fetch(ZAKLAD + 'index.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})))
+  }
+  /** Geometrie modelu v daném LOD, null = není. */
+  async lod(jmeno: string, uroven: number): Promise<T.BufferGeometry | null> {
+    const i = await this.nactiIndex(), z = i[jmeno]
+    if (!z?.lod[uroven]) return null
+    const url = ZAKLAD + z.lod[uroven]
+    let p = this.cache.get(url)
+    if (!p) this.cache.set(url, (p = this.nacti(url)))
+    return p
+  }
+  async pocetLod(jmeno: string) { return (await this.nactiIndex())[jmeno]?.lod.length ?? 0 }
+
+  private async nacti(url: string): Promise<T.BufferGeometry | null> {
+    try {
+      const g = (await this.nahravac.loadAsync(url)).scene
+      g.updateMatrixWorld(true)
+      const casti: T.BufferGeometry[] = []
+      g.traverse((o) => {
+        const m = o as T.Mesh
+        if (!m.isMesh) return
+        const mat = m.material as T.MeshStandardMaterial
+        casti.push(sjednot(m.geometry, m.matrixWorld, mat?.color, mat?.emissive && mat.emissive.getHex() ? 0.8 : 0))
+        m.geometry.dispose()
+      })
+      if (!casti.length) return null
+      if (casti.length === 1) return casti[0]
+      return mergeGeometries(casti.map((c) => (casti.some((d) => !d.index) && c.index ? c.toNonIndexed() : c)))
+    } catch (e) { console.warn('model', url, e); return null }
+  }
+}
+
+/** ---- náhradní tvary: pár kvádrů a jehlanů, příď na −z, délka 1 ---- */
+type Kus = [sirka: number, vyska: number, delka: number, x: number, y: number, z: number, spicka?: number, barva?: number, svit?: number]
+export function zKusu(kusy: Kus[]): T.BufferGeometry {
+  const g = kusy.map(([w, h, d, x, y, z, sp = 1, c = 0x9aa7b2, s = 0]) => {
+    const b = new T.BoxGeometry(w, h, d).toNonIndexed(), p = b.attributes.position
+    for (let i = 0; i < p.count; i++) if (p.getZ(i) < 0) { p.setX(i, p.getX(i) * sp); p.setY(i, p.getY(i) * sp) }
+    b.translate(x, y, z); b.computeVertexNormals(); b.deleteAttribute('uv')
+    return sjednot(b, undefined, new T.Color(c), s)
+  })
+  return mergeGeometries(g)!
+}
+const TM = 0x4d5a66, SV = 0x9fdcff
+export function nahradniLod(trida: string): T.BufferGeometry {
+  switch (trida) {
+    case 'stihaci': return zKusu([[0.18, 0.13, 1, 0, 0, 0, 0.2], [0.75, 0.04, 0.35, 0, 0, 0.2, 0.5, TM], [0.1, 0.08, 0.04, 0, 0, 0.5, 1, SV, 1]])
+    case 'fregaty': return zKusu([[0.2, 0.18, 0.95, 0, 0, 0, 0.35], [0.5, 0.06, 0.3, 0, 0, 0.25, 0.6, TM], [0.09, 0.16, 0.18, 0, 0.14, 0.18, 0.7], [0.14, 0.1, 0.04, 0, 0, 0.48, 1, SV, 1]])
+    case 'torpedovci': return zKusu([[0.16, 0.16, 1, 0, 0, 0, 0.5], [0.13, 0.13, 0.7, 0.2, 0, 0.05, 0.8, TM], [0.13, 0.13, 0.7, -0.2, 0, 0.05, 0.8, TM], [0.3, 0.1, 0.03, 0, 0, 0.49, 1, SV, 1]])
+    case 'krizniky': return zKusu([[0.2, 0.18, 1, 0, 0, 0, 0.45], [0.34, 0.1, 0.5, 0, 0, 0.2, 0.7, TM], [0.1, 0.16, 0.24, 0, 0.15, 0.16, 0.7], [0.21, 0.02, 0.5, 0, 0.03, 0, 0.8, 0xffe2a8, 0.7], [0.24, 0.12, 0.03, 0, 0, 0.49, 1, SV, 1]])
+    default: return zKusu([[0.24, 0.22, 1, 0, 0, 0, 0.55], [0.4, 0.14, 0.6, 0, -0.02, 0.18, 0.75, TM], [0.14, 0.14, 0.4, 0, 0.17, 0.12, 0.7], [0.07, 0.16, 0.12, 0, 0.3, 0.2, 0.6], [0.25, 0.02, 0.6, 0, 0.05, 0, 0.8, 0xffe2a8, 0.7], [0.32, 0.16, 0.03, 0, 0, 0.49, 1, SV, 1]])
+  }
+}

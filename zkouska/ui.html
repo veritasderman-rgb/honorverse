@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zkouška rozhraní</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #05070d; }
+  /* náhražka 3D scény: hvězdy, stanice a dvě flotily */
+  #scena { position: fixed; inset: 0; background:
+    radial-gradient(circle at 52% 45%, #9fb0c8 0 14px, #38465f 15px 40px, transparent 41px),
+    radial-gradient(ellipse 10% 3% at 45% 64%, #4e8fd6 0 60%, transparent 100%),
+    radial-gradient(ellipse 9% 3% at 62% 26%, #d8603f 0 60%, transparent 100%),
+    radial-gradient(circle at 70% 70%, #16233f, transparent 45%),
+    radial-gradient(circle, #cfd8ea 0 1px, transparent 1.5px) 0 0 / 97px 83px,
+    #05070d; }
+  #ui { position: fixed; inset: 0; pointer-events: none; }
+  #prepinac { position: fixed; left: 4px; top: 30%; z-index: 99; opacity: .6; }
+</style>
+</head>
+<body>
+<div id="scena"></div>
+<div id="ui"></div>
+<select id="prepinac"><option>menu</option><option>nahravani</option><option>planovani</option><option>prehravani</option><option>shrnuti</option><option>konec</option></select>
+<script type="module" src="./ui-hra.ts"></script>
+</body>
+</html>

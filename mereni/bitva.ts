@@ -1,0 +1,33 @@
+/** Jedna simulovaná bitva mezi dvěma veliteli. */
+import { novaBitva, provedKolo, vychoziRozkaz } from '../src/jadro'
+import { vBoji } from '../src/jadro/kolo'
+import type { NastaveniBitvy, Rozkaz, StavBitvy, Strana, ZaznamKola } from '../src/jadro/typy'
+import { promysli, type Volby } from '../src/souper'
+
+export type Velitel = 'pasivni' | Volby | ((s: StavBitvy, strana: Strana) => Rozkaz[])
+export const rozkazy = (s: StavBitvy, strana: Strana, v: Velitel): Rozkaz[] =>
+  v === 'pasivni' ? s.svazy.filter((x) => x.strana === strana && vBoji(x, s.kolo)).map((x) => vychoziRozkaz(s, x.id))
+  : typeof v === 'function' ? v(s, strana) : promysli(s, strana, v)
+
+export function zmensi(s: StavBitvy, strana: Strana, dil: number): StavBitvy {
+  return { ...s, svazy: s.svazy.map((x) => (x.strana === strana ? { ...x, lode: x.lode.slice(0, Math.max(2, Math.round(x.lode.length * dil))) } : x)) }
+}
+export function bitva(n: NastaveniBitvy, hrac: Velitel, souper: Velitel, o: { dil?: Partial<Record<Strana, number>>; kazdeKolo?: (z: ZaznamKola) => void } = {}): StavBitvy {
+  let s = novaBitva(n)
+  for (const k of ['hrac', 'souper'] as const) if (o.dil?.[k]) s = zmensi(s, k, o.dil[k]!)
+  while (!s.konec) { const z = provedKolo(s, [...rozkazy(s, 'hrac', hrac), ...rozkazy(s, 'souper', souper)]); o.kazdeKolo?.(z); s = z.po }
+  return s
+}
+export interface Souhrn { n: number; vyhry: number; remizy: number; kol: number[]; duvody: Record<string, number> }
+export function serie(n: number, vel: NastaveniBitvy['velikost'], hrac: Velitel, souper: Velitel, o: Parameters<typeof bitva>[3] = {}, od = 1): Souhrn {
+  const v: Souhrn = { n, vyhry: 0, remizy: 0, kol: [], duvody: {} }
+  for (let i = 0; i < n; i++) {
+    const s = bitva({ velikost: vel, obtiznost: 'stredni', seed: od + i }, hrac, souper, o), k = s.konec!
+    if (k.vitez === 'hrac') v.vyhry++; else if (k.vitez === 'nikdo') v.remizy++
+    v.kol.push(s.kolo); v.duvody[k.duvod] = (v.duvody[k.duvod] ?? 0) + 1
+  }
+  return v
+}
+export const pct = (a: number, b: number) => `${Math.round((100 * a) / Math.max(1, b))} %`
+export function kolik(v: Souhrn) { const k = v.kol.slice().sort((a, b) => a - b), q = (p: number) => k[Math.floor(p * (k.length - 1))]; return `${q(0.1)}–${q(0.5)}–${q(0.9)}` }
+export const radek = (v: Souhrn) => `výhry ${pct(v.vyhry, v.n)} remízy ${pct(v.remizy, v.n)} kola ${kolik(v)} ${JSON.stringify(v.duvody)}`
