@@ -59,5 +59,5 @@ export function odhad(stav: StavBitvy, rozkazyHrace: Rozkaz[], zamery: Zamer[]):
 function rozmezi(n: number, tajne: number, max: number): [number, number] {
   if (n === 0) return [0, tajne > 0.5 ? 1 : 0]
   const w = n * (0.18 + 0.32 * tajne) + 0.8 + tajne
-  return [Math.max(0, Math.floor(n - w)), Math.min(max, Math.ceil(n + w))]
+  return [Math.max(0, Math.floor(n - w)), Math.min(max, Math.ceil(n + w + 0.7))]
 }
