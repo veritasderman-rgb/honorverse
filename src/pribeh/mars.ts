@@ -1,7 +1,7 @@
 /** Kapitola 3: Mars. Kdo komu velí a proč. */
 import type { SestavaSvazu } from '../jadro/typy'
 import type { MisePribehu, Replika, StavTazeni, Volba } from '../tazeni/typy'
-import { bezHrdiny, bitva, hlavni, je, kdyz, kdyzVse, ma, neni, pocet, rada, reci, sHrdinou, scena, silaSoupere, soupere, svaz, vedlejsi, zije, zvrat } from './pomoc'
+import { bezHrdiny, bitva, hlavni, je, kdyz, kdyzVse, ma, nebo, neni, nLodi, pocet, rada, reci, sHrdinou, scena, silaSoupere, soupere, svaz, vedlejsi, zije, zvrat } from './pomoc'
 
 /** Brandlova obhajoba; v jedné věci má pravdu a mise 10 mu ji dá. */
 const BRANDL: Replika[] = scena(
@@ -15,9 +15,9 @@ const kanon: MisePribehu = {
   id: 'kanon', cislo: 7, kapitola: 'mars', nazev: 'Nad kaňonem', misto: 'mars', mist: 6,
   popisek: 'Loděnice nad Údolími Marineru. Postavili tu Baštu. Teď po ní budou střílet.',
   uvod: scena(
-    ['varga', 'Ragna Holt obsadila loděnici před devíti dny. Kolem čtyři baterie, nad tím štít.'],
-    ['roth', 'Štít živí dva reaktory zespodu. Bez nich je to jen skladiště s děly.'],
-    bezHrdiny('roth', ['varga', 'Štít živí dva reaktory zespodu. Kilián by řekl, že bez nich je to jen skladiště s děly.']),
+    ['varga', 'Paní Mrázová v pět zamkla. V šest jí Moll vyrazila dveře. Víc jsme se nedozvěděli.', je('jenKopie')],
+    ['varga', 'Ragna Holt drží loděnici devátý den. Bez doku polovina našich lodí k Zemi nedoletí.'],
+    nebo('roth', 'Čtyři baterie a nad nimi štít. Živí ho dva reaktory zespodu. Bez nich je to skladiště s děly.', 'Čtyři baterie a nad nimi štít. Živí ho dva reaktory zespodu. Kilián by řekl: bez nich je to skladiště s děly.'),
     ['haas', 'V tom levém doku se narodila Bašta. Kdo ho rozbije, toho si najdu.'],
     ['dorn', 'Kapitán Dorn, domobrana Marsu. Do minulého týdne jsem řídil přístav. Kam si mám stoupnout?'],
     ['varga', 'Co máte za lodě, kapitáne?'],
@@ -27,22 +27,22 @@ const kanon: MisePribehu = {
     id: 'lazaret', kdyz: neni('hodinaPorusena'),
     otazka: scena(
       ['reyes', 'Za loděnicí visí tři lodě s bílým pruhem. Lazaret. Ragna si jimi zakryla záda.'],
-      ['varga', 'Krahemu jsme kvůli nim něco slíbili.', je('slibKrahe')],
-      ['varga', 'Slíbeno nemáme nic. Lidi na nich leží stejně.', neni('slibKrahe')],
-      ['sip', 'Zezadu by to bylo o dost snazší. Jen to říkám. A nelíbí se mi, že to říkám.'],
+      ['varga', 'Tyhle lodě jsme slíbili nechat letět. Krahemu, za tu hodinu na raněné.', je('slibKrahe')],
+      ['varga', 'Nic jsme neslíbili. Ranění na nich leží stejně.', neni('slibKrahe')],
+      ['sip', 'Zezadu by to bylo o dost snazší. Jenom říkám. A nelíbí se mi, že to říkám.'],
     ),
     volby: [
       { id: 'obletet', text: 'Lazaret obletět, slovo platí', naznak: 'Zaútočíme jen zepředu. Bude to dražší.', kdyz: je('slibKrahe'),
-        nasledek: { priznaky: { slovoDodrzeno: true, lazaretCely: true } }, odpoved: scena(['reyes', 'Lazaret bliká. Tři krátké. Netuším, co to u nich znamená, ale zní to slušně.']) },
+        nasledek: { priznaky: { slovoDodrzeno: true, lazaretCely: true } }, odpoved: scena(['reyes', 'Lazaret nám bliká. Tři krátké. Nevím, co to u nich znamená. Zablikala jsem to samé zpátky.']) },
       { id: 'obletet', text: 'Lazaret obletět', naznak: 'Zaútočíme jen zepředu. Bude to dražší.', kdyz: neni('slibKrahe'),
-        nasledek: { priznaky: { lazaretCely: true } }, odpoved: scena(['reyes', 'Lazaret bliká. Tři krátké. Netuším, co to u nich znamená, ale zní to slušně.']) },
+        nasledek: { priznaky: { lazaretCely: true } }, odpoved: scena(['reyes', 'Lazaret nám bliká. Tři krátké. Nevím, co to u nich znamená. Zablikala jsem to samé zpátky.']) },
       { id: 'odehnat', text: 'Odehnat ho palbou, i když jsme slíbili opak', naznak: 'Obrana zeslábne. Krahe se to dozví.', kdyz: je('slibKrahe'),
-        nasledek: { priznaky: { slovoPoruseno: true, lazaretPryc: true }, moralka: -5 }, odpoved: scena(['reyes', 'Dvě odletěly. Třetí už ne.'], ['varga', 'Jméno na ní nebylo, jen ten bílý pruh. Musela jsem se zeptat, jak se jmenovala.']) },
+        nasledek: { priznaky: { slovoPoruseno: true, lazaretPryc: true }, moralka: -5 }, odpoved: scena(['reyes', 'Dvě odletěly. Třetí už ne.'], ['varga', 'Jméno na ní nebylo, jen ten bílý pruh. Zeptala jsem se jich, jak se jmenovala. Deka.']) },
       { id: 'odehnat', text: 'Odehnat ho palbou', naznak: 'Obrana zeslábne. Krahe se to dozví.', kdyz: neni('slibKrahe'),
-        nasledek: { priznaky: { lazaretPryc: true }, moralka: -5 }, odpoved: scena(['reyes', 'Dvě odletěly. Třetí už ne.'], ['varga', 'Jméno na ní nebylo, jen ten bílý pruh. Musela jsem se zeptat, jak se jmenovala.']) },
+        nasledek: { priznaky: { lazaretPryc: true }, moralka: -5 }, odpoved: scena(['reyes', 'Dvě odletěly. Třetí už ne.'], ['varga', 'Jméno na ní nebylo, jen ten bílý pruh. Zeptala jsem se jich, jak se jmenovala. Deka.']) },
     ],
   },
-  ukol: ['Zničte oba reaktory pod loděnicí, tím spadne štít.', 'Pak umlčte přední a pravou baterii.'],
+  ukol: ['Zničit oba reaktory pod loděnicí, tím spadne štít.', 'Pak umlčet přední a pravou baterii.'],
   rada: 'Reaktory jsou dole: pošlete tam torpédovce a křižníky, ostatní ať zaměstnají baterie.',
   zadani(s, vybrane) {
     const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 330], 1, 130), svaz('remorkery', 'Remorkéry', 'krizniky', 24, [-260, -1, 420], { velitel: 'dorn', zkusenost: 0, moralka: 70 })]
@@ -62,7 +62,7 @@ const kanon: MisePribehu = {
       cile: [
         hlavni('reaktory', 'Zničit oba reaktory (hladina Dole)', { druh: 'sekce', sekce: ['reaktor-1', 'reaktor-2'] }),
         vedlejsi('ragna', 'Zničit nebo zahnat Exekuci', { druh: 'znicit', svazy: ['exekuce'] }),
-        vedlejsi('ztraty', `Ztratit nejvýš ${nejvys} lodí`, { druh: 'ztraty', nejvys }),
+        vedlejsi('ztraty', `Ztratit nejvýš ${nLodi(nejvys)}`, { druh: 'ztraty', nejvys }),
       ],
       zvraty: [
         zvrat('dorn', { kolo: 1 }, reci(s, ['dorn', 'Tady je zákaz stání! Promiňte. Zvyk.'])),
@@ -70,13 +70,13 @@ const kanon: MisePribehu = {
         zvrat('stit', { cil: 'reaktory' }, reci(s, ['reyes', 'Štít je dole! Slyším, jak se tam hádají, kdo to zavinil.'], ['varga', 'Teď přední a pravou baterii. Tamtudy se dostaneme dovnitř, na zbytek se vykašleme.']),
           { typ: 'cil', cil: hlavni('baterie', 'Umlčet přední a pravou baterii', { druh: 'sekce', sekce: ['baterie-1', 'baterie-3'] }) }),
         zvrat('jistina', { kolo: 4 }, reci(s, ['reyes', 'Torpédovci zleva zezadu. Přiletí za chvíli.'])),
-        zvrat('exekuce', { pryc: 'exekuce' }, reci(s, ['ragna', 'Loděnici si nechte. Já jdu na dům.'])),
+        zvrat('exekuce', { pryc: 'exekuce' }, reci(s, ['ragna', 'Loděnici si nechte. Já si dojdu k vám domů.'])),
       ],
     })
   },
   poVyhre: scena(
     ['dorn', 'Přístav otevřen. Musím se posadit.'],
-    ['haas', 'Podívej, holka. Tady ses narodila. Trochu jsme ti rozbili dětský pokoj.'],
+    ['haas', 'Tady se Bašta narodila. Trochu jsme jí rozbili dětský pokoj.'],
     bezHrdiny('haas', ['varga', 'V levém doku je deska s datem spuštění Bašty. Bruno k němu vyryl srdíčko. Nikdy to nepřiznal.']),
     BRANDL,
   ),
@@ -95,7 +95,7 @@ const kanon: MisePribehu = {
     ),
     volby: [
       {
-        id: 'zverejnit', text: 'Zveřejnit všechno', naznak: 'Uslyší to Země, Prstenec i vaše vlastní posádky. Naráz.',
+        id: 'zverejnit', text: 'Zveřejnit všechno', naznak: 'Uslyší to Země, Prstenec i naše vlastní posádky. Naráz.',
         nasledek: { priznaky: { archivVerejny: true }, moralka: -4 },
         odpoved: scena(
           ['reyes', 'Vysílám na všech pásmech. I na tom s dechovkou.'],
@@ -130,7 +130,7 @@ export function vzbourenec(s: StavTazeni): string {
 const pro = (archiv: string, kdo: string, ...r: Parameters<typeof scena>): Replika[] => kdyzVse(kdyz([archiv], [`padl_${kdo}`, `odesel_${kdo}`]), scena(...r))
 const dorn = (r: Replika[]): Replika[] => VZPOURA.flatMap((v) => kdyzVse(je(v.archiv, `padl_${v.kdo}`), r))
 const propustit = (kdo: string, archiv: string, padl: string | null, ...odpoved: Parameters<typeof scena>): Volba => ({
-  id: 'propustit', text: 'Nechat je odletět i s loděmi', naznak: 'Přijdete o jejich svaz. Neodejdou ve zlém.',
+  id: 'propustit', text: 'Nechat je odletět i s loděmi', naznak: 'Přijdeme o jejich svaz. Neodejdou ve zlém.',
   kdyz: padl ? je(archiv, `padl_${padl}`) : kdyz([archiv], [`padl_${kdo}`]),
   nasledek: { priznaky: { vzpouraVolna: true, [`odesel_${kdo}`]: true }, ztrati: kdo }, odpoved: kdyzVse(je(`odesel_${kdo}`), scena(...odpoved)),
 })
@@ -139,7 +139,7 @@ const veleni: MisePribehu = {
   id: 'veleni', cislo: 8, kapitola: 'mars', nazev: 'Kdo velí', misto: 'mars', mist: 6,
   popisek: 'Dnes proti nám nestojí Prstenec.',
   uvod: scena(
-    ['brandl', 'Vraťte se k Zemi a odevzdejte data komisařce. Neposílám ji rád. Ona je ráda poslaná.'],
+    ['brandl', 'Vraťte se k Zemi a data odevzdejte komisařce. Neposílám ji rád. Ona letí ráda.'],
     ['moll', 'Komisařka Moll. Předáte mi velení a materiály z Io. Do oběda.'],
     pro('archivTajny', 'reyes',
       ['reyes', 'Týden čekám, že to pustíte. Moll mi slíbila soud a otevřený mikrofon. Beru si Ježky a letím k ní.'],
@@ -149,7 +149,7 @@ const veleni: MisePribehu = {
       ['varga', 'Moll jim slíbila odvoz k Zemi. Zadarmo. Rada ještě nikdy nic nedala zadarmo.']),
     pro('archivKrahe', 'roth',
       ['roth', 'Nepřítel to dostal poštou a naši lidi z drbů. Pro takové velení mířit nebudu.'],
-      ['varga', 'Odletěl k Moll. Tu nesnáší ještě víc, ale ta aspoň lže podle předpisu.']),
+      ['varga', 'Odletěl k Moll, a tu nemůže ani vidět. Tak moc jsme ho naštvali.']),
     dorn(scena(
       ['dorn', 'Půlka mola přestala poslouchat. Moll jim slíbila, že bude klid. Já… taky bych chtěl klid.'],
       ['varga', 'Dorn stojí u Moll. Rovně a přesně na čáře, to se mu musí nechat.'])),
@@ -158,14 +158,14 @@ const veleni: MisePribehu = {
   ),
   pred: {
     id: 'data', kdyz: neni('archivVerejny'),
-    otazka: scena(['moll', 'Čekám na odpověď. Máte na ni formulář i lhůtu.'], ['varga', 'Můžeme jí dát kopii. Uklidní to Brandla a nás to stojí jen nechutenství.']),
+    otazka: scena(['moll', 'Čekám na odpověď. Máte na ni formulář i lhůtu.'], ['varga', 'Můžeme jí dát kopii. Brandl se uklidní. A já půjdu na chvíli křičet do skladu.']),
     volby: [
-      { id: 'vydat', text: 'Vydat kopii dat', naznak: 'Rada bude klidnější. Bude taky vědět, co víte.', nasledek: { priznaky: { dataVydana: true, radaKlidna: true } }, odpoved: scena(['moll', 'Převzato. Na věci se tím nic nemění, velení předáte stejně.'], ['varga', 'Mohla aspoň poděkovat.']) },
+      { id: 'vydat', text: 'Vydat kopii dat', naznak: 'Rada bude klidnější. Taky bude vědět, co máme.', nasledek: { priznaky: { dataVydana: true, radaKlidna: true } }, odpoved: scena(['moll', 'Převzato. Na věci se tím nic nemění, velení předáte stejně.'], ['varga', 'Mohla aspoň poděkovat.']) },
       { id: 'odmitnout', text: 'Odmítnout', naznak: 'Posádkám to zvedne hlavu. Brandlovi žaludek.', nasledek: { priznaky: { radaOdmitnuta: true }, moralka: 5 }, odpoved: scena(['varga', 'Vyplnila jsem jí ten formulář. Do kolonky důvod jsem napsala: ne.'], ['moll', 'To není platný důvod.']) },
     ],
   },
-  ukol: ['Zničte nebo zažeňte Dohled, svaz komisařky Moll.', 'Vzbouřené svazy jsou naši lidé. Jakmile Dohled padne, vrátí se.'],
-  rada: 'Každému svazu zadejte cíl ručně, jinak bude pálit po našich. Dohled stojí vzadu a Nahoře.',
+  ukol: ['Zničit nebo zahnat Dohled, svaz komisařky Moll.', 'Vzbouřené svazy jsou naši lidé. Jakmile Dohled padne, vrátí se.'],
+  rada: 'Každému svazu zadejte cíl ručně, jinak bude pálit po našich. Dohled stojí vzadu, hladina Nahoře.',
   zadani(s, vybrane) {
     const kdo = vzbourenec(s)
     // vzbouřencův vlastní svaz letí proti nám pod svým jménem, takže se po bitvě vrátí i se ztrátami
@@ -191,13 +191,13 @@ const veleni: MisePribehu = {
       cile: [
         hlavni('dohled', 'Zničit nebo zahnat Dohled', { druh: 'znicit', svazy: ['dohled'] }),
         vedlejsi('nasi', 'Žádný vzbouřený svaz nezničit do posledního', { druh: 'prezit', kol: 10, svazy: [vzb, 'sedma', 'nocni'] }),
-        vedlejsi('ztraty', `Ztratit nejvýš ${nejvys} lodí`, { druh: 'ztraty', nejvys }),
+        vedlejsi('ztraty', `Ztratit nejvýš ${nLodi(nejvys)}`, { druh: 'ztraty', nejvys }),
       ],
       zvraty: [
         zvrat('prvni', { kolo: 1 }, reci(s, ['moll', 'Zahajte palbu. Podle rozkazu.'],
           kdo === 'reyes' && ['reyes', 'Rušit vás nebudu. Víc vám slíbit nemůžu.'],
-          kdo === 'haas' && ['haas', 'Bašto, na ně ne. Vedle. Miř vedle.'],
-          kdo === 'roth' && ['roth', 'Já nikdy neminul. Dneska budu.'],
+          kdo === 'haas' && ['haas', 'Holka, na ně ne. Vedle. Miř vedle.'],
+          kdo === 'roth' && ['roth', 'Ještě nikdy jsem neminul. Dneska minu.'],
           kdo === 'dorn' && ['dorn', 'Já nevím, kde mám stát! Kde mám stát?'])),
         // komu jsme pustili hlas té holky, ten se vrátí dřív
         ma(s, 'nahravkaVsem')
@@ -211,23 +211,23 @@ const veleni: MisePribehu = {
   },
   poVyhre: scena(
     ['moll', 'Přerušuji jednání. Budete o mně slyšet písemně.'],
-    ['varga', 'Čluny ven, pro všechny. Na obou stranách jsou stejné uniformy, půjde to rychle.'],
-    ['sip', 'Trefil jsem Karla z Noční směny. Dlužím mu. Žije, jen je naštvaný dvojnásob.'],
+    ['varga', 'Čluny ven. Pro všechny. Uniformy mají stejné, tak se nikoho neptejte, čí je.'],
+    ['sip', 'Trefil jsem Karla ze Sedmé směny. Dlužím mu dvacku. Žije. Teď mu dlužím i motor.'],
     pro('archivTajny', 'reyes', ['reyes', 'Omlouvat se nebudu. Můžu si sednout?']),
-    pro('archivVerejny', 'haas', ['haas', 'Kluci sedí v hangáru a mlčí. Jestli někoho zavřít, tak mě. Jen ať někdo mluví na Baštu.']),
+    pro('archivVerejny', 'haas', ['haas', 'Kluci sedí v hangáru a mlčí. Jestli někoho zavřít, tak mě. Jen ať pak na ty lodě někdo mluví.']),
     pro('archivKrahe', 'roth', ['roth', 'Mířil jsem vedle. Je to v záznamu, kdyby se někdo ptal. Vím, že se nikdo neptá.']),
     dorn(scena(['dorn', 'Stál jsem na špatném místě. Mně se to nikdy nestalo.'])),
   ),
   poProhre: scena(
     ['moll', 'Materiály z Io přebírám. Potvrzení dostanete poštou.'],
-    ['varga', 'Odvezla si krabice a s nimi kus flotily. Nás tu nechala, protože na nás neměla kolonku.'],
-    ['sip', 'Karel z Noční směny odletěl s ní. Dlužím mu. Teď nemám jak mu to vrátit.'],
-    ['varga', 'Kdo zůstal, zůstal schválně. S tím se dá pracovat.'],
+    ['varga', 'Odvezla krabice z Io a kus flotily. Nás tu nechala. Prý se po cestě rozpadneme sami.'],
+    ['sip', 'Karel ze Sedmé směny odletěl s ní. Dlužím mu dvacku. Teď nemám jak mu ji vrátit.'],
+    ['varga', 'Kdo zůstal, zůstal schválně. To mi stačí.'],
   ),
   prohraPokracuje: true,
   po: {
     id: 'vzbourenci', kdyz: je('vyhra_veleni'),
-    otazka: scena(['varga', 'Podle řádu je to vzpoura. Podle počtu lodí nemáme koho zavřít. Co s nimi?']),
+    otazka: scena(['varga', 'Podle řádu je to vzpoura. Jenže když je zavřeme, nemá kdo letět. Co s nimi?']),
     volby: [
       {
         id: 'odpustit', text: 'Vrátit jim lodě i místo u stolu', naznak: 'Kdo dnes stál na naší straně, bude skřípat zuby.',
@@ -237,7 +237,7 @@ const veleni: MisePribehu = {
       {
         id: 'zapsat', text: 'Zapsat to a nechat je sloužit pod dohledem', naznak: 'Řád zůstane řádem. Důvěra ne.',
         nasledek: { priznaky: { vzpouraZapsana: true }, moralka: 3 },
-        odpoved: scena(['varga', 'Zapsáno, tentokrát perem. Sedmá směna to četla a podepsala. Od té doby nám nekoukají do očí.']),
+        odpoved: scena(['varga', 'Sedmá směna si to přečetla a podepsala bez řečí. Od té doby nám nikdo z nich nekouká do očí.']),
       },
       propustit('reyes', 'archivTajny', null, ['reyes', 'Kdybyste mě hledali, poznáte mě podle šumu. Nechávám vám tu písničky.']),
       propustit('haas', 'archivVerejny', null, ['haas', 'Kdyby Kovárně zase teklo čerpadlo, zaklepejte na něj. Zleva. A mluvte na ni.']),
@@ -270,6 +270,8 @@ const vlajky: MisePribehu = {
     ['varga', 'Rozsvícená světla. Jednu takovou loď už jsme potkali.', neni('hodinaPorusena')],
     ['krahe', 'Ten spis jsem četl šest hodin. Umím číst rychleji.', kdyz(['archivKrahe'], ['hodinaPorusena'])],
     ['krahe', 'U loděnice jste obletěli lazaret. Stálo vás to lodě. Vím přesně kolik.', kdyz(['slovoDodrzeno'], ['hodinaPorusena'])],
+    ['krahe', 'Nic jste mi neslíbili. A lazaret jste přesto obletěli. Dvakrát jsem si to nechal zopakovat.', je('bezSlibu', 'lazaretCely')],
+    ['krahe', 'Ten váš spis se čte nahlas i u nás. V ubikacích. Děti posíláme ven.', kdyz(['archivVerejny'], ['hodinaPorusena'])],
     ['krahe', 'U loděnice jste stříleli na lazaret. Slovo jsem od vás měl. Volám jen proto, že po mně přijde Ragna.', je('slovoPoruseno')],
     ['krahe', 'Minule jste dostali hodinu. Dneska přiletím se zhasnutými světly.', je('hodinaPorusena')],
     ['varga', 'Je tu celá jejich flotila. A on má pravdu, to je na tom nejhorší.', je('hodinaPorusena')],
@@ -278,11 +280,11 @@ const vlajky: MisePribehu = {
   pred: {
     id: 'setkani',
     otazka: scena(
-      ['varga', 'Dvě vlajkové lodě naproti sobě a všichni ostatní s prstem na spoušti.', neni('hodinaPorusena')],
-      ['varga', 'Máme tu pořád tu nahrávku. Osm set dvanáct zpráv. Pořád si říkám, komu vlastně patří.', je('hodinaPorusena')],
+      ['varga', 'Dvě vlajkové lodě proti sobě. S ním se domluvit dá. S Ragnou, která čeká za ním, ne.', neni('hodinaPorusena')],
+      ['varga', 'Pořád tu máme těch osm set dvanáct zpráv od jeho holky. Nám nepatří.', je('hodinaPorusena')],
     ),
     volby: [
-      { id: 'mluvit', text: 'Rozsvítit a letět mu naproti', naznak: 'Jeho lidé to neodpustí. Začnou střílet na oba.', kdyz: neni('hodinaPorusena'),
+      { id: 'mluvit', text: 'Rozsvítit a letět mu naproti', naznak: 'Jeho lidé mu to neodpustí. Začnou střílet na oba.', kdyz: neni('hodinaPorusena'),
         nasledek: { priznaky: { jednani: true } }, odpoved: scena(['varga', 'Rozsvítit všechno. I kuchyň.'], ['krahe', 'Vidím vás. Děkuju. Ti, co letí za mnou, to dělají bez rozkazu. Neumím jim to vymluvit.']) },
       { id: 'strelit', text: 'Využít toho, že je sám', naznak: 'Jedna rána a mohl by být konec. Takhle nějak to začalo.', kdyz: neni('hodinaPorusena'),
         nasledek: { priznaky: { souboj: true }, moralka: -5 }, odpoved: scena(['varga', 'Potvrďte mi ten rozkaz, {osloveni}.'], ['varga', 'Rozumím. Já se zeptám jen jednou.'], ['varga', 'Stihl zavolat flotilu. Zhasíná světla. Jedno po druhém, pomalu.']) },
@@ -315,7 +317,7 @@ const vlajky: MisePribehu = {
         cile: [
           hlavni('krahe', 'Dluh musí vydržet do konce 7. kola', { druh: 'prezit', kol: 7, svazy: ['dluh'] }),
           vedlejsi('ragna', 'Zničit nebo zahnat Exekuci', { druh: 'znicit', svazy: ['exekuce'] }),
-          vedlejsi('ztraty', `Ztratit nejvýš ${nejvys} lodí`, { druh: 'ztraty', nejvys }),
+          vedlejsi('ztraty', `Ztratit nejvýš ${nLodi(nejvys)}`, { druh: 'ztraty', nejvys }),
         ],
         zvraty: [
           zvrat('ragna', { kolo: 1 }, reci(s, ['krahe', 'Ragno, zastav. To je rozkaz.'], ['ragna', 'Celý život poslouchám, že mám počkat. Dočkala jsem se!'])),
@@ -345,7 +347,7 @@ const vlajky: MisePribehu = {
       pole: [{ poloha: [-250, 40], hladina: 0, polomer: 105 }, { poloha: [250, -40], hladina: 0, polomer: 105 }],
       cile: [
         hlavni('dluh', 'Zničit nebo zahnat Dluh', { druh: 'znicit', svazy: ['dluh'] }),
-        vedlejsi('ztraty', `Ztratit nejvýš ${nejvys} lodí`, { druh: 'ztraty', nejvys }),
+        vedlejsi('ztraty', `Ztratit nejvýš ${nLodi(nejvys)}`, { druh: 'ztraty', nejvys }),
       ],
       zvraty: [
         zvrat('jmena', { kolo: 2 }, reci(s, ['krahe', 'Vaše ztráty vám budeme hlásit jmény. Předpokládám, že si je píšete.'], ['varga', 'Píšu. Děkuju. A teď ho, prosím, někdo trefte.'])),
@@ -381,19 +383,19 @@ const vlajky: MisePribehu = {
     id: 'krahe',
     otazka: scena(
       ['krahe', 'Tak. Mluvili jsme. Co se mnou bude?', je('jednani')],
-      ['varga', 'Čeká. Má u toho zapnuté topení, vidím ho na termokameře. Co s ním?', je('souboj')],
+      ['varga', 'Čeká. Zatopil si na můstku, vidím ho na termokameře. Sedí. Co s ním?', je('souboj')],
     ),
     volby: [
-      { id: 'spojenec', text: 'Nabídnout mu místo vedle nás', naznak: 'Prstenec se rozdělí. Rada vám to nezapomene.', kdyz: kdyz(['jednani'], ['slovoPoruseno']),
+      { id: 'spojenec', text: 'Nabídnout mu místo vedle nás', naznak: 'Prstenec se rozdělí. Rada nám to nezapomene.', kdyz: kdyz(['jednani'], ['slovoPoruseno']),
         nasledek: { priznaky: { kraheSpojenec: true } },
         odpoved: scena(
           ['krahe', 'Flotilu slíbit nemůžu, ta patří svým lidem. Slíbím sebe a ty, kdo půjdou se mnou.'],
           sHrdinou('sip', ['krahe', 'Adam Šíp tu má vzkaz od bratra. Prý mu dluží dvacku.'], ['sip', 'Lže! On mně!']),
           bezHrdiny('sip', ['krahe', 'Technik na Majáku vám posílá dvacku. Prý ji dlužil bratrovi. Nevěděl, komu jinému.'])) },
-      { id: 'nechat', text: 'Nechat ho odletět', naznak: 'Zůstane velitelem Prstence. Ještě se potkáte.', kdyz: je('jednani'),
+      { id: 'nechat', text: 'Nechat ho odletět', naznak: 'Zůstane velitelem Prstence. Ještě se potkáme.', kdyz: je('jednani'),
         nasledek: { priznaky: { krahePropusten: true } },
         odpoved: scena(['krahe', 'Nad Zemí budu jedenadvacátého prosince v poledne. Přiletím včas.'], ['krahe', 'Na transporty nevystřelím. Na to máte moje slovo.'], ['varga', 'Ten hrnek tu nechal. Umytý.']) },
-      { id: 'nechat', text: 'Nechat ho odletět', naznak: 'Zůstane velitelem Prstence. Ještě se potkáte.', kdyz: je('souboj', 'vyhra_vlajky'),
+      { id: 'nechat', text: 'Nechat ho odletět', naznak: 'Zůstane velitelem Prstence. Ještě se potkáme.', kdyz: je('souboj', 'vyhra_vlajky'),
         nasledek: { priznaky: { krahePropusten: true } },
         odpoved: scena(['krahe', 'Tomu nerozumím. Dejte mi chvilku.'], ['krahe', 'Nad Zemí budu jedenadvacátého prosince v poledne. Na transporty nevystřelím. Na to máte moje slovo.']) },
       { id: 'zatknout', text: 'Zatknout ho', naznak: 'Prstenec povede Ragna. S ní se mluvit nebude.', kdyz: je('jednani'),

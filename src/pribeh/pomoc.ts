@@ -17,6 +17,8 @@ const spoj = (a: KdyzPriznak | undefined, b: KdyzPriznak): KdyzPriznak => ({ ...
 export const sHrdinou = (kdo: string, ...r: Radek[]): Replika[] => scena(...r).map((x) => ({ ...x, kdyz: spoj(x.kdyz, neni(`padl_${kdo}`, `odesel_${kdo}`)) }))
 /** Totéž, když hrdina padl. */
 export const bezHrdiny = (kdo: string, ...r: Radek[]): Replika[] => scena(...r).map((x) => ({ ...x, kdyz: spoj(x.kdyz, je(`padl_${kdo}`)) }))
+/** Řekne to hrdina; když padl, řekne totéž (nebo `jinak`) za něj náčelnice štábu. */
+export const nebo = (kdo: string, text: string, jinak = text): Replika[] => [...sHrdinou(kdo, [kdo, text]), ...bezHrdiny(kdo, ['varga', jinak])]
 export const kdyzVse = (k: KdyzPriznak, r: Replika[]): Replika[] => r.map((x) => ({ ...x, kdyz: spoj(x.kdyz, k) }))
 
 /* ---- Stav ---- */
@@ -93,6 +95,8 @@ export function rada(vybrane: SvazTazeni[], stred: [number, number], sirka = 1, 
   })
 }
 export const pocet = (x: { lodi: number }[]) => x.reduce((a, s) => a + s.lodi, 0)
+/** „1 loď, 3 lodě, 12 lodí“ do vět úkolů */
+export const nLodi = (n: number) => `${n} ${n === 1 ? 'loď' : n > 1 && n < 5 ? 'lodě' : 'lodí'}`
 
 /** Řeči do bitvy: mrtví a nepřítomní se vynechají, oslovení se doplní. Druhý text je náhrada za padlého. */
 export function reci(s: StavTazeni, ...r: ([kdo: string, text: string] | false | undefined)[]): AkceZvratu[] {

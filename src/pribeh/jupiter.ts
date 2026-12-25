@@ -1,6 +1,6 @@
 /** Kapitola 2: Jupiter. Palivo, past a papíry. */
 import type { MisePribehu } from '../tazeni/typy'
-import { bezHrdiny, bitva, hlavni, je, ma, neni, pocet, rada, reci, sHrdinou, scena, silaSoupere, soupere, svaz, vedlejsi, zije, zvrat, type Nepritel } from './pomoc'
+import { bezHrdiny, bitva, hlavni, je, ma, neni, nLodi, pocet, rada, reci, sHrdinou, scena, silaSoupere, soupere, svaz, vedlejsi, zije, zvrat, type Nepritel } from './pomoc'
 
 /** Kdo porušil hodinu klidu, potkává Prstenec slabší, ale bez zbytku trpělivosti. */
 const poHodine = (porusena: boolean) => (porusena ? 0.9 : 1)
@@ -12,7 +12,7 @@ const tanker: MisePribehu = {
     ['vypravec', 'Jupiter, říjen. Krahe prošel průchodem den po nás a obsadil všechno, co mělo kohoutek.'],
     sHrdinou('haas', ['haas', 'Paliva máme na osm dní. Na sedm, když budeme topit.']),
     bezHrdiny('haas', ['varga', 'Paliva máme na sedm dní. Bruno by z toho vymáčkl osm.']),
-    ['varga', 'Nejbližší stanice patří Jasperu Rookovi. Pašerák. Dvakrát odsouzený, třikrát utekl.'],
+    ['varga', 'Nejbližší stanice patří pašerákovi. Jasper Rook. Bez ní k Marsu nedoletíme. Dvakrát ho zavřeli, třikrát utekl.'],
     ['sip', 'Jak se dá utéct třikrát, když…'],
     ['varga', 'Jednou i z naší kantýny. Bez placení.'],
     ['rook', 'Vaše admirálstvo! Jasper Rook, majitel. Momentálně vystěhovaný. Slyšel jsem, že umíte vyklízet.'],
@@ -21,7 +21,7 @@ const tanker: MisePribehu = {
     id: 'rook',
     otazka: scena(
       ['rook', 'Palivo je moje, stanice je moje, jen ti chlapi na ní ne. Zevnitř vám pomůžu, když si plácneme.'],
-      ['varga', 'Můžeme zaplatit, nebo si to vzít. Vzít je levnější. Dneska.'],
+      ['varga', 'Můžeme zaplatit, nebo si to vzít. Vzít si to je levnější. Dneska.'],
     ),
     volby: [
       {
@@ -37,12 +37,12 @@ const tanker: MisePribehu = {
       {
         id: 'sebrat', text: 'Vzít si stanici i s palivem. Je válka', naznak: 'Palivo navíc. Rook má dobrou paměť.',
         nasledek: { priznaky: { rookOkraden: true }, ocel: 70 },
-        odpoved: scena(['rook', 'Aha. Takže jste jako ti před vámi, jen líp ostříhaní.'], ['reyes', 'Vypnul vysílačku. Ještě nám popřál hezký den. Myslím, že to nemyslel hezky.']),
+        odpoved: scena(['rook', 'Aha. Takže jste jako ti před vámi, jen líp ostříhaní.'], ['reyes', 'Popřál nám hezký den a vypnul to. Takhle smutně mi hezký den ještě nikdo nepřál.']),
       },
     ],
   },
-  ukol: ['Získejte stanici uprostřed, než dojde 11 kol.', 'Stanice přejde k tomu, kdo má u ní víc lodí.'],
-  rada: 'Nejdřív odstřelte svaz u stanice z dálky, pak k ní přisuňte křižníky.',
+  ukol: ['Získat stanici uprostřed, než dojde 11 kol.', 'Stanice přejde k tomu, kdo má u ní víc lodí.'],
+  rada: 'Nejdřív zdálky na svaz u stanice. Křižníky k ní pošlete, až bude volno.',
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 270])
     const okraden = ma(s, 'rookOkraden'), pritel = ma(s, 'rookPritel')
@@ -63,29 +63,29 @@ const tanker: MisePribehu = {
       cile: [
         hlavni('stanice', 'Získat tankovací stanici', { druh: 'obsadit' }),
         vedlejsi('zastava', 'Zničit nebo zahnat Zástavu', { druh: 'znicit', svazy: ['zastava'] }),
-        vedlejsi('ztraty', `Ztratit nejvýš ${Math.ceil(pocet(nasi) * 0.25)} lodí`, { druh: 'ztraty', nejvys: Math.ceil(pocet(nasi) * 0.25) }),
+        vedlejsi('ztraty', `Ztratit nejvýš ${nLodi(Math.ceil(pocet(nasi) * 0.25))}`, { druh: 'ztraty', nejvys: Math.ceil(pocet(nasi) * 0.25) }),
       ],
       zvraty: [
         pritel && zvrat('brigada', { kolo: 1 }, reci(s, ['rook', 'Ti brigádníci, co je Prstenec minulý týden nabral? Moji.'], ['varga', 'Kolik jim platíte?'], ['rook', 'Já? Nic. Mzdu berou od Prstence.']), { typ: 'prebeh', svaz: 'brigadnici', ke: 'hrac' }),
-        okraden && zvrat('rookovi', { kolo: 2 }, reci(s, ['rook', 'Nic osobního, vaše admirálstvo. Tedy ne. Je to úplně osobní.'], ['reyes', 'Fregaty zprava zespodu. Mají na trupu namalované sprosté slovo. A naše číslo.'])),
+        okraden && zvrat('rookovi', { kolo: 2 }, reci(s, ['rook', 'Nic osobního, vaše admirálstvo. Vlastně ne. Je to hrozně osobní.'], ['reyes', 'Fregaty zprava zespodu. Mají na trupu namalované sprosté slovo. A naše číslo.'])),
         zvrat('jistina', { kolo: 4 }, reci(s, ['reyes', 'Letí jim pomoc zprava zezadu. Čistý signál, spěchají.'])),
       ],
     })
   },
   poVyhre: scena(
-    sHrdinou('haas', ['haas', 'Nádrže plné. Bašta přede jak kotě. Na osmdesát tisíc tun je to slušné předení.']),
+    sHrdinou('haas', ['haas', 'Nádrže plné. Pojďte si k ní dát ucho. Slyšíte? Přede.']),
     bezHrdiny('haas', ['varga', 'Nádrže plné. Strojovna hlásí, že motory předou. To slovo mají od Bruna.']),
-    ['rook', 'Radost obchodovat. Tedy dneska a s vámi. Zítra uvidíme.', je('rookPritel')],
+    ['rook', 'Radost s vámi obchodovat. Dneska. Zítra uvidíme.', je('rookPritel')],
     ['reyes', 'Rook ještě vysílá. Prodává souřadnice naší flotily. Se slevou.', je('rookOkraden')],
     ['reyes', 'Dole pod nádržemi jsou ubikace. Čtyřicet lůžek a police s dětskými botami.'],
     ['rook', 'Sklad obuvi! Malé velikosti jdou na odbyt.', je('rookPritel')],
-    ['varga', 'Lůžka byla ještě teplá. Zapisuju si to a zatím nevím kam.'],
+    ['varga', 'Lůžka byla ještě teplá. Kdo na nich spal, to nám nikdo říct nechce.'],
   ),
   poProhre: scena(
     ['varga', 'Stanice zůstala jim. Palivo máme jen z vraků, a to sotva k mračnům.'],
     ['rook', 'V noci jsem vám přečerpal šest cisteren. Neptejte se odkud. Účet přijde.', je('rookPritel')],
     ['reyes', 'Rook ještě vysílá. Prodává souřadnice naší flotily. Se slevou.', je('rookOkraden')],
-    ['varga', 'Měli jsme u té stanice stát, ne kolem ní kroužit. Píšu si to pro příště.'],
+    ['varga', 'Naši se dostali jen do ubikací pod nádržemi. Čtyřicet lůžek a police s dětskými botami. Pak museli pryč.'],
   ),
   prohraPokracuje: true,
   po: {
@@ -117,13 +117,14 @@ const mracna: MisePribehu = {
   uvod: scena(
     ['reyes', 'V mračnech je ticho. Takové to, když vejdete do místnosti a všichni přestanou mluvit.'],
     ['roth', 'Čekají tam na nás.'],
-    ['varga', 'Objížďka trvá devět dní. Paliva máme na sedm.'],
-    ['sip', 'Takže letíme do pasti, protože ušetříme.'],
+    ['varga', 'Objížďka trvá devět dní. Na tolik nám palivo nevystačí.'],
+    ['sip', 'Takže letíme do pasti, protože je to kratší.'],
     ['rook', 'Musím se k něčemu přiznat. Někdo nedávno kupoval maskovací plachty, dvě stě kusů. Ode mě.', je('rookPritel')],
+    ['rook', 'Napínal jsem uši. Velí jim Předvolání, bitevní loď. Sedí vepředu nahoře a dívá se.', je('rookZdroj')],
     ['varga', 'Někdo jim prodal naši trasu. Mám tip. Měl moc hezké způsoby.', je('rookOkraden')],
-    ['haas', 'Kámen do motoru a je po parádě. Leťte jako po schodech potmě s dortem.'],
+    ['haas', 'Kámen do motoru a je po ní. Leťte zlehka. Jako když nesete spící dítě.'],
   ),
-  ukol: ['Přežijte léčku a najděte svaz Předvolání, který ji řídí.', 'Předvolání zničte nebo zažeňte.'],
+  ukol: ['Přežít léčku a najít svaz Předvolání, který ji řídí.', 'Předvolání zničit nebo zahnat.'],
   rada: 'Za návnadou neleťte. Svazy držte u sebe a fregaty nechte krýt.',
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 240], 0.8)
@@ -151,19 +152,19 @@ const mracna: MisePribehu = {
       ],
       cile: [
         hlavni('velitel', 'Zničit nebo zahnat svaz Předvolání', { druh: 'znicit', svazy: ['predvolani'] }),
-        vedlejsi('ztraty', `Ztratit nejvýš ${Math.ceil(pocet(nasi) * 0.3)} lodí`, { druh: 'ztraty', nejvys: Math.ceil(pocet(nasi) * 0.3) }),
+        vedlejsi('ztraty', `Ztratit nejvýš ${nLodi(Math.ceil(pocet(nasi) * 0.3))}`, { druh: 'ztraty', nejvys: Math.ceil(pocet(nasi) * 0.3) }),
       ],
       zvraty: [
         zvrat('prazdny', { kolo: 1 }, reci(s, ['reyes', 'Ten konvoj netopí. Nikdo v něm není!'],
           pritel ? ['rook', 'Vidíte ta dvě slabá světýlka po stranách? Plachty z výprodeje. Prosvítají.'] : ['varga', 'Zleva a zprava zespodu! Všichni k sobě, hned.'])),
         zvrat('velitel', { kolo: 2 }, reci(s, ['reyes', 'Všechny rozkazy jdou shora zepředu. Tam sedí ten, kdo to řídí.'])),
         zvrat('zezadu', { kolo: 4 }, reci(s, zije(s, 'roth') ? ['roth', 'Za námi. Věděl jsem to, jen ne kdy.'] : ['varga', 'Za námi! Tentokrát to nikdo neřekl předem.'])),
-        zvrat('dite', { kolo: 5 }, reci(s, ['reyes', 'Ladím jejich vlnu a slyším dítě. Hlásí teplotu. Teď ne, řeknu vám to potom.'])),
+        zvrat('dite', { kolo: 5 }, reci(s, ['reyes', 'Na jejich vlně je dítě. Hlásí teplotu. Nic, střílejte. Řeknu vám to potom.'])),
       ],
     })
   },
   poVyhre: scena(
-    ['reyes', 'Mám to. Stará spojka na oběžné dráze. Jede na baterie a pořád dokola přehrává, co kdy zachytila.'],
+    ['reyes', 'Mám to dítě. Je ve staré spojce na oběžné dráze. Jede na baterie a dokola přehrává, co kdy zachytila.'],
     ['alma', 'Hlásí Alma, protože táta spí. Den šest set jedenáct. V ubikaci jsou čtyři stupně. Máme dvě rajčata.'],
     ['alma', 'Když nás slyšíte, ozvěte se, prosím. Stačí zaťukat.'],
     ['varga', 'Komu to říká?'],
@@ -173,23 +174,23 @@ const mracna: MisePribehu = {
     ['reyes', 'Osm set dvanáct. Pak už ne.'],
   ),
   poProhre: scena(
-    ['varga', 'Prorazili jsme jen proto, že jim došla torpéda. Polovina svazů letí na setrvačnost.'],
+    ['varga', 'Prorazili jsme jen proto, že jim došla torpéda. Předvolání nás nechalo jít a ani se neotočilo.'],
     ['reyes', 'Musíte něco slyšet. Je to ze staré spojky, co tu pořád vysílá dokola.'],
     ['alma', 'Hlásí Alma, protože táta spí. Den šest set jedenáct. V ubikaci jsou čtyři stupně. Máme dvě rajčata.'],
     ['alma', 'Když nás slyšíte, ozvěte se, prosím. Stačí zaťukat.'],
-    ['reyes', 'Třicet osm let staré. Osm set dvanáct zpráv a u každé naše značka: přijato, neodpovídat.'],
+    ['reyes', 'Je to třicet osm let staré. Osm set dvanáct zpráv a u každé naše značka: přijato, neodpovídat.'],
   ),
   prohraPokracuje: true,
   po: {
     id: 'nahravka',
     otazka: scena(
-      ['reyes', 'Můžu to pustit do palubního rozhlasu. Nebo to nechat tady v místnosti.'],
+      ['reyes', 'Můžu to pustit do palubního rozhlasu. Nebo to zůstane tady v místnosti.'],
       ['roth', 'Mají právo to slyšet. Vy máte právo chtít, aby zítra stříleli. Obojí nedostanete.'],
       bezHrdiny('roth', ['varga', 'Když to uslyší, bude se jim zítra hůř střílet. Mně taky.']),
     ),
     volby: [
       {
-        id: 'pustit', text: 'Pustit nahrávku celé flotile', naznak: 'Posádky budou vědět, co víte vy. Morálka klesne.',
+        id: 'pustit', text: 'Pustit nahrávku celé flotile', naznak: 'Posádky budou vědět totéž co my. Morálka klesne.',
         nasledek: { priznaky: { nahravkaVsem: true }, moralka: -6 },
         odpoved: scena(
           sHrdinou('haas', ['haas', 'Ve strojovně nikdo nemluvil. Pak kluk od druhého kotle zaťukal na trubku. Dvakrát.']),
@@ -199,7 +200,7 @@ const mracna: MisePribehu = {
       {
         id: 'nechat', text: 'Nechat si ji ve štábu', naznak: 'Ve flotile bude klid. Zatím.',
         nasledek: { priznaky: { nahravkaTajna: true } },
-        odpoved: scena(['reyes', 'Rozumím. Takže budu dál předstírat, že ladím.'], ['varga', 'Inés to neunese navždycky. Vím to já a teď to víte i vy.']),
+        odpoved: scena(['reyes', 'Rozumím. Takže budu dál předstírat, že ladím.'], ['varga', 'Inés to dlouho nevydrží. A já taky ne.']),
       },
     ],
   },
@@ -210,15 +211,17 @@ const archiv: MisePribehu = {
   id: 'archiv', cislo: 6, kapitola: 'jupiter', nazev: 'Archiv na Io', misto: 'jupiter', mist: 6,
   popisek: 'Rada sem uklidila papíry, které nechtěla mít doma a bála se je spálit.',
   uvod: scena(
+    ['reyes', 'Posádky chtějí vědět, proč večer nepouštím písničky. Říkám jim, že je to porucha.', je('nahravkaTajna')],
+    ['varga', 'Na chodbách se ťuká na trubky. Vždycky dvakrát. Nikdo nepřizná, že s tím začal.', je('nahravkaVsem')],
     ['reyes', 'Ta značka „neodpovídat“ odkazuje na spis 17 z roku 2303. Leží na Io, v archivu Rady.'],
     ['mraz', 'Archiv Rady, pobočka Io, Mrázová. Máte žádanku?'],
     ['varga', 'Paní Mrázová, blíží se k vám flotila Prstence.'],
     ['mraz', 'Tím spíš ji vyplňte čitelně.'],
     sHrdinou('haas', ['haas', 'Dejte to sem. Já mám krasopis.']),
     bezHrdiny('haas', ['varga', 'Podejte mi tužku.']),
-    ['varga', 'Data se budou stahovat pět kol. Do té doby to musí být náš archiv.'],
+    ['varga', 'Data se stahují pět kol. Dostane je ten, kdo bude u archivu stát. Podruhé už tam nebudou.'],
   ),
-  ukol: ['Obsaďte archiv a držte ho na konci 5 kol.', 'Kola se sčítají, nemusí jít po sobě.'],
+  ukol: ['Obsadit archiv a držet ho na konci 5 kol.', 'Kola se sčítají, nemusí jít po sobě.'],
   rada: 'Archiv drží, kdo stojí u něj. Koule nemá slabou stranu a tady přiletí ze všech.',
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 210], 0.8)
@@ -238,10 +241,10 @@ const archiv: MisePribehu = {
       pole: [{ poloha: [-330, 190], hladina: 0, polomer: 105 }, { poloha: [330, -160], hladina: 0, polomer: 105 }],
       cile: [
         hlavni('data', 'Držet archiv na konci 5 kol', { druh: 'udrzet', kol: 5 }),
-        vedlejsi('ztraty', `Ztratit nejvýš ${nejvys} lodí`, { druh: 'ztraty', nejvys }),
+        vedlejsi('ztraty', `Ztratit nejvýš ${nLodi(nejvys)}`, { druh: 'ztraty', nejvys }),
       ],
       zvraty: [
-        zvrat('krabice', { kolo: 2 }, reci(s, ['mraz', 'Krabice čtrnáct, volání ze Saturnu. Alma Krahe, devět let. A netřeste mi tím, padají mi lístky.'], ['varga', 'Krahe? Ten Krahe?'], ['mraz', 'Otec Osvald, topič. Volat mu nikdo nevolal, to bych tu měla.'])),
+        zvrat('krabice', { kolo: 2 }, reci(s, ['mraz', 'Krabice čtrnáct, volání ze Saturnu. Alma Krahe, devět let. A netřeste mi tím, padají mi lístky.'], ['varga', ma(s, 'toveZajata') && ma(s, 'vyhra_mracna') ? 'To je ona. Ta z nahrávky.' : 'Krahe? Ten Krahe?'], ['mraz', 'Otec Osvald, topič. Odpověď žádná. Kdyby byla, měla bych ji tu.'])),
         zvrat('hrnek', { kolo: 3 }, reci(s, ['mraz', 'Mám tu položku „hrnek, jeden kus, zapomněl badatel J. Halm“. Chcete ho taky?'], ['varga', 'Halm tu byl? Kdy?'], ['mraz', 'Loni v dubnu. Chtěl stejný spis. Nedostal ho.'])),
         zvrat('rada', { kolo: 4 }, reci(s, ['reyes', 'Lodě zezadu! Jsou naše. Jsou z Rady!'], ['moll', 'Komisařka Moll. Archiv bude z bezpečnostních důvodů zlikvidován. Ustupte.'], ['varga', 'Ona na nás vážně míří.']),
           { typ: 'posily', strana: 'souper', svaz: svaz('pecet', 'Pečeť', 'krizniky', rady, [-160, 0, 660], { velitel: 'moll', zkusenost: 1 }) },
@@ -251,22 +254,22 @@ const archiv: MisePribehu = {
   },
   poVyhre: scena(
     ['mraz', 'Spis 17, Zimní usnesení. Dodávky k Saturnu se na tři roky zastavují. Přílohu C čtěte vsedě.'],
-    ['varga', 'Odhad ztrát na životech: dvacet jedna až dvacet šest tisíc. Měli to spočítané předem. Schválili to.'],
-    ['reyes', 'Druhý spis je z první noci téhle války. Loď Lucerna, vyjednavačka Judita Sahl. Rozsvícená světla.'],
+    ['varga', 'Odhad: umře dvacet jedna až dvacet šest tisíc lidí. Spočítali si to předem. A pak to schválili.'],
+    ['reyes', 'Druhý spis je z první noci téhle války. Loď Lucerna, vyjednavačka Judita Sahl. Měla rozsvícená světla.'],
     ['halm', 'Zvonice Radě. Žádám o potvrzení rozkazu ke střelbě. Ptám se potřetí.'],
-    ['reyes', 'Potvrdili mu ho. Potřetí.'],
+    ['reyes', 'Potvrdili mu ho.'],
     sHrdinou('roth',
       ['roth', 'U té trubice jsem seděl já. O oko jsem přišel, až když pálili zpátky.'],
       ['varga', 'Proč jste to nikomu neřekl?'],
       ['roth', 'Nikdo se neptal. Jen vy, jednou.']),
-    bezHrdiny('roth', ['varga', 'Obsluha trubice: Kilián Roth. Jednou jsem se ho na to ptala. Podruhé už jsem to nestihla.']),
+    bezHrdiny('roth', ['varga', 'Obsluha trubice: Kilián Roth. Jednou jsem se ho ptala. Podruhé už jsem to nestihla.']),
     ['varga', 'V mém hlášení je to obráceně. Opsala jsem to přesně tak, jak mi to poslali.'],
     ['tove', 'Já vám to říkala. Hned první den.', je('toveZajata')],
   ),
   poProhre: scena(
     ['varga', 'Archiv hoří. Stihli jsme tři krabice ze čtyřiceti.'],
     ['reyes', 'Zimní usnesení je mezi nimi. Věděli předem, že bez dodávek umře přes dvacet tisíc lidí.'],
-    ['reyes', 'A tohle je z první noci války. Loď Lucerna, vyjednavačka Judita Sahl, rozsvícená světla.'],
+    ['reyes', 'A tohle je z první noci války. Loď Lucerna, vyjednavačka Judita Sahl. Měla rozsvícená světla.'],
     ['halm', 'Zvonice Radě. Žádám o potvrzení rozkazu ke střelbě. Ptám se potřetí.'],
     sHrdinou('roth', ['roth', 'Potvrdili mu ho. U té trubice jsem seděl já. Nikdo se mě nikdy neptal.']),
     bezHrdiny('roth', ['varga', 'Potvrdili mu ho. U trubice seděl Kilián Roth. Měla jsem se ho ptát víc.']),
@@ -277,13 +280,13 @@ const archiv: MisePribehu = {
     id: 'originaly', kdyz: je('vyhra_archiv'),
     otazka: scena(
       ['mraz', 'Kopie máte. Originály jsou s razítkem a váží čtyři tuny. Já nikam nejedu, mám otevřeno do pěti.'],
-      ['varga', 'Rada řekne, že jsme si to napsali sami. U originálů by se jí to říkalo hůř.'],
+      ['varga', 'Rada řekne, že jsme si to napsali sami. O originálech by se jí to říkalo hůř.'],
     ),
     volby: [
       {
         id: 'vzit', text: 'Naložit originály i s paní Mrázovou', naznak: 'Zaberou místo za 40 oceli.',
         nasledek: { priznaky: { archivarka: true }, ocel: -40 },
-        odpoved: scena(['mraz', 'Dobrá. Ale krabice se nestohují a u nich se nejí.'], sHrdinou('rook', ['rook', 'Smím se zeptat, co by stála jedna taková krabice?', je('rookSnami')], ['mraz', 'Ruku.', je('rookSnami')]), ['varga', 'Podepsala jsem převzetí hrnku. Má inventární číslo.', neni('rookSnami')], bezHrdiny('rook', ['varga', 'Podepsala jsem převzetí hrnku. Má inventární číslo.'])),
+        odpoved: scena(['mraz', 'Dobrá. Ale krabice se nestohují a u nich se nejí.'], sHrdinou('rook', ['rook', 'Smím se zeptat, co by stála jedna taková krabice?', je('rookSnami')], ['mraz', 'Ruku.', je('rookSnami')]), ['varga', 'Ten Halmův hrnek nese sama. V náručí.', neni('rookSnami')], bezHrdiny('rook', ['varga', 'Ten Halmův hrnek nese sama. V náručí.'])),
       },
       {
         id: 'kopie', text: 'Stačí kopie. Nemáme místo ani čas', naznak: 'Papíry zůstanou na Io. A ona taky.',

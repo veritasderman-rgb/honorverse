@@ -3,7 +3,7 @@ import { LODI_VE_SVAZU } from '../jadro/data'
 import type { AkceZvratu, SestavaSvazu, Trida, ZadaniMise, Zvrat } from '../jadro/typy'
 import type { MisePribehu, Replika, StavTazeni, SvazTazeni, Volba } from '../tazeni/typy'
 import { VZPOURA } from './mars'
-import { bezHrdiny, bitva, hlavni, je, kdyz, kdyzVse, ma, neni, pocet, rada, reci, sHrdinou, scena, sila, silaSoupere, soupere, svaz, vedlejsi, zije, zvrat, type Nepritel } from './pomoc'
+import { bezHrdiny, bitva, hlavni, je, kdyz, kdyzVse, ma, neni, nLodi, pocet, rada, reci, sHrdinou, scena, sila, silaSoupere, soupere, svaz, vedlejsi, zije, zvrat, type Nepritel } from './pomoc'
 
 /** Krahe je volný a velí Prstenci (nechali jsme ho letět, nebo nás porazil). */
 const kraheVede = (s: StavTazeni) => !ma(s, 'kraheSpojenec') && !ma(s, 'kraheZajat') && !ma(s, 'kraheMrtev')
@@ -38,7 +38,7 @@ const smena: MisePribehu = {
     id: 'prvni',
     otazka: scena(
       ['jitka', 'První loď odletí v klidu. Na další už budou střílet. Kdo půjde první?'],
-      ['varga', 'Obsluha Majáku tvrdí, že na něj Rada něco montuje. Vědí jen oni, co to je.'],
+      ['varga', 'Obsluha Majáku říká, že jim na něj Rada něco montuje. Co to je, vědí jen oni.'],
       ['rook', 'Vaše admirálstvo. Ten průchod bez otázek. Říkám si o něj teď.', je('rookSlib')],
       ['rook', 'Mám tu loď a žádný slib. Prosit neumím, tak to berte jako nabídku. Bez ceny.', neni('rookSlib')],
       ['rook', 'Dvě stě čtyřicet lidí z prstenců. Vozím je sem patnáct let. Rada je vrací, já ne.'],
@@ -49,8 +49,8 @@ const smena: MisePribehu = {
     volby: [
       ...prvni('rodiny', 'Rodiny z dolních palub', 'Nejvíc lidí. Obsluha Majáku počká na poslední loď.', 'prvniRodiny', 5,
         ['jitka', 'Dolní paluby jdou. Berou si s sebou květiny a já jim to nerozmluvím.']),
-      ...prvni('technici', 'Obsluhu Majáku', 'Dvě stě lidí, kteří vědí, co Rada staví. Rodiny to uvidí.', 'prvniTechnici', -4,
-        ['jitka', 'Dolním palubám řeknu, že to tak vyšlo. Neřeknu jim komu.']),
+      ...prvni('technici', 'Obsluhu Majáku', 'Dvě stě lidí, kteří vědí, co Rada staví. Rodiny se budou dívat.', 'prvniTechnici', -4,
+        ['jitka', 'Dolním palubám řeknu, že jdou až druzí. Proč, to po mně nechtějte.']),
       { id: 'rook', text: 'Rookovu loď. Slib je slib', naznak: '240 lidí bez papírů. Celá Lávka se bude dívat.', kdyz: je('rookSlib'),
         nasledek: { priznaky: { prvniRook: true, rookSplaceno: true }, moralka: -3 },
         odpoved: scena(sHrdinou('rook', ['rook', 'Vy jste to… Já s tím vůbec nepočítal. Měl jsem připravenou celou urážku.'], ['varga', 'Schovejte si ji. Budete mít příležitost.']), bezHrdiny('rook', ['varga', 'Jeden průchod, jedna loď, nikdo nekoukal do nákladu. Splněno, Jaspere.'])) },
@@ -59,7 +59,7 @@ const smena: MisePribehu = {
         odpoved: scena(['rook', 'Zadarmo? Vy mi kazíte obor.'], ['varga', 'Boty z toho skladu. Dětské. Mohlo mi to dojít už u Jupiteru.']) },
     ],
   },
-  ukol: ['Lodě s lidmi startují od stanice postupně. Doveďte je do průchodu za vámi, hladina Dole.', 'Dokud držíte stanici, její baterie pálí za vás.'],
+  ukol: ['Dovést lodě s lidmi do průchodu za námi, hladina Dole. Startují od stanice postupně.', 'Dokud držíme stanici, její baterie pálí za nás.'],
   rada: 'Transporty posílejte hned pryč. Jednu rychlou skupinu nechte u průchodu, přijdou i tam.',
   zadani(s, vybrane) {
     const nasi: SestavaSvazu[] = [...rada(vybrane, [0, -60], 0.9, 150), svaz('zeme', 'Domobrana Země', 'krizniky', ma(s, 'radaKlidna') ? 60 : 44, [260, 0, -40], { zkusenost: 0 })]
@@ -92,7 +92,7 @@ const smena: MisePribehu = {
         vedlejsi('vsichni', `Dovést aspoň ${Math.ceil(lidi * 0.8)} lodí`, { druh: 'dovest', svazy: ids, kam, lodi: Math.ceil(lidi * 0.8) }),
       ],
       zvraty: [
-        zvrat('prvni', { kolo: 1 }, reci(s, ['jitka', 'První letí. Tleskají. Řekla jsem jim, ať to nechají, až dosednou.'])),
+        zvrat('prvni', { kolo: 1 }, reci(s, ['jitka', 'První letí. Zpívají si. Řekla jsem jim, ať šetří vzduchem.'])),
         zvrat('ragna', { kolo: 2 }, reci(s, ['ragna', 'Jedna stanice, čtyřicet tisíc lidí a všichni mají loď. Tak to má vypadat, vidíte?'])),
         zvrat('bok', { kolo: 3 }, reci(s, ['varga', 'Dražba nám jde k průchodu, zprava a zdola. Někdo se musí vrátit.'])),
         zvrat('posledni', { kolo: 4 + posun }, reci(s, ['jitka', 'Nastupuje poslední směna. Já jdu až za nimi, to je v řádu.'], ['haas', 'Já ti dám řád!'])),
@@ -102,19 +102,19 @@ const smena: MisePribehu = {
   poVyhre: scena(
     ['jitka', 'Směna skončila v šest nula čtyři. Ty čtyři minuty si píšu jako přesčas.', je('posledniSmena')],
     ['haas', 'Čtyři minuty. Víš, co se dá stihnout za čtyři minuty?', je('posledniSmena')],
-    ['varga', 'Poslední směna neodletěla. Jitka Haasová zavřela vrata zvenku a zamávala.', neni('posledniSmena')],
-    ['haas', 'Pojedu s Baštou napřed. Chvíli na mě nemluvte.', neni('posledniSmena')],
+    ['varga', 'Poslední směna nedoletěla. Jitka Haasová zavřela vrata zvenku a zamávala.', neni('posledniSmena')],
+    ['haas', 'Poletím napřed. Chvíli na mě nemluvte.', neni('posledniSmena')],
     ['rook', 'Dvě stě čtyřicet lidí a nikdo nic neplatil. Jestli to někomu řeknete, jsem v oboru vyřízený.', je('prvniRook')],
-    ['varga', 'Obsluha Majáku mi to nakreslila na ubrousek. Rada tomu říká Opatření dvanáct. Oni Zhášedlo.', je('prvniTechnici')],
-    ['varga', 'Lávka je prázdná. V kantýně stál Halmův hrnek. Už se neptám, jak se tam dostal.'],
+    ['varga', 'Obsluha Majáku mi na ubrousek nakreslila, co tam Rada montuje. Říkají tomu Zhášedlo.', je('prvniTechnici')],
+    ['varga', 'Lávka je prázdná. Kolik lidí doletělo, ještě počítáme. V kantýně stál Halmův hrnek. Už se ani neptám.'],
     ['ragna', 'Pusťte si je domů. Já počkám na zbytek flotily a přijdu znovu. Pořádně.'],
   ),
   poProhre: scena(
     ['varga', 'Lávka se láme napůl. Kdo nastoupil, nastoupil.'],
-    ['jitka', 'Směna skončila v šest nula čtyři. Dojela půlka lodí. O té druhé mi zatím nikdo nechce nic říct.', je('posledniSmena')],
+    ['jitka', 'Směna skončila v šest nula čtyři. Dojelo nás málo. Kolik, to mi zatím nikdo nechce říct.', je('posledniSmena')],
     ['varga', 'Jitka Haasová zavřela vrata zvenku a zamávala. Mám to na kameře. Nepouštějte to Brunovi.', neni('posledniSmena', 'padl_haas')],
     ['varga', 'Jitka Haasová zavřela vrata zvenku a zamávala. Mám to na kameře. Uložila jsem to k Brunovým věcem.', kdyz(['padl_haas'], ['posledniSmena'])],
-    ['ragna', 'Tohle nebylo o vás. To jen abyste věděli, jak dlouho se čte dvacet tři tisíc jmen.'],
+    ['ragna', 'Proti vám nic nemám. Jen ať víte, jak dlouho se čte dvacet tři tisíc jmen.'],
     ['varga', 'Začala jsem číst. Pomozte mi někdo, prosím. Je jich moc na jeden hlas.'],
   ),
   prohraPokracuje: true,
@@ -130,7 +130,7 @@ export function pomoc(s: StavTazeni): Pomoc[] {
   const ven: Pomoc[] = []
   if (ma(s, 'kraheSpojenec')) ven.push({
     svazy: [svaz('dluh', 'Dluh', 'bitevni', 14, [-420, 0, 480], { velitel: 'krahe', zkusenost: 3 }), svaz('promlceni', 'Promlčení', 'krizniky', 70, [-300, 0, 600], { zkusenost: 2 })],
-    reci: reci(s, ['krahe', 'Tady Krahe. Přivedl jsem ty, kdo chtěli. Je jich víc, než jsem čekal.'], ['varga', 'Svaz se hlásí jako Promlčení. Hezké jméno.']),
+    reci: reci(s, ['krahe', 'Tady Krahe. Přivedl jsem ty, kdo chtěli. Je jich víc, než jsem čekal.'], ['varga', 'Ten druhý svaz si říká Promlčení. To je hezké jméno.']),
   })
   if (ma(s, 'vzpouraVolna')) {
     const v = VZPOURA.find((x) => ma(s, x.archiv)) ?? VZPOURA[0], kdo = ma(s, `padl_${v.kdo}`) ? 'dorn' : v.kdo
@@ -181,11 +181,11 @@ const evropa: MisePribehu = {
     ['reyes', 'Rampa na Saturnu. Lidi, co jsme tam nechali. Letí tam, s Ragnou. Poznávám hlasy.', je('lidiNechani')],
     ['varga', 'Ragna zná naše rozestavení. Koupila si ho. Bylo prý ve slevě.', kdyz(['rookOkraden'], ['rookSplaceno'])],
     ['krahe', 'Letím mluvit se svými. Do tří hodin jsem zpátky. Kdyby ne, mluvil jsem špatně.', je('kraheSpojenec')],
-    sHrdinou('sip', ['sip', 'Kolik jich je?'], ['varga', 'U osmi set jsem přestala počítat. Lodě přestaly až mnohem později.']),
-    bezHrdiny('sip', ['varga', 'Počítala jsem je. U osmi set jsem přestala. Lodě přestaly až mnohem později.']),
+    sHrdinou('sip', ['sip', 'Kolik jich je?'], ['varga', 'U osmi set jsem přestala počítat. Přibývaly dál.']),
+    bezHrdiny('sip', ['varga', 'Počítala jsem je. U osmi set jsem přestala. Přibývaly dál.']),
     ['roth', 'Nemusíme vyhrát. Ráno tu musíme být.'],
   ),
-  ukol: ['Vydržte do konce 8. kola.', 'Útočí ve třech vlnách: zepředu, shora a zespodu zezadu.'],
+  ukol: ['Vydržet do konce 8. kola.', 'Útočí ve třech vlnách: zepředu, shora a zezadu zespodu.'],
   rada: 'Nechte si v záloze jeden rychlý svaz. Druhá vlna přiletí shora na místo, kde nikdo nestojí.',
   zadani(s, vybrane) {
     const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 200], 1.1, 190), ...domaci(s)]
@@ -210,26 +210,27 @@ const evropa: MisePribehu = {
       cile: [
         hlavni('vydrzet', 'Vydržet do konce 8. kola', { druh: 'prezit', kol: 8 }),
         vedlejsi('ragna', 'Zničit nebo zahnat Exekuci', { druh: 'znicit', svazy: ['exekuce'] }),
-        vedlejsi('ztraty', `Ztratit nejvýš ${Math.ceil(pocet(nasi) * 0.45)} lodí`, { druh: 'ztraty', nejvys: Math.ceil(pocet(nasi) * 0.45) }),
+        vedlejsi('ztraty', `Ztratit nejvýš ${nLodi(Math.ceil(pocet(nasi) * 0.45))}`, { druh: 'ztraty', nejvys: Math.ceil(pocet(nasi) * 0.45) }),
       ],
       zvraty: [
         zvrat('shora', { kolo: 2 }, reci(s, ['reyes', 'Druhá vlna, shora! Letí potichu, ale nadává nahlas.'], !zije(s, 'reyes') && ['varga', 'Druhá vlna, shora. Kdo je volný, ať letí nahoru.'])),
         ...pomocnici.map((p, i) => zvrat(`pomoc${i + 1}`, { kolo: 3 + i }, p.reci, p.svazy.map((x): AkceZvratu => ({ typ: 'posily', strana: 'hrac', svaz: x })), i === 0 && { typ: 'moralka', strana: 'hrac', o: 10 })),
-        !pomocnici.length && zvrat('nikdo', { kolo: 3 }, reci(s, ['varga', 'Volali jsme na všech kanálech. Nikdo neletí. Prošla jsem seznam, komu jsme volali, a chápu to.']), { typ: 'moralka', strana: 'hrac', o: -5 }),
-        zvrat('zezadu', { kolo: 4 }, reci(s, ['varga', 'Třetí vlna za námi, zespodu. Teď se musíme otočit a nespletit se, kdo kam.'])),
-        ma(s, 'vzpouraZapsana') && zvrat('sedma', { kolo: 6 }, reci(s, ['varga', 'Sedmá směna hlásí, že čeká na písemný rozkaz. Podle řádu. Zapsali jsme jim to přece.'])),
+        !pomocnici.length && zvrat('nikdo', { kolo: 3 }, reci(s, ['varga', 'Volali jsme všem. Nikdo neletí. A já se jim nedivím.']), { typ: 'moralka', strana: 'hrac', o: -5 }),
+        zvrat('zezadu', { kolo: 4 }, reci(s, ['varga', 'Třetí vlna! Za námi a zespodu. Otočit, celá řada!'])),
+        ma(s, 'vzpouraZapsana') && zvrat('sedma', { kolo: 6 }, reci(s, ['varga', 'Sedmá směna nevystřelila. Čekají na písemný rozkaz. Podle řádu, jak jsme po nich chtěli.'])),
         zvrat('svita', { kolo: 7 }, reci(s, ['varga', 'Ještě jedno kolo. Nad Kavkazem se rozednívá.'])),
       ],
     })
   },
   poVyhre: scena(
-    ['varga', 'Drželi jsme. Ragna couvla k Měsíci a čeká tam na zbytek flotily.'],
+    ['varga', 'Udrželi jsme se. Ragna couvla k Měsíci a čeká tam na zbytek flotily.'],
     ['brandl', 'Děkuji vám. Teď prosím ustupte od Majáku. Spouštíme Opatření dvanáct.'],
     ['varga', 'To je to z ubrousku.', je('prvniTechnici')],
     ['varga', 'Obsluha tomu říká Zhášedlo. Zavře průchody. Všechny a napořád.'],
-    ['brandl', 'Nikdo už nepřiletí se zbraní. Zase vybírám, kdo přežije zimu. Tentokrát jsem to aspoň nespočítal potají.'],
+    ['brandl', 'Nikdo už nepřiletí se zbraní. Zase vybírám, kdo přežije zimu. Tentokrát to aspoň říkám nahlas.'],
     ['roth', 'Minule říkal na tři roky.'],
     ['sip', 'Daniel je na druhém konci.'],
+    bezHrdiny('sip', ['varga', 'Na druhém konci drží páku Daniel Šíp. Bratra už jsme mu vzali.']),
   ),
   poProhre: scena(
     ['varga', 'Prorazili nás nad Balkánem. Pak se zastavili. Ragna čeká na zbytek flotily, aby u toho byli všichni.'],
@@ -238,6 +239,7 @@ const evropa: MisePribehu = {
     ['varga', 'Obsluha tomu říká Zhášedlo. Zavře průchody. Všechny a napořád.'],
     ['roth', 'Minule říkal na tři roky.'],
     ['sip', 'Daniel je na druhém konci.'],
+    bezHrdiny('sip', ['varga', 'Na druhém konci drží páku Daniel Šíp. Bratra už jsme mu vzali.']),
   ),
   prohraPokracuje: true,
   po: {
@@ -249,8 +251,8 @@ const evropa: MisePribehu = {
     volby: [
       { id: 'pustit', text: 'Pustit ho všem, teď', naznak: 'Posádky Rady ho budou číst za letu.', nasledek: { priznaky: { archivPozde: true }, moralka: -3 },
         odpoved: scena(['varga', 'Odesláno. Dole se rozsvěcují okna. Lidi vstali a čtou.']) },
-      { id: 'mlcet', text: 'Mlčet. Teď by to jen zmátlo mušky', naznak: 'Řady zůstanou pohromadě. Naše i jejich.', nasledek: { priznaky: { archivPohrben: true }, moralka: 3 },
-        odpoved: scena(['varga', 'Dobře. Dala jsem spis zpátky do obálky. Je na ní čerstvá značka, tu starou znáte.']) },
+      { id: 'mlcet', text: 'Mlčet. Před bitvou to nikomu nepomůže', naznak: 'Řady zůstanou pohromadě. Naše i jejich.', nasledek: { priznaky: { archivPohrben: true }, moralka: 3 },
+        odpoved: scena(['varga', 'Dobře. Přijato, neodpovídat. Už aspoň vím, jak se to tenkrát stalo.']) },
     ],
   },
   odmena: { ocel: 140, zaCil: { ragna: { ocel: 30, priznaky: { ragnaOtresena: true } }, ztraty: { ocel: 40 } } },
@@ -290,14 +292,14 @@ function protiPrstenci(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
     ]),
     cile: [
       hlavni('vudce', `Zničit nebo zahnat vlajkový svaz ${ragnaVede ? 'Dědictví' : 'Dluh'}`, { druh: 'znicit', svazy: ['dluh'] }),
-      vedlejsi('ztraty', `Ztratit nejvýš ${Math.ceil(pocet(nasi) * 0.4)} lodí`, { druh: 'ztraty', nejvys: Math.ceil(pocet(nasi) * 0.4) }),
+      vedlejsi('ztraty', `Ztratit nejvýš ${nLodi(Math.ceil(pocet(nasi) * 0.4))}`, { druh: 'ztraty', nejvys: Math.ceil(pocet(nasi) * 0.4) }),
     ],
     zvraty: [
       ma(s, 'kraheSpojenec') && zvrat('krahe', { kolo: 1 }, reci(s, ['krahe', 'Slíbil jsem vám sebe. Své lidi vám dát nemůžu, a střílet do nich taky ne. Letím k nim.'])),
       kraheVede(s) && zvrat('krahe', { kolo: 1 }, reci(s, ['krahe', 'Je poledne. Přiletěl jsem včas a kvůli všem, kdo už nemůžou.'])),
       zvrat('zhasedlo', { kolo: 3 }, reci(s, ['brandl', 'Zhášedlo je připravené. Počkám s ním, dokud to půjde. Tohle vám slibuji.'])),
       zvrat('exekuce', { kolo: 3 }, reci(s, ['ragna', 'Zprava shora. Říkám to předem, ať si nestěžujete, že jsme nezvonili.'])),
-      zvrat('zlom', { pryc: 'jistina' }, reci(s, ['varga', 'Jistina je pryč. Doslova. Druhá polovina zůstává.'])),
+      zvrat('zlom', { pryc: 'jistina' }, reci(s, ['varga', 'Jistina je pryč. Střed mají otevřený. Teď!'])),
     ],
   }
 }
@@ -321,13 +323,13 @@ function protiRade(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
     cile: [
       hlavni('reaktory', `Zničit oba reaktory Zhášedla do konce ${kol}. kola`, { druh: 'sekce', sekce: ['reaktor-1', 'reaktor-2'] }),
       vedlejsi('dohled', 'Zničit nebo zahnat Dohled', { druh: 'znicit', svazy: ['dohled'] }),
-      vedlejsi('ztraty', `Ztratit nejvýš ${Math.ceil(pocet(nasi) * 0.4)} lodí`, { druh: 'ztraty', nejvys: Math.ceil(pocet(nasi) * 0.4) }),
+      vedlejsi('ztraty', `Ztratit nejvýš ${nLodi(Math.ceil(pocet(nasi) * 0.4))}`, { druh: 'ztraty', nejvys: Math.ceil(pocet(nasi) * 0.4) }),
     ],
     zvraty: [
       zvrat('cas', { kolo: 1 }, reci(s, technici
         ? ['varga', 'Obsluha Majáku zná Zhášedlo zpaměti. Tvrdí, že ho o dvě kola zdrží. Prý ucpaným záchodem.']
         : ['varga', 'Nevíme, kdy ho spustí. Obsluha, která by to věděla, zůstala na Lávce.'])),
-      cteno && zvrat('domobrana', { kolo: verohodne ? 2 : 4 }, reci(s, ['varga', verohodne ? 'Domobrana Země otáčí věže. Mají na palubě ověřenou kopii. Ve dvou vyhotoveních.' : 'Domobrana Země otáčí věže. Hádali se, jestli je ten spis padělek. Dohádali se.']), { typ: 'prebeh', svaz: 'domobrana-zeme', ke: 'hrac' }),
+      cteno && zvrat('domobrana', { kolo: verohodne ? 2 : 4 }, reci(s, ['varga', verohodne ? 'Domobrana Země otáčí věže. Paní Mrázová jim to přečetla. Celé, i s přílohami.' : 'Domobrana Země otáčí věže. Hádali se, jestli je ten spis padělek. Dohádali se.']), { typ: 'prebeh', svaz: 'domobrana-zeme', ke: 'hrac' }),
       zvrat('jadro', { cil: 'reaktory' }, reci(s, ['varga', 'Zhášedlo je bez proudu. Teď jádro, ať ho nikdo nenahodí.']),
         { typ: 'cil', cil: hlavni('jadro', `Zničit jádro do konce ${kol}. kola`, { druh: 'sekce', sekce: ['jadro'] }) }),
       vpad && zvrat('vpad', { kolo: 4 }, reci(s, ['ragna', 'Vy se tu mlátíte mezi sebou? To si nenechám ujít.']),
@@ -359,7 +361,7 @@ function meziNimi(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
     cile: [
       hlavni('lucerna', 'Dovést Lucernu na místo setkání před námi', { druh: 'dovest', svazy: ['lucerna'], kam, lodi: 1 }),
       hlavni('stat', 'Vydržet mezi flotilami do konce 7. kola', { druh: 'prezit', kol: 7 }),
-      vedlejsi('ztraty', `Ztratit nejvýš ${Math.ceil(pocet(nasi) * 0.4)} lodí`, { druh: 'ztraty', nejvys: Math.ceil(pocet(nasi) * 0.4) }),
+      vedlejsi('ztraty', `Ztratit nejvýš ${nLodi(Math.ceil(pocet(nasi) * 0.4))}`, { druh: 'ztraty', nejvys: Math.ceil(pocet(nasi) * 0.4) }),
     ],
     zvraty: [
       zvrat('uklid', { kolo: 1 }, reci(s, ['tove', 'Letím za vámi, budu tam za chvilku. Udělejte mi tam, prosím, místo.'])),
@@ -388,9 +390,10 @@ const slunovrat: MisePribehu = {
     ['ragna', 'Krahe sedí u vás v kajutě s oknem. Takže dneska budete mluvit se mnou.', je('kraheZajat')],
     ['ragna', 'Krahe svítil až do konce. Já svítit nebudu.', je('kraheMrtev')],
     ['brandl', 'Zhášedlo bude hotové během hodiny. Prosím vás jen, abyste je do té doby zdrželi.'],
-    ['varga', 'Vlevo Prstenec, vpravo Rada. Obě strany mají v něčem pravdu a obě si o tom přivezly papíry.'],
+    ['varga', 'Vlevo Prstenec, vpravo Rada, uprostřed my. Komu dneska ustoupíme, ten rozhodne za všechny.'],
     ['sip', 'A Daniel pořád svítí. Volal ráno. Došly mu lžičky, jede na vidličky.'],
     ['roth', 'Tentokrát chci vědět, na koho střílím, dřív než vystřelím.'],
+    ['varga', 'Ten spis mám pořád u sebe. Kdybyste si to rozmysleli.', je('archivPohrben')],
     ['varga', 'Jaký je rozkaz, {osloveni}?'],
   ),
   pred: {
@@ -399,9 +402,9 @@ const slunovrat: MisePribehu = {
     volby: [
       { id: 'prstenec', text: 'Zastavit Prstenec. Země je za námi', naznak: 'Zhášedlo zůstane Radě. Co s ním, to se rozhodne potom.',
         nasledek: { priznaky: { cestaPrstenec: true } }, odpoved: scena(['varga', 'Rozumím. Všem svazům: čelem k Prstenci. A doufám, že naposled.'], ['krahe', 'Tak je to tedy. Děkuju, že jste to řekli rovnou.', neni('kraheMrtev', 'kraheZajat')]) },
-      { id: 'rada', text: 'Zničit Zhášedlo, než ho Rada spustí', naznak: 'Budeme střílet na vlastní. A na hodiny.',
-        nasledek: { priznaky: { cestaRada: true } }, odpoved: scena(['moll', 'Komisařka Moll. Tohle je vlastizrada, paragraf dvanáct.'], ['varga', 'Paragraf dvanáct je o parkování, paní komisařko. Dorn mi to ukazoval.'], ['varga', 'Noční hlídka letí s námi. S kým drželi Evropu v noci, na toho nebudou střílet v poledne.']) },
-      { id: 'mezi', text: 'Stoupnout si mezi ně a dovést je ke stolu', naznak: 'Krahovi lidé vám věří. Rada ne. Střílet budou obě strany.', kdyz: je('slovoDodrzeno'),
+      { id: 'rada', text: 'Zničit Zhášedlo, než ho Rada spustí', naznak: 'Budeme střílet do vlastních. Času je málo.',
+        nasledek: { priznaky: { cestaRada: true } }, odpoved: scena(['moll', 'Komisařka Moll. Tohle je vlastizrada, paragraf dvanáct.'], ['varga', 'Paragraf dvanáct je o parkování, paní komisařko. Dorn mi to ukazoval.'], ['varga', 'Noční hlídka letí s námi. Kdo s nimi byl v noci nad Evropou, na toho v poledne nevystřelí.']) },
+      { id: 'mezi', text: 'Stoupnout si mezi ně a dovést je ke stolu', naznak: 'Krahovi lidé nám věří. Rada ne. Střílet budou obě strany.', kdyz: je('slovoDodrzeno'),
         nasledek: { priznaky: { cestaMezi: true } }, odpoved: scena(['tove', 'Někdo tam musí letět první, neozbrojený a s rozsvícenými světly. Tak já.'], ['varga', 'Dáme vám doprovod. To minule nikoho nenapadlo.']) },
       { id: 'mezi', text: 'Stoupnout si mezi ně a dovést je ke stolu', naznak: 'Nevěří nám ani jedni. Střílet budou obě strany.', kdyz: neni('slovoDodrzeno'),
         nasledek: { priznaky: { cestaMezi: true } }, odpoved: scena(['tove', 'Někdo tam musí letět první, neozbrojený a s rozsvícenými světly. Tak já.'], ['varga', 'Dáme vám doprovod. To minule nikoho nenapadlo.']) },
@@ -441,12 +444,12 @@ const slunovrat: MisePribehu = {
   po: {
     id: 'konec', kdyz: je('vyhra_slunovrat'),
     otazka: scena(
-      ['varga', 'Prstenec bez děl a Zhášedlo na jedno zmáčknutí. Ještě jeden rozkaz, {osloveni}.', je('cestaPrstenec')],
+      ['varga', 'Prstenec nemá čím střílet a Zhášedlo čeká na jedno zmáčknutí. Ještě jeden rozkaz, {osloveni}.', je('cestaPrstenec')],
       ['varga', 'Zimní usnesení pořád platí. Nikdo ho za třicet osm let nezrušil. Jak to uděláme?', neni('cestaPrstenec')],
     ),
     volby: [
       { id: 'rozebrat', text: 'Rozebrat Zhášedlo a nechat je odletět domů', naznak: 'Vyhráli jsme. Oni odletí s prázdnou.', kdyz: je('cestaPrstenec'),
-        nasledek: { priznaky: { rozebrano: true } }, odpoved: scena(['varga', 'Rozumím. Haasovi kluci se na to vrhli s chutí. Šroubky prý nikde nevrací.']) },
+        nasledek: { priznaky: { rozebrano: true } }, odpoved: scena(['varga', 'Rozumím. Strojníci už u toho stojí s klíči. Prý se z toho dají udělat kamna.']) },
       { id: 'zhasnout', text: 'Spustit Zhášedlo. Ať už nikdo nepřiletí', naznak: 'Nikdy. Ani oni k nám, ani my k nim.', kdyz: je('cestaPrstenec'),
         nasledek: { priznaky: { zhasnuto: true } }, odpoved: scena(['varga', 'Ptám se na ten rozkaz. A ptám se podruhé. A potřetí.'], ['varga', 'Rozumím.'], ['daniel', 'Haló? Něco mi tahá páčku z ruky. To děláte vy?']) },
       { id: 'stul', text: 'Posadit Radu a Prstenec k jednomu stolu', naznak: 'Dluh se spočítá a začne splácet.', kdyz: neni('cestaPrstenec'),
