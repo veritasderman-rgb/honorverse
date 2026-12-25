@@ -51,6 +51,7 @@ export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
   function dokonciPo() {
     const z = t().historie.at(-1), m = z && pribeh.mise.find((x) => x.id === z.id)
     const po = () => vypravej('po', [], m && (z.vyhra || m.prohraPokracuje) ? m.po : undefined, mapa)
+    if (m) p.zaber('rozhovor', m.misto)   // po návratu z menu nesmí za vážným rozhovorem běžet ukázková bitva
     if (m && t().priznaky[CEKA]) vypravej(z.vyhra ? 'poVyhre' : 'poProhre', z.vyhra ? m.poVyhre : m.poProhre, undefined, po)
     else po()
   }
@@ -76,9 +77,9 @@ export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
   function nabidniPrelet(m: MisePribehu) {
     const bezi = t().plavba?.mise === m.id && !!t().plavba?.system
     p.zaber('rozhovor', m.misto)
-    vypravej('pred', bezi ? [{ kdo: 'varga', text: 'Jsme uprostřed přeletu. Mapa je na stole, tak kdo ji dotáhne?' }] : PRELETY[m.id]!.uvod, otazkaPreletu(m.id, [
+    vypravej('pred', bezi ? [{ kdo: 'varga', text: 'Pořád jsme na cestě. Mapa leží na stole, jak jste ji nechali.' }] : PRELETY[m.id]!.uvod, otazkaPreletu(m.id, [
       volbaPreletu('sami', bezi ? 'Zpátky na mapu' : 'Proletět na mapě', bezi ? null : 'Do dvanácti hodin letu, nejvýš jedna bitva.'),
-      volbaPreletu('stab', 'Štáb to proplaví', 'Bez bitvy. Pár ztrát a méně nábojů.'),
+      volbaPreletu('stab', 'Nechat přelet na štábu', 'Bez bitvy. Pár ztrát a míň nábojů.'),
     ]), () => {})
   }
   function prelet(volba: string) {
