@@ -15,7 +15,7 @@ import {
   provedBitvu, rozhodniKorist, sesrotuj, silaStrany, trasa, uroven, ustupPredBojem, uzavriMir, vidi, vlastni, volniLide,
   vyzkoumej, zadejLod, zadejStavbu, zasobovane, zbourej,
 } from '../../pomezi/pravidla'
-import { novaHra } from '../../pomezi/svet'
+import { KONCESE, novaHra, udelKoncesi, type Koncese } from '../../pomezi/svet'
 import { bezVelitele, KOLO_POSIL, stylSoupere, tahovaBitva, vysledekTahove, ztraceno, type Odstup } from '../../pomezi/tahova'
 import type { Bitva, Budova, Lod, Majitel, Modul, Obtiznost, Soustava, StavPomezi, Strana, Tech, Velikost, VysledekBitvy, Zprava } from '../../pomezi/typy'
 import { udalostDle, zvol } from '../../pomezi/udalosti'
@@ -64,7 +64,7 @@ export const textZpravy = (z: Zprava): string =>
 /** úvod módu: pokračovat, nebo nová hra */
 export function ukazPomezi(v: VolbyPomezi): void {
   const save = nacti(), vyz = v.vyzva?.rezim === 'p' ? v.vyzva : null
-  let obt: Obtiznost = 'stredni', vel: Velikost = 'mala'
+  let obt: Obtiznost = 'stredni', vel: Velikost = 'mala', kon: Koncese = 'osadnici'
   let seed = Math.floor(Math.random() * 1e6)
   const rada = (co: 'obt' | 'vel', hodnoty: readonly string[], vybrana: string): string => hodnoty.map(h =>
     `<button data-${co}="${h}" class="${h === vybrana ? 'active' : ''}" aria-pressed="${h === vybrana}">${t(`pomezi.${co}.${h}`)}</button>`).join('')
@@ -74,27 +74,30 @@ export function ukazPomezi(v: VolbyPomezi): void {
     + (save && !save.konec ? `<button id="pz-dal" class="pz-hlavni">${tf('pomezi.pokracovat', { n: save.kolo })}</button>` : '')
     + `<div class="mz-radek"><span>${t('pomezi.obtiznost')}:</span> ${rada('obt', ['lehka', 'stredni', 'tezka'], obt)}</div>`
     + `<div class="mz-radek"><span>${t('pomezi.velikost')}:</span> ${rada('vel', ['mala', 'velka'], vel)}</div>`
+    + `<div class="vy-starty pz-koncese">${KONCESE.map(k => `<button data-kon="${k}" class="${k === kon ? 'active' : ''}" aria-pressed="${k === kon}"><b>${t(`pomezi.kon.${k}`)}</b><small>${t(`pomezi.konP.${k}`)}</small></button>`).join('')}</div>`
     + `<div class="mz-radek"><label for="pz-seed">${t('pomezi.seed')}:</label> <input id="pz-seed" inputmode="numeric" maxlength="9" value="${seed}"></div>`
     + `<div class="dim">${t('pomezi.seedTip')}</div>`
     + (save && !save.konec ? `<div class="dim">${tf('pomezi.zahodit', { n: save.kolo })}</div>` : '')
     + `<div class="pz-dole"><button id="pz-nova">${t('pomezi.nova')}</button> <button id="pz-zpet">${t('pomezi.zpet')}</button></div>`)
   el.classList.add('pz-start')
   el.addEventListener('click', e => {
-    const b = (e.target as Element).closest<HTMLElement>('[data-obt],[data-vel]')
+    const b = (e.target as Element).closest<HTMLElement>('[data-obt],[data-vel],[data-kon]')
     if (!b) return
     if (b.dataset.obt) obt = b.dataset.obt as Obtiznost
     if (b.dataset.vel) vel = b.dataset.vel as Velikost
+    if (b.dataset.kon) kon = b.dataset.kon as Koncese
     b.parentElement!.querySelectorAll('button').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)) })
   })
+  const nova = (z: number, o: Obtiznost, w: Velikost): StavPomezi => { const s = novaHra(z, o, w); udelKoncesi(s, kon); return s }
   const start = (s: StavPomezi): void => { el.remove(); uloz(s); new Obrazovka(s, v) }
-  v.ui.onTap(el.querySelector('#pz-prijmout'), () => { track('mission_start', { vyzva: 1 }, 'skirmish'); start({ ...novaHra(vyz!.seed, vyz!.obt, vyz!.vel), vyzva: vyz!.skore }) })
+  v.ui.onTap(el.querySelector('#pz-prijmout'), () => { track('mission_start', { vyzva: 1 }, 'skirmish'); start({ ...nova(vyz!.seed, vyz!.obt, vyz!.vel), vyzva: vyz!.skore }) })
   v.ui.onTap(el.querySelector('#pz-dal'), () => start(save!))
   v.ui.onTap(el.querySelector('#pz-zpet'), () => { el.remove(); v.zpet() })
   v.ui.onTap(el.querySelector('#pz-nova'), () => {
     const x = Number(el.querySelector<HTMLInputElement>('#pz-seed')!.value.replace(/\D/g, ''))
     if (Number.isFinite(x)) seed = x
     track('mission_start', {}, 'skirmish')
-    start(novaHra(seed, obt, vel))
+    start(nova(seed, obt, vel))
   })
 }
 

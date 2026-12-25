@@ -6,7 +6,7 @@ import { ID_STANICE } from '../src/bitva/svet'
 import { bezVelitele, tahovaBitva, vysledekTahove } from '../src/pomezi/tahova'
 import { BUDOVY, JMENA_SOUSTAV, LODE, TRIDY } from '../src/pomezi/data'
 import * as P from '../src/pomezi/pravidla'
-import { novaHra, novaLod, skoky } from '../src/pomezi/svet'
+import { KONCESE, novaHra, novaLod, skoky, udelKoncesi } from '../src/pomezi/svet'
 import type { Bitva, StavPomezi } from '../src/pomezi/typy'
 import { UDALOSTI, zvol } from '../src/pomezi/udalosti'
 import { SHIP_CLASSES } from '../src/data/defs'
@@ -186,5 +186,16 @@ describe('Pomezí: podklady', () => {
   })
   it('texty mají češtinu i angličtinu', () => {
     for (const [k, v] of Object.entries(TEXTY)) { expect(v.cs, k).toBeTruthy(); expect(v.en, k).toBeTruthy() }
+  })
+
+  it('koncese dá na začátku každá něco jiného a nikdy nesebere', () => {
+    const otisky = KONCESE.map(k => {
+      const s = novaHra(7), pred = structuredClone(s)
+      udelKoncesi(s, k)
+      const f = P.frakce(s, 'hrac'), g = P.frakce(pred, 'hrac')
+      for (const x of ['ruda', 'palivo', 'lide'] as const) expect(f[x]).toBeGreaterThanOrEqual(g[x])
+      return [P.vlastni(s, 'hrac').length, s.lode.filter(l => l.strana === 'hrac').length, f.tech.tezba].join()
+    })
+    expect(new Set(otisky).size).toBe(3)
   })
 })

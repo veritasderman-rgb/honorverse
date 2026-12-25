@@ -83,3 +83,5 @@ body.phone .pz-rada { font-size: 12px; } body.phone .pz-panel, body.phone .pz-ak
 
 .vy-vyzva { margin: 10px 0; padding: 10px 12px; background: #12202c; border-left: 3px solid #ffd98a; } .vy-vyzva p { margin: 0 0 8px; color: #ffe9bd; } .vyzva-odkaz { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; padding: 8px; }
 #vy-vyzvat, #pz-vyzvat { margin: 2px 0 10px; }
+
+.vy-starty.pz-koncese { grid-template-columns: repeat(3, minmax(0, 1fr)); }
