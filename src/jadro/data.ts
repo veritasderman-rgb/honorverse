@@ -30,6 +30,20 @@ export const TRIDY: Record<Trida, DataTridy> = {
   transporty: { jmeno: 'Transporty', jednotne: 'transport', popis: 'Neozbrojené lodě s lidmi a nákladem. Samy se neubrání a ani Plný tah z nich závodníky neudělá.', let: 170, dosah: 0, zbran: 'delo', sila: 0, trup: 34, odboj: 0, delka: 26, rozestup: 34, otaceni: 6, interval: 2, model: { hrac: 'transport', souper: 'tanker' } },
 }
 
+/** ---- Výzbroj (docs/ZBRANE.md). Hodnoty ladí jádro, tvar je smlouva. ---- */
+export interface DataZbrane { jmeno: string; popis: string; /** na co je dobrá a co jí vadí, po jedné krátké větě */ silna: string; slaba: string }
+export const ZBRANE: Record<Zbran, DataZbrane> = {
+  paprsek: { jmeno: 'Paprsky', popis: 'Zasáhnou hned a skoro neminou. S dálkou rychle slábnou.', silna: 'Lehké a střední lodě.', slaba: 'Silný pancíř.' },
+  tezke:   { jmeno: 'Těžká děla', popis: 'Největší dostřel, ale míří jen dopředu.', silna: 'Bitevní lodě a křižníky.', slaba: 'Rychle letící svazy, půlka ran mine.' },
+  torpedo: { jmeno: 'Torpéda', popis: 'Letí několik sekund a hledají nejslabší stranu. Zásoba je omezená.', silna: 'Velké lodě.', slaba: 'Flak je sestřelí.' },
+  flak:    { jmeno: 'Flak', popis: 'Clona zblízka. Chrání i sousedy.', silna: 'Stíhači, torpéda a miny.', slaba: 'Na velké lodě nestačí.' },
+  delo:    { jmeno: 'Kanóny', popis: 'Lehká palba z bezprostřední blízkosti.', silna: 'Souboj stíhačů, dobíjení oslabených.', slaba: 'Krátký dostřel.' },
+  miny:    { jmeno: 'Miny', popis: 'Zavřou kus prostoru v jedné hladině. Vlastní svazy nešetří.', silna: 'Kdo musí projít právě tudy.', slaba: 'Flak a stíhači je odstřelí.' },
+}
+/** Zbraň ve výzbroji svazu: díl síly třídy, násobek dostřelu, zásoba (bez ní neomezená). */
+export interface ZbranSvazu { zbran: Zbran; sila: number; dosah: number; zasoba?: number }
+export interface DataVyzbroje { id: string; jmeno: string; popis: string; zbrane: ZbranSvazu[]; let?: number; rozhled?: number }
+
 /** ---- Tempo a pravidla boje ---- */
 export const TEMPO = 0.13                   // společný násobek veškerého poškození
 /** Šarvátka má málo svazů: pomalejší palba, ať se stihne manévrovat. Jen volná bitva, mise mají tempo základní. */

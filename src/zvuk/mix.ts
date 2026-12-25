@@ -162,7 +162,8 @@ export function zvukyUdalosti(u: Udalost, bitva: StavBitvy, rychlost: number): P
   switch (u.typ) {
     case 'palba': {
       const sila = hlasitostSalvy(u.pocet, u.zasah)
-      if (u.zbran !== 'torpedo') return [{ druh: u.zbran, za: 0, sila }]
+      if (u.zbran === 'miny') return []
+      if (u.zbran !== 'torpedo') return [{ druh: u.zbran === 'tezke' ? 'delo' : u.zbran, za: 0, sila }]
       const ven: Povel[] = [{ druh: 'torpedo', za: 0, sila }]
       if (u.zasah > 0 && u.sestreleno < u.pocet) ven.push({ druh: 'zasahTorpeda', za: u.let / Math.max(1, rychlost), sila })
       return ven

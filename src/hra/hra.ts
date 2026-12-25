@@ -3,7 +3,8 @@ import type { Replika, Rozhodnuti, StavTazeni, Volba, ZpravaPoMisi } from '../ta
 import type { Odhad, Rozkaz, StavBitvy, Udalost, Zamer, ZaznamKola, NastaveniBitvy, Formace, Postoj, Zasah } from '../jadro/typy'
 
 /** rozhovor…epilog jsou obrazovky tažení mezi bitvami */
-export type Faze = 'rozhovor' | 'mapa' | 'brifink' | 'lodenice' | 'zprava' | 'epilog' | 'menu' | 'nahravani' | 'planovani' | 'prehravani' | 'shrnuti' | 'konec'
+/** rozestaveni = před 1. kolem rychlé bitvy: hráč přesouvá svazy ve svém pásmu a volí výzbroj */
+export type Faze = 'rozestaveni' | 'rozhovor' | 'mapa' | 'brifink' | 'lodenice' | 'zprava' | 'epilog' | 'menu' | 'nahravani' | 'planovani' | 'prehravani' | 'shrnuti' | 'konec'
 export interface HraStav {
   faze: Faze
   nahrano: number                       // 0..1 při fázi nahravani

@@ -15,7 +15,8 @@ export type Formace = 'stena' | 'kuzel' | 'koule' | 'rozptyl'
 export type Smer = 'celo' | 'bok' | 'zad' | 'shora' | 'zdola'
 export type Postoj = 'utok' | 'drzet' | 'kryt' | 'ustup'
 export type Zasah = 'soustredit' | 'rozevrit' | 'plnyTah' | 'vzpruha'
-export type Zbran = 'paprsek' | 'torpedo' | 'delo' | 'flak'
+/** delo = lehké kanóny stíhačů, tezke = těžká děla */
+export type Zbran = 'paprsek' | 'torpedo' | 'delo' | 'flak' | 'tezke' | 'miny'
 export type Velikost = 'sarvatka' | 'bitva' | 'velkobitva' | 'armagedon'
 export type Obtiznost = 'lehka' | 'stredni' | 'tezka'
 /** Kde se bojuje: určuje planetu, oblohu a světlo. Na pravidla nemá vliv. */
@@ -45,6 +46,12 @@ export interface Svaz {
   zkusenost?: 0 | 1 | 2 | 3
   /** trvalá vylepšení z tažení, viz VYLEPSENI v data.ts */
   vylepseni?: string[]
+  /** id výzbroje z VYZBROJ; bez ní platí výchozí pro třídu */
+  vyzbroj?: string
+  /** zbývající náboje omezených zbraní (salvy torpéd, nálože min) */
+  zasoba?: Partial<Record<Zbran, number>>
+  /** druhá strana už ví, co je zač (průzkum); false = jen kontakt */
+  urceny?: boolean
   /** doletěl do cíle doprovodu nebo se spořádaně stáhl z bojiště: v bezpečí, nepočítá se jako ztráta */
   odletel?: boolean
 }
@@ -61,6 +68,8 @@ export interface Rozkaz {
   kryje: string | null
   /** Kam natočit čelo: id cíle/svazu nebo null = na cíl, jinak ve směru letu */
   zasah: Zasah | null
+  /** po doletu položit miny (jen svazy s náloží) */
+  miny?: boolean
   /** použít v tomto kole mistrovský kousek velitele */
   kousek?: boolean
 }
@@ -75,6 +84,8 @@ export interface Stanice {
   /** sporna = přetahovaná jako ve skirmishi; pevnost = patří jedné straně, dobývá se po sekcích; zadna = stanice tu není */
   rezim?: 'sporna' | 'pevnost' | 'zadna'
 }
+/** Minové pole: zraní, kdo do něj v dané hladině vletí nebo v něm stojí. sila 0..1 = kolik min zbývá. */
+export interface Miny { id: string; strana: Strana; poloha: Vec3; polomer: number; sila: number; /** druhá strana o něm ví */ odhalene: boolean }
 /** Kryt: mrak asteroidů. Svaz uvnitř dostává méně zásahů a letí pomaleji. */
 export interface Pole { id: string; poloha: Vec3; polomer: number }
 
@@ -89,6 +100,7 @@ export interface StavBitvy {
   svazy: Svaz[]
   stanice: Stanice
   pole: Pole[]
+  miny?: Miny[]
   /** Body velení na zásahy v tomto kole */
   veleni: Record<Strana, number>
   konec: null | Vysledek
@@ -109,6 +121,10 @@ export type Udalost =
   /** Salva svazu na cíl. pocet = kolik lodí pálí, zasah 0..1 podíl zásahů, smer = kam to cíl dostal. let = doba letu (torpéda). */
   | { typ: 'palba'; t: number; od: string; na: string; zbran: Zbran; pocet: number; zasah: number; smer: Smer; let: number; sestreleno: number }
   | { typ: 'ztrata'; t: number; svaz: string; lod: number; smer: Smer }
+  /** svaz položil pole min, pole vybuchlo pod svazem, pole bylo odstřeleno nebo dosloužilo */
+  | { typ: 'miny'; t: number; co: 'polozeno' | 'vybuch' | 'zniceno'; pole: string; svaz: string; poloha: Vec3 }
+  /** průzkum určil nepřátelský svaz (kdo = náš svaz, který ho uviděl) */
+  | { typ: 'urcen'; t: number; svaz: string; kdo: string }
   | { typ: 'zlom'; t: number; svaz: string }                       // morálka na nule, svaz utíká
   | { typ: 'vlajkova'; t: number; svaz: string }                   // vlajková loď zničena
   | { typ: 'podelna'; t: number; od: string; na: string; smer: Smer } // zásah do slabé strany, hodí se na hlášku a záběr
