@@ -126,7 +126,7 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
       const d = p.draha.map(v3), k = ja ? 1 : 0.4
       pod.pridej(d, { barva: NASE, sirka: ja ? 2.4 : 1.4, kryt: [0.95 * k, 0.45 * k], carka: ja ? 9 : 0, tok: 0.9 })
       if (!ja) continue
-      const dal = z?.trasy?.[n.id]; if (dal && dal.length > 1) pod.pridej(dal.map(v3), { barva: NASE, sirka: 1.8, kryt: [0.42, 0.42], carka: 16, tok: 0.4 })
+      const dal = z?.trasy?.[n.id]; if (dal && dal.length > 1) pod.pridej(dal.map(v3), { barva: NASE, sirka: 2, kryt: [0.65, 0.65], carka: 16, tok: 0.4 })
       for (let h = 1; h <= 3; h++) { const i = Math.round((h / 3) * (d.length - 1)), c = d[i]; pod.kruh(c, 4 + kamera.position.distanceTo(c) * 0.004, { barva: NASE, sirka: 1.6, kryt: [0.8, 0.8] }, 20); svislice(c, NASE, 0.2) }
       const r = n.u.rozkaz
       if (r?.typ === 'let') {
@@ -199,7 +199,7 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
     for (const t of s.telesa) if (z?.vychody?.includes(t.id)) {
       const zavreny = t.drzi === 'souper'
       l.push({ klic: 't' + t.id, bod: v3(t.poloha), polomer: svet?.polomer(t.id, kamera.position) ?? 10, dulezitost: 92, trida: `ms-vychod ${t.drzi ?? ''}`, html: `Východ, ${cisty(t.jmeno)}${zavreny ? ' (zavřený)' : ''}${z.prilety?.[t.id] != null ? `<i>${zaCas(z.prilety[t.id]!)}</i>` : ''}`, kratky: 'Východ', prvni: 1 })
-    } else { if (t.druh === 'slunce') continue; const velke = t.druh === 'majak' || t.druh === 'stanice' || t.druh === 'planeta'; l.push({ klic: 't' + t.id, bod: v3(t.poloha), polomer: svet?.polomer(t.id, kamera.position) ?? t.polomer * M, dulezitost: z?.teleso === t.id ? 78 : velke ? 60 : 44, trida: `ms-t ms-${t.druh} ${t.drzi ?? 'volny'}${z?.teleso === t.id ? ' vyb' : ''}`, html: `<span>${cisty(t.jmeno)}</span>`, prvni: 1 }) }
+    } else { if (t.druh === 'slunce' || (t.druh === 'pas' && t.id !== z?.teleso && s.telesa.some((x) => x.druh === 'pas' && x.jmeno === t.jmeno && x.polomer > t.polomer))) continue; const velke = t.druh === 'majak' || t.druh === 'stanice' || t.druh === 'planeta'; l.push({ klic: 't' + t.id, bod: v3(t.poloha), polomer: svet?.polomer(t.id, kamera.position) ?? t.polomer * M, dulezitost: z?.teleso === t.id ? 78 : velke ? 60 : 44, trida: `ms-t ms-${t.druh} ${t.drzi ?? 'volny'}${z?.teleso === t.id ? ' vyb' : ''}`, html: `<span>${cisty(t.jmeno)}</span>`, prvni: 1 }) }
     // poprvé vysvětlit, co ten kruh je
     const vl = vysvetlit > 0 && vlny.find((x) => x.t > 0.06 && x.t < 1), b = vl && kontakty.filter((c) => c.ted.distanceTo(vl.od) > 1).sort((p, q) => p.ted.distanceTo(vl.od) - q.ted.distanceTo(vl.od))[0]
     if (vl) { const s0 = b ? b.ted.clone().sub(vl.od).setY(0).normalize() : new T.Vector3(1, 0, 0); l.push({ klic: 'vlna', bod: vl.od.clone().setY(0).addScaledVector(s0, vl.t * SVETLO * M), polomer: 0, dulezitost: 97, trida: 'ms-vlna', html: 'Kam kruh dojde, tam už vědí, že jsme zatočili' }) }

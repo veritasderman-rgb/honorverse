@@ -53,17 +53,17 @@ export const VYZBROJ: Record<Trida, DataVyzbroje[]> = {
   fregaty: [
     { id: 'clona', jmeno: 'Clona', popis: 'Samý flak. Nejlepší deštník proti stíhačům a torpédům.', zbrane: [{ zbran: 'flak', sila: 1, dosah: 1 }] },
     { id: 'lovecka', jmeno: 'Lovecká', popis: 'Paprsky na lehké lodě, k tomu slabší flak.', zbrane: [{ zbran: 'paprsek', sila: 0.8, dosah: 1.3 }, { zbran: 'flak', sila: 0.4, dosah: 0.9 }], odboj: 0.55 },
-    { id: 'minonosna', jmeno: 'Minonosná', popis: 'Dvě minová pole na bitvu a slabší flak.', zbrane: [{ zbran: 'flak', sila: 0.65, dosah: 0.95 }, { zbran: 'miny', sila: 1, dosah: 0, zasoba: 2 }], odboj: 0.7 },
+    { id: 'minonosna', jmeno: 'Minonosná', popis: 'Dvě minová pole na bitvu a slabší flak.', zbrane: [{ zbran: 'flak', sila: 0.82, dosah: 0.97 }, { zbran: 'miny', sila: 1, dosah: 0, zasoba: 2 }], odboj: 0.85 },
   ],
   torpedovci: [
-    { id: 'tezka', jmeno: 'Těžká torpéda', popis: 'Málo torpéd s drtivou ranou. Hustý flak jich sestřelí hodně.', zbrane: [{ zbran: 'torpedo', sila: 1.2, dosah: 1, zasoba: 4, odpor: 0.75 }] },
-    { id: 'rojova', jmeno: 'Rojová torpéda', popis: 'Mnoho torpéd naráz. Slabší rána, ale flak zahltí.', zbrane: [{ zbran: 'torpedo', sila: 0.85, dosah: 0.95, zasoba: 4, odpor: 2.2 }] },
-    { id: 'zadni-voj', jmeno: 'Zadní voj', popis: 'Dvě minová pole a tři salvy torpéd. Na couvání a zavírání cest.', zbrane: [{ zbran: 'torpedo', sila: 0.8, dosah: 1, zasoba: 3 }, { zbran: 'miny', sila: 1, dosah: 0, zasoba: 2 }] },
+    { id: 'tezka', jmeno: 'Těžká torpéda', popis: 'Málo torpéd s drtivou ranou. Hustý flak jich sestřelí hodně.', zbrane: [{ zbran: 'torpedo', sila: 1.25, dosah: 1, zasoba: 4, odpor: 0.8 }] },
+    { id: 'rojova', jmeno: 'Rojová torpéda', popis: 'Mnoho torpéd naráz. Slabší rána, ale flak zahltí.', zbrane: [{ zbran: 'torpedo', sila: 0.78, dosah: 0.95, zasoba: 4, odpor: 1.9 }] },
+    { id: 'zadni-voj', jmeno: 'Zadní voj', popis: 'Dvě minová pole a tři salvy torpéd. Na couvání a zavírání cest.', zbrane: [{ zbran: 'torpedo', sila: 0.95, dosah: 1, zasoba: 3 }, { zbran: 'miny', sila: 1, dosah: 0, zasoba: 2 }] },
   ],
   krizniky: [
     { id: 'paprskova', jmeno: 'Paprsková', popis: 'Kosí lehké a střední lodě. Na pancíř nestačí.', zbrane: [{ zbran: 'paprsek', sila: 1, dosah: 1 }] },
     { id: 'delova', jmeno: 'Dělová', popis: 'Těžká děla dostřelí daleko a prorážejí pancíř. Pálí jen dopředu a po rychlých cílech je bezradná.', zbrane: [{ zbran: 'tezke', sila: 0.7, dosah: 1.2 }, { zbran: 'paprsek', sila: 0.2, dosah: 0.7 }] },
-    { id: 'smisena', jmeno: 'Smíšená', popis: 'Paprsky a tři salvy torpéd. Něco na každého, nic naplno.', zbrane: [{ zbran: 'paprsek', sila: 0.78, dosah: 0.95 }, { zbran: 'torpedo', sila: 0.8, dosah: 0.9, zasoba: 3 }] },
+    { id: 'smisena', jmeno: 'Smíšená', popis: 'Paprsky a tři salvy torpéd. Něco na každého, nic naplno.', zbrane: [{ zbran: 'paprsek', sila: 0.74, dosah: 0.95 }, { zbran: 'torpedo', sila: 0.75, dosah: 0.9, zasoba: 3 }] },
   ],
   bitevni: [
     { id: 'ostrelovaci', jmeno: 'Ostřelovací', popis: 'Těžká děla s největším dostřelem ve hře. Pálí jen dopředu.', zbrane: [{ zbran: 'tezke', sila: 0.92, dosah: 1.1 }, { zbran: 'paprsek', sila: 0.15, dosah: 0.6 }] },
@@ -88,7 +88,7 @@ export const RYCHLY_CIL = { let: 200, projde: 0.5 }
 /** Zbraň dokola: nejméně tolik z čelní palby má i do boku a dozadu. */
 export const DOKOLA = 0.8
 /** rana = trup za výbuch, kazdych = s mezi výbuchy, ubyva = díl pole za výbuch, odklid = díl pole za sekundu na plný svaz s flakem, naOdlet = s, po které pole nezraní toho, kdo v něm začal, videt = z jakého dílu dohledu je pole vidět */
-export const MINY = { polomer: 95, rana: 46, kazdych: 2, ubyva: 0.1, odklid: 0.07, naOdlet: 7, videt: 0.4, dosahStihacu: 150 }
+export const MINY = { polomer: 95, rana: 60, kazdych: 2, ubyva: 0.1, odklid: 0.07, naOdlet: 7, videt: 0.3, dosahStihacu: 150 }
 /** Dohled: na jakou dálku svaz určí kontakt. */
 export const DOHLED: Record<Trida, number> = { stihaci: 620, fregaty: 520, torpedovci: 430, krizniky: 430, bitevni: 430, transporty: 430 }
 export interface DataHladiny { jmeno: string; kCemu: string; popis: string; slabina: string; rozhled: number; /** dostřel vlastních paprsků a těžkých děl */ dostrel: number; let: number; /** nepřátelský dostřel na svaz v této hladině */ naMe: number }

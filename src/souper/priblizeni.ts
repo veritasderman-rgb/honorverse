@@ -25,8 +25,8 @@ const VYZBROJ_POVAHY: Record<Povaha, Partial<Record<Trida, number[]>>> = {
 function los<T>(a: [T, number][], r: Nahoda): T { let v = r() * a.reduce((x, y) => x + y[1], 0); for (const [t, w] of a) if ((v -= w) < 0) return t; return a[0][0] }
 
 /** Rozestavení jedné strany podle povahy velitele: sestava a výzbroj. O protivníkovi nic neví. */
-export function volbaRozestaveni(stav: StavBitvy, strana: Strana): { sestava: string; presuny: Rozestaveni[] } {
-  const styl = letoraFlotily(stav, strana).styl, r = nahoda(smichej(stav.seed, strana === 'hrac' ? 1201 : 1301)), sestava = los(SESTAVY_POVAHY[styl], r)
+export function volbaRozestaveni(stav: StavBitvy, strana: Strana, pevna?: string): { sestava: string; presuny: Rozestaveni[] } {
+  const styl = letoraFlotily(stav, strana).styl, r = nahoda(smichej(stav.seed, strana === 'hrac' ? 1201 : 1301)), losovana = los(SESTAVY_POVAHY[styl], r), sestava = pevna ?? losovana
   const mista = new Map(rozestavPodle(stav, strana, sestava).map((x) => [x.svaz, x])), pouzite = new Set<string>()
   const presuny = stav.svazy.filter((s) => s.strana === strana && s.prilet <= 1 && s.trida !== 'transporty').map((s): Rozestaveni => {
     const v = VYZBROJ[s.trida], w = VYZBROJ_POVAHY[styl][s.trida] ?? v.map(() => 1)

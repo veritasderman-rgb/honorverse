@@ -98,8 +98,9 @@ export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
     for (const k of z.po.kontakty.hrac) {
       const p = z.pred.kontakty.hrac.find(x => x.id === k.id); if (!p) continue
       if (k.ztraceny && !p.ztraceny) return { druh: 'nic', text: '' }
+      if (p.ztraceny) continue
       const a = delka(p.rychlost), b = delka(k.rychlost), c = a > 0.5 && b > 0.5 ? p.rychlost.reduce((q, x, i) => q + x * k.rychlost[i], 0) / a / b : 1
-      if (!k.ztraceny && (c < 0.92 || Math.abs(a - b) > 1.2)) { s.kontakt = k.id; return { druh: 'jejich', text: 'Soupeř změnil kurz.' } }
+      if (!k.ztraceny && (c < 0.8 || Math.abs(a - b) > 2.5)) { s.kontakt = k.id; return { druh: 'jejich', text: 'Soupeř změnil kurz.' } }
     }
     return null
   }

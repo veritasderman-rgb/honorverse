@@ -20,7 +20,7 @@ function sestavaSoupere(s: StavBitvy, n: NastaveniBitvy, sestava: Trida[]): Stav
   }))
   return { ...s, svazy: [...s.svazy.filter((x) => x.strana === 'hrac'), ...jina] }
 }
-export function bitva(n: NastaveniBitvy, hrac: Velitel, souper: Velitel, o: { sestava?: Partial<Record<Strana, Trida[]>>; dil?: Partial<Record<Strana, number>>; kazdeKolo?: (z: ZaznamKola) => void; rozestavit?: boolean; zrcadlo?: boolean; stab?: boolean; /** pro měření: výzbroj svazu, undefined = podle velitele */ vyzbroj?: (strana: Strana, s: Svaz) => string | undefined } = {}): StavBitvy {
+export function bitva(n: NastaveniBitvy, hrac: Velitel, souper: Velitel, o: { sestava?: Partial<Record<Strana, Trida[]>>; dil?: Partial<Record<Strana, number>>; kazdeKolo?: (z: ZaznamKola) => void; rozestavit?: boolean; zrcadlo?: boolean; /** sestava, ve které strana letí */ sestavaLetu?: Partial<Record<Strana, string>>; stab?: boolean; /** pro měření: výzbroj svazu, undefined = podle velitele */ vyzbroj?: (strana: Strana, s: Svaz) => string | undefined } = {}): StavBitvy {
   let s = novaBitva({ ...n, sestava: o.sestava?.hrac ?? n.sestava })
   if (o.sestava?.souper) s = sestavaSoupere(s, n, o.sestava.souper)
   // obě strany se rozestaví a vyzbrojí samy, pokud měření neurčí výzbroj
@@ -28,7 +28,7 @@ export function bitva(n: NastaveniBitvy, hrac: Velitel, souper: Velitel, o: { se
     const jeho = k === 'hrac' && o.zrcadlo ? volbaRozestaveni(s, 'souper') : null
     // zrcadlo = hráč stojí i letí přesně jako soupeř otočený o 180°; stab = tak, jak mu to postaví tlačítko ve hře
     const v = jeho ? { sestava: jeho.sestava, presuny: jeho.presuny.map((x) => ({ ...x, svaz: 'h' + x.svaz.slice(1), x: -x.x, z: -x.z, celo: x.celo && ([-x.celo[0], x.celo[1], -x.celo[2]] as Vec3) })) }
-      : k === 'hrac' && o.stab ? { sestava: '', presuny: stabRozestavi(s, 'hrac') } : volbaRozestaveni(s, k)
+      : k === 'hrac' && o.stab ? { sestava: '', presuny: stabRozestavi(s, 'hrac') } : volbaRozestaveni(s, k, o.sestavaLetu?.[k])
     s = { ...rozestav(s, v.presuny.map((x) => ({ ...x, ...(o.vyzbroj?.(k, s.svazy.find((y) => y.id === x.svaz)!) && { vyzbroj: o.vyzbroj(k, s.svazy.find((y) => y.id === x.svaz)!)! }) }))), ...(v.sestava && { sestavy: { ...s.sestavy, [k]: v.sestava } }) }
   }
   for (const k of ['hrac', 'souper'] as const) if (o.dil?.[k]) s = zmensi(s, k, o.dil[k]!)

@@ -138,15 +138,18 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     kresliPlan()
   }
 
+  /** kolo bez jediného výstřelu se přehraje dvakrát rychleji */
+  let klidne = 1
   async function prehraj(z: ZaznamKola, od?: number, konec?: number) {
     const muj = beh
+    klidne = z.udalosti.some((e) => e.typ === 'palba') ? 1 : 2
     zmen({ faze: 'prehravani', zaznam: z, cas: od ?? 0, hlasky: [], vybrany: null })
     scena.plan(null)
     zvuk.faze('prehravani', z.pred)
     let minuly = -1
     hlasky.noveKolo()
     await scena.prehrat(z, {
-      rychlost: s.rychlost, film: s.film, od, do: konec,
+      rychlost: s.rychlost * klidne, film: s.film, od, do: konec,
       onUdalost: (e: Udalost) => {
         if (muj !== beh) return
         zvuk.udalost(e, z.pred, s.rychlost, scena.poslech?.(e))
@@ -312,7 +315,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
       else if (s.tazeni) kampan.poBitve(s.bitva)
     },
     preskocit: () => scena.preskocit(),
-    rychlost: (rychlost) => { zmen({ rychlost }); scena.nastavRychlost(rychlost) },
+    rychlost: (rychlost) => { zmen({ rychlost }); scena.nastavRychlost(rychlost * klidne) },
     film: (film) => { zmen({ film }); uloz({ film }) },
     kamera(k) { if (k === 'svaz') { if (s.vybrany) scena.kamera.naSvaz(s.vybrany) } else scena.kamera[k]() },
     vzdat() {
