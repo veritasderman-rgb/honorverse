@@ -12,7 +12,7 @@ import type { Cary } from '../boj/cary'
 import { STIT, type Obal, type Obaly } from '../boj/obaly'
 import { JISKRA, OHEN, ZARE, type Zablesky } from '../boj/zablesky'
 
-interface Dil {
+export interface Dil {
   jmeno: string; davka: [Davka, Davka]; stin: Davka; stred: T.Vector3; pul: T.Vector3; sekce: number
   /** střed v modelu; `stred` je už po otočení celé stanice */
   puv: T.Vector3
@@ -36,9 +36,12 @@ export class Stanice3D {
   /** při plánování je štít jen naznačený, ať nepřekáží rozkazům */
   tlumStit = 1
   private stit: Obal | null = null; private sila = 1
-  private prumer = PRUMER; private otoceni = new T.Quaternion()
+  prumer = PRUMER; readonly otoceni = new T.Quaternion()
+  /** true = po rozpadu hýbe díly fyzika */
+  veduDily = false
   private sekce: (Sekce & { je: number; cil: number })[] = []
-  private dily: Dil[] = []; private zasoba = new Map<string, Dil[]>()
+  /** díly čte i fyzika (odrážejí se od nich trosky, po rozpadu je sama vede) */
+  dily: Dil[] = []; private zasoba = new Map<string, Dil[]>()
   private mat!: T.ShaderMaterial; private matStin = materialStinu()
   private barva = new T.Color(BARVA.nikdo); private barvaCil = new T.Color(BARVA.nikdo)
   private hori = 0; private beh = 0
@@ -53,12 +56,13 @@ export class Stanice3D {
   async nastav(st: StavBitvy) {
     const muj = ++this.beh
     this.stred.set(...st.stanice.poloha); this.pevnost = st.stanice.rezim === 'pevnost'
-    this.sekce = st.stanice.sekce.map((s) => ({ ...s, je: s.max ? s.trup / s.max : 0, cil: s.max ? s.trup / s.max : 0 }))
     const index = await this.modely.nactiIndex(), chci = this.pevnost ? 'pevnost' : PODLE_MISTA[st.misto] ?? 'stanice', jm = index[chci] ? chci : 'stanice'
     let dily = this.zasoba.get(jm)
     if (!dily) { dily = await this.nahraj(jm, index[jm]?.lod ?? [], index[jm]?.prumer ?? PRUMER); if (this.zasoba.has(jm)) dily = this.zasoba.get(jm)!; else this.zasoba.set(jm, dily) }
     if (muj !== this.beh) return
     for (const d of this.dily) for (const x of [...d.davka, d.stin]) { x.zacni(); x.hotovo() }
+    // sekce se vymění až spolu s díly, jinak by snímek během nahrávání četl díly staré stanice
+    this.sekce = st.stanice.sekce.map((s) => ({ ...s, je: s.max ? s.trup / s.max : 0, cil: s.max ? s.trup / s.max : 0 }))
     this.dily = dily; this.prumer = index[jm]?.prumer ?? PRUMER; this.polomer = this.prumer / 2
     // doky pevnosti míří k jejímu držiteli: model je stavěný pro soupeře
     this.otoceni.setFromAxisAngle(w1.set(0, 1, 0), this.pevnost && st.stanice.drzi === 'hrac' ? Math.PI : 0)
@@ -199,13 +203,13 @@ export class Stanice3D {
     for (const s of this.sekce) s.je += (s.cil - s.je) * (1 - Math.exp(-dt * 0.8))
     this.sd.uStanice.value.copy(this.stred); this.sd.uStinP.value.w = vidim && !this.rozpadla ? this.polomer : 0
     for (const d of this.dily) {
-      if (this.rozpadla && dt > 0) { d.posun.addScaledVector(d.v, dt); d.v.multiplyScalar(1 - Math.min(0.5, dt * 0.05)); d.rot.premultiply(q0.setFromAxisAngle(d.osa, d.toc * dt)).normalize() }
+      if (this.rozpadla && dt > 0 && !this.veduDily) { d.posun.addScaledVector(d.v, dt); d.v.multiplyScalar(1 - Math.min(0.5, dt * 0.05)); d.rot.premultiply(q0.setFromAxisAngle(d.osa, d.toc * dt)).normalize() }
       // otáčí se kolem svého středu, ne kolem středu stanice
       const R = q0.copy(d.rot).multiply(this.otoceni), p = this.v.copy(d.puv).applyQuaternion(R).multiplyScalar(-1).add(d.stred).add(d.posun).add(this.stred)
       for (const u of [0, 1, 2]) {
         const b = u === 2 ? d.stin : d.davka[u]; b.zacni()
         if (vidim && (u === blizko || (u === 2 && this.stiny.zapnuto))) {
-          const a = b.misto(), D = b.data, zd = this.rozpadla ? 0 : d.sekce >= 0 ? this.sekce[d.sekce].je : 1
+          const a = b.misto(), D = b.data, zd = this.rozpadla ? 0 : d.sekce >= 0 ? this.sekce[d.sekce]?.je ?? 0 : 1
           D.fill(0, a, a + 20)
           D[a] = p.x; D[a + 1] = p.y; D[a + 2] = p.z; D[a + 3] = this.prumer; D[a + 4] = R.x; D[a + 5] = R.y; D[a + 6] = R.z; D[a + 7] = R.w
           // těžce zasažená sekce žhne a bliká, mrtvá je černá se žhavými trhlinami
@@ -235,7 +239,7 @@ export class Stanice3D {
     if (!this.skupina.visible || this.rozpadla) return
     const b = this.barva, n = this.dily.length
     for (let i = 0; i < n; i++) {
-      const d = this.dily[i], s = d.sekce >= 0 ? this.sekce[d.sekce] : null
+      const d = this.dily[i], s = this.sekce[d.sekce] ?? null
       if (!s || s.je <= 0.001) continue
       const p = this.v.copy(d.stred).multiplyScalar(1.14).add(this.stred), a = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(cas * 2.2 - i * 0.8), 6)
       z.pridej(p.x, p.y + 9, p.z, p.x, p.y + 9.1, p.z, 7.5, b.r, b.g, b.b, a)

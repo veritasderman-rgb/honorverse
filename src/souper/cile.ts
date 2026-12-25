@@ -9,7 +9,7 @@ import { cena, tlak, zivych } from './sila'
 
 export type Dovest = Extract<DruhCile, { druh: 'dovest' }>
 /** Váha cílů v dílech celé síly na bojišti. */
-export const VAHA_CILE = { hlavni: 0.4, vedlejsi: 0.05, vlajkaHrace: 0.3, ohrozeni: 0.45, unik: 0.5, odchod: 0.4 }
+export const VAHA_CILE = { hlavni: 0.4, vedlejsi: 0.05, vlajkaHrace: 0.3, ohrozeni: 0.45, unik: 0.5, odchod: 0.4, /** útočící soupeř: být na dostřel, i když hráč couvá do kouta */ dotah: 0.12 }
 
 /** Kolik kol letu zbývá svazu do kruhu, nejrychlejší formací a bez zásahů velení. */
 export function kolDoKruhu(s: Svaz, kam: Dovest['kam']): number {
@@ -69,6 +69,7 @@ export function hodnotaCilu(po: StavBitvy, meritko: number, w = VAHA_CILE): numb
   let nasTrup = 0, nasStart = 0
   for (const s of po.svazy) if (s.strana === 'hrac' && s.trida !== 'transporty' && s.prilet <= po.kolo) { const t = TRIDY[s.trida].trup; nasStart += s.lode.length * t; if (s.stav === 'boj' || s.odletel) nasTrup += zivych(s) * t }
   const nase = nasStart ? nasTrup / nasStart : 1
+  if (m.zamer === 'utok' || m.zamer === 'lov') v -= w.dotah * dotah()
   for (const c of m.cile) {
     // splněný doprovod dál stojí za to: každá další loď v bezpečí se počítá
     if (c.stav === 'nesplnen' || (c.stav === 'splnen' && c.cil.druh !== 'dovest')) continue
@@ -77,6 +78,19 @@ export function hodnotaCilu(po: StavBitvy, meritko: number, w = VAHA_CILE): numb
   }
   return v * meritko
 
+  /** Jaký díl soupeřovy palby má hráčovy válečné lodě na dostřel, nebo se k nim aspoň blíží. */
+  function dotah(): number {
+    const cile = boj.filter((s) => s.strana === 'hrac' && s.trida !== 'transporty')
+    if (!cile.length) return 1
+    let ma = 0, vse = 0
+    for (const a of boj) if (a.strana === 'souper' && TRIDY[a.trida].sila > 0) {
+      const t = TRIDY[a.trida], c = zivych(a) * cena(a)
+      let d = 1e9
+      for (const x of cile) d = Math.min(d, Math.hypot(x.poloha[0] - a.poloha[0], x.poloha[1] - a.poloha[1], x.poloha[2] - a.poloha[2]))
+      ma += c * mez(1 - Math.max(0, d - t.dosah * 0.7) / (t.let * 3)); vse += c
+    }
+    return vse ? ma / vse : 0
+  }
   function dovest(d: Dovest): number {
     let doma = 0, ceka = 0, vse = 0
     const svoje: { s: Svaz; n: number; k: number }[] = []
@@ -159,9 +173,15 @@ export function hodnotaCilu(po: StavBitvy, meritko: number, w = VAHA_CILE): numb
 
 /** Soupeř na ústupu: kolik si cení svazu, který je blíž svému kraji (0..1). */
 export const unik = (s: Svaz) => (s.odletel ? 1 : mez(1 - (s.poloha[2] + BOJISTE - 30) / (BOJISTE * 1.6)))
+/** Průchod, který se teprve otevře: úkol o něm mluví od začátku, tak se s ním dá počítat. */
+function ohlaseny(m: StavMise, id: string): Dovest | null {
+  for (const z of m.zvraty) if ('kolo' in z.kdy && !m.hotove.includes(z.id)) for (const a of z.akce) if (a.typ === 'cil' && a.cil.cil.druh === 'dovest' && a.cil.cil.svazy.includes(id)) return a.cil.cil
+  return null
+}
 /** Hráčův svaz, který se má stáhnout do průchodu: jak blízko je bezpečí (0..1). null = na něm to nestojí. */
 export function odchod(m: StavMise | undefined, s: Svaz): number | null {
   if (!m || s.strana !== 'hrac' || s.trida === 'transporty') return null
   const d = kruhSvazu(m, s.id)
+  if (!d) { const b = ohlaseny(m, s.id); return b ? mez(1 - kolDoKruhu(s, b.kam) / 5) * 0.4 : null }
   return d ? (s.odletel ? 1 : mez(1 - kolDoKruhu(s, d.kam) / 5) * 0.8) : null
 }

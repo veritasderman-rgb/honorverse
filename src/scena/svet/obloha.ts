@@ -39,10 +39,10 @@ export class Obloha {
   /** 0 = slunce je z kamery za planetou, 1 = svítí */
   slunceVidet = 1
   readonly planeta: Planeta
-  private nebe: T.Mesh; private hvezdy: T.Points; private slunce: T.Mesh; private odlesky: T.Mesh
-  private uN = { uM: { value: null as T.Texture | null }, uJas: { value: 1 }, uInvP: { value: new T.Matrix4() }, uOsy: { value: new T.Matrix3() } }
+  readonly nebe: T.Mesh; private hvezdy: T.Points; private slunce: T.Mesh; private odlesky: T.Mesh
+  readonly uN = { uM: { value: null as T.Texture | null }, uJas: { value: 1 }, uInvP: { value: new T.Matrix4() }, uOsy: { value: new T.Matrix3() } }
   private beh = 0; private zije = true; private ostreNebe = false
-  private uS = { uB: { value: new T.Color() }, uPom: { value: 1 } }
+  private uS = { uB: { value: new T.Color() }, uPom: { value: 1 }, uHdr: { value: new T.Vector3(1, 8, 1) } }
   private uO = { uPoz: { value: new T.Vector2() }, uPom: { value: 1 }, uS: { value: 0 }, uB: { value: new T.Color() } }
   constructor(private r: T.WebGLRenderer, private sd: Sdilene, private kvalita: number) {
     this.planeta = new Planeta(r)
@@ -69,7 +69,7 @@ export class Obloha {
     this.slunce = new T.Mesh(ctv, new T.ShaderMaterial({
       transparent: true, blending: T.AdditiveBlending, depthWrite: false, uniforms: { ...this.uS, uD: sd.uSlunce },
       vertexShader: 'uniform vec3 uD; uniform float uPom; varying vec2 vU; void main(){ vU=position.xy; vec4 v=viewMatrix*vec4(uD,0.); v=vec4(v.xyz+vec3(position.xy*.62,0.),1.); vec4 p=projectionMatrix*v; gl_Position=p.xyww; }',
-      fragmentShader: `uniform vec3 uB; varying vec2 vU; void main(){ float r=length(vU); if(r>1.)discard; float k=smoothstep(.026,.019,r)*8.; float z=.0065/(r*r+.0055)*pow(1.-r,3.); float a=atan(vU.y,vU.x); z*=.92+.08*sin(a*14.+1.3)*sin(a*5.); gl_FragColor=vec4((uB*z+mix(uB,vec3(1.),.7)*k),1.); ${GLSL_KONEC}}`,
+      fragmentShader: `uniform vec3 uB,uHdr; varying vec2 vU; void main(){ float r=length(vU); if(r>1.)discard; float k=smoothstep(.026*uHdr.x,.019*uHdr.x,r)*uHdr.y; float z=.0065/(r*r+.0055)*pow(1.-r,3.); float a=atan(vU.y,vU.x); z*=.92+.08*sin(a*14.+1.3)*sin(a*5.); gl_FragColor=vec4((uB*z*uHdr.z+mix(uB,vec3(1.),.7)*k),1.); ${GLSL_KONEC}}`,
     }))
     this.slunce.renderOrder = -8
     // odlesk v objektivu: řada kotoučků na spojnici slunce–střed obrazu
@@ -92,7 +92,7 @@ export class Obloha {
     const p = { ...(MISTA_PLANET[misto] ?? MISTA_PLANET.zeme), ...uprava }, z = TEMATA[misto] ?? TEMATA.zeme, t = (this.tema = { ...z, slunce: p.slunce.clone().normalize() })
     this.sd.uSlunce.value.copy(t.slunce).normalize()
     const b = new T.Color(t.barvaSlunce); this.sd.uSlunceBarva.value.copy(b).multiplyScalar(2.1); this.uS.uB.value.copy(b); this.uO.uB.value.copy(b)
-    this.uN.uOsy.value.setFromMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...t.nebe))); this.uN.uJas.value = t.jasNebe
+    this.uN.uOsy.value.setFromMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...t.nebe))); this.podleKvality()
     this.stin.uStinStred.value.set(t.stred.x, t.stred.y, t.stred.z, t.polomer); this.stin.uStinSlunce.value.copy(this.sd.uSlunce.value)
     await Promise.all([this.planeta.nastav(p, kvalita), this.nahrajNebe()])
     if (!plati()) return
@@ -120,8 +120,10 @@ export class Obloha {
 
   /** ostré mapy žijí jen v grafice, po ztrátě kontextu se nahrají znovu */
   private ztrata = () => { this.uN.uM.value = null; this.planeta.nahrano = false; this.ostreNebe = false }
+  /** V kvalitě 2 záři dělá objektiv z opravdového jasu kotouče (post.ts), malovaná zůstává jen náznakem. */
+  private podleKvality() { if (this.kvalita === 2) this.uS.uHdr.value.set(0.55, 800, 0.22); else this.uS.uHdr.value.set(1, 8, 1); this.uN.uJas.value = this.tema.jasNebe * (this.kvalita === 2 ? 0.55 : 1) }
   /** Změna kvality za běhu: jen přeloží shader, mapy nechá být. */
-  nastavKvalitu(q: number) { this.kvalita = q; this.planeta.nastavKvalitu(q) }
+  nastavKvalitu(q: number) { this.kvalita = q; this.podleKvality(); this.planeta.nastavKvalitu(q) }
 
   private v = new T.Vector3(); private w = new T.Vector3()
   snimek(kam: T.PerspectiveCamera, cas: number, r: number) {
@@ -131,7 +133,7 @@ export class Obloha {
     const p = this.w.copy(kam.position).addScaledVector(s, 1000).project(kam)
     const pred = this.v.copy(s).applyQuaternion(kam.quaternion.clone().invert()).z < 0
     const kraj = Math.max(Math.abs(p.x), Math.abs(p.y)), sila = pred ? vid * (1 - T.MathUtils.smoothstep(kraj, 0.8, 1.15)) : 0
-    this.uO.uS.value = sila * 0.26; this.odlesky.visible = sila > 0.01
+    this.uO.uS.value = sila * (this.kvalita === 2 ? 0.07 : 0.26); this.odlesky.visible = sila > 0.01
     this.uO.uPoz.value.set(p.x, p.y); this.uO.uPom.value = kam.aspect
   }
   znicit() { this.r.domElement.removeEventListener('webglcontextlost', this.ztrata); this.zije = false; this.beh++; this.planeta.znicit(); this.uN.uM.value?.dispose(); this.skupina.traverse((o) => { const m = o as T.Mesh; m.geometry?.dispose(); (m.material as T.Material | undefined)?.dispose() }) }

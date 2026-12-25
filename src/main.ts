@@ -19,6 +19,12 @@ if (import.meta.env.BASE_URL === './') void import('./hra/nahled').then(({ ukazV
   hra.odber((x) => { v.style.display = x.faze === 'menu' ? '' : 'none' })
 })
 
+/** v náhledu a při ?mereni=1 i čas jednotlivých průchodů na grafice v ms */
+const casyGrafiky = () => {
+  const c = (scena as { zkouska?: { post?: { hodiny?: { casy: Record<string, number> } } } }).zkouska?.post?.hodiny?.casy, j = c ? Object.keys(c) : []
+  return j.length ? ` · grafika ${j.reduce((a, k) => a + c![k]!, 0).toFixed(1)} ms: ${j.sort((a, b) => c![b]! - c![a]!).map((k) => `${k} ${c![k]!.toFixed(2)}`).join(', ')}` : ''
+}
+
 // klávesa M: plynulost a počty, pro ladění výkonu
 let okenko: HTMLElement | null = null
 window.addEventListener('keydown', (e) => {
@@ -26,6 +32,6 @@ window.addEventListener('keydown', (e) => {
   if (okenko) { okenko.remove(); okenko = null; return }
   const o = okenko = document.body.appendChild(document.createElement('div'))
   o.style.cssText = 'position:fixed;left:8px;top:52px;z-index:99;font:13px monospace;background:#000c;color:#fff;padding:6px 8px;pointer-events:none'
-  const pis = () => { if (okenko !== o) return; const m = scena.mereni(); o.textContent = `${m.fps} fps · ${m.volani} volání · ${Math.round(m.trojuhelniky / 1000)} tis. · ${m.kvalita}`; setTimeout(pis, 500) }
+  const pis = () => { if (okenko !== o) return; const m = scena.mereni(); o.textContent = `${m.fps} fps · ${m.volani} volání · ${Math.round(m.trojuhelniky / 1000)} tis. · ${m.kvalita}${casyGrafiky()}`; setTimeout(pis, 500) }
   pis()
 })

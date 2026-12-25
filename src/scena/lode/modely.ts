@@ -5,6 +5,9 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 export type Index = Record<string, { delka?: number; prumer?: number; stred?: [number, number, number]; lod: string[] }>
+/** Déle na jeden soubor nečekáme: bitva začne s náhradním tvarem a příště se zkusí znovu. */
+const STROP_MS = 20000
+const nejdele = <X>(p: Promise<X>, nahrada: X): Promise<X> => { let h: ReturnType<typeof setTimeout>; return Promise.race([p, new Promise<X>((ok) => { h = setTimeout(() => ok(nahrada), STROP_MS) })]).finally(() => clearTimeout(h)) }
 const ZAKLAD = (import.meta.env?.BASE_URL ?? '/') + 'modely/'
 
 /** Převede cokoliv z GLB na plovoucí čísla: position, normal, barva (vec4), data (vec4: nátěr, AO, kov, tryska). */
@@ -41,7 +44,10 @@ export class Modely {
   private nahravac = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 
   nactiIndex(): Promise<Index> {
-    return (this.index ??= fetch(ZAKLAD + 'index.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})))
+    if (this.index) return this.index
+    // neúspěch se nepamatuje, další bitva to zkusí znovu
+    const p: Promise<Index> = nejdele<Index | null>(fetch(ZAKLAD + 'index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null), null).then((x) => { if (!x && this.index === p) this.index = null; return x ?? {} })
+    return (this.index = p)
   }
   /** Geometrie modelu v daném LOD, null = není. */
   async lod(jmeno: string, uroven: number): Promise<T.BufferGeometry | null> {
@@ -49,7 +55,10 @@ export class Modely {
     if (!z?.lod[uroven]) return null
     const url = ZAKLAD + z.lod[uroven]
     let p = this.cache.get(url)
-    if (!p) this.cache.set(url, (p = this.nacti(url)))
+    if (!p) {
+      const q: Promise<T.BufferGeometry | null> = nejdele(this.nacti(url), null).then((g) => { if (!g && this.cache.get(url) === q) this.cache.delete(url); return g })
+      this.cache.set(url, (p = q))
+    }
     return p
   }
   async pocetLod(jmeno: string) { return (await this.nactiIndex())[jmeno]?.lod.length ?? 0 }

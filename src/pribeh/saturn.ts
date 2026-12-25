@@ -199,8 +199,8 @@ const zadnivoj: MisePribehu = {
   rada: 'Neútočte. Držte řadu a pomalé bitevní lodě pošlete dozadu jako první.',
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 200])
-    const celkem = silaSoupere(s, nasi, 3.2, 2.12)
-    const vsech = pocet(nasi), staci = Math.ceil(vsech * 0.4)
+    const celkem = silaSoupere(s, nasi, 3.2, 1.66)
+    const vsech = pocet(nasi), staci = Math.ceil(vsech * 0.55)
     return bitva(s, {
       id: 'zadnivoj', nazev: 'Zadní voj', misto: 'saturn', maxKol: 9, zamer: 'utok', stanice: { rezim: 'zadna', drzi: null },
       hrac: nasi,
@@ -208,10 +208,10 @@ const zadnivoj: MisePribehu = {
         { id: 'penale', jmeno: 'Penále', trida: 'krizniky', dil: 0.16, kde: [-130, 0, -260] },
         { id: 'urok', jmeno: 'Úrok', trida: 'fregaty', dil: 0.1, kde: [130, 0, -260] },
         { id: 'splatka', jmeno: 'Splátka', trida: 'stihaci', dil: 0.12, kde: [420, 1, -240] },
-        { id: 'exekuce', jmeno: 'Exekuce', trida: 'krizniky', dil: 0.17, kde: [-420, 1, -480], velitel: 'ragna', zkusenost: 2, prilet: 2 },
-        { id: 'srazka', jmeno: 'Srážka', trida: 'torpedovci', dil: 0.14, kde: [300, -1, -560], prilet: 3 },
-        { id: 'dluh', jmeno: 'Dluh', trida: 'bitevni', dil: 0.17, kde: [0, 0, -600], velitel: 'krahe', vlajkova: true, zkusenost: 3, prilet: 4 },
-        { id: 'jistina', jmeno: 'Jistina', trida: 'krizniky', dil: 0.14, kde: [220, 0, -620], prilet: 5 },
+        { id: 'exekuce', jmeno: 'Exekuce', trida: 'krizniky', dil: 0.17, kde: [-560, 1, 300], velitel: 'ragna', zkusenost: 2, prilet: 2 },
+        { id: 'srazka', jmeno: 'Srážka', trida: 'torpedovci', dil: 0.14, kde: [600, -1, 240], prilet: 2 },
+        { id: 'dluh', jmeno: 'Dluh', trida: 'bitevni', dil: 0.17, kde: [0, 0, -420], velitel: 'krahe', vlajkova: true, zkusenost: 3, prilet: 4 },
+        { id: 'jistina', jmeno: 'Jistina', trida: 'krizniky', dil: 0.14, kde: [220, 0, -460], prilet: 4 },
       ]),
       pole: [{ poloha: [-200, 90], hladina: 0, polomer: 100 }, { poloha: [250, 330], hladina: 0, polomer: 90 }],
       cile: [

@@ -3,7 +3,7 @@ import * as T from 'three'
 import type { Misto } from '../../jadro/typy'
 import { sumovaTextura } from '../sdilene'
 import { jednobarevna, mala, ostra, type DruhMapy } from './planeta-mapy'
-import { propustnost, SLUNCE_DO, SLUNCE_OD, VZDUCH_MARS, VZDUCH_ZEME, type Ovzdusi } from './planeta-ovzdusi'
+import { propustnost, rozptyl, SLUNCE_DO, SLUNCE_OD, VZDUCH_MARS, VZDUCH_ZEME, type Ovzdusi } from './planeta-ovzdusi'
 import { fsPlanety, VS_PAPRSEK } from './planeta-shader'
 
 const RAD = Math.PI / 180
@@ -49,14 +49,14 @@ export class Planeta {
   /** odkud a jakou barvou svítí planeta na lodě (lineárně, síla vůči slunci 1) */
   readonly odrazSmer = new T.Vector3(0, -1, 0); readonly odrazBarva = new T.Color()
   private osy = new T.Matrix3(); private osySvet = new T.Matrix4()
-  private mapy: T.Texture[] = []; private sum = sumovaTextura(256); private vzduch: T.Texture | null = null
+  private mapy: T.Texture[] = []; private sum = sumovaTextura(256); private vzduch: T.Texture[] = []
   /** false = mapy se musí nahrát znovu (jiná planeta, ztráta grafiky) */
   nahrano = false
   private m!: MistoPlanety; private vzdal = 1; private beh = 0; private v = new T.Vector3(); private q = new T.Vector3()
   constructor(private r: T.WebGLRenderer) {
     this.uniformy = {
       uInvP: { value: new T.Matrix4() }, uOsy: { value: new T.Matrix3() }, uKam: { value: new T.Vector3(0, 0, 2) }, uSl: { value: new T.Vector3(1, 0, 0) }, uSvit: { value: new T.Vector3(1, 1, 1) },
-      uCas: { value: 0 }, uPol: { value: 1 }, uSum: { value: this.sum }, uProp: { value: null }, uMol: { value: new T.Vector3() }, uPra: { value: new T.Vector3() }, uPoh: { value: new T.Vector3() }, uVys: { value: new T.Vector4(1, 1, 1, 1) },
+      uCas: { value: 0 }, uPol: { value: 1 }, uSum: { value: this.sum }, uProp: { value: null }, uNas: { value: null }, uObl: { value: null }, uMol: { value: new T.Vector3() }, uPra: { value: new T.Vector3() }, uPoh: { value: new T.Vector3() }, uVys: { value: new T.Vector4(1, 1, 1, 1) },
       uStrop: { value: 0.01 }, uG: { value: 0.7 }, uProm: { value: new T.Vector2(SLUNCE_OD, SLUNCE_DO) }, uVyrez: { value: new T.Vector4(0, 0, 1, 1) }, uPosun: { value: 0 }, uMesic: { value: 1 }, uZpl: { value: 1 }, uMesicek: { value: new T.Vector4() }, uPrst: { value: null },
       uVyb: { value: [0, 1, 2].map(() => new T.Vector4()) }, uVybB: { value: [0, 1, 2].map(() => new T.Vector3()) },
     }
@@ -80,7 +80,8 @@ export class Planeta {
     if (m.druh === 3) { if (!prst) this.mapy.push(jednobarevna([120, 110, 100, 255])); u.uPrst.value = this.mapy[this.mapy.length - 1] }
     const o: Ovzdusi | null = m.druh === 0 ? VZDUCH_ZEME : m.druh === 1 ? VZDUCH_MARS : null
     if (o) {
-      u.uProp.value = this.vzduch = propustnost(o); u.uMol.value.fromArray(o.molekuly); u.uPra.value.fromArray(o.prach); u.uPoh.value.fromArray(o.pohlceni)
+      const t = propustnost(o), n = rozptyl(o, t, kvalita > 0); this.vzduch = [t, n.nasobny, n.obloha]
+      u.uProp.value = t; u.uNas.value = n.nasobny; u.uObl.value = n.obloha; u.uMol.value.fromArray(o.molekuly); u.uPra.value.fromArray(o.prach); u.uPoh.value.fromArray(o.pohlceni)
       u.uVys.value.set(o.hMolekul, o.hPrachu, o.hPohlceni, o.sirkaPohlceni); u.uStrop.value = o.strop; u.uG.value = o.g
     }
     this.nastavKvalitu(kvalita); this.postav(); this.sit.visible = true; this.nahrano = true
@@ -155,6 +156,9 @@ export class Planeta {
     this.odrazBarva.setRGB(b.r * m.albedo[0], b.g * m.albedo[1], b.b * m.albedo[2], T.LinearSRGBColorSpace).multiplyScalar(sila)
   }
 
+  /** osa rotace (severní pól) v osách scény; u Saturnu kolmice k prstencům */
+  osaRotace(v: T.Vector3): T.Vector3 { const e = this.osy.elements; return v.set(e[1], e[4], e[7]).normalize() }
+
   snimek(kam: T.PerspectiveCamera, cas: number) {
     if (!this.m) return
     const u = this.uniformy, k = this.v.copy(this.m.stred).normalize().multiplyScalar(-this.vzdal)
@@ -188,7 +192,7 @@ export class Planeta {
     const s = this.q.copy(this.m.slunce).normalize(), k = this.v.copy(this.m.stred).normalize().multiplyScalar(-this.vzdal).addScaledVector(kam, PARALAXA), b = k.dot(s)
     return b > 0 ? 1 : T.MathUtils.smoothstep(Math.sqrt(Math.max(0, k.lengthSq() - b * b)), 0.998, 1.012)
   }
-  private uklidMapy() { for (const t of this.mapy) t.dispose(); this.mapy = []; this.vzduch?.dispose(); this.vzduch = null }
+  private uklidMapy() { for (const t of this.mapy) t.dispose(); this.mapy = []; for (const t of this.vzduch) t.dispose(); this.vzduch = [] }
   znicit() { this.beh++; this.uklidMapy(); this.sum.dispose(); this.sit.geometry.dispose(); (this.sit.material as T.Material).dispose() }
 }
 

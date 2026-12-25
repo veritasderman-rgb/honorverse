@@ -14,8 +14,8 @@ export { povaha }
 export interface Usili { pokusu: number; zasahy: boolean; chyby: number; styly: boolean }
 export const USILI: Record<Obtiznost, Usili> = {
   lehka: { pokusu: 20, zasahy: true, chyby: 0.08, styly: false },
-  stredni: { pokusu: 36, zasahy: true, chyby: 0, styly: true },
-  tezka: { pokusu: 52, zasahy: true, chyby: 0, styly: true },
+  stredni: { pokusu: 39, zasahy: true, chyby: 0, styly: true },
+  tezka: { pokusu: 66, zasahy: true, chyby: 0, styly: true },
 }
 const VSECHNY_STYLY: Styl[] = [
   { tempo: 'utok', kridel: 1, odstup: 0.5 }, { tempo: 'sevrene', kridel: 2, odstup: 0.62 }, { tempo: 'cekat', kridel: 1, odstup: 0.8 },
@@ -60,7 +60,7 @@ function* uvazuj(stav: StavBitvy, strana: Strana, o: Volby): Generator<void, Roz
   const posledni = stav.kolo >= stav.maxKol, vahy = { ...VAHY, ...o.vahy }
   // jak se nejspíš zachová protivník: kdo dosud stál, bude stát, jinak půjde po svém nejlepším cíli
   const proti = strana === 'hrac' ? 'souper' : 'hrac'
-  const model = stojiNaMiste(stav, proti) ? p.cizi.map((s) => vychoziRozkaz(stav, s.id)) : doktrina(prehled(stav, proti, 'utocny', domnenky(stav, proti)), VSECHNY_STYLY[0])
+  const model = schovaniVzadu(stav, proti) ? p.cizi.map((s): Rozkaz => ({ ...vychoziRozkaz(stav, s.id), postoj: 'ustup', kam: { x: s.poloha[0], z: s.poloha[2], hladina: s.hladina } })) : stojiNaMiste(stav, proti) ? p.cizi.map((s) => vychoziRozkaz(stav, s.id)) : doktrina(prehled(stav, proti, 'utocny', domnenky(stav, proti)), VSECHNY_STYLY[0])
   mista(p, model)
   const start = plan
   plan = uprav(doktrina(p))
@@ -125,6 +125,13 @@ function sklon(p: Prehled, plan: Rozkaz[]): number {
     if (l.slabe > 1.3 && r.cil) { const c = p.cizi.find((x) => x.id === r.cil); if (c) v += (l.slabe - 1) * (1 - Math.min(zivych(c) / c.lode.length, c.moralka / 90)) }
   })
   return (v / plan.length) * 6
+}
+/** Mise: hráč se stáhl ke svému kraji a couvá. Nečekat, že vyrazí; jít za ním. */
+function schovaniVzadu(stav: StavBitvy, strana: Strana): boolean {
+  if (!stav.mise || stav.kolo < 2 || strana !== 'hrac') return false
+  let vzadu = 0, vse = 0
+  for (const s of stav.svazy) if (s.strana === 'hrac' && s.trida !== 'transporty' && vBoji(s, stav.kolo)) { const c = zivych(s) * cena(s); vse += c; if (s.poloha[2] > 520) vzadu += c }
+  return vse > 0 && vzadu > vse * 0.6
 }
 /** Pozoruje protivníka: když se od začátku bitvy skoro nehnul, bere ho jako stojící terč. */
 function stojiNaMiste(stav: StavBitvy, strana: Strana): boolean {

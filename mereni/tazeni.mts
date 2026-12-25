@@ -2,7 +2,7 @@
  * Vyvážení tažení: štáb odehraje příběh proti soupeři a před každou misí se ze stejného stavu zkusí i jiné způsoby hraní.
  *   npx esbuild mereni/tazeni.mts --bundle --platform=node --format=esm --outfile=/tmp/tazeni.mjs && node /tmp/tazeni.mjs [běhů=12] [mise=vse|zvoneni,majak] [kdo=stab,hromada,stat] [--obtiznost=stredni] [--od=1] [--kola] [--volby] [--stav=1|0.55]
  * --stav=1: do každé mise jde plná flotila, 0.55 = oslabená (jinak podle toho, jak tažení šlo)
- * kdo: stab = poradit(), dobry = pečlivější štáb, hromada = všichni na nejbližšího, stat = nikdo se nehne, beh = kdo má kam letět, letí naplno
+ * kdo: stab = poradit(), dobry = pečlivější štáb, hromada = všichni na nejbližšího, utek = všichni couvají ke kraji, stat = nikdo se nehne, beh = kdo má kam letět, letí naplno
  */
 import { novaMise, provedKolo, vBoji, vychoziRozkaz, zkontrolujZadani } from '../src/jadro'
 import { TRIDY, VYLEPSENI } from '../src/jadro/data'
@@ -43,6 +43,8 @@ const HRACI: Record<string, Hrac> = {
       return { ...z, postoj: 'utok', cil: c.id, kam: orizniKam(s, { x: s.poloha[0] + (c.poloha[0] - s.poloha[0]) * k, z: s.poloha[2] + (c.poloha[2] - s.poloha[2]) * k, hladina: s.hladina }, z.formace, null) }
     })
   },
+  /** všichni couvají do rohu u vlastního kraje */
+  utek: (b) => moji(b).map((s) => cesta(b, s) ?? { ...vychoziRozkaz(b, s.id), postoj: 'ustup', kam: orizniKam(s, { x: s.poloha[0], z: 720, hladina: s.hladina }, s.formace, null) }),
   beh: (b) => moji(b).map((s) => cesta(b, s) ?? vychoziRozkaz(b, s.id)),
 }
 function cesta(b: StavBitvy, s: Svaz): Rozkaz | null {

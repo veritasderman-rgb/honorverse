@@ -1,21 +1,24 @@
 import * as T from 'three'
 import { GLSL_BOD, GLSL_KONEC, GLSL_KVAT, GLSL_STIN, GLSL_SVETLO, SVETEL, type Sdilene } from '../sdilene'
+import { GLSL_TELESO } from '../fyzika/teplota'
+import { HLOUBKA_STINU } from '../svet/stiny'
 
 /**
  * Plovoucích čísel na instanci: iA poloha+měřítko, iQ natočení, iS poškození/žár/řez/semínko,
- * iT protažení/tah/dlaždic plechu/síla obrysu, iH místo posledního zásahu (v osách lodi) + jeho žár
+ * iT protažení/tah/dlaždic plechu/síla obrysu, iH místo posledního zásahu (v osách lodi) + jeho žár,
+ * iR lom: náklon roviny řezu (x, y normály), střed a poloviční tloušťka kusu podél ní; tloušťka 0 = celá loď
  */
-export const KROK_INSTANCE = 20
+export const KROK_INSTANCE = 24
 
 /** Společné posazení instance, používá ho i stínová mapa. */
 const GLSL_INSTANCE = /* glsl */ `
-attribute vec4 iA, iQ, iS, iT;
+attribute vec4 iA, iQ, iS, iT, iR;
 vec3 usad(vec3 p, out float rez){
   rez = 1.;
-  if(abs(iS.z) > .5){                       // rozlomený trup: vrcholy za řezem se přitisknou k němu
-    float zub = .03*sin(p.x*47.+iS.w*9.) + .035*sin(p.y*61.+iS.w*5.), c = zub + (iS.w-.5)*(abs(iS.z)>1.5?.10:.22), o = abs(iS.z)>1.5 ? .17 : 0.;
-    if(iS.z > 3.5){ float a=c-o, b=c+o+zub*.6; rez = min(p.z-a, b-p.z); p.z = clamp(p.z, a, b); }   // prostřední kus
-    else if(iS.z > 0.){ rez = c-o - p.z; p.z = min(p.z, c-o); } else { rez = p.z - c-o; p.z = max(p.z, c+o); }
+  if(iR.w > 0.){                            // kus mezi dvěma rovnoběžnými řezy: vrcholy za řezem se přitisknou k zubaté ploše lomu
+    vec3 n = vec3(iR.xy, sqrt(max(.2, 1.-dot(iR.xy,iR.xy))));
+    float h = dot(n,p) + .020*sin(p.x*47.+iS.w*9.) + .024*sin(p.y*61.+iS.w*5.) + .011*sin((p.x+p.y)*139.+iS.w*31.), a = iR.z-iR.w, b = iR.z+iR.w;
+    rez = min(h-a, b-h); if(h<a) p.z += (a-h)/n.z; else if(h>b) p.z -= (h-b)/n.z;
   }
   return p;
 }
@@ -28,6 +31,7 @@ export function materialLodi(sd: Sdilene, barva: number, sum: T.Texture, plechy:
   const defines: Record<string, string | number> = { SVETEL: SVETEL[q] }
   if (o.detail && q > 0) defines.DETAIL = 1
   if (o.detail && q > 1) defines.BOD_PIXEL = 1
+  if (q > 1) defines.SONDA = 1
   return new T.ShaderMaterial({
     defines,
     uniforms: {
@@ -68,9 +72,12 @@ varying vec3 vNl; flat varying vec4 vQ;
 #ifndef BOD_PIXEL
 varying vec3 vBl;
 #endif
-${GLSL_KVAT}${GLSL_SVETLO}${GLSL_STIN}
+${GLSL_KVAT}${GLSL_SVETLO}${GLSL_STIN}${GLSL_TELESO}
 #ifdef BOD_PIXEL
 ${GLSL_BOD}
+#endif
+#ifdef SONDA
+uniform samplerCube uSonda, uSondaE; uniform float uSondaS;
 #endif
 float ggx(float nh, float nv, float nl, float a){ float a2=a*a, d=nh*nh*(a2-1.)+1.; float k=a*.5; return a2/(3.1416*d*d)*.25/((nl*(1.-k)+k)*(nv*(1.-k)+k)); }
 void main(){
@@ -100,6 +107,10 @@ void main(){
   b *= (.82+.36*s.g)*mix(1.,ton*2.,.85);
   b *= 1. - .68*spal;
   float dr = clamp(mix(.60,.30,kov)+(.5-ton)*.55+(s.b-.5)*.22+spal*.3, .2, .92), a=dr*dr;
+  #ifdef SONDA
+  // ohyb plechu menší než bod obrazu se započítá do drsnosti: lesk pak nejiskří
+  { vec3 nx=dFdx(N), ny=dFdy(N); a=sqrt(min(1.,a*a+min(.20,.35*(dot(nx,nx)+dot(ny,ny))))); dr=sqrt(a); }
+  #endif
   vec3 F0=mix(vec3(.045),b*1.25,kov);
   float nv=max(dot(N,V),.04), nl=dot(N,uSlunce);
   vec3 H=normalize(V+uSlunce);
@@ -109,6 +120,12 @@ void main(){
   // okolí: hvězdy, odraz planety, odlesk oblohy v kovu
   vec3 R=reflect(-V,N), Fo=F0+(max(vec3(1.-dr),F0)-F0)*pow(1.-nv,5.);
   float rp=dot(R,uPlanSmer);
+  #ifdef SONDA
+  if(uSondaS>0.){ // skutečné okolí: co mají pod sebou, to na nich svítí; slabé vedlejší světlo drží čitelnost i ve stínu planety
+    float p=dot(N,uPlanSmer)*.5+.5; vec3 e=textureLod(uSondaE,N,0.).rgb*1.3, l=textureLod(uSonda,R,1.6+dr*5.).rgb*1.5;
+    c += (dif*(uNebe*(1.2+.4*N.y+2.2*nv)+max(e,uPlanBarva*p*p*.9)) + Fo*(uNebe*1.6+max(l,uPlanBarva*smoothstep(.1,1.,rp)*.8)))*ao*mix(ao,1.,.3);
+  } else
+  #endif
   c += (dif*okoli(N) + Fo*(uNebe*1.6+uPlanBarva*(smoothstep(.1,1.,rp)*.9+2.2*smoothstep(.82,.97,rp))))*ao*ao;
   #ifdef BOD_PIXEL
   for(int i=0;i<SVETEL;i++){ vec3 d=uSv[i].xyz-vW; float l=length(d)+1e-3, u=utlum(d,uSv[i].w); if(u<.002) continue; d/=l; float n=max(dot(N,d),0.); vec3 h=normalize(V+d);
@@ -135,8 +152,11 @@ void main(){
   float nitro = (1.-smoothstep(.001,.006,vS.z)), lomu = 1.-smoothstep(.004,.045,vS.z), zebra = smoothstep(.72,.97,abs(sin(vL.x*64.)*sin(vL.y*58.+1.)));
   c *= 1.-.86*nitro;
   float zhave = mix(lomu*(.25+.9*smoothstep(.35,.7,s.r)), zebra*.35+smoothstep(.62,.80,s.r)*.5, nitro) + (1.-smoothstep(.0,.045,abs(s.b-.52)))*smoothstep(.35,.9,pos)*.5;
-  float tep=min(vS.y,1.2); c += mix(vec3(1.5,.16,.02),vec3(2.7,.80,.18),tep)*(.35+s.g)*zhave*tep;
-  vec3 dz=vL-vH.xyz; float zh=vH.w*exp(-dot(dz,dz)*(55.+130.*s.g)); c += (vec3(3.,.55,.06)*zh + vec3(2.6,1.9,1.1)*zh*zh*zh)*(.5+s.r);
+  // barva z teploty: tep 1 = 2500 K, tenké hrany a žebra chladnou dřív než masivní okraj
+  float tep=min(vS.y,1.5); c += zar(700.+tep*1800.*(.72+.28*s.g)*(.75+.25*clamp(zhave,0.,1.)))*zhave*min(1.,tep*3.);
+  // přetržené kabely: krátké modrobílé oblouky v čerstvém lomu a v čerstvé díře po zásahu
+  { vec3 dr=vL-vH.xyz; float kde=max(nitro*step(.02,vS.y)*min(1.,tep*2.5), vH.w*(1.-smoothstep(.002,.006,dot(dr,dr)))*.8); if(kde>.05){ vec3 q=floor(vL*70.); float j=fract(sin(dot(q,vec3(12.99,78.23,37.72))+floor(uCas*17.+q.z*.37)*4.17)*43758.5); c+=vec3(1.6,2.6,5.)*smoothstep(.972,.995,j)*kde*2.2; } }
+  vec3 dz=vL-vH.xyz; float zh=vH.w*exp(-dot(dz,dz)*(55.+130.*s.g)); c += zar(700.+2300.*min(1.1,zh))*min(1.,zh*4.)*(.5+s.r);
   gl_FragColor = vec4(c, 1.);
   ${GLSL_KONEC}
 }`,
@@ -156,9 +176,10 @@ export function materialDucha(sd: Sdilene): T.ShaderMaterial {
 /** Vykreslení do stínové mapy. */
 export function materialStinu(): T.ShaderMaterial {
   return new T.ShaderMaterial({
-    side: T.DoubleSide, colorWrite: false,
+    side: T.DoubleSide,
     vertexShader: `${GLSL_KVAT}${GLSL_INSTANCE} void main(){ float r; vec3 p=usad(position,r); p.z*=iT.x; gl_Position=projectionMatrix*viewMatrix*vec4(otoc(iQ,p*iA.w)+iA.xyz,1.); }`,
-    fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }',
+    // hloubka v jednotkách scény: podle ní se počítá šířka polostínu
+    fragmentShader: `void main(){ gl_FragColor=vec4(gl_FragCoord.z*${HLOUBKA_STINU}.); }`,
   })
 }
 
@@ -190,7 +211,7 @@ export class Davka {
     this.pripoj()
   }
   private pripoj() {
-    ['iA', 'iQ', 'iS', 'iT', 'iH'].forEach((k, i) => this.geo.setAttribute(k, new T.InterleavedBufferAttribute(this.buf, 4, i * 4)))
+    ['iA', 'iQ', 'iS', 'iT', 'iH', 'iR'].forEach((k, i) => this.geo.setAttribute(k, new T.InterleavedBufferAttribute(this.buf, 4, i * 4)))
   }
   zacni() { this.pocet = 0 }
   /** Vrátí index do `data`, kam zapsat KROK_INSTANCE čísel. */

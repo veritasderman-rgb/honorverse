@@ -3,9 +3,12 @@ import * as T from 'three'
 import type { Misto, StavBitvy, Udalost, ZaznamKola } from '../jadro/typy'
 import { kdeOdKamery } from '../zvuk/mix'
 import { Boj, KONEC_PEVNOSTI } from './boj/boj'
+import { Fyzika } from './fyzika/fyzika'
+import { Castice, PROUDU } from './fyzika/castice'
 import { Cary } from './boj/cary'
 import { Flotila } from './lode/flotila'
 import { Modely } from './lode/modely'
+import { EFEKTY } from './efekty'
 import { flotilaMenu } from './menuflotila'
 import { vytvorPlan } from './plan'
 import { Popisky } from './plan/popisky'
@@ -15,7 +18,9 @@ import { platovaTextura, sumovaTextura, vytvorSdilene } from './sdilene'
 import type { Jeviste, PlanVrstva, Scena, UdalostSceny } from './smlouva'
 import { Asteroidy } from './svet/asteroidy'
 import { Obloha } from './svet/obloha'
+import { Objem } from './svet/objem'
 import { Opar } from './svet/opar'
+import { Sonda } from './svet/sonda'
 import { Stiny } from './svet/stiny'
 import { smerSlunce, ZADANI } from './svet/planeta'
 import { Stanice3D } from './svet/stanice'
@@ -27,7 +32,7 @@ type Kval = 0 | 1 | 2
 const NAZVY = ['nízká', 'střední', 'vysoká']
 /** Barevná korekce podle místa: odstín stínů, odstín světel. Stíny studené, světla teplá, vždy jen náznakem. */
 const KOREKCE: Record<Misto, [number[], number[]]> = {
-  zeme: [[0.92, 0.98, 1.12], [1.05, 1.0, 0.94]], mars: [[0.96, 0.96, 1.08], [1.08, 0.99, 0.88]],
+  zeme: [[0.95, 0.99, 1.07], [1.03, 1.0, 0.95]], mars: [[0.96, 0.96, 1.08], [1.08, 0.99, 0.88]],
   jupiter: [[0.94, 0.97, 1.08], [1.07, 1.0, 0.89]], saturn: [[0.92, 0.98, 1.09], [1.06, 1.01, 0.9]],
 }
 
@@ -57,13 +62,15 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
 
   const scena = new T.Scene(), kamera = new T.PerspectiveCamera(45, 1, 2, 24000)
   kamera.position.set(420, 620, 1350); kamera.lookAt(0, 0, 0)
-  const sd = vytvorSdilene(), sum = sumovaTextura(), modely = new Modely(), post = new Post(renderer)
+  const sd = vytvorSdilene(), sum = sumovaTextura(), modely = new Modely(), post = new Post(renderer, sd)
   const plechy = { hrac: { value: platovaTextura() as T.Texture }, souper: { value: platovaTextura() as T.Texture } }, stiny = new Stiny(renderer, sd)
   const zare = new Cary(sd), fl = new Flotila(sd, modely, sum, plechy, zare, stiny, kvalita), stanice = new Stanice3D(sd, sum, plechy.hrac, modely, stiny, kvalita)
   // obloha má vlastní barvu slunce, aby síla světla na trupech neměnila planetu
   const obloha = new Obloha(renderer, { ...sd, uSlunceBarva: { value: new T.Color() } }, kvalita), asteroidy = new Asteroidy(sd, sum, modely, stiny, kvalita), opar = new Opar(sd, sum, kvalita)
+  // objemové mraky a krychle okolí: jen kvalita 2, vypnout jdou v efekty.ts
+  const objem = new Objem(sd, obloha.stin), sonda = new Sonda(renderer, sd, obloha.nebe, obloha.planeta.sit, [obloha.uN.uInvP, obloha.planeta.uniformy.uInvP as { value: T.Matrix4 }]); post.objem = objem
   const prach = new Prach(sd, kvalita), pruchod = new Pruchod(sd, sum, plechy.hrac, modely, stiny, kvalita)
-  const boj = new Boj(sd, fl, stanice, sum, kvalita), rezie = new Rezie(fl, stanice, sd.uSlunce.value), prulet = new Prulet(fl), zabery = new Zabery(fl, boj, obloha)
+  const fyzika = new Fyzika(sd, fl, stanice, asteroidy, kvalita), boj = new Boj(sd, fl, stanice, sum, kvalita, fyzika), rezie = new Rezie(fl, stanice, sd.uSlunce.value), prulet = new Prulet(fl), zabery = new Zabery(fl, boj, obloha)
   stanice.obaly = boj.obaly; boj.onPruchod = (x) => pruchod.zableskni(x); rezie.pruchod = pruchod
   // světla jen pro běžné materiály plánovací vrstvy
   const slunce = new T.DirectionalLight(0xffffff, 2), nebe = new T.HemisphereLight(0x8fb4d8, 0x20140c, 0.8)
@@ -103,10 +110,18 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     sekceVeScene: (id) => stanice.sekceVeScene(id), pruchod: () => pruchod.zona && { ...pruchod.zona, kruh: pruchod.kruh },
     kvalita,
   }
-  velikost()
+  /** Částice na grafice jen v nejvyšší kvalitě a jen když umí kreslit do plovoucích textur. */
+  let castice: Castice | null = null
+  function nastavCastice() {
+    if (kvalita === 2 && !castice && Castice.umi(renderer)) { castice = new Castice(sd, sum); boj.skupina.add(castice.sit) }
+    if (kvalita < 2 && castice) { castice.znicit(); castice = null }
+    boj.castice = post.vrstva = castice
+    const c = castice; fl.proudy = c && { zacni() { c.nProudu = 0 }, pridej(x, y, z, dx, dy, dz, sila, dosah) { if (c.nProudu >= PROUDU) return; c.proudy[c.nProudu].set(x, y, z, sila); c.proudyS[c.nProudu++].set(dx, dy, dz, dosah) } }
+  }
+  nastavCastice(); velikost()
   const plan: PlanVrstva = vytvorPlan(jeviste), popisky = new Popisky(kontejner, fl)
 
-  function nastavKvalitu(q: Kval) { kvalita = q; jeviste.kvalita = q; boj.nastavKvalitu(q); fl.nastavKvalitu(q); stanice.nastavKvalitu(q); pruchod.nastavKvalitu(q); prach.nastavKvalitu(q, obloha.misto); asteroidy.nastavKvalitu(q); opar.nastavKvalitu(q); obloha.nastavKvalitu(q); velikost() }
+  function nastavKvalitu(q: Kval) { kvalita = q; jeviste.kvalita = q; boj.nastavKvalitu(q); fyzika.nastavKvalitu(q); fl.nastavKvalitu(q); stanice.nastavKvalitu(q); pruchod.nastavKvalitu(q); prach.nastavKvalitu(q, obloha.misto); asteroidy.nastavKvalitu(q); opar.nastavKvalitu(q); obloha.nastavKvalitu(q); nastavCastice(); velikost() }
   // měření: okna po 2 s, ubírá rychle, přidává nejvýš jednou
   let fps = 60, okno = 0, oknoSnimku = 0, spatne = 0, dobre = 0, pridano = false, rozjezd = 3, predUbranim = 0, strop30 = false
   function hlidej(dt: number) {
@@ -149,14 +164,14 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
       const dt = Math.min(KROK, od - t); t += dt; const ted = cas - (od - t)
       for (; i < z.udalosti.length && z.udalosti[i].t <= t - 1e-6; i++) {
         const u = z.udalosti[i], s = 'svaz' in u ? fl.podle.get(u.svaz) : undefined
-        if (u.typ === 'ztrata' && s) { if (u.lod < s.n) fl.znic(s, u.lod, ted, s.trida !== 'stihaci') }
+        if (u.typ === 'ztrata' && s) { boj.ztrataTise(s, u.lod, u.t, ted) }
         else if (u.typ === 'odlet' && s) fl.odlet(s, true)
         else if (u.typ === 'posily' && s) { s.vidCil = 1; s.vid = 1 }
         else if (u.typ === 'stanice') stanice.nastavDrzitele(u.drzi)
         else if (u.typ === 'kousek') boj.udalost(u, u.t, ted)
         else if (u.typ === 'sekce') { const jadro = stanice.pevnost && stanice.druhSekce(u.sekce) === 'jadro'; stanice.znicSekci(u.sekce, 0); if (jadro || !stanice.zije) stanice.rozpadni(Math.max(0, od - u.t - KONEC_PEVNOSTI)) }
       }
-      fl.krok(dt, t, ted)
+      fl.krok(dt, t, ted); fyzika.krok(ted, dt)
     }
     return i
   }
@@ -230,11 +245,13 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     const vyska = renderer.domElement.height
     sd.uPx.value = (2 * Math.tan((kamera.fov * Math.PI) / 360)) / vyska
     osvetli()
-    boj.oko.copy(kamera.position); boj.krok(cas, dts); pruchod.snimek(kamera, dts, cas); obloha.snimek(kamera, cas, px); obloha.planeta.vybuchy(kamera, boj.nejsilnejsi()); prach.snimek(kamera, vyska, !(zaberBezi && zabery.druh === 'mapa')); stanice.snimek(kamera, dts, cas, boj.zablesky)
+    boj.oko.copy(kamera.position); fyzika.krok(cas, dts); boj.krok(cas, dts); pruchod.snimek(kamera, dts, cas); obloha.snimek(kamera, cas, px); obloha.planeta.vybuchy(kamera, boj.nejsilnejsi()); prach.snimek(kamera, vyska, !(zaberBezi && zabery.druh === 'mapa')); stanice.snimek(kamera, dts, cas, boj.zablesky)
     if (stiny.zapnuto && kresli) { const d = ohnisko(); stiny.zamer(bod.copy(kamera.position).addScaledVector(smerK, d * 0.92), Math.min(860, Math.max(100, d * 0.62))) }
     fl.vykresli(kamera, vyska, cas, kvalita)
     if (ztraceno || !kresli) return void (pr && pr.t >= pr.konec - 1e-6 && dohraj(false))
     renderer.info.reset(); snimku++
+    opar.sit.visible = opar.jsou && !(kvalita === 2 && EFEKTY.objem); objem.zapnuto = !(zaberBezi && zabery.druh === 'mapa')
+    if (kvalita === 2) sonda.snimek(); else sd.uSondaS.value = 0
     stiny.vykresli(); nastavOptiku()
     if (primo) { renderer.setRenderTarget(null); renderer.render(scena, kamera) } else post.vykresli(scena, kamera, snimku, dt)
     // až po vykreslení, aby konec kola neviděl nedokreslený stav
@@ -269,7 +286,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     const t = obloha.tema
     sd.uSlunce.value.copy(t.slunce).normalize()
     // teplejší a silnější, než je na obloze: kontrast dělá prostor
-    sd.uSlunceBarva.value.setHex(t.barvaSlunce).multiplyScalar(4.1); sd.uSlunceBarva.value.g *= 0.93; sd.uSlunceBarva.value.b *= 0.80
+    sd.uSlunceBarva.value.setHex(t.barvaSlunce).multiplyScalar(4.1); sd.uSlunceBarva.value.g *= 0.96; sd.uSlunceBarva.value.b *= 0.90
     obloha.planeta.propousti(barvaPruchodu); sd.uSlunceBarva.value.multiply(barvaPruchodu)
     const tma = 1 - barvaPruchodu.r
     // skutečný odraz osvětlené části planety; dolní mez drží stinnou stranu trupů čitelnou
@@ -293,9 +310,6 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     const o = post.optika, k = KOREKCE[obloha.misto] ?? KOREKCE.zeme
     o.stiny.setRGB(k[0][0], k[0][1], k[0][2]); o.svetla.setRGB(k[1][0], k[1][1], k[1][2])
     if (kvalita < 2) return
-    const s = sd.uSlunce.value, pred = smerK.copy(s).dot(kamera.getWorldDirection(bod))
-    bod.copy(kamera.position).addScaledVector(s, 1000).project(kamera); o.slunce.set(bod.x * 0.5 + 0.5, bod.y * 0.5 + 0.5)
-    o.paprsky = pred > 0 ? 0.85 * obloha.slunceVidet * (1 - T.MathUtils.smoothstep(Math.max(Math.abs(bod.x), Math.abs(bod.y)), 0.95, 1.35)) : 0
     const f = 2 * Math.tan((kamera.fov * Math.PI) / 360)
     for (let i = 0; i < 3; i++) {
       const w = boj.vlny[boj.vlny.length - 1 - i], v = o.vlny[i]; v.w = 0
@@ -306,6 +320,9 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
       v.set(bod.x * 0.5 + 0.5, bod.y * 0.5 + 0.5, R, 0.030 * w.sila * Math.pow(1 - u, 1.3) * Math.min(1, R * 5))
     }
     if (zaberBezi) o.ostrost.set(zabery.vzdalenost, zabery.vzdalenost * 0.55, zabery.hloubka); else o.ostrost.set(rezie.vzdalenost, rezie.vzdalenost * 0.4, pr?.film ? rezie.hloubka : 0)
+    // ve tmě (stín planety, příběhové záběry) se oko otevře víc
+    o.oko.set(0.5, 1.45 + (1 - barvaPruchodu.r) * 0.6 + (zaberBezi ? 0.5 : 0))
+    o.pohyb.set(pr?.film || zaberBezi ? 0.8 : 0, Math.max(5, zaberBezi ? zabery.vzdalenost : rezie.vzdalenost))
   }
 
   // ---- menu ----
@@ -318,17 +335,21 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
 
   // ---- ztráta kontextu ----
   platno.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ztraceno = true })
-  platno.addEventListener('webglcontextrestored', () => { ztraceno = false; velikost(); void obloha.nastav(obloha.misto, kvalita) })
+  platno.addEventListener('webglcontextrestored', () => { ztraceno = false; velikost(); objem.ztraceno(); sonda.znovu(); void obloha.nastav(obloha.misto, kvalita) })
 
   async function postav(st: StavBitvy, muj: number, postup?: (p: number) => void, uprava?: Parameters<Obloha['nastav']>[2]) {
-    boj.smaz(true); slunceStav = null
+    boj.smaz(true); fyzika.smaz(); slunceStav = null
     const svet = Promise.all([obloha.nastav(st.misto, kvalita, uprava), pruchod.nastav(st), asteroidy.nastav(st.pole, kvalita)])
     prach.nastav(st.misto)
     const zadna = st.stanice.sekce.length === 0 || st.stanice.rezim === 'zadna'
     stanice.viditelna(!zadna); opar.nastav(st.pole, kvalita, true)
+    void svet.then(() => { if (muj === beh) { obloha.planeta.osaRotace(objem.rovina); objem.nastav(st.pole, st.misto); prach.nastav(st.misto, objem.rovina); sonda.znovu() } })
     let a = 0, b = 0; const hlas = () => { if (muj === beh) postup?.(0.8 * a + 0.2 * b) }
     await Promise.all([fl.zaloz(st, (p) => { a = p; hlas() }), Promise.all([svet, zadna ? null : stanice.nastav(st)]).then(() => { b = 1; hlas() })])
-    if (muj === beh) { slunceStav = st; postup?.(1) }
+    if (muj !== beh) return
+    const te = obloha.tema; fyzika.misto(st.misto, te.stred); boj.ovzdusi = st.misto === 'zeme' || st.misto === 'mars' ? { stred: te.stred, polomer: te.polomer } : null
+    await fyzika.priprav(); if (muj !== beh) return
+    slunceStav = st; postup?.(1)
   }
 
   zadost = requestAnimationFrame(smycka)
@@ -357,7 +378,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
         rychlost = o.rychlost; plan.ukazat(null); konecDoznivani(); konecZaberu()
         boj.smaz(false); fl.nactiZaznam(z, cas); stanice.srovnej(z.pred, false)
         for (const s of z.po.stanice.sekce) if (s.trup > 0) stanice.cilSekce(s.id, s.trup / s.max)
-        boj.ulomky.uklid((j) => fl.zivy[j] === 1)
+        boj.ulomky.uklid((j) => fl.zivy[j] === 1); fyzika.zacatekKola(`${z.pred.seed}|${z.kolo}`, cas, boj.ulomky)
         boj.cile.clear(); for (const x of z.rozkazy) if (x.cil) boj.cile.set(x.svaz, x.cil)
         const od = Math.max(0, Math.min(z.delka - 0.5, o.od ?? 0)), konec = Math.min(z.delka, Math.max(od + 0.5, o.do ?? z.delka)), i = od > 0 ? pretoc(z, od) : 0
         // výsek kola („přehrát tu chvíli“) končí přesně, dohra patří jen k celému kolu
@@ -409,10 +430,10 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     mereni: () => ({ fps: Math.round(fps), volani: renderer.info.render.calls, trojuhelniky: renderer.info.render.triangles, kvalita: `${NAZVY[kvalita]} · ${Math.round(px * 100)} %` }),
     znicit() {
       zije = false; cancelAnimationFrame(zadost); ro.disconnect(); if (pr) dohraj(true)
-      plan.znicit(); popisky.znicit(); boj.znicit(); fl.znicit(); zare.znicit(); stanice.znicit(); pruchod.znicit(); prach.znicit(); asteroidy.znicit(); obloha.znicit(); post.znicit(); opar.znicit(); stiny.znicit(); plechy.hrac.value.dispose(); plechy.souper.value.dispose(); sum.dispose(); renderer.dispose(); platno.remove()
+      plan.znicit(); popisky.znicit(); boj.znicit(); castice?.znicit(); fl.znicit(); zare.znicit(); stanice.znicit(); pruchod.znicit(); prach.znicit(); asteroidy.znicit(); obloha.znicit(); post.znicit(); opar.znicit(); objem.znicit(); sonda.znicit(); stiny.znicit(); plechy.hrac.value.dispose(); plechy.souper.value.dispose(); sum.dispose(); renderer.dispose(); platno.remove()
     },
   }
   // háčky pro zkušební stránku
-  Object.assign(api, { zkouska: { zabery, pruchod, fl, boj, post, sd, stiny, rezie, prulet, kamera, obloha, stanice, renderer, posluchaci, snimek, zastav: () => { zije = false; cancelAnimationFrame(zadost) }, cas: () => cas, prehravani: () => pr } })
+  Object.assign(api, { zkouska: { zabery, fyzika, pruchod, fl, boj, post, sd, stiny, rezie, prulet, kamera, obloha, stanice, objem, sonda, renderer, posluchaci, snimek, zastav: () => { zije = false; cancelAnimationFrame(zadost) }, cas: () => cas, prehravani: () => pr } })
   return api
 }

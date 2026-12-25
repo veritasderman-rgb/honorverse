@@ -71,7 +71,7 @@ export class Zabery {
     if (this.druh === 'vyhra' || this.druh === 'prohra') {
       for (const s of this.fl.svazy) if (/9\d$/.test(s.id)) for (let i = 0; i < s.n; i++) {
         this.fl.znic(s, i, cas, true, true)
-        for (const w of this.fl.vraky.slice(-3)) if (w.svaz === s && w.lod === i) { w.t0 = cas - (this.druh === 'prohra' ? 70 : 260); w.tocivost *= 0.35 }
+        for (const w of this.fl.vraky.slice(-3)) if (w.svaz === s && w.lod === i) { w.t0 = cas - (this.druh === 'prohra' ? 70 : 260); this.fl.zklidni(w, 0.35) }
       }
       const c = new T.Color(0.045, 0.05, 0.058)
       for (let i = 0; i < 420; i++) { this.bod(20 + Math.random() * 330, (Math.random() - 0.5) * 300, (Math.random() - 0.5) * 130, P); this.boj.ulomky.pridej(-1, P, V.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5), 0.06 + Math.random() ** 5 * 0.95, cas - 30, c.r, c.g, c.b, 0) }

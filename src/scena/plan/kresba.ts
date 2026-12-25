@@ -175,7 +175,7 @@ void main() {
   if (dosah.z > 0.0) {
     float d = length(vM - dosah.xy) / dosah.z;
     float uv = 1.0 - smoothstep(0.985, 1.0, d);
-    a += uv * (0.060 + 0.10 * d * d * d + cara * 0.10);
+    a += uv * (0.035 + 0.09 * d * d * d + cara * 0.08);
     c = mix(c, barvaDosahu, uv * 0.8);
   }
   if (a < 0.003) discard;

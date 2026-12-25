@@ -5,7 +5,7 @@ import { DELKA_KOLA, FORMACE, HODNOSTI, JMENA_HLADIN, KOUSKY, POSTOJE, TRIDY, VE
 import type { Formace, Hladina as CisloHladiny, Odhad, Postoj, Rozkaz, StavBitvy, Svaz, Zasah } from '../jadro/typy'
 import { Cil, Film, Hladina, IkonaFormace, IkonaPostoje, IkonaTridy, IkonaZasahu, Nabidka, Preskocit, Sipka, Stab, Velitelska, Zpet } from './ikony'
 import { hlaska, jmeno, lodi, ODKRYTY, SMER, stred, vetaOdhadu, zeZaznamu, zivych, type Hlaska } from './pomoc'
-import { coKdyby, jineHladiny, kdoTrefi, stredOdhadu, type Utocnik } from '../scena/plan/predpoved'
+import { coKdyby, jineHladiny, kdoTrefi, naSekci, stredOdhadu, type Utocnik } from '../scena/plan/predpoved'
 import { NastaveniZvuku, Okno } from './zaklad'
 import { osloveni, postava } from './data'
 import { Portret, Prymky } from './lide'
@@ -173,12 +173,13 @@ function useVyhled(hra: Hra, id: string | null) {
   return v && v.klic === s.odhady ? v : null
 }
 /** Dvojice čísel pod tlačítkem: ztráty a zásahy, barva říká, jestli lepší než teď. */
-function Dopad({ o, ted, tady }: { o: Odhad | undefined; ted: Odhad | undefined; tady?: boolean }) {
+function Dopad({ b, o, ted, tady }: { b: StavBitvy; o: Odhad | undefined; ted: Odhad | undefined; tady?: boolean }) {
   if (!ted) return null
   const x = tady ? ted : o
   if (!x) return <span class="dopad" aria-hidden="true">&nbsp;</span>
   const z = stredOdhadu(x.ztratim), n = stredOdhadu(x.znicim), z0 = stredOdhadu(ted.ztratim), n0 = stredOdhadu(ted.znicim)
-  return <span class="dopad" aria-label={`Ztratíš ${z}, zničíš ${n}.`}><i class={z < z0 ? 'lep' : z > z0 ? 'hor' : ''}>−{z}</i><i class={n > n0 ? 'lep' : n < n0 ? 'hor' : ''}>+{n}</i></span>
+  const sekce = naSekci(b, x), stejne = sekce === naSekci(b, ted) // ◆ = trup pevnosti, s loděmi se neporovnává
+  return <span class="dopad" aria-label={`Ztratíš ${z}, ${sekce ? 'z trupu ubereš' : 'zničíš'} ${n}.`}><i class={z < z0 ? 'lep' : z > z0 ? 'hor' : ''}>−{z}</i><i class={!stejne ? '' : n > n0 ? 'lep' : n < n0 ? 'hor' : ''}>{sekce ? '◆' : '+'}{n}</i></span>
 }
 
 /** Klávesy plánování: rozkaz vybranému svazu bez myši. */
@@ -270,7 +271,7 @@ export function Rozkazy({ hra }: { hra: Hra }) {
         <div class="skupina formace" data-pr="formace" role="group" aria-label="Formace">
           {(Object.keys(FORMACE) as Formace[]).map(f => (
             <button class="prik" aria-pressed={r.formace === f} data-popis={`${FORMACE[f].jmeno}. ${FORMACE[f].popis} (R)`} onClick={() => hra.akce.formace(id, f)}>
-              <IkonaFormace f={f} /><small>{FORMACE[f].jmeno}</small><Dopad ted={ted} o={vyhled?.formace[f]} tady={r.formace === f} />
+              <IkonaFormace f={f} /><small>{FORMACE[f].jmeno}</small><Dopad b={b} ted={ted} o={vyhled?.formace[f]} tady={r.formace === f} />
             </button>
           ))}
         </div>
@@ -278,7 +279,7 @@ export function Rozkazy({ hra }: { hra: Hra }) {
           {[...HLADINY].reverse().map(h => (
             <button class="prik" aria-pressed={hl === h} onClick={() => { if (r.postoj === 'kryt') hra.akce.postoj(id, 'drzet'); hra.akce.hladina(id, h) }}
               data-popis={h === 0 ? 'Střední hladina (E, Q).' : `${JMENA_HLADIN[h]}. Na svaz v jiné hladině míříš do slabé strany (${h > 0 ? 'E' : 'Q'}).`}>
-              <Hladina h={h} /><small>{JMENA_HLADIN[h]}</small><Dopad ted={ted} o={vyhled?.hladiny[h]} tady={hl === h} />
+              <Hladina h={h} /><small>{JMENA_HLADIN[h]}</small><Dopad b={b} ted={ted} o={vyhled?.hladiny[h]} tady={hl === h} />
             </button>
           ))}
         </div>

@@ -1,5 +1,6 @@
 /** Mistrovské kousky velitelů: osm efektů, každý s vlastním tvarem, pohybem a barvou. Trvají do konce kola. */
 import * as T from 'three'
+import { nahoda } from '../fyzika/nahoda'
 import type { Kousek } from '../../jadro/typy'
 import type { Flotila, SvazScena } from '../lode/flotila'
 import { KOUSEK_BARVA } from '../znaky'
@@ -8,7 +9,7 @@ import { LOV, NAVNADA, OPRAVA, PRULET, RUSENI, SLIB, ZED } from './obaly'
 import { DISK, HVEZDA, JISKRA, ZARE } from './zablesky'
 
 const a = new T.Vector3(), b = new T.Vector3(), d = new T.Vector3()
-const nahSmer = (v: T.Vector3) => { const u = Math.random() * 6.283, y = Math.random() * 2 - 1, q = Math.sqrt(1 - y * y); return v.set(Math.cos(u) * q, y, Math.sin(u) * q) }
+const nahSmer = (v: T.Vector3) => { const u = nahoda() * 6.283, y = nahoda() * 2 - 1, q = Math.sqrt(1 - y * y); return v.set(Math.cos(u) * q, y, Math.sin(u) * q) }
 interface Bezi { druh: Kousek; s: SvazScena; cil: SvazScena | null; t0: number; do_: number; dalsi: number }
 
 export class Kousky {
@@ -39,7 +40,7 @@ export class Kousky {
         for (let i = 0; i < s.n; i += krok) {
           const j = s.start + i; if (!this.fl.zivy[j]) continue
           this.fl.poloha(j, a)
-          for (let k = 0; k < 4; k++) { nahSmer(d); const q = s.delka * 2.2; z.pridej(a.x + d.x * q, a.y + d.y * q, a.z + d.z * q, cas + Math.random() * 0.15, 0.75, 0.25, 1.4, JISKRA, B.r, B.g, B.b, 1.6, -d.x * q * 1.9, -d.y * q * 1.9, -d.z * q * 1.9) }
+          for (let k = 0; k < 4; k++) { nahSmer(d); const q = s.delka * 2.2; z.pridej(a.x + d.x * q, a.y + d.y * q, a.z + d.z * q, cas + nahoda() * 0.15, 0.75, 0.25, 1.4, JISKRA, B.r, B.g, B.b, 1.6, -d.x * q * 1.9, -d.y * q * 1.9, -d.z * q * 1.9) }
           z.pridej(a.x, a.y, a.z, cas + 0.25, 0.7, s.delka * 1.1, s.delka * 0.3, ZARE, 1, 0.95, 0.8, 1.3)
         }
         break
@@ -59,7 +60,7 @@ export class Kousky {
         for (const x of this.fl.svazy) if (x.strana === s.strana && x !== s && x.vid > 0.5 && x.zivych > 0) {
           const kdy = cas + 0.15 + x.poloha.distanceTo(p) / 520
           boj.obaly.pridej({ druh: SLIB, p: x.poloha, osa: x.celo, r: () => x.polomer * 1.1 + 10, t0: kdy, konec: kdy + 2.4, mizi: 1.6, barva: B, sila: 0.9 })
-          boj.za(kdy, () => { x.zlato = 1; const n = Math.ceil(Math.min(18, x.n) * kv); for (let i = 0; i < n; i++) { const j = this.fl.vyber(x, undefined, 1); if (j < 0) return; this.fl.poloha(j, a); z.pridej(a.x, a.y, a.z, kdy + Math.random() * 0.5, 0.8, x.delka * 0.4, x.delka * 1.8, HVEZDA, B.r, B.g, B.b, 1) } })
+          boj.za(kdy, () => { x.zlato = 1; const n = Math.ceil(Math.min(18, x.n) * kv); for (let i = 0; i < n; i++) { const j = this.fl.vyber(x, undefined, 1); if (j < 0) return; this.fl.poloha(j, a); z.pridej(a.x, a.y, a.z, kdy + nahoda() * 0.5, 0.8, x.delka * 0.4, x.delka * 1.8, HVEZDA, B.r, B.g, B.b, 1) } })
         }
         s.zlato = 1
       }
@@ -84,8 +85,8 @@ export class Kousky {
         const j = this.fl.vyber(s, undefined, 1); if (j < 0) continue
         this.fl.poloha(j, a); nahSmer(d); a.addScaledVector(d, s.delka * 0.2)
         z.pridej(a.x, a.y, a.z, cas, 0.35, s.delka * 0.05, s.delka * 0.32, ZARE, 0.6, 1, 0.75, 1.2)
-        for (let n = 0; n < 4; n++) { nahSmer(d).multiplyScalar(s.delka * 0.9); z.pridej(a.x, a.y, a.z, cas, 0.5 + Math.random() * 0.4, 0.1, 0.09, JISKRA, 0.55, 1, 0.7, 1.4, d.x, d.y, d.z) }
-        if (Math.random() < 0.35) { const i = this.fl.vyber(s, undefined, 1); if (i >= 0) boj.strely.pridej(a, this.fl.poloha(i, b), cas, 1.1, 0.3, boj.zelena, 0.8, 1, 5) }
+        for (let n = 0; n < 4; n++) { nahSmer(d).multiplyScalar(s.delka * 0.9); z.pridej(a.x, a.y, a.z, cas, 0.5 + nahoda() * 0.4, 0.1, 0.09, JISKRA, 0.55, 1, 0.7, 1.4, d.x, d.y, d.z) }
+        if (nahoda() < 0.35) { const i = this.fl.vyber(s, undefined, 1); if (i >= 0) boj.strely.pridej(a, this.fl.poloha(i, b), cas, 1.1, 0.3, boj.zelena, 0.8, 1, 5) }
       } else if (k.druh === 'lov' && k.cil && k.cil !== s && k.cil.zivych > 0) {
         // značkovací paprsky lovců drží cíl
         k.dalsi = cas + 0.5
@@ -93,7 +94,7 @@ export class Kousky {
       } else if (k.druh === 'ruseni') {
         k.dalsi = cas + 1.3; z.pridej(s.poloha.x, s.poloha.y, s.poloha.z, cas, 1.9, 20, Math.max(230, s.polomer * 1.8), DISK, 0.45, 0.38, 0.9, 0.22, 0, 1, 0)
       } else if (k.druh === 'navnada') {
-        k.dalsi = cas + 0.22; nahSmer(d); a.copy(s.poloha).addScaledVector(d, s.polomer * (1 + Math.random() * 0.7))
+        k.dalsi = cas + 0.22; nahSmer(d); a.copy(s.poloha).addScaledVector(d, s.polomer * (1 + nahoda() * 0.7))
         z.pridej(a.x, a.y, a.z, cas, 0.6, 3, s.delka * 1.1 + 4, HVEZDA, 1, 0.35, 0.8, 1.1)
       }
     }

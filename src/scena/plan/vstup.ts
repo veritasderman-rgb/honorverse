@@ -15,6 +15,8 @@ export interface Gesta {
   natoc(uhel: number): void
   pribliz(krat: number, x: number, y: number): void
   hladina(o: 1 | -1): void
+  /** Kolečko tady mění hladinu místo přiblížení. */
+  nadVybranym(x: number, y: number): boolean
 }
 type Rezim = 'nic' | 'ceka' | 'tah' | 'otaci' | 'posouva' | 'dva' | 'hotovo'
 
@@ -75,7 +77,7 @@ export function pripojVstup(el: HTMLElement, g: Gesta, smi: () => boolean): () =
     else if (rezim === 'ceka' && !zrus && smi()) {
       if (tlac === 2) g.pravyTuk(sx, sy)
       else if (tlac === 0) {
-        const ted = performance.now(), dvojty = ted - posledni.t < 340 && Math.hypot(sx - posledni.x, sy - posledni.y) < 24
+        const ted = e.timeStamp, dvojty = ted - posledni.t < 340 && Math.hypot(sx - posledni.x, sy - posledni.y) < 24
         if (dvojty) { g.dvojtuk(sx, sy, dotyk); posledni.t = 0 } else { g.tuk(sx, sy, dotyk); posledni = { t: ted, x: sx, y: sy } }
       }
     }
@@ -85,7 +87,7 @@ export function pripojVstup(el: HTMLElement, g: Gesta, smi: () => boolean): () =
     if (!smi()) return
     e.preventDefault()
     const d = e.deltaY || e.deltaX
-    if (e.shiftKey) {
+    if (e.shiftKey || (!e.ctrlKey && g.nadVybranym(...kde(e)))) {
       const t = performance.now()
       if (d && t - kolo > 130) { kolo = t; g.hladina(d < 0 ? 1 : -1) }
       return

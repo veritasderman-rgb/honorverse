@@ -192,7 +192,7 @@ const evropa: MisePribehu = {
     // nejvýš dvanáct karet: kdo dorazí dřív, má přednost
     let mista = KARET - nasi.length
     const pomocnici = pomoc(s).filter((x) => x.svazy.length <= mista && (mista -= x.svazy.length) >= 0).slice(0, 3)
-    const celkem = silaSoupere(s, nasi, 4.2 + sila(domaci(s)), 1.75) + 0.5 * sila(pomocnici.flatMap((x) => x.svazy))
+    const celkem = silaSoupere(s, nasi, 4.2 + sila(domaci(s)), 1.6) + 0.5 * sila(pomocnici.flatMap((x) => x.svazy))
     const okraden = ma(s, 'rookOkraden') && !ma(s, 'rookSplaceno')
     return bitva(s, {
       id: 'evropa', nazev: 'Noční Evropa', misto: 'zeme', maxKol: 8, zamer: 'utok', stanice: { rezim: 'zadna', drzi: null },
@@ -202,10 +202,10 @@ const evropa: MisePribehu = {
         { id: 'penale', jmeno: 'Penále', trida: 'krizniky', dil: 0.13, kde: [-240, 0, -300], zkusenost: 1 },
         { id: 'jistina', jmeno: 'Jistina', trida: 'krizniky', dil: 0.13, kde: [240, 0, -300], zkusenost: 1 },
         { id: 'splatka', jmeno: ma(s, 'lidiNechani') ? 'Rampa' : 'Splátka', trida: 'stihaci', dil: 0.1, kde: [500, 0, -340] },
-        { id: 'exekuce', jmeno: 'Exekuce', trida: 'krizniky', dil: 0.13, kde: [-140, 1, -560], velitel: 'ragna', vlajkova: true, zkusenost: 3, prilet: okraden ? 2 : 3 },
-        { id: 'srazka', jmeno: 'Srážka', trida: 'torpedovci', dil: 0.13, kde: [160, 1, -600], prilet: 3 },
-        { id: 'drazba', jmeno: 'Dražba', trida: 'krizniky', dil: 0.13, kde: [-690, -1, 260], prilet: 5 },
-        { id: 'poplatek', jmeno: 'Poplatek', trida: 'stihaci', dil: 0.12, kde: [690, -1, 300], prilet: 5 },
+        { id: 'exekuce', jmeno: 'Exekuce', trida: 'krizniky', dil: 0.13, kde: [-140, 1, -160], velitel: 'ragna', vlajkova: true, zkusenost: 3, prilet: okraden ? 2 : 3 },
+        { id: 'srazka', jmeno: 'Srážka', trida: 'torpedovci', dil: 0.13, kde: [160, 1, -200], prilet: 3 },
+        { id: 'drazba', jmeno: 'Dražba', trida: 'krizniky', dil: 0.13, kde: [-560, -1, 480], prilet: 5 },
+        { id: 'poplatek', jmeno: 'Poplatek', trida: 'stihaci', dil: 0.12, kde: [560, -1, 480], prilet: 5 },
       ]),
       cile: [
         hlavni('vydrzet', 'Vydržet do konce 8. kola', { druh: 'prezit', kol: 8 }),

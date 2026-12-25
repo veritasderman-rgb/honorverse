@@ -1,6 +1,7 @@
 /** Svítící čáry: záře motorů (přepisují se každý snímek), paprsky a střely (animuje je grafika), torpéda se stopou. */
 import * as T from 'three'
-import { GLSL_KONEC, type Sdilene } from '../sdilene'
+import { nahoda } from '../fyzika/nahoda'
+import { GLSL_HLOUBKA, GLSL_KONEC, type Sdilene } from '../sdilene'
 
 /** Obdélník natočený ke kameře kolem úsečky a→b s přesahem o šířku; vXY.x napříč −1..1, vXY.y podél v násobcích šířky, vL délka. */
 const GLSL_CARA = /* glsl */ `
@@ -42,9 +43,11 @@ export class Cary {
     ;['iA', 'iB', 'iC'].forEach((k, i) => this.geo.setAttribute(k, new T.InterleavedBufferAttribute(this.buf, 4, i * 4)))
     this.sit = new T.Mesh(this.geo, new T.ShaderMaterial({
       ...SVITIVY, uniforms: { ...sd },
-      vertexShader: `attribute vec4 iA,iB,iC; varying vec4 vC; varying float vSe; ${GLSL_CARA} void main(){ vC=iC; vSe=iB.w; gl_Position=cara(iA.xyz,iB.xyz,iA.w,1.1); }`,
-      fragmentShader: /* glsl */ `varying vec4 vC; varying float vSe; uniform float uCas; ${GLSL_KAPSLE}
+      vertexShader: `attribute vec4 iA,iB,iC; varying vec4 vC; varying float vSe; varying vec2 vHl; ${GLSL_CARA} void main(){ vC=iC; vSe=iB.w; gl_Position=cara(iA.xyz,iB.xyz,iA.w,1.1); vHl=vec2(gl_Position.w,max(iA.w,uPx*gl_Position.w)); }`,
+      fragmentShader: /* glsl */ `varying vec4 vC; varying float vSe; varying vec2 vHl; uniform float uCas; ${GLSL_KAPSLE}${GLSL_HLOUBKA}
 void main(){
+  // záře se do trupu noří měkce, neřízne ji hloubkový test
+  float mek=smoothstep(0.,1.,(hloubkaZ(gl_FragCoord.xy)-vHl.x)/vHl.y+.6); if(mek<=0.) discard;
   float r=kapsle(), pod=clamp(vXY.y/max(vL,.001),0.,1.);
   // hořící kužel: zužuje se, chvěje a má uzlíky rázových vln
   float chv=.86+.14*sin(uCas*43.+vSe*90.+vXY.y*1.7)*sin(uCas*29.+vSe*37.);
@@ -53,9 +56,11 @@ void main(){
   float uzly=1.+.7*pow(.5+.5*sin(vXY.y*3.1-uCas*3.),4.)*(1.-pod);
   float j=exp(-r*r*17.)*pow(1.-pod,1.6)*uzly*chv;
   vec3 c=vC.rgb*z*vC.a*1.25 + mix(vC.rgb,vec3(1.),.45)*j*vC.a*2.1;
-  gl_FragColor=vec4(c*vZes,1.); ${GLSL_KONEC}}`,
+  gl_FragColor=vec4(c*vZes*mek,1.); ${GLSL_KONEC}}`,
     }))
     this.sit.frustumCulled = false; this.sit.renderOrder = 5
+    // když je hloubka obrazu k dispozici, testuje ji shader
+    this.sit.onBeforeRender = () => { const m = this.sit.material as T.Material; m.depthTest = !(sd.uHlP.value.x > 0) }
   }
   zacni() { this.pocet = 0 }
   pridej(ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, r: number, g: number, b: number, a: number, seminko = 0) {
@@ -130,7 +135,7 @@ void main(){
   pridej(a: T.Vector3, b: T.Vector3, t0: number, trva: number, w: number, c: T.Color, sila: number, druh: 0 | 1, delka = 0) {
     const k = this.z.misto(t0 + trva), d = this.z.data
     d[k] = a.x; d[k + 1] = a.y; d[k + 2] = a.z; d[k + 3] = t0; d[k + 4] = b.x; d[k + 5] = b.y; d[k + 6] = b.z; d[k + 7] = trva
-    d[k + 8] = c.r; d[k + 9] = c.g; d[k + 10] = c.b; d[k + 11] = sila; d[k + 12] = w; d[k + 13] = druh; d[k + 14] = Math.random(); d[k + 15] = delka
+    d[k + 8] = c.r; d[k + 9] = c.g; d[k + 10] = c.b; d[k + 11] = sila; d[k + 12] = w; d[k + 13] = druh; d[k + 14] = nahoda(); d[k + 15] = delka
   }
   snimek(cas: number) { this.z.nahraj(); this.sit.visible = cas < this.z.konec }
   znicit() { this.z.geo.dispose(); (this.sit.material as T.Material).dispose() }

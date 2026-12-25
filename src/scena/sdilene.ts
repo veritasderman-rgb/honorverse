@@ -6,6 +6,9 @@ export const BARVA = { hrac: 0x49b0ff, souper: 0xff5638, nikdo: 0xffc46a } as co
 export const MAX_SVETEL = 28
 export const SVETEL = [6, 14, 28] as const
 
+/** kolik tlakových vln naráz hýbe prachem a kouřem */
+export const MAX_VLN = 4
+
 export interface Sdilene {
   uCas: { value: number }                 // čas scény (zrychluje se s přehráváním), hodiny všech efektů
   uSlunce: { value: T.Vector3 }           // směr ke slunci
@@ -20,6 +23,17 @@ export interface Sdilene {
   uStinM: { value: T.Matrix4 }
   uStinP: { value: T.Vector4 }            // 1/rozlišení, síla mapy 0/1, posun po normále, poloměr stanice (náhradní stín)
   uStanice: { value: T.Vector3 }
+  uTize: { value: T.Vector3 }             // tíha planety na volné trosky
+  uVlny: { value: T.Vector4[] }           // tlakové vlny: střed + čas vzniku
+  uVlnyS: { value: T.Vector4[] }          // konečný poloměr, trvání, o kolik odfoukne prach u středu
+  uStinH: { value: T.Texture | null }     // hloubka stínové mapy v jednotkách scény (hledání překážky pro šířku polostínu)
+  uStinS: { value: T.Vector3 }            // tangenta úhlového průměru slunce ku straně mapy, hloubka mapy, největší poloměr polostínu (uv)
+  /** hloubka neprůhledných věcí tohoto snímku (nelineární); platná, když uHlP.x > 0 */
+  uHloubka: { value: T.Texture | null }
+  uHlP: { value: T.Vector4 }              // near, far, 1/šířka, 1/výška; near 0 = hloubka není
+  /** okolí (planeta a nebe) v malé krychli: odrazy a rozptýlené světlo */
+  uSonda: { value: T.Texture | null }; uSondaE: { value: T.Texture | null }
+  uSondaS: { value: number }              // síla sondy, 0 = nepoužívat
 }
 export function vytvorSdilene(): Sdilene {
   return {
@@ -33,12 +47,26 @@ export function vytvorSdilene(): Sdilene {
     uSvB: { value: Array.from({ length: MAX_SVETEL }, () => new T.Vector3()) },
     uPx: { value: 0.001 },
     uStin: { value: null }, uStinM: { value: new T.Matrix4() }, uStinP: { value: new T.Vector4(1 / 2048, 0, 1, 0) }, uStanice: { value: new T.Vector3() },
+    uTize: { value: new T.Vector3() }, uVlny: { value: Array.from({ length: MAX_VLN }, () => new T.Vector4(0, 0, 0, -1e6)) }, uVlnyS: { value: Array.from({ length: MAX_VLN }, () => new T.Vector4()) },
+    uStinH: { value: null }, uStinS: { value: new T.Vector3(0, 3399, 0) }, uHloubka: { value: null }, uHlP: { value: new T.Vector4(0, 1, 1, 1) },
+    uSonda: { value: null }, uSondaE: { value: null }, uSondaS: { value: 0 },
   }
 }
 
 export const GLSL_KVAT = /* glsl */ `
 vec3 otoc(vec4 q, vec3 v){ return v + 2.0*cross(q.xyz, cross(q.xyz, v) + q.w*v); }
 vec4 osa(vec3 n, float a){ return vec4(n*sin(a*.5), cos(a*.5)); }
+`
+/** Tlakové vlny: vec3 tlak(poloha, čas, zrod) = o kolik je prach nebo kouř odfouknutý. Co vzniklo až po výbuchu, vlna mine. */
+export const GLSL_TLAK = /* glsl */ `
+uniform vec4 uVlny[${MAX_VLN}], uVlnyS[${MAX_VLN}];
+vec3 tlak(vec3 p, float cas, float zrod){
+  vec3 o=vec3(0.);
+  for(int i=0;i<${MAX_VLN};i++){ float t=cas-uVlny[i].w; vec4 s=uVlnyS[i]; if(s.z<=0.||t<0.||zrod>uVlny[i].w) continue;
+    vec3 d=p-uVlny[i].xyz; float l=length(d)+1e-3, u=min(t/s.y,1.), celo=s.x*(1.-pow(1.-u,2.2)); if(l>celo) continue;
+    float k=l/(s.x*.22); o+=d/l*s.z/(1.+k*k)*(1.-exp(-(celo-l)/s.x*7.))*exp(-max(0.,t-s.y)*.22); }
+  return o;
+}
 `
 /** Bodová světla boje. Potřebuje #define SVETEL. */
 export const GLSL_BOD = /* glsl */ `
@@ -51,9 +79,12 @@ vec3 bodova(vec3 p, vec3 n){
 }
 vec3 bodovaMlha(vec3 p){ vec3 s=vec3(0.); for(int i=0;i<SVETEL;i++) s+=uSvB[i]*utlum(uSv[i].xyz-p,uSv[i].w); return s; }
 `
-/** Stín slunce: mapa v okolí kamery, jinak aspoň stín stanice jako koule. */
+/**
+ * Stín slunce: mapa v okolí kamery, jinak aspoň stín stanice jako koule.
+ * Šířka polostínu roste se vzdáleností překážky: nejdřív se v mapě hloubky hledá, co a jak daleko stíní, pak se podle toho rozprostřou vzorky.
+ */
 export const GLSL_STIN = /* glsl */ `
-uniform highp sampler2DShadow uStin; uniform mat4 uStinM; uniform vec4 uStinP; uniform vec3 uStanice;
+uniform highp sampler2DShadow uStin; uniform sampler2D uStinH; uniform mat4 uStinM; uniform vec4 uStinP; uniform vec3 uStanice, uStinS;
 float stin(vec3 w, vec3 N){
   float nah=1.;
   if(uStinP.w>0.){ vec3 d=uStanice-w; float b=dot(d,uSlunce); if(b>0.) nah=smoothstep(.72,1.08,sqrt(max(0.,dot(d,d)-b*b))/uStinP.w); nah=mix(.12,1.,nah); }
@@ -61,10 +92,19 @@ float stin(vec3 w, vec3 N){
   vec4 s=uStinM*vec4(w+N*uStinP.z,1.); vec3 q=s.xyz;
   vec2 k=abs(q.xy-.5); float okraj=max(k.x,k.y);
   if(okraj>.5||q.z>1.) return nah;
-  float t=uStinP.x, a=6.2831*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); vec2 r=vec2(cos(a),sin(a))*t*1.5, u=vec2(-r.y,r.x);
-  float v=texture(uStin,q)*2.+texture(uStin,vec3(q.xy+r,q.z))+texture(uStin,vec3(q.xy-r,q.z))+texture(uStin,vec3(q.xy+u,q.z))+texture(uStin,vec3(q.xy-u,q.z));
-  return mix(v/6.,nah,smoothstep(.42,.5,okraj));
+  float t=uStinP.x, a=6.2831*fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584)))); vec2 r=vec2(cos(a),sin(a));
+  // překážka: průměrná vzdálenost toho, co stojí mezi bodem a sluncem
+  float zr=q.z*uStinS.y, s0=0., n0=0.; const mat2 ZL=mat2(-.7374,.6755,-.6755,-.7374); vec2 o=r;
+  for(int i=0;i<6;i++){ float h=textureLod(uStinH,q.xy+o*sqrt((float(i)+.5)/6.)*uStinS.z,0.).r, d=zr-h; if(d>1.2){ s0+=d; n0+=1.; } o=ZL*o; }
+  float pol=n0>0.?clamp(s0/n0*uStinS.x,t*1.3,uStinS.z):t*1.3, v=0.; o=r;
+  for(int i=0;i<10;i++){ v+=texture(uStin,vec3(q.xy+o*sqrt((float(i)+.5)/10.)*pol,q.z-pol*.35*uStinP.z)); o=ZL*o; }
+  return mix(v*.1,nah,smoothstep(.42,.5,okraj));
 }
+`
+/** Hloubka neprůhledných věcí pro měkké částice: vzdálenost podél pohledu; bez hloubky vrací velké číslo. */
+export const GLSL_HLOUBKA = /* glsl */ `
+uniform sampler2D uHloubka; uniform vec4 uHlP;
+float hloubkaZ(vec2 fc){ if(uHlP.x<=0.) return 1e9; float d=textureLod(uHloubka,fc*uHlP.zw,0.).r; return uHlP.x*uHlP.y/(uHlP.y-d*(uHlP.y-uHlP.x)); }
 `
 /** Světlo okolí a slunce (bez lesku) pro jednoduché materiály. */
 export const GLSL_SVETLO = /* glsl */ `

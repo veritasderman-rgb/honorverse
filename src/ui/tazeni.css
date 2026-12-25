@@ -528,3 +528,5 @@
   .vk .ob-telo > .planek svg { width: min(100%, 54vh); }
   .vk .r-drive { right: max(16px, calc(50vw / 1.2 - 490px - 392px)); }
 }
+/* na velmi širokém monitoru zůstanou rozkazy, karty i Provést pohromadě uprostřed */
+@media (min-width: 2000px) { .vk .lista.planovani, .vk .lista.prehravani { padding-left: calc((100% - 1800px) / 2); padding-right: calc((100% - 1800px) / 2); } }

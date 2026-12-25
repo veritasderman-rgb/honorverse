@@ -1,11 +1,11 @@
 /**
  * Důkaz, že na hráči záleží. Spuštění bez instalace navíc:
  *   npx esbuild mereni/dukaz.mts --bundle --platform=node --format=esm --outfile=/tmp/dukaz.mjs && node /tmp/dukaz.mjs [části] [počet] [--zapis]
- * části: velikosti,mensi,rovne,spad,obtiznost,formace,postoje,zasahy,hladiny,tridy,stanice,odhad,vyska,matice,cas (výchozí všechny)
+ * části: velikosti,mensi,rovne,spad,obtiznost,formace,postoje,zasahy,hladiny,tridy,stanice,odhad,vyska,matice,cas,stab,kousky (výchozí všechny)
  * --zapis uloží výstup do docs/DUKAZ-mereni.md
  */
 import { writeFileSync } from 'node:fs'
-import { FORMACE, POSTOJE, TRIDY, VELIKOSTI, ZASAHY } from '../src/jadro/data'
+import { FORMACE, KOUSKY, POSTOJE, TRIDY, VELIKOSTI, ZASAHY } from '../src/jadro/data'
 import { novaBitva, odhad, provedKolo, vychoziRozkaz } from '../src/jadro'
 import type { Formace, Hladina, Postoj, Rozkaz, StavBitvy, Strana, Svaz, Trida, Velikost, Zasah } from '../src/jadro/typy'
 import { promysli, STAB } from '../src/souper'
@@ -108,6 +108,13 @@ cast('stab', 'Průměrný hráč (štáb) proti obtížnostem', () => {
     const s = (['sarvatka', 'bitva', 'velkobitva'] as Velikost[]).map((v) => serie(N, v, STAB, { obtiznost }, {}, 700)), v = s.map((x) => x.vyhry + x.remizy / 2)
     pis(`| ${obtiznost} | ${v.map((x) => pct(x, N)).join(' | ')} | ${pct(v.reduce((a, b) => a + b), 3 * N)} | ${s.map(kolik).join(', ')} |`)
   }
+})
+cast('kousky', 'Kousky velitelů', () => {
+  pis(`Velitel bez kousků proti veliteli s kousky vyhraje ${duel(N, DVE, { kousky: false }, dobre)} bitev.`)
+  const kolo: Record<string, number[]> = {}, n = Math.ceil(N / 3)
+  for (let i = 0; i < n; i++) bitva({ velikost: 'bitva', obtiznost: 'stredni', seed: 400 + i }, dobre, dobre, { kazdeKolo: (z) => { for (const u of z.udalosti) if (u.typ === 'kousek') (kolo[u.kousek] ??= []).push(z.kolo) } })
+  pis('\n| Kousek | Použití | Průměrné kolo |\n|---|---|---|')
+  for (const [k, v] of Object.entries(kolo)) pis(`| ${KOUSKY[k as keyof typeof KOUSKY].jmeno} | ${v.length} | ${(v.reduce((a, b) => a + b) / v.length).toFixed(1)} |`)
 })
 /** Bez = velitel, který volbu nesmí použít; Jen = používá jen ji. Obojí proti volnému veliteli. */
 type Filtr = ((r: Rozkaz, s: Svaz) => Rozkaz) | null
