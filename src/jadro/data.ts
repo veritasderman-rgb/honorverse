@@ -43,8 +43,23 @@ export const KRYT = { dosah: 170, podil: 0.35 }    // kryjící svaz přebírá 
 export const TORPEDO = { rychlost: 85, odpor: 2.7 }
 export const HONBA = 1.8                   // stíhači proti utíkajícím
 export const PRULOM = { dosah: 170, moralka: 2.0 } // kužel zblízka, morálka za sekundu
-export const MORALKA = { start: 90, ztraty: 145, slabina: 1.5, drzet: 0.75, soused: 10, vlajkova: 25, vlajkovySvaz: 0.3, stanice: 0.7, uVlajky: 0.6, klid: 0.5 }
+export const MORALKA = { start: 90, ztraty: 145, slabina: 1.5, drzet: 0.75, soused: 10, vlajkova: 25, vlajkovySvaz: 0.3, stanice: 0.7, uVlajky: 0.6, klid: 0.5, /** posádky transportů panikaří pomaleji: nemají kam utéct */ transporty: 0.6 }
 export const STANICE = { polomer: 180, tempo: 3.5, dosah: 260, sila: 6, oprava: 0.004, posily: 2, posilyDil: 0.25, body: 0.05 }
+
+/** Pevnost (mise): dostřel a síla baterií, kolik rány projde podle směru, co pohltí živý štít. */
+export const PEVNOST = {
+  jadro: 2200, dosah: 340, sila: 7, jinaHladina: 0.5, primo: 1, sikmo: 0.6, skrz: 0.25, stitJadro: 0.9, stitOstatni: 0.3, odstup: 60, posilyPo: 3,
+  ucinnost: { stihaci: 0.4, fregaty: 0.5, torpedovci: 1.5, krizniky: 1, bitevni: 1.3, transporty: 0 } as Record<Trida, number>,
+}
+/** Flotila hráče v misi vydrží větší ztráty než ve volné bitvě, než se rozprchne. */
+export const ROZPRASENI_MISE = 0.15
+/** Účinky kousků, zkušenosti a vylepšení. Popisy níž musí sedět s čísly tady. */
+export const UCINKY = {
+  zkusenostPalba: 0.04, zkusenostMoralka: 0.08,
+  pancir: 1.15, motoryLet: 1.15, motoryObrat: 1.3, zamerovace: 1.12, clony: 0.75, hlasnice: 0.8, torpeda: 4 / 3,
+  zed: 0.8, salva: 2, salvaDoba: 5, navnadaDosah: 300, navnada: 0.5, opravaTrup: 0.5, opravaSoused: 0.25, opravaDosah: 220, opravaLodi: 6,
+  ruseniDosah: 320, ruseni: 0.5, lov: 2, lovUtek: 0.3, lovMoralka: 45, lovLode: 0.5, slib: 20,
+}
 
 /** Flotila, které v boji zbývá méně než tenhle díl původního trupu, se rozprchne a bitva končí. */
 export const ROZPRASENI = 0.25
@@ -100,14 +115,14 @@ export const MISTA: Record<Misto, { jmeno: string; popis: string }> = {
 }
 
 export const KOUSKY: Record<Kousek, { jmeno: string; popis: string }> = {
-  prulet:  { jmeno: 'Průlet',        popis: 'Svaz proletí skrz nepřítele: dvojnásobný let a pálí celou dobu.' },
-  zed:     { jmeno: 'Zeď',           popis: 'V tomto kole nemá svaz slabou stranu.' },
-  salva:   { jmeno: 'Jedna rána',    popis: 'První salva dá dvojnásobek.' },
-  navnada: { jmeno: 'Návnada',       popis: 'Přitáhne palbu od sousedů a polovina jí mine.' },
-  oprava:  { jmeno: 'Za letu',       popis: 'Posádky opraví trupy a vrátí do boje část poškozených lodí.' },
-  ruseni:  { jmeno: 'Ticho v éteru', popis: 'Nepřátelé poblízku míří naslepo.' },
-  lov:     { jmeno: 'Lov',           popis: 'Zlomený nebo oslabený cíl neuteče a ztratí dvojnásob.' },
-  slib:    { jmeno: 'Slib',          popis: 'Flotila slyší hlas velitele: morálka všech svazů stoupne.' },
+  prulet:  { jmeno: 'Průlet',        popis: 'Svaz proletí skrz nepřítele: dvojnásobný let a celou dobu pálí.' },
+  zed:     { jmeno: 'Zeď',           popis: 'V tomto kole nemá svaz slabou stranu a dostane o pětinu míň.' },
+  salva:   { jmeno: 'Jedna rána',    popis: 'Prvních pět sekund palby dá dvojnásobek.' },
+  navnada: { jmeno: 'Návnada',       popis: 'Strhne na sebe palbu určenou sousedům a polovina jí mine.' },
+  oprava:  { jmeno: 'Za letu',       popis: 'Opraví trupy, sousedům zpola, a vrátí do boje každou šestou loď svazu.' },
+  ruseni:  { jmeno: 'Ticho v éteru', popis: 'Nepřátelé poblízku míří naslepo: jejich palba klesne na polovinu.' },
+  lov:     { jmeno: 'Lov',           popis: 'Zlomený nebo oslabený cíl neuteče a dostane dvojnásob.' },
+  slib:    { jmeno: 'Slib',          popis: 'Flotila slyší hlas velitele: +20 morálky všem svazům.' },
 }
 export const HODNOSTI = ['Nováčci', 'Ostřílení', 'Veteráni', 'Legendy'] as const
 /** Trvalá vylepšení svazu v tažení; účinek počítá jádro. */

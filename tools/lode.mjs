@@ -383,3 +383,5 @@ export function korzar(S) {
   if (S.u < 2) { S.antena([-0.04, 0.078, 0.16], 0.08, { t: 0.004 }); S.v(mat4([0, 0, 0], [0, 0, Math.PI]), () => { S.vez([0, 0.076, -0.1], 0.030, { hl: 2, hrube: 1 }); if (!S.u) S.v(mat4([0, 0.076, 0.14]), () => S.technika(0.10, 0.28, 24, 0.02)) }) }
   S.tryska([-0.030, 0.006, 0.35], 0.058, { d: 1.9, stran: 18, lamel: 8 }); S.tryska([0.062, -0.020, 0.36], 0.034, { d: 1.9, stran: 14, lamel: 6 })
 }
+
+export { SPOL, H8, E6, BODY8, BODY6, stylH, stylE, blok, gondola, gondolaBok, naTrup, paluba, prichytky, zeber, patra, potrubi, nadrz, chladic }

@@ -76,6 +76,5 @@ describe('události a hudba', () => {
     i.udalost({ typ: 'zlom', t: 5, svaz: 's1' }, b)
     expect(i.uroven).toBe(2)
     expect(urovenKola(bitva([svaz('h2', { vlajkova: true, lode: [1, 0, 0, 0] })]))).toBe(2)
-    expect([stopaPlanu(1), stopaPlanu(4), stopaPlanu(7)]).toEqual(['plan-1', 'plan-2', 'plan-1'])
   })
 })

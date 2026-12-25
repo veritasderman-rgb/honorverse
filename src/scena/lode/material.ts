@@ -13,8 +13,9 @@ attribute vec4 iA, iQ, iS, iT;
 vec3 usad(vec3 p, out float rez){
   rez = 1.;
   if(abs(iS.z) > .5){                       // rozlomený trup: vrcholy za řezem se přitisknou k němu
-    float c = .03*sin(p.x*47.+iS.w*9.) + .035*sin(p.y*61.+iS.w*5.) + (iS.w-.5)*.22;
-    if(iS.z > 0.){ rez = c - p.z; p.z = min(p.z, c); } else { rez = p.z - c; p.z = max(p.z, c); }
+    float zub = .03*sin(p.x*47.+iS.w*9.) + .035*sin(p.y*61.+iS.w*5.), c = zub + (iS.w-.5)*(abs(iS.z)>1.5?.10:.22), o = abs(iS.z)>1.5 ? .17 : 0.;
+    if(iS.z > 3.5){ float a=c-o, b=c+o+zub*.6; rez = min(p.z-a, b-p.z); p.z = clamp(p.z, a, b); }   // prostřední kus
+    else if(iS.z > 0.){ rez = c-o - p.z; p.z = min(p.z, c-o); } else { rez = p.z - c-o; p.z = max(p.z, c+o); }
   }
   return p;
 }
@@ -131,6 +132,16 @@ void main(){
   gl_FragColor = vec4(c, 1.);
   ${GLSL_KONEC}
 }`,
+  })
+}
+
+/** Přelud lodi: blikající obrys bez hmoty. iS.x = síla, iS.y = kolikátý. */
+export function materialDucha(sd: Sdilene): T.ShaderMaterial {
+  return new T.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { ...sd },
+    vertexShader: `varying vec3 vN,vW; flat varying vec4 vS; ${GLSL_KVAT}${GLSL_INSTANCE} void main(){ float r; vec3 p=usad(position,r); vec3 w=otoc(iQ,p*iA.w)+iA.xyz; vN=otoc(iQ,normal); vW=w; vS=iS; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+    fragmentShader: `uniform float uCas; varying vec3 vN,vW; flat varying vec4 vS; void main(){ vec3 V=normalize(cameraPosition-vW); float f=pow(1.-abs(dot(normalize(vN),V)),1.6), b=step(.3,fract(sin(floor(uCas*13.+vS.y*5.)*7.7+vS.w*61.)*4375.5)), r=.65+.35*sin(gl_FragCoord.y*1.3-uCas*20.);
+ gl_FragColor=vec4(vec3(1.,.30,.82)*(f*1.5+.16)*r*(.25+.75*b)*vS.x,1.); ${GLSL_KONEC}}`,
   })
 }
 

@@ -1,18 +1,18 @@
 /** Shrnutí kola a konec bitvy. */
 import type { Hra } from '../hra/hra'
 import type { StavBitvy } from '../jadro/typy'
-import { IkonaTridy } from './ikony'
-import { jmenoTridy, lodi, shrnuti, souhrnBitvy, znicenych } from './pomoc'
+import { shrnuti, souhrnBitvy, zajimavosti } from './pomoc'
 
 export function Shrnuti({ hra }: { hra: Hra }) {
   const z = hra.stav.zaznam
+  const konecMise = !!hra.stav.tazeni && !!hra.stav.bitva?.konec
   return (
     <section class="shrnuti lista" aria-label="Shrnutí kola">
-      <h2>Kolo {z?.kolo}</h2>
+      <h2>{konecMise ? 'Bitva skončila' : `Kolo ${z?.kolo}`}</h2>
       <ul>{z && shrnuti(z).map(r => <li class={r.druh}>{r.text}</li>)}</ul>
       <div class="dvojice">
         <button class="tl" onClick={() => { void hra.akce.znovuPrehrat() }}>Přehrát znovu</button>
-        <button class="zlate velke" autoFocus onClick={() => hra.akce.dalsiKolo()}>Další kolo</button>
+        <button class="zlate velke" data-dal autoFocus onClick={() => hra.akce.dalsiKolo()}>{konecMise ? 'Hlášení' : 'Další kolo'}</button>
       </div>
     </section>
   )
@@ -49,6 +49,7 @@ export function Konec({ hra }: { hra: Hra }) {
   const b = hra.stav.bitva as StavBitvy
   const k = b.konec
   const s = souhrnBitvy(b, hra.stav.historie)
+  const x = zajimavosti(b, hra.stav.historie)
   const vitez = k?.vitez ?? 'nikdo'
   return (
     <div class="zaves konec">
@@ -63,14 +64,20 @@ export function Konec({ hra }: { hra: Hra }) {
             <div class="jejich"><b>{k.ztraty.souper}</b><span>jejich ztráty z {k.celkem.souper}</span></div>
           </div>
         )}
-        {s.nej && s.nejZnicil > 0 && (
-          <p class="nej"><IkonaTridy t={s.nej.trida} />Nejlepší svaz: <b>{s.nej.jmeno}</b> ({jmenoTridy(s.nej.trida).toLowerCase()}), {znicenych(s.nejZnicil)}.</p>
-        )}
         {s.okamzik && <p><span class="popisek">Rozhodující okamžik.</span> {s.okamzik}</p>}
+        <dl class="cisla">
+          <div><dt>Nejdelší série kol s převahou</dt><dd>{x.serie}</dd></div>
+          {x.kousek && <div><dt>Nejlepší kousek</dt><dd>{x.kousek}</dd></div>}
+        </dl>
+        {x.oceneni.length > 0 && (
+          <ul class="oceneni">
+            {x.oceneni.map(o => <li><b>{o.nazev}</b><span>{o.svaz}: {o.text}</span></li>)}
+          </ul>
+        )}
         {s.sily.length > 1 && <Graf sily={s.sily} />}
         <div class="dvojice">
           <button class="tl" onClick={() => hra.akce.doMenu()}>Do menu</button>
-          <button class="zlate velke" onClick={() => { void hra.akce.zacit() }}>Hrát znovu</button>
+          <button class="zlate velke" data-dal onClick={() => { void hra.akce.zacit() }}>Hrát znovu</button>
         </div>
       </section>
     </div>

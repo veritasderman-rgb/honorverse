@@ -12,19 +12,36 @@ export const KROKY: { text: string; cil: string }[] = [
   { text: 'Hotovo? Proveď kolo.', cil: '[data-pr="provest"]' },
 ]
 
+const CILE = { text: 'Tady vidíš, co po tobě mise chce. Klepnutím seznam otevřeš.', cil: '[data-pr="cile"]' }
+const KOUSEK = { text: 'Velitel má jeden kousek za bitvu. Vyber jeho svaz a šetři ho na pravou chvíli.', cil: '[data-pr="kousek"]' }
+
+/** V misi přibývá krok o cílech a o kousku velitele. */
+function kroky(s: Hra['stav']) {
+  const k = [...KROKY]
+  if (s.bitva?.svazy.some(x => x.strana === 'hrac' && x.kousek && !x.kousekPouzit)) k.splice(k.length - 2, 0, KOUSEK)
+  if (s.bitva?.mise) k.unshift(CILE)
+  return k
+}
+
 export function Pruvodce({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
   const s = hra.stav
   const k = s.napoveda
-  const krok = k === null ? null : KROKY[k]
+  const seznam = kroky(s)
+  const krok = k === null ? null : seznam[k] ?? null
   const karta = useRef<HTMLDivElement>(null)
   const zvyraz = useRef<HTMLDivElement>(null)
   const [vyska, setVyska] = useState(0)
-  const pohnul = s.vybrany ? s.rozkazy[s.vybrany]?.kam : null
-  const start = useRef<unknown>(null)
-  useEffect(() => { start.current = pohnul; }, [k, s.vybrany])
+  // krok se posune sám, jakmile hráč udělá, co chce
+  const r = s.vybrany ? s.rozkazy[s.vybrany] : undefined
+  const stopa = krok === KROKY[1] ? JSON.stringify(r?.kam ?? null) : krok === KROKY[2] ? String(r?.kam?.hladina ?? '')
+    : krok === KROKY[3] ? r?.formace ?? '' : ''
+  const start = useRef<{ k: number | null; svaz: string | null; stopa: string }>({ k: null, svaz: null, stopa: '' })
   useEffect(() => {
-    if (k === 0 && s.vybrany) hra.akce.napoveda(1)
-    else if (k === 1 && s.vybrany && pohnul && JSON.stringify(pohnul) !== JSON.stringify(start.current)) hra.akce.napoveda(2)
+    const a = start.current
+    if (a.k !== k || a.svaz !== s.vybrany) {
+      start.current = { k, svaz: s.vybrany, stopa }
+      if (krok === KROKY[0] && s.vybrany) hra.akce.napoveda(k! + 1)
+    } else if (stopa !== a.stopa && k !== null) hra.akce.napoveda(k + 1)
   })
   // změna šířky okna posune prvky
   useEffect(() => { const f = () => setVyska(v => v + 1); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
@@ -60,9 +77,9 @@ export function Pruvodce({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
       <div class="pruvodce" ref={karta} data-v={vyska}>
         <p aria-live="polite">{krok.text}</p>
         <div>
-          <span>{k + 1} z {KROKY.length}</span>
+          <span>{k + 1} z {seznam.length}</span>
           <button class="tl" onClick={() => hra.akce.napoveda(null)}>Ukončit</button>
-          <button class="zlate" onClick={() => hra.akce.napoveda(k + 1 < KROKY.length ? k + 1 : null)}>{k + 1 < KROKY.length ? 'Dál' : 'Rozumím'}</button>
+          <button class="zlate" onClick={() => hra.akce.napoveda(k + 1 < seznam.length ? k + 1 : null)}>{k + 1 < seznam.length ? 'Dál' : 'Rozumím'}</button>
         </div>
       </div>
     </>

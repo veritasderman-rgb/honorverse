@@ -114,11 +114,11 @@ export class Stavba {
     const x = Math.abs(d.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0), w = x.clone().cross(d).normalize(), q = d.clone().cross(w), h = s / 2, t = o.t ?? s * 0.13
     const roh = (i, z) => A.clone().addScaledVector(d, z).addScaledVector(w, [h, h, -h, -h][i]).addScaledVector(q, [h, -h, -h, h][i]).toArray()
     for (let i = 0; i < 4; i++) this.nosnik(roh(i, 0), roh(i, delka), t, l)
-    const n = Math.max(1, Math.round(delka / (s * (this.u ? 3.2 : o.krok ?? 1.6))))
+    const n = Math.max(1, Math.round(delka / (s * (this.u ? (this.krokP ?? 1.6) * 2 : o.krok ?? this.krokP ?? 1.6))))
     for (let k = 0; k < n; k++) for (let i = 0; i < 4; i++) {
       const j = (i + 1) % 4, z0 = delka * k / n, z1 = delka * (k + 1) / n
       this.nosnik(roh(k % 2 ? i : j, z0), roh(k % 2 ? j : i, z1), t * 0.7, l, { hran: 3 })
-      if (!this.u && (!o.ridka || k % 2)) this.nosnik(roh(i, z1), roh(j, z1), t * 0.7, l, { hran: 3 })
+      if (!this.u && (!(o.ridka ?? this.ridka) || k % 2)) this.nosnik(roh(i, z1), roh(j, z1), t * 0.7, l, { hran: 3 })
     }
   }
 
@@ -156,7 +156,7 @@ export class Stavba {
       const H = B4(x0 + k / su, y0 + k / sv, x1 - k / su, y1 - k / sv, z)
       this.plocha(H, l, ton)
       if (zvys) bok(B4(x0, y0, x1, y1, 0), H, l, ton * 0.9)
-      if (o.okna && w > 0.012 * (o.ok ?? 1) && h > 0.0075 * (o.ok ?? 1) && this.sance(o.okna)) this.okna(B4(x0, y0, x1, y1, z + 0.00035), w, h, n, o)
+      if (o.okna && w > 0.012 * (o.ok ?? 1) && h > 0.0075 * (o.ok ?? 1) && this.sance(o.okna * (this.oknaK ?? 1))) this.okna(B4(x0, y0, x1, y1, z + 0.00035), w, h, n, o)
       else if (w * h > 0.0002 && this.sance(o.poklop ?? 0.12)) {     // servisní poklop
         const q = this.mezi(0.2, 0.7), s = this.mezi(0.12, 0.3), t = this.mezi(0.25, 0.6), e = this.mezi(0.12, 0.4)
         const E = B4(mich(x0, x1, q), mich(y0, y1, e), mich(x0, x1, q + s), mich(y0, y1, e + t * 0.6), z), F = B4(mich(x0, x1, q + 0.015), mich(y0, y1, e + 0.03), mich(x0, x1, q + s - 0.015), mich(y0, y1, e + t * 0.6 - 0.03), z + 0.001)

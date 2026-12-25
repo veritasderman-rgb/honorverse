@@ -47,14 +47,20 @@ export function odhad(stav: StavBitvy, rozkazyHrace: Rozkaz[], zamery: Zamer[]):
       }
     }
     if (hz < s.lode.length * 0.01) hrozba = null
+    // míří na sekci stanice: znicim je ubraný trup sekcí, zasahnu.na id sekce
+    const cil = cilSekce(v.rozkazy, s.id, stav), sekce = v.sekcim[i] > 0 && (cil || v.znicil[i] === 0) ? cil ?? nejvicUbrana(stav, v.po) : null
+    if (sekce) zasahnu = { smer: 'celo', na: sekce }
     const zivych = s.lode.reduce((a, l) => a + (l > 0 ? 1 : 0), 0)
     ven[s.id] = {
-      svaz: s.id, ztratim: rozmezi(v.ztratil[i], dostal ? zTajnych / dostal : tajne.size ? 1 : 0, zivych), znicim: rozmezi(v.znicil[i], dal ? dalTajnym / dal : 0, 1e6),
+      svaz: s.id, ztratim: rozmezi(v.ztratil[i], dostal ? zTajnych / dostal : tajne.size ? 1 : 0, zivych), znicim: sekce ? [Math.floor(v.sekcim[i] * 0.88), Math.ceil(v.sekcim[i] * 1.12)] : rozmezi(v.znicil[i], dal ? dalTajnym / dal : 0, 1e6),
       moralkaPo: Math.round(po.moralka), hrozba, zasahnu, vDosahu: v.palil[i] > 0,
     }
   })
   return ven
 }
+const cilSekce = (rozkazy: Rozkaz[], svaz: string, stav: StavBitvy) => { const c = rozkazy.find((r) => r.svaz === svaz)?.cil; return c && stav.stanice.sekce.some((x) => x.id === c) ? c : null }
+/** Bez zadaného cíle: sekce, která za kolo ztratila nejvíc. */
+const nejvicUbrana = (pred: StavBitvy, po: StavBitvy) => pred.stanice.sekce.map((x, i) => ({ id: x.id, v: x.trup - po.stanice.sekce[i].trup })).sort((a, b) => b.v - a.v)[0].id
 /** ±18 % a loď navíc; čím víc jde o utajené svazy, tím širší (až ±50 %). */
 function rozmezi(n: number, tajne: number, max: number): [number, number] {
   if (n === 0) return [0, tajne > 0.5 ? 1 : 0]

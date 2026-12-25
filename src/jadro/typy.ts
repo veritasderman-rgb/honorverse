@@ -185,4 +185,4 @@ export interface ZadaniMise {
   /** co dělá soupeř: podle toho plánuje */
   zamer: 'utok' | 'obrana' | 'lov' | 'ustup'
 }
-export interface StavMise { id: string; nazev: string; cile: StavCile[]; zvraty: Zvrat[]; hotove: string[]; zamer: ZadaniMise['zamer'] }
+export interface StavMise { id: string; nazev: string; cile: StavCile[]; zvraty: Zvrat[]; hotove: string[]; zamer: ZadaniMise['zamer']; /** hráčovy lodě padlé scénářem (akce zkaza); nepočítají se do cíle 'ztraty' */ zkaza?: number }

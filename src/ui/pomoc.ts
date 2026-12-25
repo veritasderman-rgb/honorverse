@@ -1,5 +1,5 @@
 /** Čeština, počty a výpočty, které UI potřebuje. */
-import { KROK, LODI_VE_SVAZU, TRIDY, VELIKOSTI, ZASAHY } from '../jadro/data'
+import { KOUSKY, KROK, LODI_VE_SVAZU, TRIDY, VELIKOSTI, ZASAHY } from '../jadro/data'
 import type { Odhad, Smer, StavBitvy, Strana, Svaz, Trida, Udalost, Velikost, ZaznamKola } from '../jadro/typy'
 
 export function sklonuj(n: number, jedna: string, dve: string, pet: string): string {
@@ -36,11 +36,18 @@ export function vetaOdhadu(b: StavBitvy, o: Odhad | undefined, plnyTah: boolean)
   if (!o) return { text: 'Odhad se počítá.', pozor: '' }
   const ztr = Math.round(o.ztratim[1]) === 0 ? 'neztratíš nic' : `ztratíš ${rozmezi(o.ztratim)}`
   let text: string
+  const naSekci = o.zasahnu ? b.stanice.sekce.find(s => s.id === o.zasahnu!.na) : undefined
+  if (!plnyTah && o.vDosahu && naSekci) {
+    const h0 = o.hrozba
+    return {
+      text: `Pálíš na ${naSekci.jmeno}. Ubereš ${rozmezi(o.znicim)} z trupu ${Math.ceil(naSekci.trup)}, ${ztr}.`,
+      pozor: h0 && h0.smer !== 'celo' ? `Pozor, ${SMER[h0.smer]} tě zasáhne svaz ${jmeno(b, h0.od)}.` : '',
+    }
+  }
   if (plnyTah) text = `Plný tah: nepálíš a ${ztr}.`
   else if (!o.vDosahu || !o.zasahnu) text = `Nikoho nedostřelíš, ${ztr}.`
   else {
-    const sekce = b.stanice.sekce.some(s => s.id === o.zasahnu!.na)
-    const cil = sekce ? `stanici (${jmeno(b, o.zasahnu.na)})` : `svaz ${jmeno(b, o.zasahnu.na)}`
+    const cil = `svaz ${jmeno(b, o.zasahnu.na)}`
     text = `Trefíš ${cil} ${SMER[o.zasahnu.smer]}. Zničíš ${rozmezi(o.znicim)}, ${ztr}.`
   }
   const h = o.hrozba
@@ -65,6 +72,8 @@ export function hlaska(b: StavBitvy, u: Udalost): Hlaska | null {
     case 'sekce': return { druh: 'nic', text: `Stanice: sekce ${jmeno(b, u.sekce)} je zničená`, dulezitost: 2 }
     case 'posily': return { druh: strana(u.svaz), text: `Posily: ${jmeno(b, u.svaz)}`, dulezitost: 2 }
     case 'zasah': return { druh: strana(u.svaz), text: `${jmeno(b, u.svaz)}: ${ZASAHY[u.zasah].jmeno.toLowerCase()}`, dulezitost: 2 }
+    case 'kousek': return { druh: strana(u.svaz), text: `${jmeno(b, u.svaz)}: ${KOUSKY[u.kousek].jmeno.toLowerCase()}`, dulezitost: 3 }
+    case 'odlet': return { druh: strana(u.svaz), text: `${jmeno(b, u.svaz)}: v bezpečí`, dulezitost: 2 }
     default: return null
   }
 }
@@ -149,3 +158,40 @@ export function souhrnBitvy(b: StavBitvy, historie: ZaznamKola[]) {
 }
 
 export const jmenoTridy = (t: Trida) => TRIDY[t].jmeno
+
+/** Čísla a tři ocenění na konec rychlé bitvy. */
+export function zajimavosti(b: StavBitvy, historie: ZaznamKola[]) {
+  let serie = 0, nejSerie = 0
+  let kousek: { text: string; n: number } | null = null
+  const svazy = new Map<string, { znicil: number; ztratil: number; slabiny: number }>()
+  const s = (id: string) => svazy.get(id) ?? svazy.set(id, { znicil: 0, ztratil: 0, slabiny: 0 }).get(id)!
+  const nas = (id: string) => b.svazy.find(x => x.id === id)?.strana === 'hrac'
+  for (const z of historie) {
+    let my = 0, oni = 0
+    for (const id in z.bilance) {
+      const v = z.bilance[id]
+      if (nas(id)) { my += v.ztratil; s(id).znicil += v.znicil; s(id).ztratil += v.ztratil } else oni += v.ztratil
+    }
+    serie = oni > my ? serie + 1 : 0
+    nejSerie = Math.max(nejSerie, serie)
+    for (const u of z.udalosti) {
+      if (u.typ === 'podelna' && nas(u.od)) s(u.od).slabiny++
+      if (u.typ === 'kousek' && nas(u.svaz)) {
+        const n = z.bilance[u.svaz]?.znicil ?? 0
+        if (!kousek || n > kousek.n) kousek = { n, text: `${KOUSKY[u.kousek].jmeno}, ${jmeno(b, u.svaz)}, ${z.kolo}. kolo` }
+      }
+    }
+  }
+  const moje = b.svazy.filter(x => x.strana === 'hrac' && svazy.has(x.id)).map(x => ({ x, ...s(x.id) }))
+  const nej = (f: (v: (typeof moje)[number]) => number, vyber = moje) => [...vyber].sort((p, q) => f(q) - f(p))[0]
+  const oceneni: { nazev: string; svaz: string; text: string }[] = []
+  const ruka = nej(v => v.znicil)
+  if (ruka?.znicil) oceneni.push({ nazev: 'Nejtěžší ruka', svaz: ruka.x.jmeno, text: znicenych(ruka.znicil) })
+  const zada = nej(v => v.slabiny)
+  if (zada?.slabiny) oceneni.push({ nazev: 'Zadní vchod', svaz: zada.x.jmeno, text: `zásahy do slabé strany: ${zada.slabiny}` })
+  const hromosvod = nej(v => v.ztratil, moje.filter(v => zivych(v.x) > 0))
+  if (hromosvod?.ztratil) oceneni.push({ nazev: 'Hromosvod', svaz: hromosvod.x.jmeno, text: `ztráty ${lodi(hromosvod.ztratil)} a pořád v boji` })
+  const suchy = moje.find(v => !v.ztratil && zivych(v.x) > 0)
+  if (suchy) oceneni.push({ nazev: 'Nulový výkaz', svaz: suchy.x.jmeno, text: 'ani jedna ztráta' })
+  return { serie: nejSerie, kousek: kousek?.text ?? null, oceneni: oceneni.slice(0, 3) }
+}

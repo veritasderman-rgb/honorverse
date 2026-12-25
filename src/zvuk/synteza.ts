@@ -53,7 +53,7 @@ function rana(n: Nastroje, t: number, o: { f0: number; f1: number; bas: number; 
   retez(sum(n, t, konec), filtr(c, 'lowpass', t, o.sumF, o.sumK, o.doba * 0.6), uder(c, t, o.sumS, o.doba * 0.85), ven)
 }
 
-export const RECEPTY: Record<Druh, Recept> = {
+const ZAKLAD = {
   paprsek: { delka: 0.75, spicka: 0.7, variant: 3, postav: (n) => {
     const { c, ven, nahoda } = n, f = 82 + nahoda() * 20
     const lp = filtr(c, 'lowpass', 0, 1500 + nahoda() * 500, 260, 0.65, 2.5)
@@ -146,7 +146,161 @@ export const RECEPTY: Record<Druh, Recept> = {
     for (const f of [73.4, 110, 146.8]) ton(c, 'sawtooth', 0, f, f, 0.1, 1).connect(lp)
     retez(lp, obalka(c, [[0, 0], [0.3, 0.4], [0.98, 0]]), ven)
   } },
+} satisfies Record<string, Recept>
+
+/** tón se zvoncovými svrchními harmonickými */
+function zvon(n: Nastroje, t: number, f: number, sila: number, doba: number) {
+  const { c, ven } = n
+  for (const [k, v, d] of [[1, 1, 1], [2.01, 0.3, 0.6], [2.98, 0.1, 0.35]]) {
+    retez(ton(c, 'sine', t, f * k, f * k, 0.1, t + doba + 0.05), uder(c, t, sila * v, doba * d, 0.012), ven)
+  }
 }
+/** průlet: šum pásmem, které přejede nahoru a dolů */
+function svist(n: Nastroje, t: number, delka: number, f0: number, f1: number, f2: number, sila: number, q = 2.5) {
+  const { c, ven } = n, f = filtr(c, 'bandpass', t, f0, f1, delka * 0.55, q)
+  f.frequency.exponentialRampToValueAtTime(f2, t + delka)
+  retez(sum(n, t, t + delka), f, obalka(c, [[0, 0], [t, 0], [t + delka * 0.5, sila], [t + delka, 0]]), ven)
+}
+
+/** kousky velitelů, mise a obrazovky tažení */
+const DALSI: Record<Exclude<Druh, keyof typeof ZAKLAD>, Recept> = {
+  // stíhači projedou skrz: dva svisty za sebou
+  'k-prulet': { delka: 1.6, spicka: 0.7, variant: 1, postav: (n) => {
+    const { c, ven } = n
+    svist(n, 0, 0.9, 250, 2600, 300, 1)
+    svist(n, 0.35, 1.2, 180, 1700, 200, 0.8)
+    retez(ton(c, 'triangle', 0, 90, 240, 0.6, 1.5), obalka(c, [[0, 0], [0.5, 0.5], [1.45, 0]]), ven)
+  } },
+  // těžké zaklapnutí pancíře
+  'k-zed': { delka: 1.8, spicka: 0.75, variant: 1, postav: (n) => {
+    const { c, ven } = n
+    for (const t of [0, 0.2]) rana(n, t, { f0: 95, f1: 48, bas: 1, sumF: 1300, sumK: 160, sumS: 0.5, doba: 0.3 })
+    const lp = filtr(c, 'lowpass', 0.4, 320, 700, 0.8)
+    for (const f of [65.4, 98, 130.8]) ton(c, 'sawtooth', 0.4, f, f, 0.1, 1.8).connect(lp)
+    retez(lp, obalka(c, [[0, 0], [0.4, 0], [0.55, 0.5], [1.75, 0]]), ven)
+  } },
+  // nabití a jedna rána
+  'k-salva': { delka: 1.9, spicka: 0.85, variant: 1, postav: (n) => {
+    const { c, ven } = n
+    retez(ton(c, 'sawtooth', 0, 70, 420, 0.7, 0.75), filtr(c, 'lowpass', 0, 300, 1600, 0.7), obalka(c, [[0, 0], [0.68, 0.45], [0.74, 0]]), ven)
+    rana(n, 0.8, { f0: 140, f1: 30, bas: 1, sumF: 3000, sumK: 90, sumS: 0.9, doba: 1.0 })
+  } },
+  // falešný signál, který se vzdaluje
+  'k-navnada': { delka: 1.6, spicka: 0.6, variant: 1, postav: (n) => {
+    const { c, ven } = n
+    for (let i = 0; i < 5; i++) {
+      const t = i * (0.16 + i * 0.03), f = 660 - i * 55
+      retez(ton(c, 'triangle', t, f, f * 0.82, 0.12, t + 0.16), uder(c, t, 0.9 * 0.74 ** i, 0.13, 0.01), ven)
+    }
+  } },
+  // nýtovačka a zpětný tón „hotovo“
+  'k-oprava': { delka: 1.8, spicka: 0.65, variant: 1, postav: (n) => {
+    for (let i = 0; i < 5; i++) rana(n, i * 0.11, { f0: 260, f1: 150, bas: 0.5, sumF: 2400, sumK: 700, sumS: 0.6, doba: 0.06 })
+    zvon(n, 0.65, 196, 0.6, 0.8)
+    zvon(n, 0.85, 294, 0.5, 0.85)
+  } },
+  // praskání rušení
+  'k-ruseni': { delka: 1.5, spicka: 0.55, variant: 1, postav: (n) => {
+    const { c, ven, nahoda } = n
+    const body: [number, number][] = [[0, 0]]
+    for (let t = 0.03; t < 1.4; t += 0.045 + nahoda() * 0.04) body.push([t, nahoda() < 0.3 ? 0.05 : 0.3 + nahoda() * 0.7])
+    body.push([1.45, 0])
+    const bp = filtr(c, 'bandpass', 0, 1800, 500, 1.4, 1.5)
+    retez(sum(n, 0, 1.5), bp, obalka(c, body), ven)
+    retez(ton(c, 'square', 0, 420, 110, 1.3, 1.45), filtr(c, 'lowpass', 0, 900, 400, 1.3), obalka(c, [[0, 0], [0.1, 0.18], [1.4, 0]]), ven)
+  } },
+  // tři tepy a výpad
+  'k-lov': { delka: 1.6, spicka: 0.75, variant: 1, postav: (n) => {
+    for (const [t, s] of [[0, 0.5], [0.34, 0.65], [0.62, 0.8]]) rana(n, t, { f0: 85, f1: 45, bas: s, sumF: 500, sumK: 100, sumS: 0.2, doba: 0.2 })
+    svist(n, 0.6, 0.9, 200, 1900, 500, 0.7)
+    rana(n, 0.95, { f0: 120, f1: 35, bas: 0.8, sumF: 1800, sumK: 120, sumS: 0.5, doba: 0.55 })
+  } },
+  // jeden vážný zvon a pod ním kvinta
+  'k-slib': { delka: 2.8, spicka: 0.6, variant: 1, postav: (n) => {
+    zvon(n, 0, 146.8, 0.8, 2.6)
+    zvon(n, 0, 73.4, 0.6, 2.7)
+    zvon(n, 0.5, 220, 0.4, 2.0)
+  } },
+  // odlet průchodem: nasátí a klapnutí prostoru
+  odlet: { delka: 2.0, spicka: 0.65, variant: 2, postav: (n) => {
+    const { c, ven } = n
+    retez(ton(c, 'sine', 0, 55, 520, 1.1, 1.2), obalka(c, [[0, 0], [1.05, 0.6], [1.18, 0]]), ven)
+    retez(sum(n, 0, 1.2), filtr(c, 'bandpass', 0, 200, 2800, 1.1, 3), obalka(c, [[0, 0], [1.1, 0.8], [1.18, 0]]), ven)
+    rana(n, 1.17, { f0: 70, f1: 28, bas: 0.9, sumF: 900, sumK: 70, sumS: 0.4, doba: 0.75 })
+  } },
+  stitZap: { delka: 1.8, spicka: 0.6, variant: 1, postav: (n) => {
+    const { c, ven } = n, g = obalka(c, [[0, 0], [1.0, 0.7], [1.75, 0]])
+    for (const [f, d] of [[110, -8], [110, 9], [165, 0], [220, 5]]) ton(c, 'sine', 0, f * 0.35, f, 0.9, 1.8, d).connect(g)
+    g.connect(ven)
+    svist(n, 0.1, 1.3, 300, 2200, 1200, 0.35, 5)
+  } },
+  stitPad: { delka: 2.0, spicka: 0.75, variant: 1, postav: (n) => {
+    const { c, ven, nahoda } = n, lp = filtr(c, 'lowpass', 0, 1800, 200, 1.6)
+    for (const [f, d] of [[220, -15], [165, 12], [110, 0]]) ton(c, 'sawtooth', 0, f, f * 0.2, 1.5, 2, d).connect(lp)
+    retez(lp, obalka(c, [[0, 0], [0.04, 0.6], [1.2, 0.35], [1.95, 0]]), ven)
+    for (let i = 0; i < 9; i++) rana(n, nahoda() * 0.6, { f0: 300, f1: 90, bas: 0.25, sumF: 3200, sumK: 500, sumS: 0.5, doba: 0.07 })
+  } },
+  // sekce pevnosti: rána a padající kov
+  sekce: { delka: 2.4, spicka: 0.9, variant: 2, postav: (n) => {
+    const { c, ven, nahoda } = n
+    rana(n, 0, { f0: 100, f1: 28, bas: 1, sumF: 2400, sumK: 90, sumS: 0.9, doba: 1.3 })
+    rana(n, 0.3 + nahoda() * 0.1, { f0: 75, f1: 30, bas: 0.7, sumF: 1100, sumK: 80, sumS: 0.7, doba: 1.2 })
+    retez(ton(c, 'sawtooth', 0.4, 130, 45, 1.7, 2.3), filtr(c, 'bandpass', 0.4, 520, 180, 1.7, 6), obalka(c, [[0, 0], [0.4, 0], [0.8, 0.7], [2.3, 0]]), ven)
+  } },
+  // jádro pevnosti: nádech, ticho a dlouhé dunění
+  jadro: { delka: 6.5, spicka: 0.95, variant: 1, postav: (n) => {
+    const { c, ven } = n
+    retez(ton(c, 'sine', 0, 40, 300, 0.9, 1.0), obalka(c, [[0, 0], [0.9, 0.7], [0.98, 0]]), ven)
+    retez(sum(n, 0, 1.0), filtr(c, 'bandpass', 0, 150, 1800, 0.9, 2), obalka(c, [[0, 0], [0.9, 0.6], [0.98, 0]]), ven)
+    rana(n, 1.1, { f0: 90, f1: 20, bas: 1, sumF: 3500, sumK: 70, sumS: 1, doba: 3.5 })
+    rana(n, 1.55, { f0: 60, f1: 24, bas: 0.8, sumF: 1200, sumK: 60, sumS: 0.8, doba: 3.0 })
+    rana(n, 2.5, { f0: 70, f1: 22, bas: 0.6, sumF: 800, sumK: 50, sumS: 0.6, doba: 2.8 })
+    retez(sum(n, 1.1, 6.5), filtr(c, 'lowpass', 1.1, 260, 45, 5), obalka(c, [[0, 0], [1.1, 0], [1.6, 0.8], [6.45, 0]]), ven)
+  } },
+  // cizí svaz mění stranu: tón se přeladí z mollu do duru
+  prebeh: { delka: 2.0, spicka: 0.6, variant: 1, postav: (n) => {
+    const { c, ven } = n, lp = filtr(c, 'lowpass', 0, 400, 1100, 1.2)
+    for (const f of [110, 164.8]) ton(c, 'sawtooth', 0, f, f, 0.1, 2).connect(lp)
+    const t = ton(c, 'sawtooth', 0, 130.8, 130.8, 0.1, 2)
+    t.frequency.setValueAtTime(130.8, 0.7); t.frequency.exponentialRampToValueAtTime(138.6, 1.05)
+    t.connect(lp)
+    retez(lp, obalka(c, [[0, 0], [0.3, 0.45], [1.3, 0.4], [1.95, 0]]), ven)
+  } },
+  cilSplnen: { delka: 1.6, spicka: 0.55, variant: 1, postav: (n) => {
+    zvon(n, 0, 293.7, 0.7, 0.8); zvon(n, 0.17, 370, 0.6, 0.9); zvon(n, 0.34, 440, 0.7, 1.2)
+  } },
+  cilNesplnen: { delka: 1.6, spicka: 0.55, variant: 1, postav: (n) => {
+    zvon(n, 0, 220, 0.7, 0.8); zvon(n, 0.3, 174.6, 0.8, 1.25); zvon(n, 0.3, 87.3, 0.4, 1.2)
+  } },
+  povyseni: { delka: 1.8, spicka: 0.55, variant: 1, postav: (n) => {
+    zvon(n, 0, 196, 0.6, 0.7); zvon(n, 0.14, 293.7, 0.6, 0.8); zvon(n, 0.28, 392, 0.7, 1.45); zvon(n, 0.28, 493.9, 0.3, 1.4)
+  } },
+  nakup: { delka: 0.45, spicka: 0.45, variant: 1, postav: (n) => {
+    rana(n, 0, { f0: 240, f1: 130, bas: 0.8, sumF: 2000, sumK: 500, sumS: 0.35, doba: 0.07 })
+    zvon(n, 0.07, 523.3, 0.35, 0.3)
+  } },
+  psani: { delka: 0.035, spicka: 0.3, variant: 4, postav: (n) => {
+    const { c, ven, nahoda } = n
+    retez(sum(n, 0, 0.035), filtr(c, 'bandpass', 0, 1500 + nahoda() * 900, 1200, 0.03, 1.2), uder(c, 0, 1, 0.018, 0.002), ven)
+  } },
+  // vysílačka: cvaknutí klíče a krátký šum v úzkém pásmu
+  radio: { delka: 0.32, spicka: 0.45, variant: 2, postav: (n) => {
+    const { c, ven } = n
+    rana(n, 0, { f0: 420, f1: 260, bas: 0.5, sumF: 2600, sumK: 900, sumS: 0.5, doba: 0.025 })
+    retez(sum(n, 0.03, 0.3), filtr(c, 'bandpass', 0.03, 1700, 1700, 0.1, 1.4), obalka(c, [[0, 0], [0.03, 0], [0.05, 0.4], [0.22, 0.3], [0.3, 0]]), ven)
+  } },
+  // jejich vysílačka je hlubší a drsnější
+  radioSouper: { delka: 0.38, spicka: 0.45, variant: 2, postav: (n) => {
+    const { c, ven, nahoda } = n
+    rana(n, 0, { f0: 260, f1: 140, bas: 0.6, sumF: 1500, sumK: 500, sumS: 0.5, doba: 0.035 })
+    const body: [number, number][] = [[0, 0], [0.04, 0]]
+    for (let t = 0.05; t < 0.33; t += 0.022) body.push([t, 0.15 + nahoda() * 0.45])
+    body.push([0.37, 0])
+    retez(sum(n, 0.04, 0.38), filtr(c, 'bandpass', 0.04, 850, 850, 0.1, 1.8), obalka(c, body), ven)
+  } },
+}
+
+export const RECEPTY: Record<Druh, Recept> = { ...ZAKLAD, ...DALSI }
 
 export type Banka = Partial<Record<Druh, AudioBuffer[]>>
 

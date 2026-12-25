@@ -6,6 +6,8 @@ import { IkonaTridy, Zvuk } from './ikony'
 import { lodi, lodiSestavy } from './pomoc'
 import { NastaveniZvuku, Okno } from './zaklad'
 import { KROKY } from './pruvodce'
+import { PRIBEH, rizeni } from './data'
+import type { StavTazeni } from '../tazeni/typy'
 
 const OBTIZNOSTI: [Obtiznost, string, string][] = [
   ['lehka', 'Lehká', 'Soupeř chybuje a své plány neskrývá.'],
@@ -16,7 +18,10 @@ const RADA: Trida[] = ['bitevni', 'krizniky', 'fregaty', 'torpedovci', 'stihaci'
 
 export function Menu({ hra }: { hra: Hra }) {
   const n = hra.stav.nastaveni
-  const [okno, setOkno] = useState<'sestava' | 'jak' | 'zvuk' | null>(null)
+  const [okno, setOkno] = useState<'sestava' | 'jak' | 'zvuk' | 'nove' | null>(null)
+  const u = hra.stav.ulozene
+  const [volba, setVolba] = useState<{ obtiznost: Obtiznost; osloveni: StavTazeni['osloveni'] }>({ obtiznost: u?.obtiznost ?? 'stredni', osloveni: u?.osloveni ?? 'Admirále' })
+  const mise = u ? rizeni.mise(u) : null
   const vychozi = VELIKOSTI[n.velikost].sestava
   const sestava = n.sestava?.length === vychozi.length ? n.sestava : vychozi
   const dalsi = (i: number) => {
@@ -28,36 +33,67 @@ export function Menu({ hra }: { hra: Hra }) {
     <div class="menu">
       <h1 class="nazev">Velkoadmirál</h1>
       <div class="deska">
-        <div class="volby velikosti" role="group" aria-label="Velikost bitvy">
-          {(Object.keys(VELIKOSTI) as Velikost[]).map(v => (
-            <button class="volba" aria-pressed={n.velikost === v} data-popis={VELIKOSTI[v].popis}
-              onClick={() => hra.akce.nastavit({ velikost: v, sestava: undefined })}>
-              <b>{VELIKOSTI[v].jmeno}</b>
-              <small>{lodi(lodiSestavy(VELIKOSTI[v].sestava, v))} na stranu</small>
+        <section class="m-tazeni" aria-label="Tažení">
+          <h2>{PRIBEH.nazev ?? 'Dlouhý návrat'}</h2>
+          <p>{u ? (mise ? `Mise ${mise.cislo}: ${mise.nazev}` : 'Cesta je dokončená.') : 'Tažení: dvanáct misí od Saturnu domů.'}</p>
+          {u ? (
+            <div class="dvojice">
+              <button class="tl" onClick={() => setOkno('nove')}>Nové tažení</button>
+              <button class="zlate velke" data-dal onClick={() => hra.akce.pokracovat()}>Pokračovat</button>
+            </div>
+          ) : <button class="zlate velke" data-dal onClick={() => setOkno('nove')}>Začít tažení</button>}
+        </section>
+        <section class="m-bitva" aria-label="Rychlá bitva">
+          <h2>Rychlá bitva</h2>
+          <div class="volby velikosti" role="group" aria-label="Velikost bitvy">
+            {(Object.keys(VELIKOSTI) as Velikost[]).map(v => (
+              <button class="volba" aria-pressed={n.velikost === v} data-popis={`${VELIKOSTI[v].popis}. ${lodi(lodiSestavy(VELIKOSTI[v].sestava, v))} na stranu.`}
+                onClick={() => hra.akce.nastavit({ velikost: v, sestava: undefined })}>
+                <b>{VELIKOSTI[v].jmeno}</b>
+                <small>{lodi(lodiSestavy(VELIKOSTI[v].sestava, v))}</small>
+              </button>
+            ))}
+          </div>
+          <div class="volby" role="group" aria-label="Obtížnost">
+            {OBTIZNOSTI.map(([o, j, popis]) => (
+              <button class="volba" aria-pressed={n.obtiznost === o} data-popis={popis} onClick={() => hra.akce.nastavit({ obtiznost: o })}>{j}</button>
+            ))}
+          </div>
+          <div class="volby mista" role="group" aria-label="Místo bitvy">
+            {(Object.keys(MISTA) as Misto[]).map(m => (
+              <button class="volba" aria-pressed={n.misto === m} data-popis={MISTA[m].popis} onClick={() => hra.akce.nastavit({ misto: m })}>{MISTA[m].jmeno}</button>
+            ))}
+          </div>
+          <div class="m-spustit">
+            <button class="tl siroke" onClick={() => setOkno('sestava')}>
+              <span>Sestava</span>
+              <span class="ikonky">{sestava.map(t => <IkonaTridy t={t} />)}</span>
             </button>
-          ))}
-        </div>
-        <div class="volby" role="group" aria-label="Obtížnost">
-          {OBTIZNOSTI.map(([o, j, popis]) => (
-            <button class="volba" aria-pressed={n.obtiznost === o} data-popis={popis} onClick={() => hra.akce.nastavit({ obtiznost: o })}>{j}</button>
-          ))}
-        </div>
-        <div class="volby mista" role="group" aria-label="Místo bitvy">
-          {(Object.keys(MISTA) as Misto[]).map(m => (
-            <button class="volba" aria-pressed={n.misto === m} data-popis={MISTA[m].popis} onClick={() => hra.akce.nastavit({ misto: m })}>{MISTA[m].jmeno}</button>
-          ))}
-        </div>
-        <button class="tl siroke" onClick={() => setOkno('sestava')}>
-          <span>Sestava</span>
-          <span class="ikonky">{sestava.map(t => <IkonaTridy t={t} />)}</span>
-        </button>
-        <button class="zlate velke" onClick={() => { void hra.akce.zacit() }}>Do boje</button>
-        <div class="dvojice">
+            <button class="tl bojuj" onClick={() => { void hra.akce.zacit() }}>Do boje</button>
+          </div>
+        </section>
+        <div class="dvojice m-pata">
           <button class="tl" onClick={() => setOkno('jak')}>Jak se hraje</button>
           <button class="tl" onClick={() => setOkno('zvuk')}><Zvuk ticho={hra.stav.zvuk.ticho} />Zvuk</button>
         </div>
       </div>
 
+      {okno === 'nove' && (
+        <Okno nazev="Nové tažení" zavrit={() => setOkno(null)}>
+          <p>Flotila si nese ztráty z mise do mise.</p>
+          <h3>Jak ti mají říkat</h3>
+          <div class="volby" role="group" aria-label="Oslovení">
+            {(['Admirále', 'Admirálko'] as const).map(o => <button class="volba" aria-pressed={volba.osloveni === o} onClick={() => setVolba({ ...volba, osloveni: o })}>{o}</button>)}
+          </div>
+          <h3>Obtížnost</h3>
+          <div class="volby" role="group" aria-label="Obtížnost tažení">
+            {OBTIZNOSTI.map(([o, j]) => <button class="volba" aria-pressed={volba.obtiznost === o} onClick={() => setVolba({ ...volba, obtiznost: o })}>{j}</button>)}
+          </div>
+          <p class="tlum">{OBTIZNOSTI.find(x => x[0] === volba.obtiznost)![2]}</p>
+          {u && <p class="jejich">Uložené tažení se přepíše.</p>}
+          <button class="zlate velke" onClick={() => hra.akce.noveTazeni(volba)}>Vyplout</button>
+        </Okno>
+      )}
       {okno === 'sestava' && (
         <Okno nazev="Sestava flotily" zavrit={() => setOkno(null)}>
           <p>Klepnutím na svaz změníš jeho třídu. Máš {lodi(lodiSestavy(sestava, n.velikost))}.</p>

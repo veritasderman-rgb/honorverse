@@ -250,5 +250,56 @@
     ]
    }
   }
+ },
+ "transport": {
+  "delka": 1,
+  "lod": [
+   "transport-0.glb",
+   "transport-1.glb",
+   "transport-2.glb",
+   "transport-3.glb"
+  ]
+ },
+ "tanker": {
+  "delka": 1,
+  "lod": [
+   "tanker-0.glb",
+   "tanker-1.glb",
+   "tanker-2.glb",
+   "tanker-3.glb"
+  ]
+ },
+ "majak": {
+  "delka": 1,
+  "lod": [
+   "majak-0.glb",
+   "majak-1.glb"
+  ],
+  "sekce": {
+   "brana": {
+    "poloha": [
+     0.006,
+     -0.003,
+     0.028
+    ],
+    "rozmer": [
+     1,
+     0.978,
+     0.602
+    ]
+   },
+   "lucerna": {
+    "poloha": [
+     0,
+     0.012,
+     0
+    ],
+    "rozmer": [
+     0.573,
+     0.534,
+     0.074
+    ]
+   }
+  }
  }
 }

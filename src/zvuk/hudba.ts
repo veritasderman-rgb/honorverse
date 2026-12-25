@@ -1,8 +1,10 @@
-/** Hudba: dva přehrávače, mezi kterými se prolíná. Soubor se stahuje, až když je potřeba. */
+/** Hudba: tři přehrávače, mezi kterými se prolíná (rychlé přeskakování obrazovek nic neusekne). Soubor se stahuje, až když je potřeba. */
 import type { Stopa } from './mix'
 
 interface Prehravac { el: HTMLAudioElement; zisk: GainNode; stopa: Stopa | null; pauza: number; odemceny: boolean }
 const JEDNOU: Stopa[] = ['vitezstvi', 'porazka']
+/** co hraje, když fanfára dozní a hráč pořád čte bilanci */
+const PO: Partial<Record<Stopa, Stopa>> = { vitezstvi: 'nadeje', porazka: 'smutek' }
 
 export class Hudba {
   readonly hlasitost: GainNode
@@ -15,14 +17,21 @@ export class Hudba {
   constructor(private c: AudioContext, cil: AudioNode, private zaklad: string) {
     this.hlasitost = c.createGain()
     this.hlasitost.connect(cil)
-    this.p = [0, 1].map(() => {
+    this.p = [0, 1, 2].map(() => {
       const el = new Audio()
       el.preload = 'auto'
       const zisk = c.createGain()
       zisk.gain.value = 0
       c.createMediaElementSource(el).connect(zisk)
       zisk.connect(this.hlasitost)
-      return { el, zisk, stopa: null, pauza: 0, odemceny: false }
+      const x: Prehravac = { el, zisk, stopa: null, pauza: 0, odemceny: false }
+      el.addEventListener('ended', () => {
+        if (!this.zapnuta || x !== this.p[this.aktivni] || !x.stopa) return
+        const dal = PO[x.stopa]
+        if (dal) { this.chci = dal; this.prejdi(dal, 3, this.pozice[dal] ?? 0) }
+        else this.prejdi(x.stopa, 0.5, 0) // pojistka smyčky, když prohlížeč na pozadí zdrží časovač
+      })
+      return x
     })
     // smyčka: před koncem prolnout do téže skladby od začátku
     setInterval(() => {
@@ -61,10 +70,19 @@ export class Hudba {
 
   private prejdi(stopa: Stopa, prolnuti: number, od: number) {
     const stary = this.p[this.aktivni]
-    this.aktivni = 1 - this.aktivni
+    // stejnou skladbu, která ještě doznívá, vrátit; jinak vzít nejtišší z ostatních
+    const volne = this.p.map((x, i) => ({ x, i })).filter((v) => v.i !== this.aktivni)
+    const zpet = od > 0 ? volne.find((v) => v.x.stopa === stopa) : undefined
+    this.aktivni = (zpet ?? volne.sort((a, b) => a.x.zisk.gain.value - b.x.zisk.gain.value)[0]).i
     const novy = this.p[this.aktivni]
     const t = this.c.currentTime
     if (stary.stopa) this.pozice[stary.stopa] = stary.el.currentTime
+    for (const x of this.p) {
+      if (x === stary || x === novy || !x.stopa) continue
+      this.rampa(x.zisk, 0, t, 0.4)
+      clearTimeout(x.pauza)
+      x.pauza = window.setTimeout(() => { x.el.pause(); x.stopa = null }, 600)
+    }
     this.rampa(stary.zisk, 0, t, prolnuti)
     clearTimeout(stary.pauza)
     stary.pauza = window.setTimeout(() => { stary.el.pause(); stary.stopa = null }, prolnuti * 1000 + 200)

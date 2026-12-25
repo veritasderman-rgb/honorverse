@@ -17,6 +17,12 @@ export interface Scena {
   on(f: (u: UdalostSceny) => void): () => void
   /** Pozadí do menu: hezký pomalý záběr na flotilu. */
   menu(zapnout: boolean, misto?: Misto): void
+  /** Filmové pozadí pro příběh; dolní třetina obrazu zůstává volná pro text. Další volání menu/zalozit/ukazat ho ukončí. */
+  zaber?(druh: 'uvod' | 'rozhovor' | 'mapa' | 'vyhra' | 'prohra', stav?: StavBitvy, misto?: Misto): void
+  /** Odkud je událost slyšet vůči kameře: dalka 0 u trupu … 1 na kraji bojiště, pan −1 vlevo … 1 vpravo. U palby bere cíl. */
+  poslech?(u: Udalost): { dalka: number; pan: number } | undefined
+  /** jak blízko je kamera nejbližšímu svazu, 0 daleko … 1 u trupu (hlasitost motorů) */
+  blizkost?(): number
   mereni(): { fps: number; volani: number; trojuhelniky: number; kvalita: string }
   znicit(): void
 }

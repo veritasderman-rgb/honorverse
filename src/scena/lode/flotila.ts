@@ -4,12 +4,13 @@
  */
 import * as T from 'three'
 import { DELKA_KOLA, TRIDY } from '../../jadro/data'
-import type { Formace, StavBitvy, Strana, Svaz, Trida, Vec3, ZaznamKola } from '../../jadro/typy'
+import type { Formace, Kousek, StavBitvy, Strana, Svaz, Trida, Vec3, ZaznamKola } from '../../jadro/typy'
 import { BARVA, type Sdilene } from '../sdilene'
 import { mistaFormace, polomerFormace, sum } from './formace'
 import type { Stiny } from '../svet/stiny'
-import { Davka, materialLodi, materialStinu } from './material'
-import { Modely, nahradniLod, najdiTrysky } from './modely'
+import { KOUSEK_BARVA } from '../znaky'
+import { Davka, materialDucha, materialLodi, materialStinu } from './material'
+import { Modely, nahradniLod, najdiTrysky, type Index } from './modely'
 import type { Cary } from '../boj/cary'
 
 /** Jak moc loď natáčí příď do směru vlastního letu a jak rychle dohání své místo. */
@@ -19,6 +20,9 @@ const OBRATNOST: Record<Trida, [smer: number, dohon: number, houpani: number]> =
 
 export interface SvazScena {
   id: string; strana: Strana; trida: Trida; vlajkova: boolean
+  /** strana, která lodě postavila: podle ní je model a plechy, barva jde vždy podle `strana` */
+  puvod: Strana
+  velitel: string | null; kousek: Kousek | null
   start: number; n: number; delka: number; rozestup: number
   poloha: T.Vector3; celo: T.Vector3; rychlost: T.Vector3
   osaX: T.Vector3; osaY: T.Vector3; osaZ: T.Vector3
@@ -28,10 +32,19 @@ export interface SvazScena {
   vid: number; vidCil: number
   /** nájezdy stíhačů: na koho a jak moc */
   najezdNa: SvazScena | null; najezd: number; najezdDo: number
+  /** čas scény, kdy svaz přeběhl (lodě přebarvují jedna po druhé); -1e3 = už dávno */
+  prebeh: number
+  /** kousky: světelná stopa za loděmi, přeludy kolem svazu, zlatý jas, blikání z rušení (0..1) */
+  stopa: number; prelud: number; zlato: number; rusen: number
+  sady: { barva: Strana; ted: Sada; stara: Sada; vlajka: Sada | null } | null
   snimky: { t: Float32Array; p: Float32Array; c: Float32Array; k: Float32Array } | null
 }
 
-interface Vrak { svaz: SvazScena; lod: number; rez: number; p: T.Vector3; v: T.Vector3; q: T.Quaternion; osa: T.Vector3; tocivost: number; t0: number; meritko: number }
+/** p = těžiště kusu, stred = kde to těžiště v lodi leží (v délkách lodi), dil = zvláštní model kusu nebo -1 */
+export interface Vrak { svaz: SvazScena; lod: number; rez: number; p: T.Vector3; v: T.Vector3; q: T.Quaternion; osa: T.Vector3; tocivost: number; t0: number; meritko: number; stred: T.Vector3; dil: number }
+/** Geometrie jednoho modelu a dávky v konkrétní barvě strany. */
+interface Tvar { trida: Trida; lod: (T.BufferGeometry | null)[]; nahrada: T.BufferGeometry; stin: Davka; trysky: { usti: number[][]; stred: number[] } | null; dily: { g: T.BufferGeometry; stred: T.Vector3 }[]; nahrano: boolean }
+interface Sada { tvar: Tvar; lod: Davka[]; dily: Davka[]; puvod: Strana; barva: Strana }
 
 const v1 = new T.Vector3(), v2 = new T.Vector3(), q1 = new T.Quaternion(), m4 = new T.Matrix4(), koule = new T.Sphere()
 const PRAH = [170, 44, 13]                  // px délky lodi pro LOD0, 1, 2; pod BOD jen světlo
@@ -40,6 +53,8 @@ const BOD = 3.2
 const DLAZDIC: Record<Trida, number> = { stihaci: 2.2, fregaty: 2.6, torpedovci: 2.6, krizniky: 4, bitevni: 6, transporty: 5 }
 /** velké lodě stojí těsněji, zvětšují se méně, aby se neprotnuly */
 const ZVETSENI: Record<Trida, number> = { stihaci: 1, fregaty: 0.95, torpedovci: 0.95, krizniky: 0.8, bitevni: 0.45, transporty: 0.5 }
+/** o kolik je vlajková bitevní loď větší než ostatní */
+const VLAJKA = 1.16
 const STROP = [[2, 34, 260], [5, 90, 520], [16, 230, 1100]] as const   // podle kvality: nejvýš lodí v LOD0, 1, 2
 
 export class Flotila {
@@ -59,14 +74,15 @@ export class Flotila {
   navic: ((z: Cary) => void) | null = null
   svazLodi = new Uint16Array(0)
   vraky: Vrak[] = []
-  private davky = new Map<string, Davka[]>()
-  /** [zblízka s plechy, v dálce] */
-  private mat!: Record<Strana, [T.ShaderMaterial, T.ShaderMaterial]>
+  onOdlet: ((s: SvazScena) => void) | null = null
+  private tvary = new Map<string, Tvar>(); private sady = new Map<string, Sada>()
+  /** podle původu a barvy: [zblízka s plechy, v dálce] */
+  private mat = new Map<string, [T.ShaderMaterial, T.ShaderMaterial]>()
+  private matDuch: T.ShaderMaterial; private duchove = new Map<Tvar, Davka>()
+  private kvalita = 2
   /** poslední zásah: místo v osách lodi a žár */
   Z = new Float32Array(0)
-  /** ústí trysek a jejich těžiště [x, y, z, celkový poloměr] podle modelu */
-  private trysky = new Map<string, { usti: number[][]; stred: number[] }>()
-  private stinove = new Map<string, Davka>(); private matStin = materialStinu()
+  private matStin = materialStinu()
   private prah = [...PRAH]
   private frustum = new T.Frustum()
   private vzorek = new Uint32Array(4)
@@ -74,15 +90,50 @@ export class Flotila {
   zvetseni = 1
 
   constructor(private sd: Sdilene, private modely: Modely, private sumTex: T.Texture, private plechy: Record<Strana, { value: T.Texture }>, private zare: Cary, private stiny: Stiny, kvalita: number) {
-    this.nastavKvalitu(kvalita)
+    this.kvalita = kvalita; this.matDuch = materialDucha(sd)
     this.skupina.matrixAutoUpdate = false
   }
 
   nastavKvalitu(kvalita: number) {
-    const stary = this.mat, m = (s: Strana, detail: boolean) => materialLodi(this.sd, BARVA[s], this.sumTex, this.plechy[s], { detail, kvalita, jas: 0.6 })
-    this.mat = { hrac: [m('hrac', true), m('hrac', false)], souper: [m('souper', true), m('souper', false)] }
-    for (const [k, d] of this.davky) d.forEach((x, l) => { x.sit.material = this.mat[k.endsWith('hrac') ? 'hrac' : 'souper'][l < 2 ? 0 : 1] })
-    if (stary) for (const p of Object.values(stary)) for (const x of p) x.dispose()
+    this.kvalita = kvalita
+    const stare = [...this.mat.values()]; this.mat.clear()
+    for (const x of this.sady.values()) { const m = this.material(x.puvod, x.barva); x.lod.forEach((d, l) => { d.sit.material = m[l < 2 ? 0 : 1] }); for (const d of x.dily) d.sit.material = m[0] }
+    for (const p of stare) for (const x of p) x.dispose()
+  }
+  private material(puvod: Strana, barva: Strana) {
+    const k = puvod + barva; let m = this.mat.get(k)
+    if (!m) { const f = (detail: boolean) => materialLodi(this.sd, BARVA[barva], this.sumTex, this.plechy[puvod], { detail, kvalita: this.kvalita, jas: 0.6 }); this.mat.set(k, (m = [f(true), f(false)])) }
+    return m
+  }
+  /** Tvar modelu; dokud nedojede, drží místo náhradní loď. */
+  private tvar(model: string, trida: Trida): Tvar {
+    let t = this.tvary.get(model)
+    if (!t) {
+      const g = nahradniLod(trida), st = new Davka(g, this.matStin); this.stiny.scena.add(st.sit)
+      t = { trida, lod: [null, null, null, null], nahrada: g, stin: st, trysky: null, dily: [], nahrano: false }; this.tvary.set(model, t)
+    }
+    return t
+  }
+  private sada(model: string, trida: Trida, puvod: Strana, barva: Strana): Sada {
+    const k = model + '|' + puvod + '|' + barva; let x = this.sady.get(k)
+    if (!x) {
+      const t = this.tvar(model, trida), m = this.material(puvod, barva)
+      x = { tvar: t, puvod, barva, lod: [0, 1, 2, 3].map((l) => new Davka(this.nej(t, l), m[l < 2 ? 0 : 1])), dily: [] }
+      for (const d of x.lod) this.skupina.add(d.sit)
+      this.doplnDily(x); this.sady.set(k, x)
+    }
+    return x
+  }
+  private doplnDily(x: Sada) { for (let i = x.dily.length; i < x.tvar.dily.length; i++) { const d = new Davka(x.tvar.dily[i].g, this.material(x.puvod, x.barva)[0], 4); x.dily.push(d); this.skupina.add(d.sit) } }
+  /** Nejbližší stupeň podrobnosti, který už je nahraný. */
+  private nej(t: Tvar, l: number): T.BufferGeometry { for (const k of [l, l + 1, l - 1, l + 2, l - 2, l + 3, l - 3]) if (t.lod[k]) return t.lod[k]!; return t.nahrada }
+  /** Zvláštní model vlajkové lodi: naše Bašta, u soupeře jen Kraheho Penále. */
+  private modelVlajky(s: SvazScena): string | null { return s.vlajkova && s.trida === 'bitevni' && (s.puvod === 'hrac' || s.velitel === 'krahe') ? 'vlajka-' + s.puvod : null }
+  private sadySvazu(s: SvazScena) {
+    if (s.sady?.barva === s.strana) return s.sady
+    const m = TRIDY[s.trida].model[s.puvod], vl = this.modelVlajky(s), jina: Strana = s.strana === 'hrac' ? 'souper' : 'hrac'
+    const ted = this.sada(m, s.trida, s.puvod, s.strana)
+    return (s.sady = { barva: s.strana, ted, stara: s.prebeh > 0 ? this.sada(m, s.trida, s.puvod, jina) : ted, vlajka: vl && this.tvary.get(vl)?.nahrano ? this.sada(vl, s.trida, s.puvod, s.strana) : null })
   }
 
   /** Nová bitva. */
@@ -96,11 +147,11 @@ export class Flotila {
   private pridejSvaz(z: Svaz): SvazScena {
     const d = TRIDY[z.trida], n0 = this.n, n = n0 + z.lode.length, k = this.svazy.length
     const s: SvazScena = {
-      id: z.id, strana: z.strana, trida: z.trida, vlajkova: z.vlajkova, start: n0, n: z.lode.length, delka: d.delka, rozestup: d.rozestup,
+      id: z.id, strana: z.strana, puvod: z.id[0] === 's' ? 'souper' : z.id[0] === 'h' ? 'hrac' : z.strana, velitel: z.velitel ?? null, kousek: z.kousek ?? null, trida: z.trida, vlajkova: z.vlajkova, start: n0, n: z.lode.length, delka: d.delka, rozestup: d.rozestup,
       poloha: new T.Vector3(...z.poloha), celo: new T.Vector3(...z.celo), rychlost: new T.Vector3(),
       osaX: new T.Vector3(1, 0, 0), osaY: new T.Vector3(0, 1, 0), osaZ: new T.Vector3(0, 0, 1),
       formaceA: z.formace, formaceB: z.formace, prechod: 1, polomer: polomerFormace(z.formace, z.lode.length, d.rozestup),
-      stav: z.stav, zivych: 0, vid: 0, vidCil: 0, najezdNa: null, najezd: 0, najezdDo: 0, snimky: null,
+      stav: z.stav, zivych: 0, vid: 0, vidCil: 0, najezdNa: null, najezd: 0, najezdDo: 0, snimky: null, prebeh: -1e3, stopa: 0, prelud: 0, zlato: 0, rusen: 0, sady: null,
     }
     const f = (a: Float32Array, m: number) => { const b = new Float32Array(n * m); b.set(a); return b }
     this.P = f(this.P, 3); this.V = f(this.V, 3); this.Q = f(this.Q, 4); this.Z = f(this.Z, 4)
@@ -117,19 +168,19 @@ export class Flotila {
   /** Srovná stav lodí se stavem bitvy. skok = okamžitě na místo. */
   srovnej(st: StavBitvy, skok: boolean, cas = 0) {
     let novy = false
-    for (const s of this.svazy) if (!st.svazy.some((z) => z.id === s.id)) { s.vidCil = 0; if (skok) s.vid = 0 }
+    for (const s of this.svazy) if (!st.svazy.some((z) => z.id === s.id)) this.odlet(s, skok)
     for (const z of st.svazy) {
       let s = this.podle.get(z.id)
       const cerstvy = !s || s.zivych === 0
       if (!s) { s = this.pridejSvaz(z); novy = true }
-      s.snimky = null; s.stav = z.stav
+      s.snimky = null; s.stav = z.stav; s.velitel = z.velitel ?? null; s.kousek = z.kousek ?? null
+      if (s.strana !== z.strana) this.prebehni(s, z.strana, skok || s.vid === 0 ? -1e3 : cas)
       s.formaceA = s.formaceB = z.formace; s.prechod = 1; s.najezdDo = 0
       s.poloha.set(...z.poloha); s.rychlost.set(0, 0, 0)
       if (z.celo[0] || z.celo[1] || z.celo[2]) s.celo.set(...z.celo).normalize()
       const cil = z.prilet > st.kolo || z.stav === 'pryc' ? 0 : 1
       const prilet = cil === 1 && s.vidCil === 0 && !skok
-      s.vidCil = cil
-      if (skok) s.vid = cil
+      if (cil === 0) this.odlet(s, skok); else { s.vidCil = 1; if (skok) s.vid = 1 }
       let ziv = 0
       for (let i = 0; i < s.n; i++) {
         const j = s.start + i, h = z.lode[i] ?? 0
@@ -148,6 +199,16 @@ export class Flotila {
     // vraky lodí, které ve stavu žijí (přehrání kola znovu), zmizí
     this.vraky = this.vraky.filter((w) => !this.zivy[w.svaz.start + w.lod])
   }
+
+  /** Svaz mizí skokem: buď do bezpečí, nebo na útěku. */
+  odlet(s: SvazScena, hned = false) {
+    if (s.vidCil === 1 && s.vid > 0 && s.zivych > 0 && !hned) this.onOdlet?.(s)
+    s.vidCil = 0; if (hned) s.vid = 0
+  }
+  /** Svaz mění stranu: lodě přepínají světla a nátěr jedna po druhé od času t0. */
+  prebehni(s: SvazScena, strana: Strana, t0: number) { if (s.strana === strana) return; s.strana = strana; s.prebeh = t0; s.sady = null }
+  /** Jak moc je loď v prostoru: 0 pryč, 1 celá. Lodě svazu skáčou postupně podle semínka. */
+  vidLodi(s: SvazScena, r: number) { return s.vid >= 1 ? 1 : Math.max(0, Math.min(1, s.vid * 1.75 - r * 0.75)) }
 
   /** Připraví kolo k přehrání. */
   nactiZaznam(z: ZaznamKola, cas: number) {
@@ -199,7 +260,7 @@ export class Flotila {
         s.celo.normalize()
       } else s.rychlost.multiplyScalar(Math.max(0, 1 - dt * 2))
       this.osy(s, 1 - Math.exp(-dt * 3))
-      if (s.vid !== s.vidCil) s.vid = s.vidCil > s.vid ? Math.min(1, s.vid + dt / 0.8) : Math.max(0, s.vid - dt / 1.1)
+      if (s.vid !== s.vidCil) s.vid = s.vidCil > s.vid ? Math.min(1, s.vid + dt / 1.5) : Math.max(0, s.vid - dt / 1.8)
       s.najezd += ((cas < s.najezdDo && s.najezdNa && s.najezdNa.zivych > 0 ? 1 : 0) - s.najezd) * (1 - Math.exp(-dt * 0.9))
       if (s.vid > 0) this.lode(s, dt, t, cas)
     }
@@ -328,51 +389,75 @@ export class Flotila {
     if (!this.zivy[j]) return
     this.umira[j] = 0; this.zivy[j] = 0; s.zivych = Math.max(0, s.zivych - 1)
     if (!vrak) return
-    this.poloha(j, v1); this.pridFwd(j, v2)
+    this.poloha(j, v1)
     const k = j * 4
-    for (const rez of [1, -1]) {
+    const dily = s.trida === 'bitevni' && this.kvalita > 0 ? this.sadySvazu(s).ted.tvar.dily : [], velka = s.trida === 'bitevni' || s.trida === 'transporty', L = s.delka
+    // [řez, těžiště kusu v lodi, díl modelu]
+    const kusy: [number, T.Vector3, number][] = dily.length ? dily.map((d, n) => [0, d.stred, n] as [number, T.Vector3, number])
+      : velka ? [[2, new T.Vector3(0, 0, -0.33), -1], [4, new T.Vector3(), -1], [-2, new T.Vector3(0, 0, 0.33), -1]] : [[1, new T.Vector3(0, 0, -0.24), -1], [-1, new T.Vector3(0, 0, 0.24), -1]]
+    for (const [rez, stred, dil] of kusy) {
+      const q = new T.Quaternion(this.Q[k], this.Q[k + 1], this.Q[k + 2], this.Q[k + 3]), c = stred.clone().applyQuaternion(q)
       const o = new T.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize()
-      const v = new T.Vector3(this.V[j * 3], this.V[j * 3 + 1], this.V[j * 3 + 2]).multiplyScalar(0.5).addScaledVector(v2, rez * s.delka * 0.075).addScaledVector(o, s.delka * 0.06)
-      const w: Vrak = { svaz: s, lod: i, rez, p: v1.clone(), v, q: new T.Quaternion(this.Q[k], this.Q[k + 1], this.Q[k + 2], this.Q[k + 3]), osa: o, tocivost: (0.12 + Math.random() * 0.25) * Math.min(3, 16 / s.delka), t0: cas, meritko: s.delka }
+      const v = new T.Vector3(this.V[j * 3], this.V[j * 3 + 1], this.V[j * 3 + 2]).multiplyScalar(0.5).addScaledVector(c, L * (velka ? 0.38 : 0.32)).addScaledVector(o, L * 0.05)
+      // trup se láme od středu: příď a záď se převracejí proti sobě
+      if (velka && Math.abs(stred.z) > 0.1) o.multiplyScalar(0.45).addScaledVector(v2.set(1, 0, 0).applyQuaternion(q), Math.sign(stred.z) * (this.S[j] > 0.5 ? 1 : -1)).normalize()
+      const w: Vrak = { svaz: s, lod: i, rez, p: v1.clone().addScaledVector(c, L), v, q, osa: o, tocivost: (0.12 + Math.random() * 0.25) * Math.min(3, 16 / L), t0: cas, meritko: L, stred, dil }
       if (klid) { w.p.addScaledVector(v, 6); w.v.multiplyScalar(0.2); w.t0 = -99; q1.setFromAxisAngle(o, Math.random() * 3); w.q.premultiply(q1) }
       this.vraky.push(w)
     }
     if (this.vraky.length > 900) this.vraky.splice(0, this.vraky.length - 900)
   }
 
+  /** Místo na trupu, kde poškozená loď hoří a uniká z ní vzduch: v osách lodi, délka 1. */
+  rana(j: number, n: number, cil: T.Vector3) {
+    const a = sum(j, n * 3 + 11), b = sum(j, n * 3 + 12), u = 6.283 * sum(j, n * 3 + 13)
+    return cil.set(Math.cos(u) * 0.085, Math.sin(u) * 0.075, (a - 0.5) * 0.62 + (b - 0.5) * 0.1)
+  }
   /** Roztřídí lodě do instancí podle velikosti na obrazovce. */
   vykresli(kam: T.PerspectiveCamera, vyska: number, cas: number, kvalita: 0 | 1 | 2) {
     m4.multiplyMatrices(kam.projectionMatrix, kam.matrixWorldInverse); this.frustum.setFromProjectionMatrix(m4)
     const naPx = vyska / (2 * Math.tan((kam.fov * Math.PI) / 360)), kx = kam.position.x, ky = kam.position.y, kz = kam.position.z
-    const strop = STROP[kvalita], { P, Q, V } = this
-    for (const d of this.davky.values()) for (const l of d) l.zacni()
-    this.zare.zacni()
+    const strop = STROP[kvalita], { P, Q, V, zare } = this
+    for (const x of this.sady.values()) { for (const l of x.lod) l.zacni(); for (const l of x.dily) l.zacni() }
+    for (const d of this.duchove.values()) d.zacni()
+    zare.zacni()
     this.vzorek.fill(0)
     for (const s of this.svazy) {
       if (s.vid <= 0.001) continue
-      const zvM = 1 + (this.zvetseni - 1) * ZVETSENI[s.trida]
-      const davky = this.davky.get(s.trida + s.strana), trysky = this.trysky.get(s.trida + s.strana), hrac = s.strana === 'hrac'
-      const cr = hrac ? 0.42 : 1.0, cg = hrac ? 0.78 : 0.42, cb = hrac ? 1.0 : 0.2
-      // protažení při skoku do prostoru a z něj
-      const e = s.vid, prot = e < 1 ? 1 + (1 - e) * (1 - e) * 14 : 1, zm = e < 1 ? Math.min(1, e * 3) : 1
+      const zvM = 1 + (this.zvetseni - 1) * ZVETSENI[s.trida], sady = this.sadySvazu(s), prech = cas - s.prebeh, meni = prech >= 0 && prech < 3.2
+      // rušené svazy blikají, zlatý slib a průlet přidají jas
+      const ruch = s.rusen > 0.01 ? 1 - s.rusen * (Math.sin(cas * 47) * Math.sin(cas * 31 + s.start) > 0.1 ? 0.85 : 0.2) : 1
+      const smerSkoku = s.vidCil ? -1 : 1
       for (let i = 0; i < s.n; i++) {
         const j = s.start + i
         if (!this.zivy[j]) continue
-        const j3 = j * 3, x = P[j3], y = P[j3 + 1], z = P[j3 + 2]
-        koule.center.set(x, y, z); koule.radius = s.delka * 0.9 * prot
-        if (!this.frustum.intersectsSphere(koule)) continue
-        const vz = Math.hypot(x - kx, y - ky, z - kz)
-        const zv = 1 + (zvM - 1) * Math.min(1, Math.max(0, (vz - 220) / 1080))
-        const px = (s.delka * zv / Math.max(1, vz)) * naPx, k4 = j * 4
-        const qx = Q[k4], qy = Q[k4 + 1], qz = Q[k4 + 2], qw = Q[k4 + 3], M = s.delka * zv * zm
+        const r = this.S[j], e = this.vidLodi(s, r)
+        if (e <= 0.001) continue
+        const j3 = j * 3, k4 = j * 4, qx = Q[k4], qy = Q[k4 + 1], qz = Q[k4 + 2], qw = Q[k4 + 3]
         // příď = −z otočené kvaternionem
         const fx = -2 * (qx * qz + qw * qy), fy = -2 * (qy * qz - qw * qx), fz = -(1 - 2 * (qx * qx + qy * qy))
-        const tah = Math.min(1.6, 0.35 + this.tah + Math.hypot(V[j3], V[j3 + 1], V[j3 + 2]) * 0.022) + (1 - e) * 3
+        let x = P[j3], y = P[j3 + 1], z = P[j3 + 2]
+        // skok do prostoru a z něj: loď se natáhne a vystřelí po přídi, při příletu dobrzdí odzadu
+        if (e < 1) { const o = smerSkoku * Math.pow(1 - e, 2.6) * (220 + s.delka * 5); x += fx * o; y += fy * o; z += fz * o }
+        const prot = e < 1 ? 1 + (1 - e) * (1 - e) * 9 : 1, zm = e < 1 ? Math.min(1, e * 3) : 1
+        koule.center.set(x, y, z); koule.radius = s.delka * 0.9 * prot * (s.stopa > 0 ? 3 : 1)
+        if (!this.frustum.intersectsSphere(koule)) continue
+        const vz = Math.hypot(x - kx, y - ky, z - kz)
+        const vlajka = i === 0 && sady.vlajka, zv = (1 + (zvM - 1) * Math.min(1, Math.max(0, (vz - 220) / 1080))) * (i === 0 && s.vlajkova && s.trida === 'bitevni' ? VLAJKA : 1)
+        const px = (s.delka * zv / Math.max(1, vz)) * naPx, M = s.delka * zv * zm
+        let stara = false
+        if (meni) { const kdy = 0.2 + r * 2.2; stara = prech < kdy || (prech < kdy + 0.6 && Math.sin(prech * 55 + r * 20) > 0) }
+        const hrac = (s.strana === 'hrac') !== stara
+        const cr = (hrac ? 0.42 : 1.0) * ruch, cg = (hrac ? 0.78 : 0.42) * ruch, cb = (hrac ? 1.0 : 0.2) * ruch
+        const tah = Math.min(1.6, 0.35 + this.tah + Math.hypot(V[j3], V[j3 + 1], V[j3 + 2]) * 0.022) * ruch + (1 - e) * 3 + s.stopa * 0.8
         const o = M * 0.47 * prot, dl = M * (0.12 + 0.34 * tah), sirka = M * (s.trida === 'bitevni' ? 0.085 : s.trida === 'krizniky' ? 0.085 : 0.11)
+        if (s.stopa > 0.02) { const d = o + M * 1.2 + 70 * s.stopa * (0.6 + r); zare.pridej(x - fx * o, y - fy * o, z - fz * o, x - fx * d, y - fy * d, z - fz * d, M * 0.10, 0.35, 0.75, 1, 0.5 * s.stopa, r) }
+        if (i === 0 && (s.vlajkova || s.kousek)) this.znameni(s, x, y, z, M, vz, cas, e)
         if (px < BOD) { // jen světlo
-          this.zare.pridej(x + fx * M * 0.3, y + fy * M * 0.3, z + fz * M * 0.3, x - fx * M * 0.5, y - fy * M * 0.5, z - fz * M * 0.5, M * 0.12, cr, cg, cb, 0.9 * zm)
+          zare.pridej(x + fx * M * 0.3, y + fy * M * 0.3, z + fz * M * 0.3, x - fx * M * 0.5, y - fy * M * 0.5, z - fz * M * 0.5, M * 0.12, cr, cg, cb, 0.9 * zm)
           continue
         }
+        const sada = vlajka || (stara ? sady.stara : sady.ted), trysky = sada.tvar.trysky
         if (trysky) {
           // zblízka kužel z každé trysky, v dálce jeden společný
           const u = px > 60 ? trysky.usti : null, n = u ? u.length : 1
@@ -380,37 +465,51 @@ export class Flotila {
             const t = u ? u[k] : trysky.stred
             q1.set(qx, qy, qz, qw); v1.set(t[0] * M, t[1] * M, t[2] * M * prot).applyQuaternion(q1)
             const ax = x + v1.x, ay = y + v1.y, az = z + v1.z, w = t[3] * M * (u ? 0.95 : 1.1), d = u ? Math.min(dl, w * (3.5 + 5.5 * tah)) + (prot - 1) * M * 0.2 : dl
-            this.zare.pridej(ax, ay, az, ax - fx * d, ay - fy * d, az - fz * d, w, cr, cg, cb, (0.35 + 0.4 * tah) * zm * (u ? 0.8 : 1), this.S[j] + k * 0.13)
+            zare.pridej(ax, ay, az, ax - fx * d, ay - fy * d, az - fz * d, w, cr, cg, cb, (0.35 + 0.4 * tah) * zm * (u ? 0.8 : 1), r + k * 0.13)
           }
-        } else this.zare.pridej(x - fx * o, y - fy * o, z - fz * o, x - fx * (o + dl), y - fy * (o + dl), z - fz * (o + dl), sirka, cr, cg, cb, (0.35 + 0.4 * tah) * zm, this.S[j])
-        if (!davky) continue
+        } else zare.pridej(x - fx * o, y - fy * o, z - fz * o, x - fx * (o + dl), y - fy * (o + dl), z - fz * (o + dl), sirka, cr, cg, cb, (0.35 + 0.4 * tah) * zm, r)
+        // z proražených trupů velkých lodí uniká vzduch
+        if (px > 70 && s.delka > 12 && this.trup[j] < 0.6) for (let n = 0; n < (this.trup[j] < 0.3 ? 3 : 2); n++) {
+          const syk = Math.sin(cas * (2.3 + n) + r * 30 + n * 2) * 0.5 + 0.5; if (syk < 0.25) continue
+          q1.set(qx, qy, qz, qw); this.rana(j, n, v1); v2.set(v1.x * 5, v1.y * 5, v1.z * 0.4 + 0.12).normalize()
+          v1.multiplyScalar(M).applyQuaternion(q1); v2.applyQuaternion(q1); const d = M * (0.10 + 0.22 * syk)
+          zare.pridej(x + v1.x, y + v1.y, z + v1.z, x + v1.x + v2.x * d, y + v1.y + v2.y * d, z + v1.z + v2.z * d, M * 0.016, 0.75, 0.88, 1, 0.16 + 0.16 * syk, r + n)
+        }
         // hystereze: do podrobnějšího stupně až s rezervou
         const l0 = this.lodLod[j]
         let l = px > this.prah[0] * (l0 <= 0 ? 0.88 : 1) ? 0 : px > this.prah[1] * (l0 <= 1 ? 0.88 : 1) ? 1 : px > this.prah[2] * (l0 <= 2 ? 0.88 : 1) ? 2 : 3
         this.vzorek[l]++
         if (l === 0 && this.vzorek[0] > strop[0]) l = 1
         this.lodLod[j] = l
-        const d = davky[l], a = d.misto(), D = d.data
+        const d = sada.lod[l], a = d.misto(), D = d.data
         D[a] = x; D[a + 1] = y; D[a + 2] = z; D[a + 3] = M
         D[a + 4] = qx; D[a + 5] = qy; D[a + 6] = qz; D[a + 7] = qw
-        D[a + 8] = 1 - this.trup[j]; D[a + 9] = this.zar[j]; D[a + 10] = 0; D[a + 11] = this.S[j]
-        D[a + 12] = prot; D[a + 13] = tah; D[a + 14] = DLAZDIC[s.trida]; D[a + 15] = 1
+        D[a + 8] = 1 - this.trup[j]; D[a + 9] = this.zar[j]; D[a + 10] = 0; D[a + 11] = r
+        D[a + 12] = prot; D[a + 13] = tah; D[a + 14] = DLAZDIC[s.trida]; D[a + 15] = 1 + s.zlato * 1.5
         D[a + 16] = this.Z[k4]; D[a + 17] = this.Z[k4 + 1]; D[a + 18] = this.Z[k4 + 2]; D[a + 19] = this.Z[k4 + 3]
+        // přeludy: tři blikající dvojníci obíhají skutečnou loď
+        if (s.prelud > 0.02) for (let n = 0; n < 3; n++) {
+          const u = cas * (0.5 + 0.1 * n) + n * 2.09 + r * 0.6, R = s.polomer * (0.75 + 0.25 * n) + s.delka
+          const b = this.duch(sada.tvar), E = b.data, g = b.misto()
+          E[g] = x + Math.cos(u) * R; E[g + 1] = y + Math.sin(u * 1.7 + n) * R * 0.45; E[g + 2] = z + Math.sin(u) * R; E[g + 3] = M
+          E[g + 4] = qx; E[g + 5] = qy; E[g + 6] = qz; E[g + 7] = qw; E[g + 8] = s.prelud; E[g + 9] = n; E[g + 10] = 0; E[g + 11] = r; E[g + 12] = 1
+        }
       }
     }
     for (const w of this.vraky) {
-      koule.center.copy(w.p); koule.radius = w.meritko
+      koule.center.copy(w.p); koule.radius = w.meritko * 0.6
       if (!this.frustum.intersectsSphere(koule)) continue
       const px = (w.meritko / Math.max(1, w.p.distanceTo(kam.position))) * naPx
       if (px < 4) continue
-      const davky = this.davky.get(w.svaz.trida + w.svaz.strana)
-      if (!davky) continue
-      const l = px > this.prah[0] * 1.6 ? 0 : px > this.prah[1] ? 1 : px > this.prah[2] ? 2 : 3
+      const sada = this.sadySvazu(w.svaz).ted
+      const l = px > this.prah[0] * 1.3 ? 0 : px > this.prah[1] ? 1 : px > this.prah[2] ? 2 : 3
       this.vzorek[l]++
-      const d = davky[l], a = d.misto(), D = d.data, st = cas - w.t0
-      D[a] = w.p.x; D[a + 1] = w.p.y; D[a + 2] = w.p.z; D[a + 3] = w.meritko
+      const d = w.dil >= 0 && sada.dily[w.dil] ? sada.dily[w.dil] : sada.lod[l], a = d.misto(), D = d.data, st = cas - w.t0
+      v1.copy(w.stred).multiplyScalar(-w.meritko).applyQuaternion(w.q).add(w.p)
+      D[a] = v1.x; D[a + 1] = v1.y; D[a + 2] = v1.z; D[a + 3] = w.meritko
       D[a + 4] = w.q.x; D[a + 5] = w.q.y; D[a + 6] = w.q.z; D[a + 7] = w.q.w
-      D[a + 8] = 1; D[a + 9] = 0.05 + 0.95 * Math.exp(-st * 0.35); D[a + 10] = w.rez; D[a + 11] = this.S[w.svaz.start + w.lod]
+      // hrany lomu chladnou zvolna, žhnou ještě dlouho po boji
+      D[a + 8] = 1; D[a + 9] = 0.10 + 0.55 * Math.exp(-st * 0.45) + 0.35 * Math.exp(-st * 0.05); D[a + 10] = w.rez; D[a + 11] = this.S[w.svaz.start + w.lod]
       D[a + 12] = 1; D[a + 13] = 0; D[a + 14] = DLAZDIC[w.svaz.trida]; D[a + 15] = 0.12; D[a + 16] = D[a + 17] = D[a + 18] = D[a + 19] = 0
     }
     if (this.stiny.zapnuto) this.vrhni()
@@ -419,32 +518,50 @@ export class Flotila {
       if (this.vzorek[l] > strop[l]) this.prah[l] = Math.min(PRAH[l] * 6, this.prah[l] * 1.06)
       else if (this.vzorek[l] < strop[l] * 0.8 && this.prah[l] > PRAH[l]) this.prah[l] = Math.max(PRAH[l], this.prah[l] * 0.97)
     }
-    for (const d of this.davky.values()) for (const l of d) l.hotovo()
-    this.navic?.(this.zare)
-    this.zare.hotovo()
+    for (const x of this.sady.values()) { for (const l of x.lod) l.hotovo(); for (const l of x.dily) l.hotovo() }
+    for (const d of this.duchove.values()) d.hotovo()
+    this.navic?.(zare)
+    zare.hotovo()
+  }
+  private duch(t: Tvar): Davka {
+    let d = this.duchove.get(t)
+    if (!d) { d = new Davka(this.nej(t, 2), this.matDuch); d.sit.renderOrder = 6; this.skupina.add(d.sit); this.duchove.set(t, d) }
+    return d
+  }
+  /** Rozpoznávací světla: vlajková loď nese dva zlaté majáky, velitel dvojblik v barvě svého kousku. V dálce drží stálou velikost. */
+  private znameni(s: SvazScena, x: number, y: number, z: number, M: number, vz: number, cas: number, e: number) {
+    const u = s.osaY, w = Math.max(M * 0.045, vz * 0.0021), h = M * 0.24
+    if (s.vlajkova) {
+      const a = (0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(cas * 2.6), 3)) * e
+      for (const k of [1, -1]) { const q = h * (k > 0 ? 1 : 0.8); this.zare.pridej(x + u.x * q * k, y + u.y * q * k, z + u.z * q * k, x + u.x * (q + M * 0.12) * k, y + u.y * (q + M * 0.12) * k, z + u.z * (q + M * 0.12) * k, w, 1, 0.74, 0.28, a * 1.5) }
+    }
+    if (s.kousek) {
+      const f = (cas * 0.8 + s.start * 0.13) % 1, a = (f < 0.09 || (f > 0.17 && f < 0.26) ? 1.9 : 0.28) * e, c = barvaK.setHex(KOUSEK_BARVA[s.kousek]), q = h * (s.vlajkova ? 1.9 : 1.2)
+      this.zare.pridej(x + u.x * q, y + u.y * q, z + u.z * q, x + u.x * q * 1.02, y + u.y * q * 1.02, z + u.z * q * 1.02, w * 1.15, c.r, c.g, c.b, a)
+    }
   }
 
   /** Lodě a vraky v dosahu stínové mapy (i mimo záběr, stíní dovnitř). */
   private vrhni() {
-    for (const d of this.stinove.values()) d.zacni()
+    for (const t of this.tvary.values()) t.stin.zacni()
     const { P, Q } = this
     for (const s of this.svazy) {
-      const d = this.stinove.get(s.trida + s.strana)
-      if (!d || s.vid < 1) continue
+      if (s.vid < 1) continue
+      const sady = this.sadySvazu(s)
       for (let j = s.start; j < s.start + s.n; j++) {
         if (!this.zivy[j] || !this.stiny.uvnitr(P[j * 3], P[j * 3 + 1], P[j * 3 + 2], s.delka)) continue
-        const a = d.misto(), D = d.data
-        D[a] = P[j * 3]; D[a + 1] = P[j * 3 + 1]; D[a + 2] = P[j * 3 + 2]; D[a + 3] = s.delka
+        const vl = j === s.start && s.vlajkova && s.trida === 'bitevni', d = (vl && sady.vlajka ? sady.vlajka : sady.ted).tvar.stin, a = d.misto(), D = d.data
+        D[a] = P[j * 3]; D[a + 1] = P[j * 3 + 1]; D[a + 2] = P[j * 3 + 2]; D[a + 3] = s.delka * (vl ? VLAJKA : 1)
         D[a + 4] = Q[j * 4]; D[a + 5] = Q[j * 4 + 1]; D[a + 6] = Q[j * 4 + 2]; D[a + 7] = Q[j * 4 + 3]; D[a + 10] = 0; D[a + 12] = 1
       }
     }
     for (const w of this.vraky) {
-      const d = this.stinove.get(w.svaz.trida + w.svaz.strana)
-      if (!d || !this.stiny.uvnitr(w.p.x, w.p.y, w.p.z, w.meritko)) continue
-      const a = d.misto(), D = d.data
-      D[a] = w.p.x; D[a + 1] = w.p.y; D[a + 2] = w.p.z; D[a + 3] = w.meritko; D[a + 4] = w.q.x; D[a + 5] = w.q.y; D[a + 6] = w.q.z; D[a + 7] = w.q.w; D[a + 10] = w.rez; D[a + 11] = this.S[w.svaz.start + w.lod]; D[a + 12] = 1
+      if (!this.stiny.uvnitr(w.p.x, w.p.y, w.p.z, w.meritko)) continue
+      const z = Math.abs(w.stred.z) > 0.12 ? -Math.sign(w.stred.z) * 2 : 4, d = this.sadySvazu(w.svaz).ted.tvar.stin, a = d.misto(), D = d.data
+      v1.copy(w.stred).multiplyScalar(-w.meritko).applyQuaternion(w.q).add(w.p)
+      D[a] = v1.x; D[a + 1] = v1.y; D[a + 2] = v1.z; D[a + 3] = w.meritko; D[a + 4] = w.q.x; D[a + 5] = w.q.y; D[a + 6] = w.q.z; D[a + 7] = w.q.w; D[a + 10] = w.rez || z; D[a + 11] = this.S[w.svaz.start + w.lod]; D[a + 12] = 1
     }
-    for (const d of this.stinove.values()) d.hotovo()
+    for (const t of this.tvary.values()) t.stin.hotovo()
   }
 
   /** Nejmenší vzdálenost bodu od živé lodi v násobcích její délky; do `ven` dá směr od ní. */
@@ -462,36 +579,37 @@ export class Flotila {
   }
 
   private async pripravModely(postup?: (p: number) => void) {
-    const dvojice = new Map<string, SvazScena>()
-    for (const s of this.svazy) dvojice.set(s.trida + s.strana, s)
+    const chci = new Map<string, Trida>(), index = await this.modely.nactiIndex()
+    for (const s of this.svazy) { chci.set(TRIDY[s.trida].model[s.puvod], s.trida); const v = this.modelVlajky(s); if (v && index[v]) chci.set(v, s.trida) }
     let hotovo = 0
-    const celkem = dvojice.size * 3
-    await Promise.all([...dvojice].map(async ([klic, s]) => {
-      let d = this.davky.get(klic)
-      const jmeno = TRIDY[s.trida].model[s.strana]
-      if (!d) {
-        const g = nahradniLod(s.trida)
-        d = [0, 1, 2, 3].map((l) => new Davka(g, this.mat[s.strana][l < 2 ? 0 : 1]))
-        const st = new Davka(g, this.matStin); this.stiny.scena.add(st.sit); this.stinove.set(klic, st)
-        for (const x of d) { x.sit.renderOrder = 0; this.skupina.add(x.sit) }
-        this.davky.set(klic, d)
-      }
+    const celkem = chci.size * 3
+    await Promise.all([...chci].map(async ([model, trida]) => {
+      const t = this.tvar(model, trida); if (t.nahrano) { hotovo += 3; postup?.(hotovo / celkem); return }
       const nacti = async (l: number) => {
-        const g = await this.modely.lod(jmeno, l)
-        if (g) { d![l].zaklad(g); if (l === 1 && !d![0].sit.userData.vlastni) d![0].zaklad(g) }
-        if (g && l === (s.trida === 'bitevni' || s.trida === 'krizniky' ? 2 : 3)) this.stinove.get(klic)!.zaklad(g)
-        if (l === 1 && g) {
+        const g = await this.modely.lod(model, l); if (!g) return
+        t.lod[l] = g
+        if (l === 1 || (!t.trysky && l === 0)) {
           const u = najdiTrysky(g)
-          if (u.length) {
-            const w = u.reduce((a, t) => a + t[3] * t[3], 0), st = [0, 1, 2].map((k) => u.reduce((a, t) => a + t[k] * t[3] * t[3], 0) / w)
-            this.trysky.set(klic, { usti: u, stred: [...st, Math.min(0.11, Math.sqrt(w))] })
-          }
+          if (u.length) { const w = u.reduce((a, q) => a + q[3] * q[3], 0), st = [0, 1, 2].map((k) => u.reduce((a, q) => a + q[k] * q[3] * q[3], 0) / w); t.trysky = { usti: u, stred: [...st, Math.min(0.11, Math.sqrt(w))] } }
         }
-        if (l === 0 && g) d![0].sit.userData.vlastni = true
+        t.stin.zaklad(this.nej(t, trida === 'bitevni' || trida === 'krizniky' || trida === 'transporty' ? 2 : 3))
+        this.duchove.get(t)?.zaklad(this.nej(t, 2))
+        for (const x of this.sady.values()) if (x.tvar === t) x.lod.forEach((d, k) => d.zaklad(this.nej(t, k)))
       }
       await Promise.all([3, 2, 1].map((l) => nacti(l).then(() => postup?.(++hotovo / celkem))))
-      void nacti(0)   // nejpodrobnější model dojede na pozadí
+      t.nahrano = t.lod.some(Boolean)
+      // nejpodrobnější model a rozlámané díly dojedou na pozadí
+      void nacti(0)
+      if (this.kvalita > 0) void this.nactiDily(model, t, index)
     }))
+    for (const s of this.svazy) s.sady = null
+  }
+  private async nactiDily(model: string, t: Tvar, index: Index) {
+    const g: T.BufferGeometry[] = []
+    for (let i = 0; index[`${model}-dil-${i}`]; i++) { const x = await this.modely.lod(`${model}-dil-${i}`, 0); if (x) g.push(x) }
+    if (g.length < 2) return
+    t.dily = g.map((x) => { x.computeBoundingBox(); return { g: x, stred: x.boundingBox!.getCenter(new T.Vector3()) } })
+    for (const x of this.sady.values()) if (x.tvar === t) this.doplnDily(x)
   }
 
   vycisti() {
@@ -499,5 +617,13 @@ export class Flotila {
     this.P = this.V = this.Z = this.Q = this.trup = this.trupA = this.trupB = this.zar = this.S = new Float32Array(0)
     this.zivy = this.umira = this.lodLod = new Uint8Array(0); this.svazLodi = new Uint16Array(0)
   }
-  znicit() { this.vycisti(); for (const d of this.davky.values()) for (const l of d) l.znicit(); this.davky.clear(); for (const d of this.stinove.values()) d.znicit(); for (const p of Object.values(this.mat)) for (const x of p) x.dispose(); this.matStin.dispose() }
+  znicit() {
+    this.vycisti()
+    for (const x of this.sady.values()) for (const l of [...x.lod, ...x.dily]) l.znicit()
+    for (const t of this.tvary.values()) t.stin.znicit()
+    for (const d of this.duchove.values()) d.znicit()
+    this.sady.clear(); this.tvary.clear(); this.duchove.clear()
+    for (const p of this.mat.values()) for (const x of p) x.dispose(); this.matStin.dispose(); this.matDuch.dispose()
+  }
 }
+const barvaK = new T.Color()

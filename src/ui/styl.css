@@ -309,12 +309,6 @@
   .vk .konec .okno > .dvojice { grid-column: 1 / -1; }
   .vk .menu { justify-content: center; gap: 8px; padding-top: 8px; padding-bottom: 8px; }
   .vk .nazev { font-size: 40px; }
-  .vk .deska { width: min(600px, 100%); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto; }
-  .vk .volby.velikosti { grid-column: 1; grid-row: 1 / span 3; grid-template-columns: 1fr; }
-  .vk .velikosti .volba { min-height: 40px; }
-  .vk .velikosti .volba { flex-direction: row; justify-content: space-between; gap: 8px; }
-  .vk .deska > .volby:not(.velikosti) { grid-column: 2; }
-  .vk .deska > .siroke, .vk .deska > .zlate, .vk .deska > .dvojice { grid-column: 2; }
 }
 @media (max-width: 599px) and (min-height: 501px) { .vk .deska { width: 100%; } }
 @media (prefers-reduced-motion: reduce) {

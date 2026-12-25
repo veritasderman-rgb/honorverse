@@ -75,5 +75,7 @@ export interface HraAkce {
   doMenu(): void
   napoveda(k: number | null): void
   zvuk(z: Partial<HraStav['zvuk']>): void
+  /** zvuk psaní v rozhovoru, smí se volat na každý znak */
+  psani(): void
 }
 export interface Hra { readonly stav: HraStav; akce: HraAkce; odber(f: (s: HraStav) => void): () => void }

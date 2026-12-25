@@ -1,0 +1,23 @@
+/** Příběh a čtecí funkce tažení pro obrazovky. */
+import { PRIBEH as P, rizeni as R } from '../hra/rizeni'
+import type { Postava, Pribeh, RizeniTazeni, StavTazeni, SvazTazeni } from '../tazeni/typy'
+import type { MisePribehu } from '../tazeni/typy'
+import type { StavCile } from '../jadro/typy'
+
+export const PRIBEH: Pribeh = P
+export const rizeni: RizeniTazeni = R
+
+export const osloveni = (text: string, t: StavTazeni | null) => text.split('{osloveni}').join(t?.osloveni ?? 'Admirále')
+
+/** Postava podle id nebo jména; neznámý velitel dostane jen jméno a monogram. */
+export function postava(id: string): Postava {
+  return PRIBEH.postavy[id] ?? Object.values(PRIBEH.postavy ?? {}).find(p => p.jmeno === id)
+    ?? { id, jmeno: id.charAt(0).toUpperCase() + id.slice(1), funkce: '', strana: 'nasi', portret: null, povaha: '' }
+}
+
+export const monogram = (jmeno: string) => jmeno.split(/\s+/).map(s => s[0]).slice(0, 2).join('').toUpperCase()
+
+/** Cíle mise dřív, než bitva začne. */
+export function cileMise(m: MisePribehu, t: StavTazeni, vybrane: SvazTazeni[]): Pick<StavCile, 'id' | 'text' | 'hlavni'>[] {
+  try { return m.zadani(t, vybrane).cile } catch { return [] }
+}

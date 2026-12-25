@@ -4,11 +4,14 @@ import { useEffect, useReducer } from 'preact/hooks'
 import type { Hra } from '../hra/hra'
 import './styl.css'
 import { Menu, Nahravani } from './menu'
-import { Akce, Hlasky, Karty, Prehravac, Pruh, Rozkazy } from './bitva'
+import { Akce, Cile, Vysilacka, Hlasky, Karty, Prehravac, Pruh, Rozkazy } from './bitva'
 import { Konec, Shrnuti } from './vysledky'
 import { Pruvodce } from './pruvodce'
 import { Bublina } from './zaklad'
 import { zeZaznamu } from './pomoc'
+import { Rozhovor } from './rozhovor'
+import { Brifink, Epilog, Lodenice, Mapa, Zprava } from './tazeni'
+import './tazeni.css'
 
 function UI({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
   const [, obnov] = useReducer((n: number) => n + 1, 0)
@@ -20,6 +23,14 @@ function UI({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
     <>
       {s.faze === 'menu' && <Menu hra={hra} />}
       {s.faze === 'nahravani' && <Nahravani podil={s.nahrano} />}
+      {s.faze === 'rozhovor' && s.rozhovor && <Rozhovor hra={hra} />}
+      {s.faze === 'mapa' && s.tazeni && <Mapa hra={hra} />}
+      {s.faze === 'brifink' && s.tazeni && <Brifink hra={hra} />}
+      {s.faze === 'lodenice' && s.tazeni && <Lodenice hra={hra} />}
+      {s.faze === 'zprava' && s.tazeni && s.zprava && <Zprava hra={hra} />}
+      {s.faze === 'epilog' && s.tazeni && <Epilog hra={hra} />}
+      {vBitve && <Cile hra={hra} />}
+      {vBitve && <Vysilacka hra={hra} />}
       {vBitve && <Pruh hra={hra} zive={zive} />}
       {vBitve && s.faze === 'planovani' && (
         <footer class={'lista planovani' + (s.vybrany ? ' s-vyberem' : '')}>
@@ -48,15 +59,29 @@ function klavesy(hra: Hra, koren: HTMLElement) {
     if (e.ctrlKey || e.metaKey || e.altKey) return
     const s = hra.stav
     const okno = koren.querySelector<HTMLElement>('.okno[role="dialog"] .okno-hlava button')
+    const boj = s.faze === 'planovani' || s.faze === 'prehravani'
+    const tlacitko = (e.target as Element).closest?.('button, a')
     if (e.key === 'Escape') {
       if (okno) { okno.click(); return }
+      if (!boj) { koren.querySelector<HTMLElement>('[data-zpet]')?.click(); return }
       if (s.faze === 'planovani') { if (s.rezim !== 'pohyb') hra.akce.rezim('pohyb'); else hra.akce.vybrat(null) }
       return
     }
     const vPoli = (e.target as Element).closest?.('input, textarea, select')
     if (okno || vPoli) return
-    if (e.code === 'Space') {
-      if (s.faze !== 'planovani' && s.faze !== 'prehravani') return
+    if (!boj && (e.code === 'Space' || e.key === 'Enter')) {
+      // zaostřené tlačítko se stiskne samo
+      if (tlacitko) return
+      e.preventDefault()
+      if (!e.repeat) koren.querySelector<HTMLElement>('[data-dal]')?.click()
+    } else if (/^[1-4]$/.test(e.key) && s.faze === 'rozhovor') {
+      koren.querySelector<HTMLElement>(`[data-volba="${e.key}"]`)?.click()
+    } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && s.faze === 'planovani') {
+      const moje = s.bitva?.svazy.filter(x => x.strana === 'hrac' && x.stav === 'boj' && x.prilet <= s.bitva!.kolo) ?? []
+      if (!moje.length) return
+      const i = moje.findIndex(x => x.id === s.vybrany), d = e.key === 'ArrowRight' ? 1 : -1
+      hra.akce.vybrat(moje[i < 0 ? 0 : (i + d + moje.length) % moje.length].id)
+    } else if (e.code === 'Space') {
       e.preventDefault()
       if (e.repeat) return
       if (s.faze === 'planovani') { if (s.napoveda !== null) hra.akce.napoveda(null); void hra.akce.provest() } else hra.akce.preskocit()

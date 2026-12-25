@@ -1,7 +1,7 @@
-/** Založení bitvy: rozestavení, jména, stanice, asteroidy. */
-import { LODI_VE_SVAZU, MORALKA, TRIDY, VELENI_ZA_KOLO, VELIKOSTI, VYSKA_HLADINY } from './data'
+/** Založení bitvy a mise: rozestavení, jména, stanice, pevnost, asteroidy. */
+import { BOJISTE, LODI_VE_SVAZU, MORALKA, PEVNOST, TRIDY, VELENI_ZA_KOLO, VELIKOSTI, VYSKA_HLADINY } from './data'
 import { nahoda, smichej, type Nahoda } from './nahoda'
-import type { Formace, Hladina, NastaveniBitvy, Pole, Sekce, StavBitvy, Strana, Svaz, Trida, Vec3, Velikost } from './typy'
+import type { Formace, Hladina, NastaveniBitvy, Pole, Sekce, SestavaSvazu, Stanice, StavBitvy, Strana, StranaPevnosti, Svaz, Trida, Vec3, Velikost, ZadaniMise } from './typy'
 
 const JMENA: Record<Strana, Record<Trida | 'posily', string[]>> = {
   hrac: {
@@ -111,7 +111,8 @@ export function posilovySvaz(stav: StavBitvy, strana: Strana, prilet: number, di
   const svoje = stav.svazy.filter((s) => s.strana === strana)
   const kolikate = svoje.filter((s) => s.prilet > 0).length
   const trida = (['krizniky', 'fregaty', 'torpedovci', 'stihaci'] as Trida[])[kolikate % 4]
-  const cislo = Math.max(...svoje.map((s) => Number(s.id.slice(1)) || 0), 0) + 1
+  let cislo = Math.max(...svoje.map((s) => Number(s.id.slice(1)) || 0), 0) + 1
+  while (stav.svazy.some((s) => s.id === `${strana === 'hrac' ? 'h' : 's'}${cislo}`)) cislo++
   return {
     id: `${strana === 'hrac' ? 'h' : 's'}${cislo}`, strana, trida, vlajkova: false,
     jmeno: volneJmeno(strana, 'posily', new Set(svoje.map((s) => s.jmeno))),
@@ -121,3 +122,63 @@ export function posilovySvaz(stav: StavBitvy, strana: Strana, prilet: number, di
   }
 }
 export const trupFlotily = (svazy: Svaz[]) => svazy.reduce((a, s) => a + s.lode.length * TRIDY[s.trida].trup, 0)
+
+/** Pevnost: 'jadro', 'stit' nahoře, 'reaktor-1/2' dole, 'baterie-1..4' (+x, −x, +z, −z), 'dok-1/2' vzadu od nepřítele. */
+function pevnost(nasobek: number, drzi: Strana): Sekce[] {
+  const s = (id: string, druh: Sekce['druh'], jmeno: string, poloha: Vec3, trup: number): Sekce => ({ id, druh, jmeno, poloha, trup: Math.round(trup * nasobek), max: Math.round(trup * nasobek) })
+  const vzadu = drzi === 'souper' ? -1 : 1
+  return [
+    s('jadro', 'jadro', 'Jádro', [0, 0, 0], PEVNOST.jadro),
+    s('stit', 'stit', 'Štít', [0, 95, 0], 1300),
+    s('reaktor-1', 'reaktor', 'Pravý reaktor', [55, -85, 0], 850), s('reaktor-2', 'reaktor', 'Levý reaktor', [-55, -85, 0], 850),
+    s('baterie-1', 'baterie', 'Pravá baterie', [130, 0, 0], 700), s('baterie-2', 'baterie', 'Levá baterie', [-130, 0, 0], 700),
+    s('baterie-3', 'baterie', 'Přední baterie', [0, 0, 130], 700), s('baterie-4', 'baterie', 'Zadní baterie', [0, 0, -130], 700),
+    s('dok-1', 'dok', 'Pravý dok', [95, 0, 95 * vzadu], 700), s('dok-2', 'dok', 'Levý dok', [-95, 0, 95 * vzadu], 700),
+  ]
+}
+function stanice(rezim: NonNullable<Stanice['rezim']>, drzi: StranaPevnosti, nasobek: number): Stanice {
+  const kdo = rezim === 'zadna' ? null : rezim === 'pevnost' ? drzi ?? 'souper' : drzi
+  return { poloha: [0, 0, 0], drzi: kdo, obsazeni: kdo === 'hrac' ? 100 : kdo === 'souper' ? -100 : 0, rezim, sekce: rezim === 'zadna' ? [] : rezim === 'pevnost' ? pevnost(nasobek, kdo!) : sekce(nasobek) }
+}
+/** Svaz ze zadání mise. `kolo` = nejdřívější kolo příletu (0 = je tu od začátku). */
+export function svazZeSestavy(z: SestavaSvazu, strana: Strana, obsazena: Set<string>, kolo = 0): Svaz {
+  const znak = strana === 'hrac' ? 'h' : 's', mez = (v: number) => Math.max(-BOJISTE, Math.min(BOJISTE, v))
+  let id = z.id ?? ''
+  if (!id || obsazena.has(id)) { let i = 1; while (obsazena.has(znak + i)) i++; id = znak + i }
+  obsazena.add(id)
+  const s: Svaz = {
+    id, strana, jmeno: z.jmeno, trida: z.trida, vlajkova: !!z.vlajkova, lode: new Array<number>(Math.max(1, Math.round(z.lodi))).fill(1),
+    poloha: [mez(z.poloha[0]), z.hladina * VYSKA_HLADINY, mez(z.poloha[1])], hladina: z.hladina, celo: [0, 0, strana === 'hrac' ? -1 : 1],
+    formace: z.formace ?? FORMACE_START[z.trida], moralka: z.moralka ?? MORALKA.start, stav: 'boj', prilet: Math.max(z.prilet ?? 0, kolo),
+  }
+  // kdo přilétá během bitvy, míří do středu bojiště, ať přiletí odkudkoli
+  if (s.prilet > 0) { const l = Math.hypot(s.poloha[0], s.poloha[2]); if (l > 1) s.celo = [-s.poloha[0] / l, 0, -s.poloha[2] / l] }
+  if (z.velitel) s.velitel = z.velitel
+  if (z.kousek) s.kousek = z.kousek
+  if (z.zkusenost !== undefined) s.zkusenost = z.zkusenost
+  if (z.vylepseni?.length) s.vylepseni = z.vylepseni.slice()
+  return s
+}
+/** Která velikost bitvy je počtem lodí nejblíž: podle ní se škáluje stanice, pevnost a posily z doků. */
+function velikostPodle(lodi: number): Velikost {
+  const kolik = (v: Velikost) => VELIKOSTI[v].sestava.reduce((a, t) => a + pocetLodi(t, v), 0) * 2
+  return (Object.keys(VELIKOSTI) as Velikost[]).reduce((a, v) => (Math.abs(Math.log(kolik(v) / lodi)) < Math.abs(Math.log(kolik(a) / lodi)) ? v : a))
+}
+
+/** Bitva podle zadání mise. Čistá funkce, zadání nemění. */
+export function novaMise(z: ZadaniMise): StavBitvy {
+  const dana = new Set<string>()
+  for (const s of [...z.hrac, ...z.souper]) if (s.id) { if (dana.has(s.id)) throw new Error(`mise ${z.id}: dvakrát id ${s.id}`); dana.add(s.id) }
+  // svaz bez id nesmí dostat id, které má někdo jiný výslovně zadané
+  const svaz = (strana: Strana) => (s: SestavaSvazu) => { if (s.id) dana.delete(s.id); return svazZeSestavy(s, strana, dana) }
+  const svazy = [...z.hrac.map(svaz('hrac')), ...z.souper.map(svaz('souper'))]
+  const velikost = velikostPodle(svazy.reduce((a, s) => a + s.lode.length, 0))
+  return {
+    verze: 1, seed: z.seed, velikost, obtiznost: z.obtiznost, misto: z.misto, kolo: 1,
+    maxKol: z.cile.reduce((a, c) => (c.cil.druh === 'prezit' ? Math.max(a, c.cil.kol) : a), z.maxKol), svazy,
+    stanice: stanice(z.stanice.rezim, z.stanice.drzi, VELIKOSTI[velikost].nasobek),
+    pole: (z.pole ?? []).map((p, i) => ({ id: `a${i + 1}`, poloha: [p.poloha[0], p.hladina * VYSKA_HLADINY, p.poloha[1]], polomer: p.polomer })),
+    veleni: { hrac: VELENI_ZA_KOLO, souper: VELENI_ZA_KOLO }, konec: null,
+    mise: { id: z.id, nazev: z.nazev, zamer: z.zamer, hotove: [], zvraty: structuredClone(z.zvraty), cile: z.cile.map((c) => ({ ...structuredClone(c), stav: 'bezi', postup: 0 })) },
+  }
+}

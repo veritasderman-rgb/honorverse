@@ -1,10 +1,14 @@
 /** Hlavní smyčka: drží stav, spojuje jádro, soupeře, scénu a zvuk. */
-import { novaBitva, provedKolo, odhad, vychoziRozkaz } from '../jadro'
+import { novaBitva, novaMise, provedKolo, odhad, vychoziRozkaz } from '../jadro'
 import { ZASAHY } from '../jadro/data'
-import type { Rozkaz, StavBitvy, Udalost, ZaznamKola } from '../jadro/typy'
+import type { Rozkaz, StavBitvy, Zvrat, Udalost, ZaznamKola } from '../jadro/typy'
 import { naplanuj, zamery, poradit } from '../souper'
 import type { Scena, UdalostSceny } from '../scena/smlouva'
 import type { Zvuk } from '../zvuk/smlouva'
+import { PRIBEH, rizeni } from './rizeni'
+import { nacti as nactiTazeni, uloz as ulozTazeni } from '../tazeni/uloziste'
+import { vytvorHlasky } from './hlasky'
+import { vytvorKampan } from './kampan'
 import type { Hra, HraAkce, HraStav } from './hra'
 
 const KLIC = 'velkoadmiral-1'
@@ -20,7 +24,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     bitva: null, vybrany: null, najety: null, rozkazy: {}, zamery: [], odhady: {}, veleniZbyva: 0, rezim: 'pohyb',
     zaznam: null, historie: [], cas: 0, rychlost: 1, film: u.film ?? true, hlasky: [], napoveda: null,
     zvuk: u.zvuk ?? { hudba: 0.6, efekty: 0.8, ticho: false },
-    tazeni: null, ulozene: null, rozhovor: null, vybrane: [], zprava: null, vysilacka: [],
+    tazeni: null, ulozene: nactiTazeni(), rozhovor: null, vybrane: [], zprava: null, vysilacka: [],
   }
   const odberatele = new Set<(s: HraStav) => void>()
   let souperovy: Rozkaz[] = []
@@ -80,44 +84,64 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     zvuk.faze('planovani', bitva)
   }
 
-  async function prehraj(z: ZaznamKola, naposled: boolean) {
+  async function prehraj(z: ZaznamKola) {
     const muj = beh
     zmen({ faze: 'prehravani', zaznam: z, cas: 0, hlasky: [], vybrany: null })
     scena.plan(null)
     zvuk.faze('prehravani', z.pred)
     let minuly = -1
+    hlasky.noveKolo()
     await scena.prehrat(z, {
       rychlost: s.rychlost, film: s.film,
       onUdalost: (e: Udalost) => {
         if (muj !== beh) return
-        zvuk.udalost(e, z.pred, s.rychlost)
+        zvuk.udalost(e, z.pred, s.rychlost, scena.poslech?.(e))
+        const v = hlasky.nabidni(e, z.pred)
+        if (v) { zmen({ vysilacka: [...s.vysilacka.slice(-3), { klic: ++klic, ...v }] }); zvuk.vysilacka?.(v.strana) }
         if (e.typ !== 'palba' && e.typ !== 'ztrata') zmen({ hlasky: [...s.hlasky.slice(-5), { klic: ++klic, udalost: e }] })
       },
-      onCas: (t) => { if (muj === beh && Math.abs(t - minuly) > 0.1) { minuly = t; zmen({ cas: t }) } },
+      onCas: (t) => { if (muj === beh && Math.abs(t - minuly) > 0.1) { minuly = t; zmen({ cas: t }); if (scena.blizkost) zvuk.motory?.(scena.blizkost()) } },
     })
     if (muj !== beh) return
     scena.ukazat(z.po)
-    const konec = z.po.konec
-    zmen({ faze: konec && naposled ? 'konec' : 'shrnuti', bitva: z.po, cas: z.delka })
+    const novaRec = reci(z.zvraty)
+    zmen({ faze: z.po.konec && !s.tazeni ? 'konec' : 'shrnuti', bitva: z.po, cas: z.delka, vysilacka: [...s.vysilacka, ...novaRec].slice(-6) })
     zvuk.faze(s.faze, z.po)
+    if (novaRec.length) zvuk.vysilacka?.(novaRec[0]!.strana)
   }
 
-  // TODO tažení: doplní hlavní vlákno, až bude src/tazeni a src/pribeh
-  const zatim = { kousek() {}, noveTazeni() {}, pokracovat() {}, dal() {}, rozhodni() {}, naBrifink() {}, naMapu() {}, doLodenice() {}, prepniSvaz() {}, async zacitMisi() {}, oprav() {}, vylepsi() {}, znovuMisi() {} }
+  const hlasky = vytvorHlasky(PRIBEH.postavy)
+  const reci = (z: Zvrat[] | undefined) => (z ?? []).flatMap((x) => x.akce).flatMap((a) => (a.typ === 'rec' ? [{ klic: ++klic, kdo: a.kdo, text: a.text, strana: PRIBEH.postavy[a.kdo]?.strana === 'jejich' ? 'souper' as const : 'hrac' as const }] : []))
+  const kampan = vytvorKampan(PRIBEH, rizeni, {
+    stav: () => s, zmen, uloz: ulozTazeni, klik: (d) => zvuk.klik(d), efekt: (d) => zvuk.efekt?.(d), zvukFaze: () => zvuk.faze(s.faze, s.bitva),
+    zaber: (d, misto, bitva) => { scena.plan(null); if (scena.zaber) scena.zaber(d, bitva, misto); else scena.menu(true, misto) },
+    zahraj: (z) => spust(novaMise(z)),
+  })
+  /** společný začátek bitvy: skirmish i mise */
+  async function spust(bitva: StavBitvy) {
+    const muj = ++beh
+    zmen({ faze: 'nahravani', nahrano: 0, historie: [], rozkazy: {}, vybrany: null, zaznam: null, rozhovor: null, vysilacka: [], bitva: null })
+    scena.menu(false)
+    await scena.zalozit(bitva, (p) => { if (muj === beh) zmen({ nahrano: p }) })
+    if (muj !== beh) return
+    zacniPlanovani(bitva)
+  }
+
   const akce: HraAkce = {
-    ...zatim,
+    ...kampan.akce,
     nastavit: (n) => { zmen({ nastaveni: { ...s.nastaveni, ...n } }); uloz({ velikost: s.nastaveni.velikost, obtiznost: s.nastaveni.obtiznost, misto: s.nastaveni.misto }); if (n.misto && s.faze === 'menu') scena.menu(true, n.misto) },
     async zacit() {
-      const muj = ++beh
       const poprve = !nacti().pruvodce
-      zmen({ faze: 'nahravani', nahrano: 0, historie: [], rozkazy: {}, vybrany: null, zaznam: null })
-      const bitva = novaBitva(s.nastaveni)
-      scena.menu(false)
-      await scena.zalozit(bitva, (p) => { if (muj === beh) zmen({ nahrano: p }) })
-      if (muj !== beh) return
-      if (poprve) { zmen({ napoveda: 0 }); uloz({ pruvodce: true }) }
-      zacniPlanovani(bitva)
+      zmen({ tazeni: null })
+      await spust(novaBitva(s.nastaveni))
+      if (poprve && s.faze === 'planovani') { zmen({ napoveda: 0 }); uloz({ pruvodce: true }) }
     },
+    async zacitMisi() {
+      const prvni = s.tazeni?.dalsi === 0
+      await kampan.akce.zacitMisi()
+      if (prvni && s.faze === 'planovani') { zmen({ napoveda: 0 }); uloz({ pruvodce: true }) }
+    },
+    kousek(id, kousek) { const x = vlastni(id); if (x?.kousek && !x.kousekPouzit) uprav(id, { kousek }); else zvuk.klik('chyba') },
     vybrat: (id) => { zmen({ vybrany: vlastni(id)?.id ?? null, rezim: 'pohyb' }); if (id) zvuk.klik('vyber'); kresliPlan() },
     rezim: (rezim) => { zmen({ rezim }); kresliPlan() },
     formace: (id, formace) => uprav(id, { formace }),
@@ -151,10 +175,15 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
       zvuk.klik('provest')
       const z = provedKolo(s.bitva, [...Object.values(s.rozkazy), ...souperovy])
       zmen({ historie: [...s.historie, z] })
-      await prehraj(z, true)
+      await prehraj(z)
     },
-    async znovuPrehrat() { if (s.zaznam && (s.faze === 'shrnuti' || s.faze === 'konec')) await prehraj(s.zaznam, true) },
-    dalsiKolo() { if (s.faze === 'shrnuti' && s.bitva && !s.bitva.konec) zacniPlanovani(s.bitva) },
+    async znovuPrehrat() { if (s.zaznam && (s.faze === 'shrnuti' || s.faze === 'konec')) await prehraj(s.zaznam) },
+    dalsiKolo() {
+      if (s.faze === 'zprava') { kampan.pokracujPoZprave(); return }
+      if (s.faze !== 'shrnuti' || !s.bitva) return
+      if (!s.bitva.konec) zacniPlanovani(s.bitva)
+      else if (s.tazeni) kampan.poBitve(s.bitva)
+    },
     preskocit: () => scena.preskocit(),
     rychlost: (rychlost) => { zmen({ rychlost }); scena.nastavRychlost(rychlost) },
     film: (film) => { zmen({ film }); uloz({ film }) },
@@ -165,14 +194,16 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
       for (const x of s.bitva.svazy) { celkem[x.strana] += x.lode.length; ztraty[x.strana] += x.lode.filter((l) => l <= 0).length }
       beh++; scena.preskocit(); scena.plan(null)
       const bitva: StavBitvy = { ...s.bitva, konec: { vitez: 'souper', duvod: 'vzdal', ztraty, celkem, body: { hrac: ztraty.souper, souper: ztraty.hrac } } }
+      if (s.tazeni) { zmen({ bitva }); kampan.poBitve(bitva); return }
       zmen({ faze: 'konec', bitva }); zvuk.faze('konec', bitva)
     },
     doMenu() {
       beh++; scena.preskocit(); scena.plan(null)
-      zmen({ faze: 'menu', bitva: null, vybrany: null, rozkazy: {}, zaznam: null, historie: [], hlasky: [], napoveda: null, nastaveni: { ...s.nastaveni, seed: nahodnySeed() } })
+      zmen({ faze: 'menu', bitva: null, vybrany: null, rozkazy: {}, zaznam: null, historie: [], hlasky: [], napoveda: null, tazeni: null, rozhovor: null, zprava: null, vysilacka: [], nastaveni: { ...s.nastaveni, seed: nahodnySeed() } })
       scena.menu(true, s.nastaveni.misto); zvuk.faze('menu', null)
     },
     napoveda: (napoveda) => zmen({ napoveda }),
+    psani: () => zvuk.efekt?.('psani'),
     zvuk: (z) => { zmen({ zvuk: { ...s.zvuk, ...z } }); zvuk.hlasitost(s.zvuk); uloz({ zvuk: s.zvuk }) },
   }
 
