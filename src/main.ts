@@ -438,10 +438,12 @@ function showStarMap(): void {
     splnene: loadCleared(),
     vseOdemceno: unlockAllOn(),
     rozehrana: save && { missionId: save.missionId, t: save.t },
+    rezimy: [
+      { id: 'btn-vyprava', text: t('vy.menu'), karta: { obr: 'img/vyprava/uvod.jpg', popis: t('mapa.r.vyprava') }, akce: jinam(() => ukazVypravu({ ui: uiDeps, zpet: showStarMap })) },
+      { id: 'btn-pomezi', text: t('pomezi.menu'), karta: { obr: 'img/pomezi/uvod.jpg', popis: t('mapa.r.pomezi') }, akce: jinam(() => ukazPomezi({ ui: uiDeps, zpet: showStarMap })) },
+      { id: 'btn-operace', text: t('op.menu'), karta: { obr: 'img/operace/erupce.jpg', popis: t('mapa.r.operace') }, akce: jinam(() => ukazOperace({ ui: uiDeps, zpet: showStarMap })) },
+    ],
     hrat: [
-      { id: 'btn-vyprava', text: t('vy.menu'), akce: jinam(() => ukazVypravu({ ui: uiDeps, zpet: showStarMap })) },
-      { id: 'btn-pomezi', text: t('pomezi.menu'), akce: jinam(() => ukazPomezi({ ui: uiDeps, zpet: showStarMap })) },
-      { id: 'btn-operace', text: t('op.menu'), akce: jinam(() => ukazOperace({ ui: uiDeps, zpet: showStarMap })) },
       { id: 'btn-skirmish', text: t('mapa.volna'), akce: jinam(showSkirmishBuilder) },
       { id: 'btn-daily', text: t('mapa.denni'), akce: jinam(() => ukazDenni(uiDeps, startDenni, showStarMap)) },
       {

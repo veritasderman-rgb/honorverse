@@ -38,6 +38,10 @@ Co rozhoduje víc než počet lodí:
 
 `proved(stav, tahy)` je čistá funkce. Stejná počítá předpověď u lodí i skutečné kolo, takže se nikdy nerozejdou.
 
+**Mlhovina** (fialová pole): dovnitř ani ven nikdo nezaměří dál než na dvě pole a letící salva cíl ztratí. **Erupce** (lišta nahoře): v ohlášeném kole hvězda spálí všechny rakety v letu, salvy odpálené až v tom kole přežijí.
+
+Kamera po každém kole najede na lodě. Když si ji hráč nastaví sám, nechá ji být až do tlačítka „Celá deska“.
+
 Pravidla, která při měření jen brzdila a jsou pryč: planeta uprostřed desky (schovávačka), skrytá ochrana klínem při strmé palbě, zákaz odvalit se dvakrát po sobě, výjimka pro energii strmě nahoru.
 
 ### Kolik záleží na hráči (automatičtí hráči, vyrovnané i slabší sestavy)
@@ -52,20 +56,32 @@ Pravidla, která při měření jen brzdila a jsou pryč: planeta uprostřed des
 
 ## Výprava (`src/vyprava`, `src/ui/vyprava`)
 
-Archa Kolébka letí devíti skoky domů. Flotila, škody i kapitáni přecházejí z bitvy do bitvy. Náskok před stíhači ubývá těžbou a zdržováním. Šestnáct rozhodnutí na můstku má vždy dva hlasy proti sobě a cenu složenou z dat, ne z textu. Některá se vrátí u brány (`stopy`). Deník se píše ze skutečných událostí.
+Archa Kolébka letí devíti skoky domů. Flotila, škody i kapitáni přecházejí z bitvy do bitvy. Náskok před stíhači ubývá těžbou a zdržováním. Osmnáct rozhodnutí na můstku má vždy dva hlasy proti sobě a cenu složenou z dat, ne z textu. Některá se vrátí u brány (`stopy`). Deník se píše ze skutečných událostí.
+
+**Tadeo Arriaga** z kampaně letí Výpravě v patách na lodi Regulus (`lovec` ve stavu). Potkáme ho ve třetím a šestém sloupci, když nás stíhači doženou, a u brány. Poškození si nese dál, zčásti ho opraví a s každým setkáním přidá jednu obranu (nejvýš tři). Když se vzdá nebo ho najdeme bez motoru, rozhoduje se o něm na můstku. Kdo mu pomůže, tomu u brány nepošle druhou vlnu.
+
+**Brána** není na vydržení: Kolébka musí do deseti kol projet pravým okrajem. První verze („přežij osm kol“) se dala odsedět i s jediným torpédoborcem.
+
+Automatičtí hráči, 16 her na obtížnost, kolikrát dojeli:
+
+| Obtížnost | útok „všichni dopředu“ | kapitáni | velitel |
+|---|---|---|---|
+| Klidnější | 0 | 15 | 16 |
+| Těžká | 0 | 9 | 12 |
+| Zoufalá | 0 | 7 | 11 |
 
 ## Operace (`src/bitva/operace.ts`)
 
-Osm ručně postavených bitev, každá na jeden trik. Test hlídá, že žádnou nevyhraje útok „všichni dopředu“ a že každou jde vyhrát.
+Deset ručně postavených bitev, každá na jeden trik. Test hlídá, že žádnou nevyhraje útok „všichni dopředu“ a že každou jde vyhrát.
 
 ## Dobývání Pomezí (`src/pomezi`, `src/ui/pomezi`)
 
-Stavba a boj o sektor. Bitvy se hrají stejnou tahovou bitvou. Před bitvou hráč vidí přesný výsledek bez sebe, po bitvě rozdíl. Moduly, kapitáni se schopnostmi, odříznutá soustava vyrábí polovinu, na pomoc letí lodě ze sousedství.
+Stavba a boj o sektor. Bitvy se hrají stejnou tahovou bitvou. Před bitvou hráč vidí přesný výsledek bez sebe, po bitvě rozdíl. Moduly, kapitáni se schopnostmi, odříznutá soustava vyrábí polovinu, na pomoc letí lodě ze sousedství. Území na mapě počítá shader z poloh soustav: hranice vznikne tam, kde se pole dvou stran potkají.
 
 ## Grafika
 
 - Planeta pod bojištěm se jednou spočítá na grafice do dvou textur a pak se jen osvětluje (`src/ui/bitva/planeta.ts`): oceán, poušť, skála, láva, led, plyn, u části noční strana.
-- Modely `kolebka`, `dul`, `rafinerie`, `habitat`, `laborator`, `pevnost` staví Blender (`tools/blender/stavby.py`).
+- Modely `brana`, `kolebka`, `dul`, `rafinerie`, `habitat`, `laborator`, `pevnost` staví Blender (`tools/blender/stavby.py`).
 - Bez WebGL se stejná data kreslí na plochu.
 
 ## Co není ověřené

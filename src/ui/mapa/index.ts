@@ -30,6 +30,8 @@ export interface PolozkaMenu {
   text: string
   akce: () => void
   tip?: string
+  /** místo řádku obrázková karta s krátkým popisem */
+  karta?: { obr: string; popis: string }
 }
 
 export interface VolbyMenu {
@@ -37,6 +39,8 @@ export interface VolbyMenu {
   /** testovací odemčení všeho (jen vývoj) */
   vseOdemceno: boolean
   rozehrana: { missionId: string; t: number } | null
+  /** samostatné režimy nad seznamem */
+  rezimy: PolozkaMenu[]
   hrat: PolozkaMenu[]
   zaznamy: PolozkaMenu[]
   nastaveni: PolozkaMenu[]
@@ -155,7 +159,7 @@ class Mapa {
   private kostra(): string {
     const { v, m } = this
     const skupina = (nadpis: string, p: PolozkaMenu[]): string => p.length === 0 ? '' :
-      `<section><h3>${t(nadpis)}</h3>${p.map(x => btn(x.id, '', esc(x.text), x.tip ? `title="${esc(x.tip)}"` : '')).join('')}</section>`
+      `<section><h3>${t(nadpis)}</h3>${p.map(x => x.karta ? btn(x.id, 'hm-karta', `<i style="background-image:url('${esc(x.karta.obr)}')"></i><b>${esc(x.text)}</b><small>${esc(x.karta.popis)}</small>`) : btn(x.id, '', esc(x.text), x.tip ? `title="${esc(x.tip)}"` : '')).join('')}</section>`
     const vestavene = (id: string, klic: string): PolozkaMenu => ({ id, text: t(klic), akce: () => { /* napojí ovladani() */ } })
     const zaznamy = [vestavene('btn-story-toggle', 'mapa.pribeh'), ...v.zaznamy, vestavene('btn-hall-toggle', 'mapa.slava')]
     const nastaveni = [...v.nastaveni]
@@ -172,7 +176,7 @@ class Mapa {
       + `<i style="--k:${m.celkem ? m.hotovo / m.celkem : 0}"></i></div></div>`
       + `<div class="hm-polozky">`
       + (v.rozehrana ? btn('btn-rozehrana', 'hm-rozehrana', esc(tf('mapa.rozehrana', { m: nazevMise(v.rozehrana.missionId) }))) : '')
-      + skupina('mapa.hrat', v.hrat) + skupina('mapa.zaznamy', zaznamy) + skupina('mapa.nastaveni', nastaveni)
+      + skupina('mapa.rezimy', v.rezimy) + skupina('mapa.hrat', v.hrat) + skupina('mapa.zaznamy', zaznamy) + skupina('mapa.nastaveni', nastaveni)
       + `</div></nav>`
       + `<header class="hm-horni"><button type="button" class="hm-otevri" aria-expanded="false" aria-controls="hm-menu">${ikona('menu')}<span>${t('mapa.menu')}</span></button>`
       + `<div class="hm-dejstvi" role="group" aria-label="${esc(t('mapa.dejstvi'))}">${prepinac}</div></header>`
@@ -335,7 +339,7 @@ class Mapa {
   private ovladani(): void {
     const $ = <T extends HTMLElement>(s: string): T | null => this.el.querySelector<T>(s)
     const { v } = this
-    for (const x of [...v.hrat, ...v.zaznamy, ...v.nastaveni]) {
+    for (const x of [...v.rezimy, ...v.hrat, ...v.zaznamy, ...v.nastaveni]) {
       $(`#${x.id}`)?.addEventListener('click', () => { this.zavriMenu(); x.akce() })
     }
     $('#btn-rozehrana')?.addEventListener('click', () => {

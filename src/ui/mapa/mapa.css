@@ -69,6 +69,7 @@
 .hm-menu section { margin-top: 12px; }
 .hm-menu h3 { margin: 0 0 2px; font-size: 11px; font-weight: 400; color: #7189a1; }
 .hm-menu section button, .hm-menu .hm-rozehrana { display: block; width: 176px; min-height: 32px; padding: 5px 10px; text-align: left; font-size: 14px; border-left: 2px solid var(--linka); color: #d6e3f0; }
+.hm-menu section button.hm-karta { width: 186px; min-height: 58px; margin: 5px 0; padding: 8px 10px; display: flex; flex-direction: column; justify-content: flex-end; border: 1px solid #2c4460; border-radius: 3px; position: relative; overflow: hidden; background: #03070e; text-shadow: 0 0 4px #000; } .hm-karta b { font-weight: 600; font-size: 14.5px; color: #fff; } .hm-karta small { font-size: 11.5px; color: #c5d6e6; } .hm-menu section button.hm-karta:hover { border-color: var(--zlata); background: #03070e; } .hm-karta > * { position: relative; } .hm-karta > i { position: absolute; inset: 0; background-size: cover; background-position: center 40%; -webkit-mask-image: linear-gradient(0deg, #0004 10%, #000a 60%, #000); mask-image: linear-gradient(0deg, #0004 10%, #000a 60%, #000); transition: transform .4s; } .hm-karta:hover > i { transform: scale(1.06); }
 .hm-menu section button:hover { border-left-color: var(--zlata); background: linear-gradient(90deg, #ffd36b1f, transparent); color: #fff; }
 .hm-menu .hm-rozehrana { border-left-color: var(--zlata); color: var(--zlata); font-size: 13px; }
 
