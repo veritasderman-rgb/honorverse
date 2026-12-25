@@ -78,6 +78,8 @@ vec3 c=mix(mix(barva*vec3(.35,.3,.9),barva,smoothstep(.1,.7,vlakna)),vec3(.86,.9
 interface Kus { l: Lod3D; odval: number; zhasla: number; otres: number }
 export interface Prehravka { s0: Bitva; s1: Bitva; u: Udalost[]; c: Casy }
 
+export { filmovyZaber } from './film'
+
 export class Bojiste3D {
   private r: T.WebGLRenderer
   private scena = new T.Scene()

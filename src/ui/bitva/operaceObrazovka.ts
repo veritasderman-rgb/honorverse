@@ -79,7 +79,7 @@ const JM = ['Naděje', 'Rorýs', 'Kormorán', 'Ledňáček', 'Bludička'], JO = 
 export function rychlaBitva(seed: number, vel: number): VolbyBitvy {
   const z = MY[vel][seed % MY[vel].length]
   return {
-    seed, utocnik: seed % 2 ? 'my' : 'oni', asteroidy: seed % 3 === 0, bedny: 0,
+    seed, utocnik: seed % 2 ? 'my' : 'oni', asteroidy: seed % 4 === 0, mlha: seed % 4 === 1, ...(seed % 4 === 2 ? { boure: [3, 6] } : {}), bedny: 0,
     my: z.map((trida, i) => ({ id: i + 1, trida, jmeno: JM[i] })), oni: z.map((trida, i) => ({ id: 50 + i, trida: ONI[trida], jmeno: JO[i], povaha: PO[(seed + i) % 4] })),
   }
 }

@@ -12,7 +12,7 @@ import { LODE } from '../../pomezi/data'
 import type { Modul } from '../../pomezi/typy'
 import { MISTA_MODULU, MODULY } from '../../pomezi/vyzbroj'
 import * as V from '../../vyprava/pravidla'
-import type { Obt, StavVypravy, Uzel, VLod, Zapis } from '../../vyprava/typy'
+import type { IdStartu, Obt, StavVypravy, Uzel, VLod, Zapis } from '../../vyprava/typy'
 import { lzeVolba, rozhodnuti, zvol, type Dopad } from '../../vyprava/udalosti'
 import { track } from '../analytics'
 import { AudioManager } from '../audio'
@@ -33,10 +33,21 @@ export function platna(x: unknown): x is StavVypravy {
   const s = x as StavVypravy
   return !!s && s.v === 1 && [s.seed, s.rng, s.den, s.kde, s.ruda, s.palivo, s.lide, s.naskok, s.archa].every(cislo) && Array.isArray(s.uzly) && s.uzly.length > 9 && !!s.uzly[s.kde]
     && s.uzly.every((u, i) => u.id === i && Array.isArray(u.dal) && u.dal.every(j => !!s.uzly[j])) && [s.lode, s.korist].every(p => Array.isArray(p) && p.every(l => l.trida in LODE && cislo(l.trup) && Array.isArray(l.moduly) && Array.isArray(l.kapitan?.perky)))
-    && [s.volni, s.stopy, s.bylo, s.padli, s.denik].every(Array.isArray) && !!s.statistika && cislo(s.lovec?.trup)
+    && [s.volni, s.stopy, s.bylo, s.padli, s.denik].every(Array.isArray) && !!s.statistika && cislo(s.lovec?.trup) && s.start in V.STARTY
 }
 const nacti = (): StavVypravy | null => { try { const x: unknown = JSON.parse(localStorage.getItem(KLIC) ?? 'null'); return platna(x) ? x : null } catch { return null } }
 const uloz = (s: StavVypravy): void => { try { localStorage.setItem(KLIC, JSON.stringify(s)) } catch { /* plno */ } }
+interface Rekord { skore: number; jak: string; obt: Obt; start: IdStartu }
+const KLIC_REK = 'wob-vyprava-rekordy-v1'
+function rekordy(): Rekord[] {
+  try { const x: unknown = JSON.parse(localStorage.getItem(KLIC_REK) ?? '[]'); return Array.isArray(x) ? (x as Rekord[]).filter(r => cislo(r?.skore) && r.start in V.STARTY && [0, 1, 2].includes(r.obt) && ['domov', 'archa', 'sami', 'zavreno'].includes(r.jak)) : [] } catch { return [] }
+}
+/** zapíše cestu do pěti nejlepších; true = je první */
+function zapisRekord(s: StavVypravy): boolean {
+  const r: Rekord = { skore: V.skore(s), jak: s.konec!.jak, obt: s.obt, start: s.start }, l = [...rekordy(), r].sort((a, b) => b.skore - a.skore).slice(0, 5)
+  try { localStorage.setItem(KLIC_REK, JSON.stringify(l)) } catch { /* plno */ }
+  return l[0] === r
+}
 const smaz = (): void => { try { localStorage.removeItem(KLIC) } catch { /* noop */ } }
 
 const typ = (id: string): string => t(`hull.${SHIP_CLASSES[id].hullCode}`), obr = (id: string): string => `img/${SHIP_IMAGES[id]}.png`, znam = (n: number): string => (n < 0 ? `−${-n}` : `+${n}`)
@@ -47,20 +58,25 @@ const IKONY: Record<Uzel['druh'], string> = { start: '◌', boj: '⚔', blokada:
 interface Volby { ui: UiDeps; zpet: () => void }
 export function ukazVypravu(v: Volby): void {
   const save = nacti()
-  let obt: Obt = 1
+  let obt: Obt = 1, vyb: IdStartu = 'hlidka'
+  const rek = rekordy()
   const el = v.ui.overlay(`<div class="vy-uvod"></div><h2>${t('vy.titul')}</h2><div class="brief">${t('vy.uvod')}</div>${save && !save.konec ? `<button id="vy-dal" class="pz-hlavni">${tf('vy.dal', { n: save.den })}</button>` : ''}`
-    + `<div class="mz-radek"><span>${t('vy.obt')}:</span> ${[0, 1, 2].map(i => `<button data-obt="${i}" class="${i === obt ? 'active' : ''}">${t(`vy.obt.${i}`)}</button>`).join('')}</div><div class="pz-dole"><button id="vy-nova" class="${save && !save.konec ? '' : 'pz-hlavni'}">${t('vy.nova')}</button><button id="vy-zpet">${t('vy.zpet')}</button></div>`)
+    + `<div class="mz-radek"><span>${t('vy.obt')}:</span> ${[0, 1, 2].map(i => `<button data-obt="${i}" class="${i === obt ? 'active' : ''}">${t(`vy.obt.${i}`)}</button>`).join('')}</div>`
+    + `<div class="vy-starty">${(Object.keys(V.STARTY) as IdStartu[]).map(k => `<button data-start="${k}" class="${k === vyb ? 'active' : ''}"><b>${t(`vy.s.${k}`)}</b><small>${t(`vy.sp.${k}`)}</small><span>${V.STARTY[k].lode.map(([l]) => `<img src="${obr(l)}" alt="">`).join('')}</span></button>`).join('')}</div>`
+    + (rek.length ? `<div class="vy-rek"><b>${t('vy.rekordy')}</b>${rek.slice(0, 3).map(r => `<span>${r.skore} ${t('vy.bodu')} · ${t(`vy.konec.${r.jak}`).toLowerCase()} · ${t(`vy.s.${r.start}`)} · ${t(`vy.obt.${r.obt}`)}</span>`).join('')}</div>` : '')
+    + `<div class="pz-dole"><button id="vy-nova" class="${save && !save.konec ? '' : 'pz-hlavni'}">${t('vy.nova')}</button><button id="vy-zpet">${t('vy.zpet')}</button></div>`)
   el.classList.add('pz-okno', 'pz-start')
   el.addEventListener('click', e => {
-    const b = (e.target as Element).closest<HTMLElement>('[data-obt]')
+    const b = (e.target as Element).closest<HTMLElement>('[data-obt],[data-start]')
     if (!b) return
-    obt = Number(b.dataset.obt) as Obt
+    if (b.dataset.start) vyb = b.dataset.start as IdStartu
+    else obt = Number(b.dataset.obt) as Obt
     b.parentElement!.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b))
   })
   const start = (s: StavVypravy): void => { el.remove(); uloz(s); new Vyprava(s, v) }
   v.ui.onTap(el.querySelector('#vy-dal'), () => start(save!))
   v.ui.onTap(el.querySelector('#vy-zpet'), () => { el.remove(); v.zpet() })
-  v.ui.onTap(el.querySelector('#vy-nova'), () => { track('mission_start', { vyprava: obt }, 'skirmish'); start(V.novaVyprava(Math.floor(Math.random() * 1e6), obt)) })
+  v.ui.onTap(el.querySelector('#vy-nova'), () => { track('mission_start', { vyprava: obt, start: vyb }, 'skirmish'); start(V.novaVyprava(Math.floor(Math.random() * 1e6), obt, vyb)) })
 }
 
 /** místa lodí kolem Kolébky */
@@ -321,8 +337,9 @@ class Vyprava {
   private konec(): void {
     const s = this.s, k = s.konec!, st = s.statistika, denik = s.denik.map(z => `${tf('vy.den', { n: z.den })}: ${textZapisu(z)}`).join('\n')
     smaz()
+    const prvni = zapisRekord(s)
     AudioManager.hudba(k.vyhra ? 'victory' : 'defeat')
-    const el = this.okno(`<img class="vy-konec" src="img/vyprava/konec-${k.jak}.jpg" alt=""><h2 class="${k.vyhra ? 'win' : 'lose'}">${t(`vy.konec.${k.jak}`)}</h2><div class="brief">${t(`vy.konecT.${k.jak}`)}</div><div class="dim">${tf('vy.stat', { d: s.den, b: st.bitev, v: st.vyher, l: s.lode.length, p: s.padli.length, z: st.zajato })}</div><h4>${t('vy.denik')}</h4><div class="vy-cely">${s.denik.map(z => `<p><small>${z.den}</small>${esc(textZapisu(z))}</p>`).join('')}</div><div class="pz-dole"><button id="vy-kop">${t('vy.kopie')}</button><button id="vy-znovu" class="pz-hlavni">${t('vy.nova')}</button><button id="vy-men">${t('vy.doMenu')}</button></div>`)
+    const el = this.okno(`<img class="vy-konec" src="img/vyprava/konec-${k.jak}.jpg" alt=""><h2 class="${k.vyhra ? 'win' : 'lose'}">${t(`vy.konec.${k.jak}`)}</h2><div class="brief">${t(`vy.konecT.${k.jak}`)}</div><div class="vy-body"><b>${V.skore(s)}</b> ${t('vy.bodu')}${prvni ? ` · <em>${t('vy.rekord')}</em>` : ''}</div><div class="dim">${tf('vy.stat', { d: s.den, b: st.bitev, v: st.vyher, l: s.lode.length, p: s.padli.length, z: st.zajato })}</div><h4>${t('vy.denik')}</h4><div class="vy-cely">${s.denik.map(z => `<p><small>${z.den}</small>${esc(textZapisu(z))}</p>`).join('')}</div><div class="pz-dole"><button id="vy-kop">${t('vy.kopie')}</button><button id="vy-znovu" class="pz-hlavni">${t('vy.nova')}</button><button id="vy-men">${t('vy.doMenu')}</button></div>`)
     this.v.ui.onTap(el.querySelector('#vy-kop'), () => { void navigator.clipboard?.writeText(denik).then(() => { el.querySelector('#vy-kop')!.textContent = t('vy.zkopirovano') }).catch(() => { /* schránka není */ }) })
     this.v.ui.onTap(el.querySelector('#vy-znovu'), () => { el.remove(); this.zavri(); ukazVypravu(this.v) })
     this.v.ui.onTap(el.querySelector('#vy-men'), () => { el.remove(); this.zavri(); this.v.zpet() })

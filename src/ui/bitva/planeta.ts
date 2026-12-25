@@ -61,7 +61,7 @@ float osady=smoothstep(.47,.6,fbm(p*5.+77.,4))*(1.-more)*smoothstep(.62,.5,hory)
 b=mix(b,b*odstin*2.2,DRUH==0?.12:.22);
 gl_FragColor=co<.5?vec4(sqrt(clamp(b,0.,1.)),lesk):vec4(clamp(v,0.,1.),clamp(mrak,0.,1.),clamp(svetla*.4,0.,1.),1.);}`
 
-const POVRCH = `varying vec3 W;uniform sampler2D A,B;uniform vec3 slunce,vzduch,svetlo,oko,ohen;uniform float cas,mraky,relief,hustota;
+const POVRCH = `varying vec3 W;uniform sampler2D A,B;uniform vec3 slunce,vzduch,svetlo,oko,ohen;uniform float cas,mraky,relief,hustota,ztlum;
 vec2 mapa(vec2 w){float r=length(w)/${DOSAH.toFixed(1)};return r<1e-4?vec2(.5):w/${DOSAH.toFixed(1)}/r*pow(min(r,1.),.6)*.5+.5;}
 void main(){vec3 N=normalize(W-vec3(0.,${STRED.y.toFixed(1)},0.)),V=normalize(oko-W);vec2 w=W.xz;vec4 a=texture2D(A,mapa(w)),b=texture2D(B,mapa(w));
 float e=2.4;float hx=texture2D(B,mapa(w+vec2(e,0.))).r-b.r,hz=texture2D(B,mapa(w+vec2(0.,e))).r-b.r;
@@ -75,7 +75,7 @@ c+=ohen*b.b*2.6*(1.-m*.8)*mix(1.,hustota,den);
 vec3 mc=svetlo*(max(0.,dot(nm,slunce))*1.25+.1*den)+vzduch*.03+(1.-den)*vec3(.03,.036,.05);c=mix(c,mc,m*.9);
 float f=pow(1.-max(0.,dot(N,V)),3.);c=mix(c,vzduch*(.05+.8*den),clamp(f*.95,0.,.85));
 // pod deskou tmavší, ať pole a lodě vystoupí
-c*=mix(.8,.34+.3*smoothstep(130.,650.,length(w)),den);
+c*=mix(.8,(.34+.3*smoothstep(130.,650.,length(w)))*ztlum,den);
 gl_FragColor=vec4(c,1.);}`
 
 const LIMB = `varying vec3 W;uniform vec3 oko,vzduch,slunce;void main(){vec3 d=normalize(W-oko),o=oko-vec3(0.,${STRED.y.toFixed(1)},0.);float t=-dot(o,d);vec3 q=o+d*t;float r=length(q);float vys=max(0.,r-${R_PLANETY.toFixed(1)});
@@ -167,7 +167,7 @@ export class PlanetaPod {
 
     const vs = 'varying vec3 W;void main(){vec4 p=modelMatrix*vec4(position,1.);W=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}', oko = { value: new T.Vector3() }
     this.povrch = new T.ShaderMaterial({
-      uniforms: { A: { value: cile[0].texture }, B: { value: cile[1].texture }, slunce: { value: s }, vzduch: { value: vzduch }, svetlo: { value: new T.Color(v.hvezda).lerp(new T.Color(0xffffff), 0.6) }, oko, cas: { value: 0 }, mraky: { value: druh === 'skala' || druh === 'plyn' ? 0 : 1 }, relief: { value: druh === 'plyn' ? 0.35 : druh === 'skala' || druh === 'lava' ? 3.2 : 2 }, ohen: { value: new T.Color(druh === 'lava' ? 0xff4a12 : 0xffb562) }, hustota: { value: druh === 'lava' ? 0.8 : 0.03 } },
+      uniforms: { ztlum: { value: { led: 0.62, plyn: 0.8, poust: 0.85, ocean: 1, skala: 1, lava: 1 }[druh] }, A: { value: cile[0].texture }, B: { value: cile[1].texture }, slunce: { value: s }, vzduch: { value: vzduch }, svetlo: { value: new T.Color(v.hvezda).lerp(new T.Color(0xffffff), 0.6) }, oko, cas: { value: 0 }, mraky: { value: druh === 'skala' || druh === 'plyn' ? 0 : 1 }, relief: { value: druh === 'plyn' ? 0.35 : druh === 'skala' || druh === 'lava' ? 3.2 : 2 }, ohen: { value: new T.Color(druh === 'lava' ? 0xff4a12 : 0xffb562) }, hustota: { value: druh === 'lava' ? 0.8 : 0.03 } },
       vertexShader: vs, fragmentShader: POVRCH,
     })
     this.limb = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.BackSide, blending: T.AdditiveBlending, uniforms: { oko, vzduch: { value: vzduch.clone().multiplyScalar(druh === 'skala' ? 0.25 : 1) }, slunce: { value: s } }, vertexShader: vs, fragmentShader: LIMB })

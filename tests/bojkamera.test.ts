@@ -276,13 +276,28 @@ describe('rozvržení a soubory', () => {
     expect(celkem).toBeLessThan(500_000)
   })
 
+  it('hlavní balík netáhne three.js žádnou statickou cestou', () => {
+    const koren = new URL('../src/main.ts', import.meta.url), videne = new Map<string, string | null>([[koren.href, null]])
+    for (const [f] of videne) {
+      const text = readFileSync(new URL(f), 'utf8')
+      for (const m of text.matchAll(/^(?:import|export)\s+(?!type\b)(?:[^'"]*?from\s+)?'([^']+)'/gm)) {
+        const cesta: string[] = []
+        for (let k: string | null = f; k; k = videne.get(k) ?? null) cesta.push(k.split('/src/')[1])
+        expect(m[1], cesta.join(' <= ')).not.toMatch(/^three/)
+        if (!m[1].startsWith('.')) continue
+        const cil = [`${m[1]}.ts`, `${m[1]}/index.ts`].map(c => new URL(c, f)).find(u => existsSync(u))
+        if (cil && !videne.has(cil.href)) videne.set(cil.href, f)
+      }
+    }
+    expect(videne.size).toBeGreaterThan(80)
+  })
   it('three.js importují jen moduly líného balíku', () => {
     const slozka = new URL('../src/ui/bojkamera/', import.meta.url)
     expect(existsSync(slozka)).toBe(true)
     const line = new Set([
       'scena.ts', 'lode.ts', 'materialy.ts', 'prostredi.ts', 'efekty.ts',
       'jeviste.ts', 'povrch.ts', 'zaberUdalosti.ts', 'hangar3d.ts',
-      'kulisy.ts', 'zaberEnergie.ts', 'zaberSkoku.ts', 'zaberFlotily.ts', 'okoli.ts',
+      'kulisy.ts', 'zaberEnergie.ts', 'zaberSkoku.ts', 'zaberFlotily.ts', 'okoli.ts', 'sum.ts',
     ])
     for (const f of readdirSync(slozka)) {
       if (line.has(f)) continue

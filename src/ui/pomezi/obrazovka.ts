@@ -810,7 +810,7 @@ class Obrazovka {
     const W = 520, H = 150, max = Math.max(1, ...s.historie.flatMap(h => Object.values(h) as number[]))
     const cara = (f: Strana): string => s.historie.map((h, i) => `${(i / Math.max(1, s.historie.length - 1) * W).toFixed(1)},${(H - (h[f] ?? 0) / max * (H - 8) - 4).toFixed(1)}`).join(' ')
     const poradi = [...s.frakce].sort((a, b) => body(s, b.strana) - body(s, a.strana))
-    const el = this.okno(`<h2 class="${k.vyhra ? 'win' : 'lose'}">${t(k.vyhra ? 'pomezi.konec.vyhra' : 'pomezi.konec.prohra')}</h2><div class="brief">${t(`pomezi.konec.${k.duvod}`)}</div>`
+    const el = this.okno(`${k.vyhra ? '<div class="pz-uvodni"></div>' : ''}<h2 class="${k.vyhra ? 'win' : 'lose'}">${t(k.vyhra ? 'pomezi.konec.vyhra' : 'pomezi.konec.prohra')}</h2><div class="brief">${t(`pomezi.konec.${k.duvod}`)}</div>`
       + poradi.map((f, i) => `<div class="row"><span style="color:${BARVY[f.strana]}">${i + 1}. ${strana(f.strana)}</span><b>${tf('pomezi.bodu', { n: body(s, f.strana) })}</b></div>`).join('')
       + `<h4>${t('pomezi.graf')}</h4><svg viewBox="0 0 ${W} ${H}" class="pz-graf" role="img" aria-label="${esc(t('pomezi.graf'))}">${s.frakce.map(f => `<polyline points="${cara(f.strana)}" fill="none" stroke="${BARVY[f.strana]}" stroke-width="${f.strana === 'hrac' ? 3 : 1.6}"/>`).join('')}</svg>`
       + `<div class="dim">${tf('pomezi.konec.stat', { b: st.bitev, v: st.vyhranych, w: st.velenych, z: st.zajatych, l: st.ztracenych })}</div>`

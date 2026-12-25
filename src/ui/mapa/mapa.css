@@ -171,3 +171,5 @@ body.phone .hm-oblasti span { font-size: 12px; line-height: 18px; }
 @media (prefers-reduced-motion: reduce) {
   .hm *, .hm *::before { animation: none !important; transition: none !important; }
 }
+
+body.nacita-rezim #mapa { cursor: progress; } body.nacita-rezim #mapa * { pointer-events: none; } body.nacita-rezim .hm-karta { opacity: .6; }

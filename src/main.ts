@@ -60,9 +60,6 @@ import { aplikujPostoj, POSTOJE, postojKlic, type Postoj } from './ui/mezimise/p
 import { PrevahaPruh } from './ui/mezimise/prevahaPruh'
 import { denniScenar, jeDenni, jeVolnaBitva } from './ui/mezimise/denniScenar'
 import { POSLEDNI_MISE, ukazZaver } from './ui/mezimise/zaver'
-import { ukazPomezi } from './ui/pomezi/obrazovka'
-import { ukazVypravu } from './ui/vyprava/obrazovka'
-import { ukazOperace } from './ui/bitva/operaceObrazovka'
 import { ukazDenni, type StartDenni } from './ui/mezimise/denniObrazovka'
 import { bitvaBezi, bitvaSkoncila, novaBitva, sledujBitvu, vyzvyVolneBitvy } from './ui/mezimise/bitva'
 
@@ -433,15 +430,23 @@ function showStarMap(): void {
   // odchod z mapy: další obrazovky mají za zády zase flotilu
   const jinam = (kam: () => void) => (): void => { mapa.zavri(); setMenuBg(true); kam() }
   const znovu = (): void => { mapa.zavri(); showStarMap() }
+  // tahové režimy se stahují až na klepnutí; mapa zůstane, dokud nejsou hotové
+  const rezim = (jmeno: 'ukazVypravu' | 'ukazPomezi' | 'ukazOperace') => (): void => {
+    document.body.classList.add('nacita-rezim')
+    import('./ui/rezimy').then(m => jinam(() => m[jmeno]({ ui: uiDeps, zpet: showStarMap }))(), () => {
+      const el = overlay(`<h2>${t('mapa.t.' + { ukazVypravu: 'vyprava', ukazPomezi: 'pomezi', ukazOperace: 'operace' }[jmeno])}</h2><div class="brief">${t('mapa.nestazeno')}</div><button class="ok">OK</button>`)
+      onTap(el.querySelector('.ok'), () => el.remove())
+    }).finally(() => document.body.classList.remove('nacita-rezim'))
+  }
   const save = loadMissionSave()
   const mapa = ukazMapu({
     splnene: loadCleared(),
     vseOdemceno: unlockAllOn(),
     rozehrana: save && { missionId: save.missionId, t: save.t },
     rezimy: [
-      { id: 'btn-vyprava', text: t('vy.menu'), karta: { obr: 'img/vyprava/uvod.jpg', popis: t('mapa.r.vyprava') }, akce: jinam(() => ukazVypravu({ ui: uiDeps, zpet: showStarMap })) },
-      { id: 'btn-pomezi', text: t('pomezi.menu'), karta: { obr: 'img/pomezi/uvod.jpg', popis: t('mapa.r.pomezi') }, akce: jinam(() => ukazPomezi({ ui: uiDeps, zpet: showStarMap })) },
-      { id: 'btn-operace', text: t('op.menu'), karta: { obr: 'img/operace/erupce.jpg', popis: t('mapa.r.operace') }, akce: jinam(() => ukazOperace({ ui: uiDeps, zpet: showStarMap })) },
+      { id: 'btn-vyprava', text: t('mapa.t.vyprava'), karta: { obr: 'img/vyprava/uvod.jpg', popis: t('mapa.r.vyprava') }, akce: rezim('ukazVypravu') },
+      { id: 'btn-pomezi', text: t('mapa.t.pomezi'), karta: { obr: 'img/pomezi/uvod.jpg', popis: t('mapa.r.pomezi') }, akce: rezim('ukazPomezi') },
+      { id: 'btn-operace', text: t('mapa.t.operace'), karta: { obr: 'img/operace/erupce.jpg', popis: t('mapa.r.operace') }, akce: rezim('ukazOperace') },
     ],
     hrat: [
       { id: 'btn-skirmish', text: t('mapa.volna'), akce: jinam(showSkirmishBuilder) },

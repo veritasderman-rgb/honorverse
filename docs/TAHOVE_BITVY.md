@@ -70,6 +70,8 @@ Automatičtí hráči, 16 her na obtížnost, kolikrát dojeli:
 | Těžká | 0 | 9 | 12 |
 | Zoufalá | 0 | 7 | 11 |
 
+**Začátky.** Vyplout se dá čtyřmi způsoby (`STARTY`): Hlídka (tři lodě), Hradba (těžký křižník, méně paliva), Veteráni (dvě lodě, kapitáni se schopností), Dílna (dva torpédoborce, plné sklady). Na Těžké cestě dojel domů ve 12 hrách bot „kapitáni“ 6, 5, 6 a 5krát, „velitel“ 8, 9, 10 a 10krát. Pět nejlepších cest se pamatuje v prohlížeči; body (`skore`) slouží jen k porovnání vlastních výprav.
+
 ## Operace (`src/bitva/operace.ts`)
 
 Deset ručně postavených bitev, každá na jeden trik. Test hlídá, že žádnou nevyhraje útok „všichni dopředu“ a že každou jde vyhrát.
@@ -86,5 +88,5 @@ Stavba a boj o sektor. Bitvy se hrají stejnou tahovou bitvou. Před bitvou hrá
 
 ## Co není ověřené
 
-- Plynulost na skutečné grafické kartě a na telefonu. Testovalo se softwarovým vykreslováním.
+- Plynulost na telefonu. Na RTX 5070 v Chromu měřeno 25. 12. 2026: Výprava kolem 3 ms na snímek, Pomezí 2,8 ms, bitva deseti lodí 3,4–3,9 ms se špičkou 11 ms.
 - Obtížnost pro živé hráče.

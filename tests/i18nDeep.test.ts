@@ -4,6 +4,7 @@
  * složek skóre. Spouštět: npx vitest run tests/i18nDeep.test.ts
  */
 import { afterEach, describe, expect, it } from 'vitest'
+import '../src/ui/rezimyTexty'
 import { fmtDec, fmtNum, I18N_DICT, setLang, t, tf } from '../src/ui/i18n'
 import { scoreMission } from '../src/sim/score'
 import { helpBoxHtml } from '../src/ui/help'

@@ -6,6 +6,7 @@
 import type { Kapitan, Modul } from '../pomezi/typy'
 
 export type Obt = 0 | 1 | 2
+export type IdStartu = 'hlidka' | 'hradba' | 'veterani' | 'dilna'
 export type DruhUzlu = 'start' | 'boj' | 'blokada' | 'obrana' | 'tezba' | 'signal' | 'mlhovina' | 'pristav' | 'brana'
 export interface Uzel {
   id: number
@@ -43,6 +44,8 @@ export interface StavVypravy {
   naskok: number
   /** trup Kolébky v dílech */
   archa: number
+  /** s čím se vyplouvalo */
+  start: IdStartu
   lode: VLod[]
   volni: Kapitan[]
   /** co slíbila nebo rozhodla posádka a později se vrátí */

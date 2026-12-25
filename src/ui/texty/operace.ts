@@ -1,7 +1,7 @@
 /** Texty operací (ručně postavené tahové bitvy) a rychlé bitvy. Klíče začínají „op.“. */
 const T = (cs: string, en: string): { cs: string; en: string } => ({ cs, en })
 export const TEXTY: Record<string, { cs: string; en: string }> = {
-  'op.menu': T('Tahové bitvy', 'Tactical battles'), 'op.titul': T('TAHOVÉ BITVY', 'TACTICAL BATTLES'),
+  'op.titul': T('TAHOVÉ BITVY', 'TACTICAL BATTLES'),
   'op.uvod': T('Deset operací, každá na jiný trik. Větší flotila sama nevyhraje ani jednu. Nepřítel ukazuje, co chystá, a co vidíš v předpovědi, to se stane.', 'Ten operations, each built on a different trick. A bigger fleet alone wins none of them. The enemy shows what they are up to, and what the forecast says is what happens.'),
   'op.velet': T('VELET', 'TAKE COMMAND'), 'op.zpet': T('ZPĚT', 'BACK'), 'op.seznam': T('OPERACE', 'OPERATIONS'), 'op.znovu': T('ZKUSIT ZNOVU', 'TRY AGAIN'), 'op.dalsi': T('DALŠÍ OPERACE', 'NEXT OPERATION'),
   'op.zamceno': T('Otevře se po dalších splněných operacích', 'Opens as you complete more operations'), 'op.hv1': T('úkol splněn', 'objective met'), 'op.hv2': T('žádná ztracená loď', 'no ship lost'), 'op.hv3': T('nejpozději v {n}. kole', 'by round {n}'),

@@ -4,6 +4,7 @@ import { HODNOTY } from '../src/bitva/data'
 import { dohraj, type Hrac } from '../src/bitva/rychle'
 import { STYL } from '../src/bitva/souper'
 import { LODE } from '../src/pomezi/data'
+import '../src/ui/rezimyTexty'
 import { TEXTY } from '../src/ui/texty/vyprava'
 import { platna, textZapisu } from '../src/ui/vyprava/obrazovka'
 import { lzeAkce } from '../src/bitva/pravidla'
@@ -105,6 +106,24 @@ describe('Výprava: mapa a pravidla', () => {
     b.vysledek = { vitez: 'my', jak: 'ukol' }
     V.poBitve(s, b, true)
     expect(s.konec).toEqual({ vyhra: true, jak: 'domov' })
+  })
+})
+
+describe('Výprava: začátky a body', () => {
+  it('každý začátek má texty, vlastní lodě a dá se uložit', () => {
+    for (const k of Object.keys(V.STARTY) as (keyof typeof V.STARTY)[]) {
+      const s = V.novaVyprava(5, 1, k)
+      expect(TEXTY[`vy.s.${k}`] && TEXTY[`vy.sp.${k}`]).toBeTruthy()
+      expect(s.lode.map(l => l.trida)).toEqual(V.STARTY[k].lode.map(l => l[0]))
+      expect(platna(JSON.parse(JSON.stringify(s)))).toBe(true)
+    }
+  })
+  it('dojet domů je vždycky víc než zůstat na cestě', () => {
+    const doma = V.novaVyprava(5, 1), venku = V.novaVyprava(5, 1)
+    for (const s of [doma, venku]) s.kde = s.uzly.find(u => u.druh === 'brana')!.id
+    doma.konec = { vyhra: true, jak: 'domov' }
+    venku.konec = { vyhra: false, jak: 'zavreno' }
+    expect(V.skore(doma)).toBeGreaterThan(V.skore(venku))
   })
 })
 

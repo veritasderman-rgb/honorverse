@@ -10,10 +10,6 @@ import { TEXTY as MANEVRY } from './texty/manevry'
 import { TEXTY as MEZIMISE } from './texty/mezimise'
 import { TEXTY as ZAVER } from './texty/zaver'
 import { TEXTY as MAPA } from './texty/mapa'
-import { TEXTY as VY } from './texty/vyprava'
-import { TEXTY as TB } from './texty/bitva'
-import { TEXTY as OP } from './texty/operace'
-import { TEXTY as POMEZI } from './texty/pomezi'
 
 export type Lang = 'cs' | 'en'
 
@@ -50,7 +46,7 @@ export function toggleLang(): Lang {
 
 /** slovník: klíč → { cs, en } */
 const DICT: Record<string, { cs: string; en: string }> = {
-  ...KAMERA, ...MANEVRY, ...MEZIMISE, ...MAPA, ...ZAVER, ...POMEZI, ...TB, ...OP, ...VY,
+  ...KAMERA, ...MANEVRY, ...MEZIMISE, ...MAPA, ...ZAVER,
   // posádka
   'menu.crew': { cs: '👥 POSÁDKA', en: '👥 CREW' },
   'crew.title': { cs: 'POSÁDKA', en: 'CREW' },
@@ -952,6 +948,11 @@ const DICT: Record<string, { cs: string; en: string }> = {
 }
 
 /** překlad podle aktuálního jazyka (fallback čeština, pak samotný klíč) */
+/** doplní texty líně načtené části hry; hotové klíče nepřepisuje */
+export function pridejTexty(x: Record<string, { cs: string; en: string }>): void {
+  for (const k in x) DICT[k] ??= x[k]
+}
+
 export function t(key: string): string {
   const e = DICT[key]
   if (!e) return key

@@ -7,9 +7,12 @@ const U = (id: string, t: P, a: P, b: P, volby: Record<string, [P, P]>): Record<
   ...Object.fromEntries(Object.entries(volby).flatMap(([k, [x, l]]) => [[`vy.u.${id}.${k}`, x], [`vy.d.u.${id}.${k}.log`, l]])),
 })
 export const TEXTY: Record<string, P> = {
-  'vy.menu': T('Výprava', 'The Voyage'), 'vy.titul': T('VÝPRAVA', 'THE VOYAGE'),
-  'vy.uvod': T('Brána za Kolébkou se zavřela a tři tisíce lidí zůstaly na špatné straně. Devět skoků domů, neznámé soustavy a doradská flotila v zádech. Máš tři lodě, prázdné sklady a posádku, která se na tebe dívá. Co ztratíš, to se nevrátí.', 'The gate behind the ark Kolébka has closed and three thousand people are on the wrong side of it. Nine jumps home, unknown systems and a Dorado fleet at your back. You have three ships, empty holds and a crew looking at you. What you lose stays lost.'),
+  'vy.titul': T('VÝPRAVA', 'THE VOYAGE'),
+  'vy.uvod': T('Brána za Kolébkou se zavřela a tři tisíce lidí zůstaly na špatné straně. Devět skoků domů, neznámé soustavy a doradská flotila v zádech. Máš pár lodí, poloprázdné sklady a posádku, která se na tebe dívá. Co ztratíš, to se nevrátí.', 'The gate behind the ark Kolébka has closed and three thousand people are on the wrong side of it. Nine jumps home, unknown systems and a Dorado fleet at your back. You have a handful of ships, half-empty holds and a crew looking at you. What you lose stays lost.'),
   'vy.obt': T('Cesta', 'The way'), 'vy.obt.0': T('Klidnější', 'Gentler'), 'vy.obt.1': T('Těžká', 'Hard'), 'vy.obt.2': T('Zoufalá', 'Desperate'),
+  'vy.s.hlidka': T('Hlídka', 'Patrol'), 'vy.sp.hlidka': T('Tři lodě, od všeho trochu', 'Three ships, a bit of everything'), 'vy.s.hradba': T('Hradba', 'Bulwark'), 'vy.sp.hradba': T('Těžký křižník, méně paliva', 'A heavy cruiser, less fuel'),
+  'vy.s.veterani': T('Veteráni', 'Veterans'), 'vy.sp.veterani': T('Dvě lodě, kapitáni už něco umí', 'Two ships, captains with skills'), 'vy.s.dilna': T('Dílna', 'Workshop'), 'vy.sp.dilna': T('Dva torpédoborce a plné sklady', 'Two destroyers and full holds'),
+  'vy.rekordy': T('Nejlepší cesty', 'Best voyages'), 'vy.bodu': T('bodů', 'points'), 'vy.rekord': T('nejlepší cesta', 'best voyage yet'),
   'vy.nova': T('VYPLOUT', 'SET OUT'), 'vy.dal': T('POKRAČOVAT, den {n}', 'CONTINUE, day {n}'), 'vy.zpet': T('ZPĚT', 'BACK'), 'vy.doMenu': T('MENU', 'MENU'),
   'vy.den': T('DEN {n}', 'DAY {n}'), 'vy.ruda': T('Ruda', 'Ore'), 'vy.palivo': T('Palivo', 'Fuel'), 'vy.lide': T('Volní lidé', 'Free hands'), 'vy.naskok': T('Náskok', 'Lead'), 'vy.archa': T('Kolébka', 'Kolébka'),
   'vy.naskokTip': T('O kolik skoků jsou stíhači pozadu. Na nule tě doženou.', 'How many jumps the pursuers are behind. At zero they catch you.'), 'vy.lideTip': T('Z nich jsou posádky nových a zajatých lodí.', 'They crew new and captured ships.'), 'vy.palivoTip': T('Skok stojí {n}.', 'A jump costs {n}.'),

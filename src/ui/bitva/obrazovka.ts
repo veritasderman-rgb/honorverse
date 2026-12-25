@@ -23,7 +23,7 @@ import { avatarHtml, esc, SHIP_IMAGES } from '../panels'
 import type { UiDeps } from '../posadka/rozhovor'
 import { casovani } from './casovani'
 import { AudioManager } from '../audio'
-import { filmovyZaber } from './film'
+import type { filmovyZaber } from './film'
 import { rohy, ROZTEC, SMER_Y, svet } from './prostor'
 import type { Bojiste3D, HoloM, PoleM, Prehravka, SipkaM, VzhledMista } from './scena'
 import { ZvukBitvy } from './zvuk'
@@ -129,16 +129,19 @@ class Boj {
     const c = this.celek(), d = Math.min(c.d, Math.max(c.d * 0.56, 150 + Math.max(x1 - x0, (z1 - z0) * 1.25) * 1.25))
     return { ...c, x: (x0 + x1) / 2, z: (z0 + z1) / 2 + 6, d, yaw: this.cil.yaw, sklon: this.cil.sklon }
   }
+  /** přijde až s 3D scénou, aby hlavní balík netáhl three.js */
+  private filmovyZaber: typeof filmovyZaber | null = null
   private async zapni3D(): Promise<void> {
     if (!maGrafiku()) { this.el.classList.add('plocha'); return }
     try {
-      const { Bojiste3D } = await import('./scena')
+      const { Bojiste3D, filmovyZaber } = await import('./scena')
       if (this.zavreno) return
       const sc = new Bojiste3D(this.el.querySelector('.tb-3d')!, this.s, this.v.vzhled, jeTelefon())
       sc.velikost(this.p, this.kvalita.stupen)
       await sc.hotovo
       if (this.zavreno) { sc.zlikviduj(); return }
       this.scena = sc
+      this.filmovyZaber = filmovyZaber
       sc.stav(this.s)
       this.el.classList.add('ve3d')
       this.srovnej()
@@ -366,9 +369,9 @@ class Boj {
     this.ted = j.v
     const h = this.hra
     let zaber: { oko: import('three').Vector3; cil: import('three').Vector3; zpomal: number } | null = null
-    if (this.film) {
+    if (this.film && this.filmovyZaber) {
       const p = this.zaznam[this.film.i]
-      zaber = filmovyZaber(p, this.film.t, this.s.seed)
+      zaber = this.filmovyZaber(p, this.film.t, this.s.seed)
       const od = this.film.t
       this.film.t += dt * zaber.zpomal
       this.zvuk.useku(p.c, od, this.film.t)
@@ -377,7 +380,7 @@ class Boj {
     } else if (h) {
       const v = h.p.c.vrchol
       // střih na rozhodující zásah; při klidném kole kamera zůstává nad deskou
-      if (this.scena && v && v.vaha >= 5 && !klid() && h.t > v.t - 0.8 && h.t < v.t + (v.brana ? 9 : 1.6)) zaber = filmovyZaber(h.p, h.t, this.s.seed)
+      if (this.scena && this.filmovyZaber && v && v.vaha >= 5 && !klid() && h.t > v.t - 0.8 && h.t < v.t + (v.brana ? 9 : 1.6)) zaber = this.filmovyZaber(h.p, h.t, this.s.seed)
       const od = h.t
       h.t += dt * (zaber?.zpomal ?? 1)
       this.zvuk.useku(h.p.c, od, h.t)
@@ -601,7 +604,7 @@ class Boj {
     if (!l || this.s.vysledek) { el.innerHTML = ''; return }
     const tah = this.tah(l), druha = this.navic.druha?.[l.id], miriDruha = m !== null && 'druha' in m && m.druha
     const pocet: Record<string, number> = { salva: l.munice, plosiny: l.plosiny, navnada: l.navnady, oprava: l.opravy, odval: l.odvaly }
-    const rada = m === null ? (this.hlaska ? '' : l.stanice ? '' : t('tb.vyberPole')) : m.co === 'rusit' ? t('tb.vyberSvou') : m.co === 'presmeruj' && m.salva === null ? t('tb.vyberSalvu') : miriDruha && m.co === 'salva' ? tf('tb.druha', { l: jm(l) }) : t('tb.vyberCil')
+    const rada = m === null ? (this.hlaska || l.stanice || this.s.kolo > 2 ? '' : t('tb.vyberPole')) : m.co === 'rusit' ? t('tb.vyberSvou') : m.co === 'presmeruj' && m.salva === null ? t('tb.vyberSalvu') : miriDruha && m.co === 'salva' ? tf('tb.druha', { l: jm(l) }) : t('tb.vyberCil')
     el.innerHTML = `<p>${this.hlaska ? `<em>${esc(this.hlaska)}</em>` : esc(rada)}${m ? ` <button data-a="zrusit">${t('tb.zrusit')}</button>` : ''}</p>`
       + `<div class="tb-smer"><button data-a="vlevo" title="${esc(t('tb.vlevo'))} (Q)" aria-label="${esc(t('tb.vlevo'))}">↺</button><button data-a="vpravo" title="${esc(t('tb.vpravo'))} (E)" aria-label="${esc(t('tb.vpravo'))}">↻</button>`
       + `<button data-a="nahoru" title="${esc(t('tb.nahoru'))} (R)" aria-label="${esc(t('tb.nahoru'))}" ${this.patro > 0 ? 'disabled' : ''}>▲</button><button data-a="dolu" title="${esc(t('tb.dolu'))} (F)" aria-label="${esc(t('tb.dolu'))}" ${this.patro < 0 ? 'disabled' : ''}>▼</button><small>${tf('tb.vyska', { n: this.patro > 0 ? '+1' : this.patro < 0 ? '−1' : '0' })}</small></div>`

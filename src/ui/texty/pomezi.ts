@@ -1,7 +1,6 @@
 /** Texty módu Dobývání Pomezí. Klíče začínají předponou „pomezi.“ a do slovníku je skládá ui/i18n.ts. */
 const T = (cs: string, en: string): { cs: string; en: string } => ({ cs, en })
 export const TEXTY: Record<string, { cs: string; en: string }> = {
-  'pomezi.menu': T('Dobývání Pomezí', 'Conquest of the Marches'),
   'pomezi.titul': T('DOBÝVÁNÍ POMEZÍ', 'CONQUEST OF THE MARCHES'),
   'pomezi.uvod': T(
     'Máš koncesi na jednu soustavu, třicet lidí a jeden torpédoborec. O stejný kout vesmíru stojí Doradské impérium a Korzárská rada a začínají se stejným majetkem. Kdo první drží 60 % soustav, vyhrává. Jinak po 40 kolech rozhodnou body. S příběhem kampaně tenhle mód nesouvisí.',

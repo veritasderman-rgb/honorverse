@@ -8,7 +8,7 @@ import { JMENA_LODI, LODE } from '../pomezi/data'
 import { MISTA_MODULU, MODULY, PERKY, POVYSENI, pouzijModuly } from '../pomezi/vyzbroj'
 import type { Kapitan, Modul } from '../pomezi/typy'
 import { losuj } from './udalosti'
-import type { DruhUzlu, Obt, StavVypravy, Uzel, VLod, Zapis } from './typy'
+import type { DruhUzlu, IdStartu, Obt, StavVypravy, Uzel, VLod, Zapis } from './typy'
 
 export const SKOKU = 9
 export const ARCHA_MAX = HODNOTY.kolebka.trupMax
@@ -30,9 +30,16 @@ export const zapis = (s: StavVypravy, klic: string, v?: Zapis['v'], ton?: Zapis[
 
 // ---------- založení ----------
 
-export function novaVyprava(seed: number, obt: Obt = 1): StavVypravy {
+/** čtyři způsoby, jak vyplout: každý učí hrát jinak */
+export const STARTY: Record<IdStartu, { lode: [string, Perk?][]; ruda?: number; lide?: number; palivo?: number }> = {
+  hlidka: { lode: [['cl-sokol'], ['dd-vichr'], ['dd-vichr']] },
+  hradba: { lode: [['ca-bastion'], ['dd-vichr']], palivo: -3 },
+  veterani: { lode: [['cl-sokol', 'strelec'], ['dd-vichr', 'kolibka']], lide: 6 },
+  dilna: { lode: [['dd-vichr'], ['dd-vichr']], ruda: 75, lide: 8 },
+}
+export function novaVyprava(seed: number, obt: Obt = 1, start: IdStartu = 'hlidka'): StavVypravy {
   const s: StavVypravy = {
-    v: 1, seed, rng: seed >>> 0, obt, den: 1, dalsiId: 10, uzly: [], kde: 0, ruda: [110, 80, 60][obt], palivo: 14, lide: [50, 42, 34][obt], naskok: [4, 3, 3][obt], archa: ARCHA_MAX, lode: [], volni: [], stopy: [], bylo: [],
+    v: 1, seed, rng: seed >>> 0, obt, den: 1, dalsiId: 10, uzly: [], kde: 0, ruda: [110, 80, 60][obt], palivo: 14, lide: [50, 42, 34][obt], naskok: [4, 3, 3][obt], archa: ARCHA_MAX, start, lode: [], volni: [], stopy: [], bylo: [],
     udalost: null, bitva: null, korist: [], padli: [], lovec: { stav: 'zije', trup: HODNOTY[LOVEC.trida].trupMax, setkani: 0, minule: 'nic' }, denik: [], statistika: { bitev: 0, vyher: 0, velel: 0, zajato: 0, zachranenych: 0 }, konec: null,
   }
   const jmena = [...JMENA], jmeno = (): string => jmena.splice(Math.floor(nahoda(s) * jmena.length), 1)[0]
@@ -58,10 +65,14 @@ export function novaVyprava(seed: number, obt: Obt = 1): StavVypravy {
   }
   // nikdo nesmí zůstat bez cesty dovnitř
   for (const u of s.uzly) if (u.sloupec && !s.uzly.some(x => x.dal.includes(u.id))) s.uzly.filter(x => x.sloupec === u.sloupec - 1).sort((a, b) => Math.abs(a.radek - u.radek) - Math.abs(b.radek - u.radek))[0].dal.push(u.id)
-  for (const t of ['cl-sokol', 'dd-vichr', 'dd-vichr']) pridejLod(s, t)
+  const vy = STARTY[start]
+  for (const [t, perk] of vy.lode) { const l = pridejLod(s, t); if (perk) { l.kapitan.perky.push(perk); l.kapitan.bitvy = 2 } }
+  s.ruda += vy.ruda ?? 0; s.lide += vy.lide ?? 0; s.palivo += vy.palivo ?? 0
   zapis(s, 'start')
   return s
 }
+/** kolik cesta stála a co zbylo; body slouží jen k porovnání vlastních výprav */
+export const skore = (s: StavVypravy): number => Math.round((uzel(s).sloupec * 10 + (s.konec?.vyhra ? 100 + s.lode.length * 12 + s.archa + s.naskok * 3 : 0) + s.statistika.zajato * 6 - s.padli.length * 3) * [1, 1.5, 2][s.obt])
 export const uzel = (s: StavVypravy): Uzel => s.uzly[s.kde]
 export const novyKapitan = (s: StavVypravy): Kapitan => {
   const cekajici = s.volni.shift()
