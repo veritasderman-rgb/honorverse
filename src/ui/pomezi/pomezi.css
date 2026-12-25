@@ -85,3 +85,4 @@ body.phone .pz-rada { font-size: 12px; } body.phone .pz-panel, body.phone .pz-ak
 #vy-vyzvat, #pz-vyzvat { margin: 2px 0 10px; }
 
 .vy-starty.pz-koncese { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pz-okno .box > .pz-dole, .pz-start .box > .pz-dole { background: linear-gradient(#0000, #07111b 12px); }

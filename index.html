@@ -192,6 +192,8 @@
     .story-section > button { display: block; width: 100%; text-align: left; color: #d8b34f; }
     .story-section .story { margin-top: 8px; font-size: 12px; }
     .overlay button { padding: 6px 22px; font-size: 13px; }
+    /* hlavní tlačítka dlouhých oken jsou vidět i bez posouvání */
+    .overlay .box > .dole, .overlay .box > .pz-dole { position: sticky; bottom: -20px; margin-inline: -26px; padding: 10px 26px 14px; background: linear-gradient(#0000, #081008 12px); z-index: 1; }
     /* příprava mise: start a pokračování jsou po ruce i bez rolování */
     .prep-akce { position: sticky; bottom: -20px; margin: 12px -26px -20px; padding: 8px 26px 12px; background: #081008; border-top: 1px solid #1c3a1e; }
     .brief-img { width: 100%; max-height: 260px; object-fit: cover; border: 1px solid #2a5a2e; margin-bottom: 12px; display: block; }

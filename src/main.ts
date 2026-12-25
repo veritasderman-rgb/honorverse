@@ -753,7 +753,7 @@ function showSkirmishBuilder(): void {
     + `<div class="sk-opts"><span>Seed:</span> <b id="sk-seed">${cfg.seed}</b> `
     + `<button id="sk-dice" title="${esc(t('sk.dice'))}">🎲</button></div>`
     + `<div id="sk-vyzva"></div>`
-    + `<div style="margin-top:14px">`
+    + `<div class="dole" style="margin-top:14px">`
     + `<button id="sk-fight">${t('sk.fight')}</button> `
     + `<button id="sk-back">${t('prep.back')}</button></div>`
     + `<div id="sk-warn" class="dim" style="margin-top:8px"></div>`,
