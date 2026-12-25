@@ -11,3 +11,14 @@ Každý průchod: jiná část hry, hrané na RTX 5070 v Chromu (pokud není uve
 - Posily soupeře se objevily bez vysvětlení, shrnutí je teď hlásí.
 - Konec bitvy říká i proč: nejtěžší chvíle rozhodujícího kola s důvodem.
 **Předáno:** štáb obětoval stíhače ve 2. kole, rozpustil sestavu a vystavil vlajkovou loď.
+
+## 2. Průlom, Špatná strana dveří, systém Přípojka (plynný obr) – souboj vyhraný 7 : 0, dál na mapě
+**Funguje:** mapa je čitelná a krásná; stará uložená výprava dostala pojmenované lodě; jména a kapitáni ve filmu; Sýpka získala rys „Srazila vlajku“.
+**Opraveno**
+- Plynný obr se kreslil jako kamenná planeta s krátery.
+- Rozkaz ke střetu po bitvě zaniká, čluny se zachraňují jen jednou.
+**Předáno**
+- Volba průlet × souboj přímo na kartě kontaktu; varování, že přílet nestihneme; kde začneme brzdit.
+- „Hlavní síly jsou tady“ nic neříká: kdy nás dostihnou.
+- Hodně slabý soupeř (71 : 7) nemá nutit k 11 kolům: „Nechat na štábu“.
+- Fialová mlhovina vypadá jako skvrna na monitoru.
