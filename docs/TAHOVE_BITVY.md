@@ -74,7 +74,7 @@ Automatičtí hráči, 16 her na obtížnost, kolikrát dojeli:
 
 ## Operace (`src/bitva/operace.ts`)
 
-Deset ručně postavených bitev, každá na jeden trik. Test hlídá, že žádnou nevyhraje útok „všichni dopředu“ a že každou jde vyhrát.
+Deset ručně postavených bitev, každá na jeden trik. Test hlídá, že žádnou nevyhraje útok „všichni dopředu“ a že každou jde vyhrát. První dvě ukazují jen část tlačítek a důstojníků (`skryj`), nově odemčené mají v další bitvě tečku.
 
 ## Dobývání Pomezí (`src/pomezi`, `src/ui/pomezi`)
 
@@ -82,6 +82,8 @@ Stavba a boj o sektor. Bitvy se hrají stejnou tahovou bitvou. Před bitvou hrá
 
 ## Grafika
 
+- Při provádění kola kameru vede `rezie()` v `obrazovka.ts`: let, palba zblízka, dopady, odpaly. Na velký zásah stříhá `film.ts`. Kdo kamerou pohne, převezme ji do konce kola; při omezeném pohybu v systému se nehýbe.
+- Nové režimy a three.js se stahují až na klepnutí (`src/ui/rezimy.ts`), test hlídá, že hlavní balík zůstane bez nich.
 - Planeta pod bojištěm se jednou spočítá na grafice do dvou textur a pak se jen osvětluje (`src/ui/bitva/planeta.ts`): oceán, poušť, skála, láva, led, plyn, u části noční strana.
 - Modely `brana`, `kolebka`, `dul`, `rafinerie`, `habitat`, `laborator`, `pevnost` staví Blender (`tools/blender/stavby.py`).
 - Bez WebGL se stejná data kreslí na plochu.

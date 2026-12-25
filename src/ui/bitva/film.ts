@@ -34,7 +34,7 @@ export function filmovyZaber(p: Prehravka, t: number, seed: number): { oko: T.Ve
   if (v && t > v.t - 1.0 && t < v.t + 1.7) {
     // detail na zasaženou loď, kamera pomalu couvá
     const l = lodId(p.s1, v.lod)!, m = V(svet(l)), a = volnyUhel(p.s0, m, h('v') * 6.283), u = (t - v.t + 1) / 2.7
-    const d = (l.stanice ? 62 : 40) + u * 16 + (v.vaha >= 30 ? 14 : 0)
+    const d = (l.stanice ? 62 : 40) + u * 16 + (v.vaha >= 30 ? 40 : 0)
     return { oko: m.clone().add(new T.Vector3(Math.cos(a + u * 0.25) * d, 9 + u * 9 + h('y') * 12, Math.sin(a + u * 0.25) * d)), cil: m, zpomal: Math.abs(t - v.t) < 0.5 ? 0.35 : 0.8 }
   }
   if (t < c.pohyb[1] && lode.length) {

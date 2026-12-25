@@ -55,6 +55,7 @@ function hraj(v: Volby, i: number, o: Operace): void {
   track('mission_start', { op: o.id }, 'skirmish')
   hrajBitvu({
     bitva: bitvaOperace(o), styl: o.styl, vzhled: { ...o.vzhled, zarOni: o.zarOni }, titul: t(`op.${o.id}.t`), ukol: t(`op.${o.id}.u`), barvaOni: o.zarOni === 'civil' ? '#ffc25a' : '#ff8d78', ui: v.ui,
+    skryj: o.skryj, nove: (OPERACE[i - 1]?.skryj ?? []).filter(a => !o.skryj?.includes(a)),
     rady: nactiHvezdy()[o.id] ? [] : Array.from({ length: o.rad }, (_, k) => t(`op.${o.id}.r${k + 1}`)),
     konec: s => {
       const n = hvezdy(o, s), cele = !s.lode.some(l => l.strana === 'my' && (l.stav === 'znicena' || l.stav === 'zajata'))

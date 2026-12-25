@@ -4,7 +4,7 @@
  */
 import { STYL, type Styl } from './souper'
 import { postavBitvu, type VolbyBitvy } from './svet'
-import type { Bitva, Pole } from './typy'
+import type { Akce, Bitva, Pole, Velitel } from './typy'
 
 export interface Operace {
   id: string
@@ -18,6 +18,8 @@ export interface Operace {
   doKol: number
   /** kolik rad ukázat na začátku */
   rad: number
+  /** co hráč ještě nemusí znát: tlačítka se objeví až v dalších bitvách */
+  skryj?: readonly (Akce['a'] | Velitel)[]
 }
 const mesic = (q: number, r: number): Pole => ({ q, r, t: 'planeta' }), kameni = (...p: [number, number][]): Pole[] => p.map(([q, r]) => ({ q, r, t: 'asteroidy' }))
 const mlhy = (...p: [number, number][]): Pole[] => p.map(([q, r]) => ({ q, r, t: 'mlha' }))
@@ -26,13 +28,15 @@ const OCEAN = { hvezda: '#fff1d6', planeta: '#2f6f9f', plyn: false, zivot: 3 }
 export const OPERACE: Operace[] = [
   {
     id: 'bok', mluvci: 'tactical', styl: STYL.snadny, vzhled: { ...OCEAN, seed: 5 }, zarOni: 'civil', doKol: 6, rad: 3,
+    skryj: ['plosiny', 'navnada', 'rusit', 'vyzva', 'odlet', 'xo', 'tactical', 'engineer', 'comms'],
     bitva: {
-      seed: 11, utocnik: 'my', kol: 9, my: [{ id: 1, trida: 'cl-sokol', jmeno: 'Rorýs', o: { opravy: 2 } }], oni: [{ id: 50, trida: 'cl-korzar', jmeno: 'Křivák', povaha: 'utocna', o: { trup: 6, munice: 4, odvaly: 0 } }, { id: 51, trida: 'dd-korzar', jmeno: 'Hyena', povaha: 'opatrna', o: { trup: 3, munice: 3, odvaly: 0 } }],
+      seed: 11, utocnik: 'my', kol: 9, my: [{ id: 1, trida: 'cl-sokol', jmeno: 'Rorýs', o: { opravy: 2, plosiny: 0, navnady: 0 } }], oni: [{ id: 50, trida: 'cl-korzar', jmeno: 'Křivák', povaha: 'utocna', o: { trup: 6, munice: 4, odvaly: 0 } }, { id: 51, trida: 'dd-korzar', jmeno: 'Hyena', povaha: 'opatrna', o: { trup: 3, munice: 3, odvaly: 0 } }],
       teren: [mesic(1, 2)], stred: { q: 0, r: 0 }, pozice: { 1: { q: -4, r: 1, l: 0, smer: 0 }, 50: { q: 4, r: -1, l: 0, smer: 3 }, 51: { q: 3, r: 1, l: 0, smer: 3 } },
     },
   },
   {
     id: 'vlny', mluvci: 'tactical', styl: STYL.bezny, vzhled: { hvezda: '#ffd9a0', planeta: '#8f5f43', plyn: false, zivot: 1, seed: 9 }, zarOni: 'imperium', doKol: 7, rad: 2,
+    skryj: ['navnada', 'vyzva', 'odlet', 'engineer', 'comms'],
     bitva: {
       seed: 23, utocnik: 'my', kol: 9, my: [{ id: 1, trida: 'cl-sokol', jmeno: 'Rorýs' }, { id: 2, trida: 'dd-vichr', jmeno: 'Kormorán' }, { id: 3, trida: 'dd-vichr', jmeno: 'Ledňáček' }],
       oni: [{ id: 50, trida: 'ca-burgos', jmeno: 'Toledo', povaha: 'palebna', o: { po: 6, stit: 3, odvaly: 1 } }, { id: 51, trida: 'dd-cadiz', jmeno: 'León', povaha: 'utocna' }], teren: [mesic(-1, 3), ...kameni([2, -4], [3, -4], [2, -3])], stred: { q: 0, r: 0 },

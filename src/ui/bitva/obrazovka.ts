@@ -40,6 +40,9 @@ export interface VolbyBoje {
   konec: (s: Bitva) => void
   /** rady do první bitvy tohohle druhu; bez nich platí obecná výuka */
   rady?: string[]
+  /** akce a důstojníci, které se ve výukové bitvě neukazují, a které jsou poprvé vidět */
+  skryj?: readonly string[]
+  nove?: readonly string[]
   /** co je potřeba splnit, když nejde o obyčejnou bitvu */
   ukol?: string
   /** soupeř, který mluví: co řekne v dané chvíli, nebo null */
@@ -77,7 +80,7 @@ class Boj {
   private patro = 0
   private miri: Miri | null = null
   private hlaska = ''
-  private hra: { p: Prehravka; t: number; hotovo: () => void; zneloKe: number } | null = null
+  private hra: { p: Prehravka; t: number; hotovo: () => void; zneloKe: number; pred: Pohled; rucne?: boolean } | null = null
   private film: { i: number; t: number } | null = null
   private zaznam: Prehravka[] = []
   private pole: PoleM[] = []
@@ -129,6 +132,22 @@ class Boj {
     const c = this.celek(), d = Math.min(c.d, Math.max(c.d * 0.56, 150 + Math.max(x1 - x0, (z1 - z0) * 1.25) * 1.25))
     return { ...c, x: (x0 + x1) / 2, z: (z0 + z1) / 2 + 6, d, yaw: this.cil.yaw, sklon: this.cil.sklon }
   }
+  /**
+   * Kamera při provádění kola: sleduje, co se zrovna děje (let, palba zblízka, dopady, odpaly),
+   * nízko a zblízka. Mění se jen po fázích, aby neposkakovala za každou raketou.
+   */
+  private rezie(p: Prehravka, t: number, pred: Pohled): Pohled {
+    const c = p.c, kdo = new Set<number>()
+    if (t < c.pohyb[1] - 0.3) for (const e of p.u) { if (e.e === 'pohyb' && e.cesta.length > 1) kdo.add(e.lod) }
+    else if (c.energie.length && t < c.energie[c.energie.length - 1].t + 0.5) for (const { e } of c.energie) { if (e.e === 'energie') { kdo.add(e.od); kdo.add(e.cil) } }
+    else if (c.salvy.size && t < c.dopady[1] + 0.6) for (const a of c.salvy.values()) kdo.add(a.e.cil)
+    else if (t < c.posila) for (const { e } of c.odpaly) if (e.e === 'odpal') kdo.add(e.od)
+    const lode = p.s0.lode.concat(p.s1.lode).filter(l => (kdo.size ? kdo.has(l.id) : l.stav === 'boj')).map(l => svet(l))
+    if (!lode.length) return pred
+    const [x0, x1, z0, z1] = [Math.min(...lode.map(b => b[0])), Math.max(...lode.map(b => b[0])), Math.min(...lode.map(b => b[2])), Math.max(...lode.map(b => b[2]))]
+    const naVysku = window.innerHeight > window.innerWidth
+    return { x: (x0 + x1) / 2, y: lode.reduce((a, b) => a + b[1], 0) / lode.length, z: (z0 + z1) / 2, d: Math.min(pred.d, (naVysku ? 130 : 84) + Math.hypot(x1 - x0, z1 - z0) * (naVysku ? 1.6 : 0.92)), yaw: pred.yaw + 0.18 + t * 0.035, sklon: 0.36 }
+  }
   /** přijde až s 3D scénou, aby hlavní balík netáhl three.js */
   private filmovyZaber: typeof filmovyZaber | null = null
   private async zapni3D(): Promise<void> {
@@ -157,7 +176,13 @@ class Boj {
 
   // ---------- kolo ----------
 
+  /** další rada přijde na klepnutí, nebo s dalším kolem */
+  private dalsiRada(): void {
+    this.uceni++
+    if (!this.v.rady) try { localStorage.setItem(KLIC_UCENI, String(this.uceni)) } catch { /* bez úložiště */ }
+  }
   private noveKolo(): void {
+    if (this.uceni < Math.min(this.rady.length, this.s.kolo - 1)) this.dalsiRada()
     this.s.plan = this.s.vysledek ? {} : naplanuj(this.s, 'oni', this.v.styl)
     this.plan = {}
     this.navic = {}
@@ -340,8 +365,10 @@ class Boj {
     this.zaznam.push(p)
     this.miri = null
     this.el.classList.add('bezi')
+    const pred = this.cil
     this.hra = {
-      p, t: 0, zneloKe: -1, hotovo: () => {
+      p, t: 0, zneloKe: -1, pred, hotovo: () => {
+        if (!this.hra?.rucne) this.cil = pred
         this.hra = null
         this.el.classList.remove('bezi')
         this.s = s
@@ -379,6 +406,7 @@ class Boj {
       if (this.film.t >= p.c.delka) { this.film = this.film.i + 1 < this.zaznam.length ? { i: this.film.i + 1, t: 0 } : { i: 0, t: 0 } }
     } else if (h) {
       const v = h.p.c.vrchol
+      if (this.scena && !h.rucne && !this.senzory && !klid()) this.cil = this.rezie(h.p, h.t, h.pred)
       // střih na rozhodující zásah; při klidném kole kamera zůstává nad deskou
       if (this.scena && this.filmovyZaber && v && v.vaha >= 5 && !klid() && h.t > v.t - 0.8 && h.t < v.t + (v.brana ? 9 : 1.6)) zaber = this.filmovyZaber(h.p, h.t, this.s.seed)
       const od = h.t
@@ -608,10 +636,10 @@ class Boj {
     el.innerHTML = `<p>${this.hlaska ? `<em>${esc(this.hlaska)}</em>` : esc(rada)}${m ? ` <button data-a="zrusit">${t('tb.zrusit')}</button>` : ''}</p>`
       + `<div class="tb-smer"><button data-a="vlevo" title="${esc(t('tb.vlevo'))} (Q)" aria-label="${esc(t('tb.vlevo'))}">↺</button><button data-a="vpravo" title="${esc(t('tb.vpravo'))} (E)" aria-label="${esc(t('tb.vpravo'))}">↻</button>`
       + `<button data-a="nahoru" title="${esc(t('tb.nahoru'))} (R)" aria-label="${esc(t('tb.nahoru'))}" ${this.patro > 0 ? 'disabled' : ''}>▲</button><button data-a="dolu" title="${esc(t('tb.dolu'))} (F)" aria-label="${esc(t('tb.dolu'))}" ${this.patro < 0 ? 'disabled' : ''}>▼</button><small>${tf('tb.vyska', { n: this.patro > 0 ? '+1' : this.patro < 0 ? '−1' : '0' })}</small></div>`
-      + `<div class="tb-akce">${AKCE.filter(a => (!l.civil || a === 'odlet') && !(l.stanice && (a === 'odval' || a === 'odlet'))).map(a => {
+      + `<div class="tb-akce">${AKCE.filter(a => (!this.v.skryj?.includes(a) || tah.akce.a === a) && (!l.civil || a === 'odlet') && !(l.stanice && (a === 'odval' || a === 'odlet'))).map(a => {
         const ne = NA_CIL.has(a) ? (a in pocet && !pocet[a] ? a === 'salva' ? 'munice' : a : null) : lzeAkce(this.s, l, { ...tah, akce: { a } as Akce })
         const on = tah.akce.a === a || druha?.a === a || (m && m.co === a)
-        return `<button data-akce="${a}" class="${on ? 'active' : ''}" ${ne ? 'disabled' : ''} title="${esc(ne ? t(`tb.ne.${ne}`) : tf(`tb.p.${a}`, { n: pocet[a] ?? '' }))}"><i>${IKONA[a]}</i>${t(`tb.a.${a}`)}${a in pocet ? `<small>${pocet[a]}</small>` : ''}</button>`
+        return `<button data-akce="${a}" class="${on ? 'active' : ''}${this.v.nove?.includes(a) ? ' nove' : ''}" ${ne ? 'disabled' : ''} title="${esc(ne ? t(`tb.ne.${ne}`) : tf(`tb.p.${a}`, { n: pocet[a] ?? '' }))}"><i>${IKONA[a]}</i>${t(`tb.a.${a}`)}${a in pocet ? `<small>${pocet[a]}</small>` : ''}</button>`
       }).join('')}</div>`
   }
   private provest(): void {
@@ -657,8 +685,8 @@ class Boj {
     zb.xo -= this.navic.druha ? 1 : 0; zb.engineer -= this.navic.tah?.length ?? 0; zb.comms -= this.navic.ticho?.length ? 1 : 0
     const l = this.lod(), na: Record<Velitel, boolean> = { xo: !!this.navic.druha, tactical: this.miri?.co === 'presmeruj', engineer: !!l && !!this.navic.tah?.includes(l.id), comms: !!this.navic.ticho?.length || this.miri?.co === 'ticho' }
     const lze: Record<Velitel, boolean> = { xo: zb.xo > 0 && !!l && !l.civil, tactical: zb.tactical > 0 && s.salvy.some(v => v.strana === 'my'), engineer: zb.engineer > 0 && !!l && !l.stanice, comms: zb.comms > 0 }
-    this.el.querySelector('.tb-posadka')!.innerHTML = s.vysledek ? '' : (['xo', 'tactical', 'engineer', 'comms'] as const).map(k =>
-      `<button data-vel="${k}" class="${na[k] ? 'active' : ''}" ${lze[k] || na[k] ? '' : 'disabled'} title="${esc(t(`tb.velP.${k}`))}">${avatarHtml(k)}<span><b>${t(`tb.vel.${k}`)}</b><small>${t(`tb.velP.${k}`)}</small></span><i>${'●'.repeat(Math.max(0, zb[k]))}</i></button>`).join('')
+    this.el.querySelector('.tb-posadka')!.innerHTML = s.vysledek ? '' : (['xo', 'tactical', 'engineer', 'comms'] as const).filter(k => !this.v.skryj?.includes(k)).map(k =>
+      `<button data-vel="${k}" class="${na[k] ? 'active' : ''}${this.v.nove?.includes(k) ? ' nove' : ''}" ${lze[k] || na[k] ? '' : 'disabled'} title="${esc(t(`tb.velP.${k}`))}">${avatarHtml(k)}<span><b>${t(`tb.vel.${k}`)}</b><small>${t(`tb.velP.${k}`)}</small></span><i>${'●'.repeat(Math.max(0, zb[k]))}</i></button>`).join('')
   }
   private velitel(k: Velitel): void {
     const l = this.lod()
@@ -725,6 +753,7 @@ class Boj {
         this.cil = this.meze(posunPohled({ ...this.cil, d: start.d * sev / Math.max(20, Math.hypot(m.x - n.x, m.y - n.y)), yaw: start.yaw - (Math.atan2(n.y - m.y, n.x - m.x) - uhel) }, this.p, dx / 2, dy / 2))
       } else this.cil = this.meze(posouva ? posunPohled(this.cil, this.p, dx, dy) : { ...this.cil, yaw: this.cil.yaw - dx * 0.006, sklon: this.cil.sklon + dy * 0.005 })
       this.vlastniPohled = true
+      if (this.hra) this.hra.rucne = true
       this.ted = { ...this.ted, x: this.cil.x, z: this.cil.z, yaw: this.cil.yaw, sklon: this.cil.sklon }
       this.kresli = true
     })
@@ -749,6 +778,7 @@ class Boj {
       const k = Math.exp(e.deltaY * 0.0012), q = promitni(this.cil, this.p, [this.cil.x, this.cil.y, this.cil.z]), f = ohnisko(this.p.h)
       const d = Math.min(900, Math.max(70, this.cil.d * k)), u = k < 1 ? 1 - d / this.cil.d : 0
       this.vlastniPohled = true
+      if (this.hra) this.hra.rucne = true
       this.cil = this.meze(posunPohled({ ...this.cil, d }, this.p, -(e.clientX - q.x) * u * (f / f), -(e.clientY - q.y) * u))
     }, { passive: false })
     this.el.addEventListener('click', e => this.klik(e.target as Element))
@@ -808,7 +838,7 @@ class Boj {
       case 'senzory': this.prepniSenzory(); break
       case 'nechat': this.nechat(); break
       case 'film': this.prehraj(); break
-      case 'uceni': this.uceni++; if (!this.v.rady) try { localStorage.setItem(KLIC_UCENI, String(this.uceni)) } catch { /* bez úložiště */ } this.srovnej(); break
+      case 'uceni': this.dalsiRada(); this.srovnej(); break
     }
   }
   /** velitelský přehled: kolmo shora, potlačený obraz, dostřely vybrané lodi */
