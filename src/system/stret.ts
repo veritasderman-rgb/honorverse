@@ -156,6 +156,8 @@ export function vysledekStretu(stav: StavSystemu, st: Stret, bitva: StavBitvy): 
     h.rychlost = v; c.rychlost = v
   }
   for (const [kdo, u] of [['hrac', c], ['souper', h]] as const) { const k = s.kontakty[kdo].find((x) => x.id === u.id); if (k) { const n = pocetLodi(u); k.lodi = [n, n] } }
+  // střet je za námi: rozkaz „na něj“ končí, ať se flotila nerozletí znovu na zbytky a může posbírat čluny
+  if (h.rozkaz?.typ === 'stret' && h.rozkaz.cil === c.id) h.rozkaz = null
   dalsiStret(s, st, prulet ? STRET.klidPrulet : STRET.klidSouboj)
   s.uskupeni = s.uskupeni.filter((u) => u.svazy.length > 0)
   uklid(s)

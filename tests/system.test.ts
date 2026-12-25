@@ -133,6 +133,15 @@ describe('čluny', () => {
     expect(lodi(S.hodina(S.rozkaz(po, 'h1', { typ: 'let', kam: [0, 5, 20] })).po)).toBe(lodi(po))
   })
 })
+describe('po střetu', () => {
+  it('rozkaz na poraženého soupeře zanikne', () => {
+    const s = novy('saturn', 3, 'stredni'), cil = s.uskupeni.find((u) => u.strana === 'souper')!.id
+    s.uskupeni[0].rozkaz = { typ: 'stret', cil }
+    const x: Stret = { id: 'b9', hrac: 'h1', souper: cil, poloha: s.uskupeni[0].poloha, druh: 'souboj', rychlost: 1, uhel: 'celne', prekvapeny: null, teleso: null, miny: [] }
+    const b = novaMise(S.zadaniStretu(s, x)); b.konec = { vitez: 'hrac', duvod: 'cile', ztraty: { hrac: 0, souper: 0 }, celkem: { hrac: 0, souper: 0 }, body: { hrac: 0, souper: 0 } }
+    expect(S.vysledekStretu(s, x, b).uskupeni.find((u) => u.id === 'h1')!.rozkaz).toBeNull()
+  })
+})
 describe('výkon', () => {
   it('hodina se vejde do 60 ms procesoru (na běžném stroji kolem 4 ms)', () => {
     let s = novy('gen:uzel', 7, 'tezka')
