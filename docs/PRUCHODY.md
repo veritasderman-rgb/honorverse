@@ -51,3 +51,15 @@ Každý průchod: jiná část hry, hrané na RTX 5070 v Chromu (pokud není uve
 - Do 5. kola padlo dohromady 10 lodí: útočící křídlo čekalo na bitevní lodě, Clona couvala.
 - Při chycení karty se hnula kamera a šipka minula cíl; tažení karty na kartu nic nedělalo.
 - Odhad sliboval 7–52, výsledek 0.
+
+## 6. Průlom, Špatná strana dveří, střední – Přípojka prolétnuta bojem, druhá soustava načatá
+**Funguje:** jména lodí a kapitánů ve filmu, vyřazená vlajková loď Dluh, kořist, záchranné čluny (vrátila se Zubařka), jizva „přední sklad, hned za dveřmi“, událost s Vítkem ve skladu, rostoucí červený prostor, kde může být soupeř.
+**Opraveno**
+- „Do 1 světelná minuta od odhadu“ → „nejvýš 1 světelná minuta od odhadu“.
+- Text v kartách lodí po bitvě se lámal na střed: zarovnaný vlevo.
+- Odchod z rozestavení rychlé bitvy se ptal na potvrzení, i když nebylo co ztratit.
+**Předáno**
+- V boji visel Jupiter, i když na mapě je modrý obr Strniště: bitva dostane tutéž planetu jako mapa.
+- Minové pole u průchodu bez popisku stálo 5 lodí, palivo spadlo na 4 bez varování.
+- Přehled cesty psal po soustavě „ztráty 0“.
+- Podobizny vedlejších postav: první verze působily jako loutky, předělávají se do protisvětla.
