@@ -6,7 +6,7 @@ import { novaMise, rozestav } from '../jadro'
 import { smichej } from '../jadro/nahoda'
 import { rozestavPodle } from '../jadro/sestavy'
 import type { Misto, Obtiznost, StavBitvy, Trida } from '../jadro/typy'
-import { padliVelitele, vytvorSystem } from '../system'
+import { padliVelitele, RYCHLOST, vytvorSystem } from '../system'
 import {
   novaVyprava, opravVypravu, poStretu, poSystemu, skore, stavCesty, vylepsiVypravu, zkontrolujVypravu, zmenVSystemu, zvolCestu, type StavVypravy,
 } from '../system/pruloma'
@@ -42,7 +42,7 @@ export interface Zaznam {
   udalost: UdalostNaCeste | null
   porada: Stret | null
   hlaseni: HlaseniStretu | null
-  /** tělesa, kde už se událost nabídla: `systém:těleso` */
+  /** kde už se událost nabídla: `systém:těleso|cesta|majak`; `systém:!id` = která se stala */
   navstiveno: string[]
   /** skóre už je v síni */
   zapsano: boolean
@@ -139,6 +139,7 @@ export function replikyPribehu(z: Pick<Zaznam, 'v' | 'pribeh'>): Replika[] {
   const p = vyprava(z.v)
   return repliky(z.v, z.pribeh === 'uvod' ? p.uvod : p.mezihry[Math.max(0, Math.min(1, z.v.system - 2))])
 }
+const vzdalenost = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 const pocet = (z: { lode: number[] }[]) => z.reduce((a, x) => a + x.lode.filter((l) => l <= 0).length, 0)
 /** Kolik ze ztracených lodí jde vylovit a co to stojí. */
 export const CLUNY = { dil: 0.25, hodin: 1, moralka: 5, nechat: -4 }
@@ -178,24 +179,35 @@ export function vytvorPlavbu(p: PropojeniPlavby) {
   function krok(n: Partial<Zaznam>) { if (!z) return; uloz({ ...z, ...n }); ukaz() }
   const na = (o: Obrazovka) => !vyber && z?.obrazovka === o
 
-  /** Po hodině nebo po návratu na mapu: konec systému, nebo událost u tělesa, ke kterému jsme doletěli. */
+  /** Po hodině nebo po návratu na mapu: konec systému, nebo událost (u tělesa, po cestě, před Majákem). Nejvýš dvě na systém. */
   function zkontrolujMapu(): boolean {
     const m = z!.v.stavSystemu!
     if (m.konec) { konecSystemu(); return true }
     if (m.stret) return false
-    for (const t of m.telesa) {
-      if (!t.udalost) continue
-      const klic = `${z!.v.system}:${t.id}`
-      if (z!.navstiveno.includes(klic)) continue
-      const u = m.uskupeni.find((x) => x.strana === 'hrac' && Math.hypot(x.poloha[0] - t.poloha[0], x.poloha[1] - t.poloha[1], x.poloha[2] - t.poloha[2]) <= t.polomer + 1.2)
-      if (!u) continue
-      const ud = vyberUdalost(stavCesty(z!.v), t.udalost as KdeUdalost, smichej(z!.v.seed, m.hodina * 31 + t.id.length))
-      const navstiveno = [...z!.navstiveno, klic]
-      if (!ud) { uloz({ ...z!, navstiveno }); continue }
-      krok({ obrazovka: 'udalost', udalost: { id: ud.id, uskupeni: u.id, vysledek: null }, navstiveno })
+    const tady = `${z!.v.system}:`, nasi = m.uskupeni.filter((u) => u.strana === 'hrac')
+    const stalo = () => z!.navstiveno.filter((k) => k.startsWith(`${tady}!`)).length
+    /** příležitost se nabídne jen jednou, i když se k ní žádná událost nenajde */
+    function nabidni(klice: string[], kde: KdeUdalost, u: string): boolean {
+      const ud = vyberUdalost(stavCesty(z!.v), kde, smichej(z!.v.seed, m.hodina * 31 + klice[0].length))
+      const navstiveno = [...z!.navstiveno, ...klice.map((k) => tady + k)]
+      if (!ud) { uloz({ ...z!, navstiveno }); return false }
+      krok({ obrazovka: 'udalost', udalost: { id: ud.id, uskupeni: u, vysledek: null }, navstiveno: [...navstiveno, `${tady}!${ud.id}`] })
       return true
     }
-    return false
+    const volno = (k: string) => stalo() < 2 && !z!.navstiveno.includes(tady + k)
+    for (const t of m.telesa) {
+      if (!t.udalost || !volno(t.id)) continue
+      const u = nasi.find((x) => vzdalenost(x.poloha, t.poloha) <= t.polomer + 1.2)
+      if (u && nabidni([t.id], t.udalost as KdeUdalost, u.id)) return true
+    }
+    // Maják, ke kterému do hodiny doletíme: po příletu už by bylo pozdě
+    for (const u of nasi) {
+      const r = u.rozkaz
+      if (r?.typ !== 'majak' || !volno('majak')) continue
+      const t = m.telesa.find((x) => x.id === r.teleso)
+      if (t && vzdalenost(u.poloha, t.poloha) <= Math.max(RYCHLOST.let, Math.hypot(...u.rychlost)) && nabidni(['majak', t.id], 'majak', u.id)) return true
+    }
+    return m.hodina >= 4 && stalo() === 0 && !!nasi[0] && volno('cesta') && nabidni(['cesta'], 'cesta', nasi[0].id)
   }
   function naMapu(n: Partial<Zaznam> = {}) {
     if (!z) return

@@ -1,5 +1,6 @@
 /** Snímky a kontrola přetékání a velikosti tlačítek. Nejdřív server z prulom-vite.config.ts; node zkouska/prulom-snimky.mjs [složka] */
-import { chromium } from 'playwright'
+import { createRequire } from 'node:module'
+const { chromium } = createRequire('/home/claude/nastroje/hra.mjs')('playwright')
 const kam = process.argv[2] ?? '/tmp/prulom'
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' })
 const chyby = []

@@ -4,7 +4,9 @@ import { kdyMeUvidi } from '../system/svetlo'
 import type { Kontakt, PredpovedPlavby, RizeniSystemu, RozkazPlavby, StavSystemu, Stret, UdalostPlavby, ZaznamHodiny } from '../system/typy'
 import { hlaseni, type Hlaseni } from './system.texty'
 
+type ZvukPlavby = Pick<import('../zvuk/smlouva').Zvuk, 'efekt' | 'system' | 'plavba'>
 export interface VstupOvladace {
+  zvuk?: ZvukPlavby
   mapa: MapaSystemu; rizeni: RizeniSystemu
   uloz(s: StavSystemu): void
   /** hodina dohrála a stav je uložený */ prehrano(z: ZaznamHodiny): void
@@ -88,6 +90,7 @@ export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
 
   function udalost(u: UdalostPlavby) {
     const z = zaznam; if (!z) return
+    o.zvuk?.plavba?.(u, z.po)
     s.kontakty = vOkamziku(z, s.cas); rekni(hlaseni(u, z.po, s.kontakty.concat(z.po.kontakty.hrac)))
     // nový kontakt a střet zastaví čas, ostatní se jen ohlásí
     if (u.typ === 'kontakt' && u.novy) { s.faze = 'pauza'; s.kontakt = u.id; mapa.pozastav(true); mapa.kamera.na({ kontakt: u.id }) }
@@ -100,7 +103,7 @@ export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
   async function hodina() {
     if (!s.system || !jePlan() || s.system.stret || s.system.konec) return
     const muj = ++beh, z = rizeni.hodina(s.system); zaznam = z
-    Object.assign(s, { faze: 'prehravani', cas: 0, hlaseni: [], kontakt: null, teleso: null }); kresli(); hlas(); o.uloz(z.po)
+    Object.assign(s, { faze: 'prehravani', cas: 0, hlaseni: [], kontakt: null, teleso: null }); kresli(); hlas(); o.uloz(z.po); o.zvuk?.efekt?.('hodina')
     await mapa.prehrat(z, { rychlost: s.rychlost, onUdalost: udalost, onCas: t => { const krok = Math.floor(s.cas * 24) !== Math.floor(t * 24); s.cas = t; if (krok) { s.kontakty = vOkamziku(z, t); hlas() } } })
     if (muj !== beh) return
     zaznam = null; historie = []; Object.assign(s, { zpet: 0, system: z.po, faze: 'plan', cas: 0, kontakt: null })
@@ -108,7 +111,7 @@ export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
   }
   /** Stav přišel odjinud než z rozkazu: srovnat výběr, případně ukázat čekající střet. */
   function dosad() {
-    srovnejVyber(); const st = s.system?.stret; s.smiUhnout = !!st && !!rizeni.vyhnoutStretu(s.system!, st); if (st) { s.vybrane = st.hrac; s.faze = 'stret' }
+    o.zvuk?.system?.(s.system); srovnejVyber(); const st = s.system?.stret; s.smiUhnout = !!st && !!rizeni.vyhnoutStretu(s.system!, st); if (st) { s.vybrane = st.hrac; s.faze = 'stret' }
     spocti(); kresli(); if (st) mapa.kamera.na({ bod: st.poloha }); hlas()
   }
 
@@ -117,7 +120,7 @@ export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
     kontakt(id) { s.kontakt = s.kontakt === id ? null : id; s.teleso = null; nabidka(); kresli(); hlas() },
     teleso(id) { s.teleso = s.teleso === id ? null : id; s.kontakt = null; nabidka(); kresli(); hlas() },
     zavritKartu() { s.kontakt = s.teleso = null; nabidka(); kresli(); hlas() },
-    rozkaz(r) { const v = vybrane(); if (!v || !jePlan()) return; s.kontakt = s.teleso = null; const n = rizeni.rozkaz(s.system!, v.id, r); if (n === s.system) { nabidka(); kresli(); hlas() } else zmena(n) },
+    rozkaz(r) { const v = vybrane(); if (!v || !jePlan()) return; s.kontakt = s.teleso = null; const n = rizeni.rozkaz(s.system!, v.id, r); if (n === s.system) { nabidka(); kresli(); hlas() } else { if (r) o.zvuk?.efekt?.(r.typ === 'tise' ? 'tise' : 'zazeh'); zmena(n) } },
     tempo(x) { const v = vybrane(); if (v?.rozkaz?.typ === 'let' && jePlan()) zmena(rizeni.rozkaz(s.system!, v.id, { ...v.rozkaz, rychlost: x })) },
     vyska(x) {
       const v = vybrane(); if (!v || !jePlan()) return

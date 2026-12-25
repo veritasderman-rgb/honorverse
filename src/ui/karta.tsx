@@ -19,7 +19,7 @@ const PATRA: Patro[] = [1, 0, -1]
 /** Konec pravítka: stejný na všech kartách, ať jdou porovnat mezi sebou. */
 export const PRAVITKO = 700
 export const cislo = (x: number) => (Math.round(x / 5) * 5).toLocaleString('cs-CZ')
-export const krat = (x: number) => `×${(Math.round(x * 10) / 10).toLocaleString('cs-CZ')}`
+export const krat = (x: number) => `×${x.toLocaleString('cs-CZ', { maximumFractionDigits: x < 1 ? 2 : 1 })}`
 
 /** Velitelé s vlastní lodí mají na bitevní lodi její podobu. */
 export const modelSvazu = (sv: Pick<Svaz, 'trida' | 'strana' | 'velitel'>) =>
@@ -75,8 +75,8 @@ export const kamMiri = (uhel: number) => (uhel >= 360 ? 'Pálí na všechny stra
 
 /** Pruhy na společném pravítku 0 až 700. */
 export function Pravitko({ radky, znacka }: {
-  radky: { klic: string; jmeno: string; hodnota: number; druh: 'nasi' | 'jejich' | 'let'; vedlejsi?: boolean; uhel?: number; popis?: string; navic?: string; prazdna?: boolean; text?: string }[]
-  znacka?: { kde: number; text: string } | null
+  radky: { klic: string; jmeno: string; trida?: Trida; hodnota: number; druh: 'nasi' | 'jejich' | 'let'; vedlejsi?: boolean; uhel?: number; popis?: string; navic?: string; prazdna?: boolean; text?: string }[]
+  znacka?: number | null
 }) {
   const x = (v: number) => Math.min(100, (v / PRAVITKO) * 100)
   return (
@@ -84,12 +84,12 @@ export function Pravitko({ radky, znacka }: {
       <div class="osa" aria-hidden="true">{[0, 200, 400, 600].map(v => <i style={{ left: `${x(v)}%` }}>{v}</i>)}</div>
       {radky.map(r => (
         <div class={`pr-radek ${r.druh}${r.vedlejsi ? ' vedlejsi' : ''}${r.prazdna ? ' prazdna' : ''}`} key={r.klic} data-popis={r.popis}>
-          <span class="pr-jm">{r.uhel ? <Vysec uhel={r.uhel} /> : null}<em>{r.jmeno}</em>{r.navic && <small>{r.navic}</small>}</span>
+          <span class="pr-jm">{r.trida && <IkonaTridy t={r.trida} />}{r.uhel ? <Vysec uhel={r.uhel} /> : null}<em>{r.jmeno}</em>{r.navic && <small>{r.navic}</small>}</span>
           <span class="pr-dr">{r.hodnota > 0 && <u style={{ width: `${x(r.hodnota)}%` }} />}</span>
           <b>{r.text ?? cislo(r.hodnota)}</b>
         </div>
       ))}
-      {znacka && <div class="pr-znacka" style={{ '--kde': Math.min(1, znacka.kde / PRAVITKO) }}><i /></div>}
+      {znacka != null && znacka <= PRAVITKO && <div class="pr-znacka" style={{ '--kde': znacka / PRAVITKO }}><i /></div>}
     </div>
   )
 }
@@ -220,8 +220,8 @@ function Znamy({ hra, b, sv }: { hra: Hra; b: StavBitvy; sv: Svaz }) {
       )}
       <section class="ks-dostrel">
         <h3>Kam dostřelí</h3>
-        {vp && <p class="ks-proti-komu"><i class={vp.strana === 'hrac' ? 'nasi' : 'jejich'}>{vpZnamy && <IkonaTridy t={vp.trida} />}{jmenoPro(b, vp)}</i> {vzd > PRAVITKO ? <>je daleko, {cislo(vzd)}</> : <>je {cislo(vzd)} daleko</>}</p>}
-        <Pravitko znacka={vp ? { kde: vzd, text: '' } : null} radky={[
+        {vp && <p class="ks-proti-komu"><i class={vp.strana === 'hrac' ? 'nasi' : 'jejich'}>{vpZnamy && <IkonaTridy t={vp.trida} />}{jmenoPro(b, vp)}</i> {cislo(vzd)} daleko</p>}
+        <Pravitko znacka={vp ? vzd : null} radky={[
           ...zbrane(sv).map(z => mzda(z, sv, vp?.hladina ?? 0)),
           { klic: 'let', jmeno: 'Doletí', hodnota: dosahLetu(sv, formace, r?.zasah ?? null, r?.kam?.hladina ?? sv.hladina), druh: 'let' as const, popis: 'Kam svaz doletí v tomto kole. K dostřelu se přičítá.' },
           ...(vp && vpZnamy ? zbrane(vp).filter(z => z.dosah > 0).map(z => mzda(z, vp, sv.hladina)) : []),
@@ -231,6 +231,7 @@ function Znamy({ hra, b, sv }: { hra: Hra; b: StavBitvy; sv: Svaz }) {
       <section>
         <h3>{HLADINY_DATA[sv.hladina].jmeno}: {HLADINY_DATA[sv.hladina].kCemu.toLowerCase()}</h3>
         <Patra sv={sv} cil={vp} cilZnamy={vpZnamy} cilova={r?.kam?.hladina ?? sv.hladina} />
+        <p class="ks-jinde">{PATRA.filter(h => h !== sv.hladina).map(h => `${HLADINY_DATA[h].jmeno}: ${HLADINY_DATA[h].kCemu.toLowerCase()}.`).join(' ')}</p>
         <p class="ks-formace"><IkonaFormace f={formace} /><span><b>{FORMACE[formace].jmeno}</b> {slabe ? <>nejvíc dostane {slabe.text}, {krat(slabe.kolik)}.</> : 'nemá slabou stranu.'}</span></p>
       </section>
       {(p || zk > 0) && (
@@ -252,7 +253,7 @@ function Neznamy({ hra, b, sv }: { hra: Hra; b: StavBitvy; sv: Svaz }) {
   const nasi = b.svazy.filter(x => x.strana === 'hrac').map(x => ted(hra, b, x.id)!).filter(x => vBitve(x, b) && x.stav === 'boj')
     .map(x => { const d = daleko(x.poloha, sv.poloha), vidi = dohled(x), leti = dosahLetu(x, x.formace, null, x.hladina); return { x, d, vidi, chybi: d - vidi, leti } })
     .sort((p, q) => p.chybi / p.leti - q.chybi / q.leti)
-  const n = nasi[0]
+  const n = nasi[0], hl = HLADINY_DATA[sv.hladina], slabe = slabeStrany(sv.formace), proc = (x: number) => Math.round((x - 1) * 100)
   return (
     <>
       <div class="ks-uvod kontakt">
@@ -272,7 +273,8 @@ function Neznamy({ hra, b, sv }: { hra: Hra; b: StavBitvy; sv: Svaz }) {
       </section>
       <section>
         <h3>{HLADINY_DATA[sv.hladina].jmeno}: {HLADINY_DATA[sv.hladina].kCemu.toLowerCase()}</h3>
-        <p>{HLADINY_DATA[sv.hladina].popis.replace(/\btebe\b/g, 'něj')}</p>
+        <p>{[hl.dostrel > 1 && `Dostřelí o ${proc(hl.dostrel)} % dál.`, hl.rozhled > 1 && `Vidí o ${proc(hl.rozhled)} % dál.`, hl.let > 1 && `Letí o ${proc(hl.let)} % dál.`, hl.naMe < 1 && `Naše zbraně na něj dostřelí o ${proc(2 - hl.naMe)} % míň.`].filter(Boolean).join(' ')}</p>
+        <p class="ks-formace"><IkonaFormace f={sv.formace} /><span><b>{FORMACE[sv.formace].jmeno}</b> {slabe ? <>nejvíc dostane {slabe.text}, {krat(slabe.kolik)}.</> : 'nemá slabou stranu.'}</span></p>
       </section>
     </>
   )

@@ -78,10 +78,10 @@ const HRACI: Record<string, Hrac> = {
       const v = delka(u.rychlost), brzda = v * v / (1.6 * a) + v + 1, naDraze = v > 2 && odUsecky(g.poloha, u.poloha, plus(u.poloha, u.rychlost, 1 + d / v)).d < 1
       const priblizuje = n && skal(minus(n.p, u.poloha), minus(n.k.rychlost, u.rychlost)) < 0, silny = n && (n.k.lodi ? n.k.lodi[1] : 60) > 0.9 * nas, sam = n && kont.filter((x) => vzdal(x.p, n.p) < 6).length === 1
       // osamělého slabšího lovce srovná, silnějšímu uhne, jinak drží dráhu a mlčí
-      if (n && n.d < 4 && priblizuje && d > 9 && silny && u.palivo > PALIVO.zaRychlost * v + 15) ven[u.id] = { typ: 'vyhnout', koho: n.k.id }
+      if (n && n.d < 4 && priblizuje && d > 9 && silny && u.palivo > PALIVO.zaRychlost * v + 24) ven[u.id] = { typ: 'vyhnout', koho: n.k.id }
       // u zavřeného Majáku nejdřív vyžene, kdo mu ho nedovolí nahodit
-      else if (n && n.d < 3.5 && d < 3 && g.drzi === 'souper' && !silny && u.palivo > 12 && !u.rozhazene) ven[u.id] = { typ: 'stret', cil: n.k.id }
-      else if (n && n.d < 2.5 && sam && !silny && u.palivo > PALIVO.zaRychlost * v + 20 && !u.rozhazene) ven[u.id] = { typ: 'stret', cil: n.k.id }
+      else if (n && n.d < 2.1 && d < 2 && g.drzi === 'souper' && !silny && u.palivo > 20 && !u.rozhazene) ven[u.id] = { typ: 'stret', cil: n.k.id }
+      else if (n && n.d < 2.5 && sam && !silny && u.palivo > PALIVO.zaRychlost * v + 28 && !u.rozhazene) ven[u.id] = { typ: 'stret', cil: n.k.id }
       else ven[u.id] = (d > 12 && dopln(s, u, 26)) || (d > 5 && u.palivo < PALIVO.zaRychlost * v + 2 && dopln(s, u, 99)) || (naDraze && d > brzda ? { typ: 'tise' } : kMajaku(s, u, g))
     }
     return ven

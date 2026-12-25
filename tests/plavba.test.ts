@@ -83,6 +83,11 @@ describe('průběh Průlomu', () => {
     expect([...videne]).toEqual(expect.arrayContaining(['pribeh', 'cesta', 'plavba', 'udalost']))
     expect(h.otevrena).toBe(false)
     expect(sinPrulomu()).toHaveLength(1)
+    const stale = JSON.parse(sklad.get(KLIC)!).navstiveno as string[]
+    for (let n = 1; n <= 3; n++) {
+      const udalosti = stale.filter((k) => k.startsWith(`${n}:!`)).length
+      expect(udalosti).toBeGreaterThanOrEqual(1); expect(udalosti).toBeLessThanOrEqual(2)
+    }
     // konec se do síně nezapíše podruhé
     h = hra(); h.p.otevrit(); expect(h.s.ulozena).toBeNull(); expect(popisPrulomu()).toContain('domů')
     expect(sinPrulomu()).toHaveLength(1)

@@ -32,5 +32,7 @@ export function coVidi(stav: StavBitvy, strana: Strana): VidenyStav {
       poloha: s.poloha, hladina: s.hladina, celo: s.celo, formace: s.formace, moralka: 90, stav: s.stav, prilet: s.prilet, urceny: false, ...(s.unasi ? { unasi: s.unasi } : {}), ...(s.odletel ? { odletel: true } : {}),
     }
   })
-  return { ...stav, svazy, kontakty, ...(stav.miny ? { miny: stav.miny.filter((m) => vidiMiny(m, strana)) } : {}) }
+  // jakou sestavu má druhá strana, se neví
+  const sestavy = stav.sestavy ? { sestavy: { [strana]: stav.sestavy[strana] } } : {}
+  return { ...stav, ...sestavy, svazy, kontakty, ...(stav.miny ? { miny: stav.miny.filter((m) => vidiMiny(m, strana)) } : {}) }
 }

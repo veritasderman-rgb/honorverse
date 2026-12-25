@@ -1,3 +1,4 @@
+import { popisPrulomu } from '../hra/plavba'
 import { useEffect, useState } from 'preact/hooks'
 import type { Hra } from '../hra/hra'
 import { MISTA, TRIDY, VELIKOSTI } from '../jadro/data'
@@ -61,6 +62,12 @@ export function Menu({ hra }: { hra: Hra }) {
             <button class="hl" data-hl="rychla" onClick={() => setOkno('rychla')}>
               <b>Rychlá bitva</b>
               <span>{VELIKOSTI[n.velikost].jmeno}, {OBTIZNOST[n.obtiznost].toLowerCase()}, {MISTA[n.misto ?? 'zeme'].jmeno}</span>
+            </button>
+          </div>
+          <div class="volba-hl">
+            <button class="hl" data-hl="prulom" onClick={() => hra.akce.prulom()}>
+              <b>Průlom</b>
+              <span>{popisPrulomu()}</span>
             </button>
           </div>
           <div class="volba-hl">

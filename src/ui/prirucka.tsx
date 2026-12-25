@@ -102,9 +102,9 @@ function DosahZbrane({ z }: { z: Zbran }) {
   )
 }
 function pravidlo(z: Zbran): string {
-  if (z === 'miny') return `Pole ožije v jedné hladině. Každé ${sklonuj(MINY.kazdych, 'vteřinu', 'vteřiny', 'vteřin')} zraní, kdo v něm je, i vlastní.`
+  if (z === 'miny') return `Pole ožije příští kolo a kdo v něm začal, má ${sklonuj(MINY.naOdlet, 'vteřinu', 'vteřiny', 'vteřin')} na odlet. Pak každé ${sklonuj(MINY.kazdych, 'vteřinu', 'vteřiny', 'vteřin')} zraní, kdo v něm je, i vlastní.`
   if (z === 'tezke') return `${kamMiri(PALBA.tezke.uhel)} Po svazu, který v kole uletí víc než ${RYCHLY_CIL.let}, projde jen ${procent(RYCHLY_CIL.projde)} ran.`
-  if (z === 'torpedo') return 'Jedna salva za kolo. Než doletí, dá se sestřelit.'
+  if (z === 'torpedo') return 'Jedna salva za kolo. Než doletí, dá se sestřelit. U držené stanice se zásoba doplňuje.'
   if (z === 'paprsek') return `${kamMiri(PALBA.paprsek.uhel)} Paprskové baterie dají do boku a dozadu aspoň ${procent(DOKOLA)} čelní palby.`
   return kamMiri(PALBA[z].uhel)
 }
@@ -129,7 +129,7 @@ function DetailZbrane({ z }: { z: Zbran }) {
         </div>
       </section>
       <section><h3>Kdo ji nese</h3>
-        <Pravitko radky={kdo.map(({ t, v, x, d }) => ({ klic: t + v.id, jmeno: TRIDY[t].jmeno, hodnota: z === 'miny' ? 0 : d, druh: 'nasi' as const, vedlejsi: v.zbrane[0] !== x, text: z === 'miny' ? `${x.zasoba}×` : undefined, popis: `Výzbroj ${v.jmeno}. ${v.popis}` })).filter((r, i, l) => l.findIndex(q => q.jmeno === r.jmeno && Math.abs(q.hodnota - r.hodnota) < 5) === i)} />
+        <Pravitko radky={kdo.map(({ t, v, x, d }) => ({ klic: t + v.id, trida: t, jmeno: v.jmeno, hodnota: z === 'miny' ? 0 : d, druh: 'nasi' as const, vedlejsi: v.zbrane[0] !== x, text: z === 'miny' ? `${x.zasoba}×` : undefined, popis: `${TRIDY[t].jmeno}, výzbroj ${v.jmeno}. ${v.popis}` }))} />
       </section>
     </>
   )
@@ -195,7 +195,7 @@ function SchemaFormace({ f }: { f: Formace }) {
         return (
           <>
             <g transform={`translate(${cx} ${cy}) rotate(${a})`}>
-              <rect class="palba" x={od} y={x ? 4 : 5} width={Math.min(pal, y ? 58 : 80)} height="7" />
+              <rect class="palba" x={od} y={w - 1} width={Math.min(pal, y ? 58 : 80)} height="7" />
               <path class={'rana' + (sl ? ' bolava' : '')} d={`M${od} ${-6}l14 ${-w}v${w * 0.45}h${y ? 40 : 46}v${w * 1.1}h${y ? -40 : -46}v${w * 0.45}Z`} />
             </g>
             <text class={'kolik' + (sl ? ' bolava' : '')} x={cx + (x ? x * 142 : 24)} y={cy + (y ? y * 96 + 4 : 4)} text-anchor={y ? 'start' : 'middle'}>{krat(d.dostava[s])}</text>
@@ -232,18 +232,19 @@ function DetailFormace({ f }: { f: Formace }) {
 /* ---- sestavy ---- */
 function DetailSestavy({ id }: { id: string }) {
   const d = SESTAVY[id], b = schema(d, VELIKOSTI.velkobitva.sestava)
+  const vr = Math.min(...b.map(x => 30 + x.shora[1] * 250 - x.polomer * 240)) - 40, sp = Math.max(...b.map(x => 30 + x.shora[1] * 250 + x.polomer * 240)) + 14, vyska = Math.max(170, sp - vr), y0 = (vr + sp - vyska) / 2
   const tr = b.map(x => x.trida).filter((t, i, l) => l.indexOf(t) === i)
   return (
     <>
       <h2>{d.jmeno}</h2><p>{d.kCemu}</p>
       <div class="pk-sestava">
-        <figure><svg viewBox="0 0 300 300" role="img" aria-label="Pohled shora">
-          <path class="kurz" d="M150 26V8M143 15l7-8 7 8" />
+        <figure><svg viewBox={`0 ${y0} 300 ${vyska}`} role="img" aria-label="Pohled shora">
+          <path class="kurz" d="M150 26V8M143 15l7-8 7 8" transform={`translate(0 ${y0})`} />
           {b.slice().sort((x, y) => x.hladina - y.hladina).map(x => <g class={`s-hl${x.hladina}${x.vlajkova ? ' vlajka' : ''}`} transform={`translate(${20 + x.shora[0] * 260} ${30 + x.shora[1] * 250})`}><circle r={Math.max(15, x.polomer * 240)} /><Ikona d={IK_TRIDY[x.trida]} v={x.vlajkova ? 24 : 19} otoc={x.natoceni} /></g>)}
         </svg><figcaption>Shora, nepřítel je nahoře</figcaption></figure>
-        <figure><svg viewBox="0 0 200 300" role="img" aria-label="Pohled z boku">
-          {([1, 0, -1] as Patro[]).map(h => <><line x1="0" x2="200" y1={150 - h * 90} y2={150 - h * 90} /><text class="patro" x="2" y={150 - h * 90 - 20}>{HLADINY_DATA[h].jmeno}</text></>)}
-          {b.map(x => <g class={`s-hl${x.hladina}${x.vlajkova ? ' vlajka' : ''}`} transform={`translate(${28 + x.bok[0] * 144} ${150 - x.hladina * 90})`}><circle r="13" /><Ikona d={IK_TRIDY[x.trida]} v={16} otoc={-90} /></g>)}
+        <figure><svg viewBox="0 0 200 228" role="img" aria-label="Pohled z boku">
+          {([1, 0, -1] as Patro[]).map(h => <><line x1="0" x2="200" y1={116 - h * 72} y2={116 - h * 72} /><text class="patro" x="2" y={116 - h * 72 - 18}>{HLADINY_DATA[h].jmeno}</text></>)}
+          {b.map(x => <g class={`s-hl${x.hladina}${x.vlajkova ? ' vlajka' : ''}`} transform={`translate(${28 + x.bok[0] * 144} ${116 - x.hladina * 72})`}><circle r="13" /><Ikona d={IK_TRIDY[x.trida]} v={16} otoc={-90} /></g>)}
         </svg><figcaption>Z boku, nepřítel je vlevo</figcaption></figure>
       </div>
       <ul class="pk-legenda">{tr.map(t => <li><IkonaTridy t={t} />{TRIDY[t].jmeno}</li>)}<li><i class="vlajka" />vlajková loď</li></ul>

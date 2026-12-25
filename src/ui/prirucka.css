@@ -16,7 +16,7 @@
 .vk .pk-detail:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 .vk .pk-detail > * { flex: none; }
 .vk .pk-detail.siroky { grid-column: 1 / -1; }
-.vk .pk h2 { font: 400 34px/1.05 'VA Anton', 'VA Fira', sans-serif; letter-spacing: .02em; }
+.vk .okno .pk h2 { font: 400 34px/1.15 'VA Anton', 'VA Fira', sans-serif; letter-spacing: .02em; }
 .vk .pk p { max-width: 66ch; }
 .vk .pk figure { min-width: 0; }
 .vk .pk .obraz-lode { display: block; width: 100%; height: auto; }
@@ -108,7 +108,7 @@
 .vk .pk-patra li.lep u { background: #7ff0a8; }
 .vk .pk-patra li b { text-align: right; font-weight: 600; }
 
-.vk .pk-sestava { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; max-width: 600px; }
+.vk .pk-sestava { align-items: start; display: grid; grid-template-columns: 3fr 2fr; gap: 16px; max-width: 600px; }
 .vk .pk-sestava svg { display: block; width: 100%; background: var(--noc); border: 1px solid var(--hrana); }
 .vk .pk-sestava circle { fill: rgba(108, 180, 255, .16); stroke: var(--nasi); }
 .vk .pk-sestava g path { fill: var(--nasi); }
@@ -149,3 +149,4 @@
   .vk .pk-obal .okno-hlava h2 { display: none; }
   .vk .pk-oddily { margin-bottom: 4px; padding-right: 90px; }
 }
+@media (max-width: 759px) { .vk .pk-hrdina > .otocka { width: min(300px, 100%); justify-self: center; } }

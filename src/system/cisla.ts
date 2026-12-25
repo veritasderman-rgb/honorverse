@@ -12,7 +12,7 @@ export const MEZ_VYSKY = 8
 export const RYCHLOST = { /** běžný let */ let: 4, /** víc motory nedají */ max: 7, /** rychleji Majákem projít nejde */ majak: 3.5, /** stojí */ stoji: 0.4 }
 /** Zrychlení nejpomalejšího svazu: tolik má křižník, ostatní podle dosahu letu v bitvě. */
 export const ZRYCHLENI = { zaklad: 1.6, let: 230, mocnina: 0.5, /** seřazuje se po střetu */ rozhazene: 0.5 }
-export const PALIVO = { max: 100, start: 70, /** za změnu rychlosti o jedna */ zaRychlost: 4, /** za hodinu doplňování */ zaHodinu: 30, /** sběrače za hodinu bez motorů a kam až naplní */ sberace: 4, sberaceDo: 24 }
+export const PALIVO = { max: 100, start: 70, /** za změnu rychlosti o jedna */ zaRychlost: 3.5, /** za hodinu doplňování */ zaHodinu: 30, /** sběrače za hodinu bez motorů a kam až naplní */ sberace: 4, sberaceDo: 24 }
 export const NABOJE = { max: 100, start: 80, zaHodinu: 25, miny: 15, /** plná bitva spotřebuje */ souboj: 40, prulet: 15 }
 
 /** Na jakou dálku je co vidět. */

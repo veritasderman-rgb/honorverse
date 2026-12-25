@@ -1,6 +1,7 @@
 /** Založení bitvy a mise: rozestavení, jména, stanice, pevnost, asteroidy. */
 import { BOJISTE, LODI_VE_SVAZU, MORALKA, PASMO, PEVNOST, PRULET, TRIDY, VELENI_ZA_KOLO, VELIKOSTI, VELITELE, VYSKA_HLADINY, VYZBROJ } from './data'
 import { nahoda, smichej, type Nahoda } from './nahoda'
+import { rozestavPodle } from './sestavy'
 import { vyzbrojSvazu } from './vyzbroj'
 import type { Formace, Hladina, Kousek, NastaveniBitvy, Pole, Sekce, SestavaSvazu, Stanice, StavBitvy, Strana, StranaPevnosti, Svaz, Trida, Vec3, Velikost, ZadaniMise } from './typy'
 
@@ -205,6 +206,23 @@ const pevnostPodle = (hrac: SestavaSvazu[]) => {
 
 /** Bitva podle zadání mise. Čistá funkce, zadání nemění. */
 export function novaMise(z: ZadaniMise): StavBitvy {
+  const b = zakladMise(z)
+  // sestava ze zadání má přednost před polohami svazů
+  for (const strana of ['hrac', 'souper'] as const) {
+    const id = z.sestavy?.[strana]
+    if (!id) continue
+    const mista = new Map(rozestavPodle(b, strana, id).map((m) => [m.svaz, m]))
+    for (const s of b.svazy) {
+      const m = mista.get(s.id)
+      if (!m || s.prilet > 1) continue
+      s.poloha = [m.x, m.hladina * VYSKA_HLADINY, m.z]; s.hladina = m.hladina
+      if (m.formace) s.formace = m.formace
+      if (m.celo) s.celo = [...m.celo] as Vec3
+    }
+  }
+  return b
+}
+function zakladMise(z: ZadaniMise): StavBitvy {
   const dana = new Set<string>()
   for (const s of [...z.hrac, ...z.souper]) if (s.id) { if (dana.has(s.id)) throw new Error(`mise ${z.id}: dvakrát id ${s.id}`); dana.add(s.id) }
   // svaz bez id nesmí dostat id, které má někdo jiný výslovně zadané
@@ -220,6 +238,7 @@ export function novaMise(z: ZadaniMise): StavBitvy {
     maxKol: z.cile.reduce((a, c) => (c.cil.druh === 'prezit' ? Math.max(a, c.cil.kol) : a), z.prulet ? Math.min(PRULET.kol, z.maxKol) : z.maxKol), svazy,
     stanice: stanice(z.stanice.rezim, z.stanice.drzi, z.stanice.rezim === 'pevnost' ? pevnostPodle(z.hrac) : VELIKOSTI[velikost].nasobek),
     pole: (z.pole ?? []).map((p, i) => ({ id: `a${i + 1}`, poloha: [p.poloha[0], p.hladina * VYSKA_HLADINY, p.poloha[1]], polomer: p.polomer })),
+    ...(z.sestavy ? { sestavy: { ...z.sestavy } } : {}),
     ...(z.miny?.length ? { miny: z.miny.map((m, i) => ({ id: `m${i + 1}`, strana: m.strana, poloha: [m.poloha[0], m.hladina * VYSKA_HLADINY, m.poloha[1]] as Vec3, polomer: m.polomer, sila: m.sila, odhalene: !!m.odhalene })) } : {}),
     veleni: { hrac: VELENI_ZA_KOLO, souper: VELENI_ZA_KOLO }, konec: null,
     mise: { id: z.id, nazev: z.nazev, zamer: z.zamer, hotove: [], zvraty: structuredClone(z.zvraty), cile: z.cile.map((c) => ({ ...structuredClone(c), stav: 'bezi', postup: 0 })), ...(z.prulet ? { prulet: { ...z.prulet } } : {}), ...(z.prekvapeny ? { prekvapeny: z.prekvapeny } : {}) },

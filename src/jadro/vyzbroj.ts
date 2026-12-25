@@ -1,9 +1,9 @@
 /** Zbraně svazu, dostřely, let a hrozby. Čisté a rychlé funkce: volá je výpočet kola, soupeř, plánovací vrstva i UI. */
 import {
-  DOHLED, HLADINY_DATA, LODI_VE_SVAZU, PALBA, RYCHLY_CIL, TRIDY, UCINNOST_ZBRANI, VYSKA_HLADINY, VYZBROJ, type DataVyzbroje,
+  DOHLED, FORMACE, HLADINY_DATA, LODI_VE_SVAZU, PALBA, RYCHLY_CIL, TRIDY, UCINNOST_ZBRANI, VYSKA_HLADINY, VYZBROJ, type DataVyzbroje,
 } from './data'
 import { delka, dosahLetu, letiPruletem, orizniKam, urciSmer } from './geometrie'
-import type { Hladina, Rozkaz, Smer, StavBitvy, Svaz, Trida, Vec3, Zbran } from './typy'
+import type { Formace, Hladina, Rozkaz, Smer, StavBitvy, Svaz, Trida, Vec3, Zbran } from './typy'
 
 /** Výzbroj svazu; neznámé nebo chybějící id = výchozí pro třídu. */
 export function vyzbrojSvazu(s: Pick<Svaz, 'trida' | 'vyzbroj'>): DataVyzbroje {
@@ -106,13 +106,16 @@ export function hrozby(stav: StavBitvy, s: Svaz, kde?: { x: number; z: number; h
   return ven.sort((a, b) => b.rezerva - a.rezerva)
 }
 
-/** Jaký díl plného svazu třídy `c` rozbije plný svaz za kolo; nahrubo, bez formací. */
+/** Běžná formace třídy; s ní počítá porovnání tříd. */
+const BEZNA: Record<Trida, Formace> = { stihaci: 'kuzel', fregaty: 'koule', torpedovci: 'rozptyl', krizniky: 'stena', bitevni: 'stena', transporty: 'rozptyl' }
+/** Jaký díl plného svazu třídy `c` rozbije plný svaz za kolo v běžných formacích čelem k sobě. */
 function tempoBoje(a: Pick<Svaz, 'trida' | 'vyzbroj'>, c: Trida): number {
+  const fa = FORMACE[BEZNA[a.trida]].palba, fc = FORMACE[BEZNA[c]].dostava
   let v = 0
   for (const z of vyzbrojSvazu(a).zbrane) {
     if (z.zbran === 'miny') continue
-    const zaKolo = z.zbran === 'torpedo' ? PALBA.torpedo.doba * 1.6 * Math.min(1, (z.zasoba ?? 4) / 4) * (0.45 + 0.15 * Math.min(2, z.odpor ?? 1)) : 16
-    v += TRIDY[a.trida].sila * z.sila * zaKolo * UCINNOST_ZBRANI[z.zbran][c] * (0.7 + 0.3 * Math.min(1.4, TRIDY[a.trida].dosah * z.dosah / 420))
+    const torp = z.zbran === 'torpedo', zaKolo = torp ? PALBA.torpedo.doba * Math.min(1, (z.zasoba ?? 4) / 4) : 16 * Math.min(1, 0.55 + 0.45 * TRIDY[a.trida].dosah * z.dosah / TRIDY[c].dosah)
+    v += TRIDY[a.trida].sila * z.sila * zaKolo * UCINNOST_ZBRANI[z.zbran][c] * (torp ? Math.max(0.9, fa.celo) * Math.max(...Object.values(fc)) * 0.75 : fa.celo * fc.celo) * (z.zbran === 'tezke' && TRIDY[c].let > 280 ? 0.7 : 1)
   }
   return v * LODI_VE_SVAZU[a.trida] / (LODI_VE_SVAZU[c] * TRIDY[c].trup)
 }

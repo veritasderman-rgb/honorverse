@@ -203,10 +203,11 @@ describe('stanice', () => {
     let s = situace([{ id: 'h1', trida: 'krizniky', x: 0, z: 150, formace: 'koule' }, { id: 's1', trida: 'fregaty', x: 300, z: -300 }, ...stranou])
     svaz(s, 'h1').lode[3] = 0.4
     const u: string[] = []
-    for (let i = 0; i < 2; i++) { const z = provedKolo(s, [rozkaz(s, 's1', { kam: { x: 200, z: -160, hladina: 0 } })]); u.push(...z.udalosti.map((x) => (x.typ === 'palba' ? x.od : x.typ))); s = z.po }
+    for (let i = 0; i < 3; i++) { const z = provedKolo(s, [rozkaz(s, 's1', { kam: { x: 200, z: -160, hladina: 0 } })]); u.push(...z.udalosti.map((x) => (x.typ === 'palba' ? x.od : x.typ))); s = z.po }
     expect(s.stanice.drzi).toBe('hrac')
-    expect(u).toContain('stanice'); expect(u).toContain('posily'); expect(u.some((x) => x.startsWith('st-baterie'))).toBe(true)
-    const nove = s.svazy.filter((v) => v.prilet === 3)
+    expect(u).toContain('stanice'); expect(u.some((x) => x.startsWith('st-baterie'))).toBe(true)
+    expect(u).toContain('posily')
+    const nove = s.svazy.filter((v) => v.prilet > 0)
     expect(nove.length).toBe(1); expect(nove[0].strana).toBe('hrac')
     expect(provedKolo(s, [rozkaz(s, nove[0].id, { kam: { x: 0, z: 400, hladina: 0 } })]).rozkazy.some((r) => r.svaz === nove[0].id && r.kam)).toBe(true)
   })
@@ -251,11 +252,12 @@ describe('konec', () => {
 })
 
 describe('spád', () => {
-  test('pálí se už v prvním kole a stěna zasažená shora ztratí aspoň čtvrtinu', () => {
+  test('první kolo je přiblížení, ve druhém už mluví děla nebo torpéda, a stěna zasažená shora ztratí aspoň čtvrtinu', () => {
     for (const velikost of Object.keys(VELIKOSTI) as Velikost[]) {
-      const s = nova(velikost, 7), z = provedKolo(s, vpred(s))
-      expect(z.udalosti.some((u) => u.typ === 'palba')).toBe(true)
-      expect(z.udalosti.filter((u) => u.typ === 'ztrata').length).toBeGreaterThan(5)
+      const s = nova(velikost, 7), z = provedKolo(s, vpred(s)), z2 = provedKolo(z.po, vpred(z.po)), ztr = (q: typeof z) => q.udalosti.filter((u) => u.typ === 'ztrata').length
+      expect(z.udalosti.some((u) => u.typ === 'palba')).toBe(false); expect(ztr(z)).toBe(0)
+      expect(z2.udalosti.some((u) => u.typ === 'palba')).toBe(true); expect(ztr(z2)).toBeGreaterThan(0)
+      expect(ztr(z2)).toBeLessThan(0.15 * s.svazy.reduce((a, v) => a + v.lode.length, 0))
     }
     const s = situace([{ id: 'h1', trida: 'krizniky', x: 500, z: 200, h: 1, formace: 'rozptyl' }, { id: 's1', trida: 'krizniky', x: 500, z: 0 }, ...stranou])
     expect(ztraceno(provedKolo(s, [rozkaz(s, 'h1', { cil: 's1', postoj: 'utok' })]).po, 's1') / 30).toBeGreaterThan(0.25)
@@ -333,8 +335,8 @@ describe('velitelé ve volné bitvě', () => {
     }
   })
   test('naložené transporty letí s Plným tahem jen o 40 % dál a kužel je nezrychlí', () => {
-    const t = { trida: 'transporty' as const, poloha: [0, 0, 0] as Vec3 }
-    expect(dosahLetu(t, 'kuzel', 'plnyTah', 0)).toBeCloseTo(TRIDY.transporty.let * 1.4); expect(dosahLetu(t, 'kuzel', null, 0)).toBe(TRIDY.transporty.let)
+    const t = { trida: 'transporty' as const, poloha: [0, VYSKA_HLADINY, 0] as Vec3 }
+    expect(dosahLetu(t, 'kuzel', 'plnyTah', 1)).toBeCloseTo(TRIDY.transporty.let * 1.4); expect(dosahLetu(t, 'kuzel', null, 1)).toBe(TRIDY.transporty.let)
   })
 })
 

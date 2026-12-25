@@ -1,10 +1,12 @@
 /** Stav celé hry pro UI. UI čte `hra.stav`, volá akce, přihlásí se přes `hra.odber`. Vlastní hlavní vlákno. */
 import type { Replika, Rozhodnuti, StavTazeni, Volba, ZpravaPoMisi } from '../tazeni/typy'
+import type { AkcePlavby, PlavbaStav } from './plavba'
 import type { Odhad, Rozkaz, StavBitvy, Udalost, Zamer, ZaznamKola, NastaveniBitvy, Formace, Postoj, Zasah } from '../jadro/typy'
 
 /** rozhovor…epilog jsou obrazovky tažení mezi bitvami */
 /** rozestaveni = před 1. kolem rychlé bitvy: hráč přesouvá svazy ve svém pásmu a volí výzbroj */
-export type Faze = 'rozestaveni' | 'rozhovor' | 'mapa' | 'brifink' | 'lodenice' | 'zprava' | 'epilog' | 'menu' | 'nahravani' | 'planovani' | 'prehravani' | 'shrnuti' | 'konec'
+/** vyprava = obrazovky režimu Průlom, plavba = mapa systému */
+export type Faze = 'vyprava' | 'plavba' | 'rozestaveni' | 'rozhovor' | 'mapa' | 'brifink' | 'lodenice' | 'zprava' | 'epilog' | 'menu' | 'nahravani' | 'planovani' | 'prehravani' | 'shrnuti' | 'konec'
 export interface HraStav {
   faze: Faze
   nahrano: number                       // 0..1 při fázi nahravani
@@ -29,6 +31,8 @@ export interface HraStav {
   zvuk: { hudba: number; efekty: number; ticho: boolean }
   /** null = skirmish */
   tazeni: StavTazeni | null
+  /** režim Průlom; null = nehraje se */
+  plavba: PlavbaStav | null
   /** hraje se denní bitva tohoto dne (datum v Praze), jinak null */
   denni: { datum: string } | null
   ulozene: StavTazeni | null            // uložené tažení k pokračování (menu)
@@ -40,6 +44,9 @@ export interface HraStav {
   vysilacka: { klic: number; kdo: string; text: string; strana: 'hrac' | 'souper' }[]
 }
 export interface HraAkce {
+  /** z menu do výběru výpravy */
+  prulom(): void
+  plavba: AkcePlavby
   kousek(id: string, ano: boolean): void
   noveTazeni(o: { obtiznost: StavTazeni['obtiznost']; osloveni: StavTazeni['osloveni'] }): void
   pokracovat(): void

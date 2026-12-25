@@ -48,10 +48,12 @@ const brzdna = (d: number, a: number, konec = 0) => Math.sqrt(konec * konec + 2 
 function naMisto(u: Pohyb, a: number, kam: Vec3, o: Okoli, tempo: number, konec = 0): Vec3 | null {
   const d = vzdal(u.poloha, kam)
   if (d < 0.06 && delka(u.rychlost) < 0.12 && !konec) return delka(u.rychlost) > 0.01 ? [0, 0, 0] : null
-  return krat(smer(minus(obleti(u.poloha, kam, o.telesa), u.poloha)), Math.min(tempo, brzdna(d, a, konec), konec ? Infinity : d / DT))
+  // rozletět se jen tak, aby zbylo palivo na zabrzdění: 2 × rychlost − co už letí ≤ zásoba
+  const strop = Math.max(0.5, (u.palivo / PALIVO.zaRychlost + delka(u.rychlost) + konec) / 2)
+  return krat(smer(minus(obleti(u.poloha, kam, o.telesa), u.poloha)), Math.min(tempo, strop, brzdna(d, a, konec), konec ? Infinity : d / DT))
 }
 /** Místo u tělesa na straně, odkud přilétáme. */
-export const uTelesa = (t: Teleso, odkud: Vec3): Vec3 => (t.druh === 'majak' || t.druh === 'vrak' || t.druh === 'pas' ? t.poloha : plus(t.poloha, smer(minus(odkud, t.poloha)), t.polomer + 0.25))
+export const uTelesa = (t: Teleso, odkud: Vec3): Vec3 => (t.druh === 'majak' || t.druh === 'vrak' ? t.poloha : t.druh === 'pas' ? (vzdal(odkud, t.poloha) < t.polomer * 0.7 ? odkud : plus(t.poloha, smer(minus(odkud, t.poloha)), t.polomer * 0.6)) : plus(t.poloha, smer(minus(odkud, t.poloha)), t.polomer + 0.25))
 export const jeUTelesa = (u: Pick<Uskupeni, 'poloha' | 'rychlost'>, t: Teleso) =>
   vzdal(u.poloha, t.poloha) <= (t.druh === 'pas' ? t.polomer : t.polomer + 0.7) && delka(u.rychlost) <= RYCHLOST.stoji
 
@@ -69,7 +71,7 @@ export function chciRychlost(u: Pohyb, r: RozkazPlavby | null, a: number, o: Oko
       const t = podle(r.teleso)
       if (!t) return null
       const h = o.hrozby().sort((p, q) => vzdal(p.poloha, u.poloha) - vzdal(q.poloha, u.poloha))[0]
-      if (t.druh === 'pas') return naMisto(u, a, t.poloha, o, RYCHLOST.let)
+      if (t.druh === 'pas') return naMisto(u, a, uTelesa(t, u.poloha), o, RYCHLOST.let)
       return naMisto(u, a, plus(t.poloha, smer(minus(t.poloha, h ? h.poloha : [0, 0, 0])), t.polomer + 0.3), o, RYCHLOST.let)
     }
     case 'stret': {

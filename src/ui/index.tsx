@@ -15,6 +15,8 @@ import { Bublina } from './zaklad'
 import { zeZaznamu } from './pomoc'
 import { Rozhovor } from './rozhovor'
 import { Brifink, Epilog, Lodenice, Mapa, Zprava } from './tazeni'
+import { Prulom } from './prulom'
+import { System } from './system'
 import './tazeni.css'
 
 function UI({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
@@ -26,6 +28,8 @@ function UI({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
   return (
     <>
       {s.faze === 'menu' && <Menu hra={hra} />}
+      {s.faze === 'vyprava' && s.plavba && <Prulom plavba={s.plavba} akce={hra.akce.plavba} />}
+      {s.faze === 'plavba' && s.plavba?.ovladac && <System o={s.plavba.ovladac} />}
       {s.faze === 'nahravani' && <Nahravani podil={s.nahrano} zpet={() => hra.akce.doMenu()} />}
       {s.faze === 'rozhovor' && s.rozhovor && <Rozhovor hra={hra} />}
       {s.faze === 'mapa' && s.tazeni && <Mapa hra={hra} />}
@@ -61,8 +65,11 @@ function klavesy(hra: Hra, koren: HTMLElement) {
     const okno = koren.querySelector<HTMLElement>('.okno[role="dialog"] .okno-hlava button')
     const boj = s.faze === 'planovani' || s.faze === 'prehravani'
     const tlacitko = (e.target as Element).closest?.('button, a')
+    // mapa systému má vlastní klávesy
+    if (s.faze === 'plavba') return
     if (e.key === 'Escape') {
       if (okno) { okno.click(); return }
+      if (s.faze === 'rozestaveni' && (s.vybrany || s.zkoumany)) { hra.akce.vybrat(null); hra.akce.zkoumat(null); return }
       if (!boj) { koren.querySelector<HTMLElement>('[data-zpet]')?.click(); return }
       if (s.faze === 'planovani') { if (s.rezim !== 'pohyb') hra.akce.rezim('pohyb'); else hra.akce.vybrat(null) }
       return

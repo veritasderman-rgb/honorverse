@@ -16,12 +16,12 @@
 .vk .ks header .tl { margin-left: auto; background: none; border: 0; padding: 0; color: var(--tlum); }
 .vk .ks header .tl:hover { color: var(--text); }
 .vk .ks header .tl .iko { fill: none; }
-.vk .ks-telo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--hrana) transparent; padding: 0 12px 10px; display: flex; flex-direction: column; gap: 9px; }
+.vk .ks-telo { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--hrana) transparent; padding: 0 12px 10px; display: flex; flex-direction: column; gap: 9px; }
 .vk .ks-telo > * { flex: none; }
 .vk .ks h3, .vk .pk h3 { margin: 0 0 3px; font-size: 13px; font-weight: 600; color: var(--tlum); }
 
-.vk .ks-uvod { position: relative; min-height: 116px; margin-top: -8px; padding-right: 190px; }
-.vk .ks-trida { font-weight: 600; font-size: 14px; color: var(--me); padding-top: 4px; }
+.vk .ks-uvod { position: relative; min-height: 108px; padding-right: 186px; }
+.vk .ks-trida { font-weight: 600; font-size: 14px; color: var(--me); }
 .vk .ks-trida span { display: block; color: var(--text); font-weight: 400; font-size: 13px; }
 .vk .ks-popis { margin-top: 3px !important; }
 .vk .otocka { position: relative; aspect-ratio: 1.6; touch-action: pan-y; cursor: grab; user-select: none; }
@@ -29,7 +29,7 @@
 .vk .otocka .obraz-lode { display: block; width: 100%; height: 100%; pointer-events: none; }
 .vk .otocka .schovany { visibility: hidden; }
 .vk .otocka span { position: absolute; inset: 0; background-size: 600% 400%; pointer-events: none; }
-.vk .ks-uvod .otocka { position: absolute; right: -12px; top: -14px; width: 208px; }
+.vk .ks-uvod .otocka { position: absolute; right: -10px; top: -8px; width: 194px; }
 
 .vk .ks-stavy { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .vk .ks-stavy b { font-weight: 800; font-size: 15px; }
@@ -64,6 +64,7 @@
 .vk .pr-radek { display: grid; grid-template-columns: var(--jm) minmax(0, 1fr) var(--cis); align-items: center; height: 19px; }
 .vk .pr-jm { display: flex; align-items: center; gap: 5px; min-width: 0; white-space: nowrap; padding-right: 6px; }
 .vk .pr-jm em { overflow: hidden; text-overflow: ellipsis; }
+.vk .pr-jm .iko { width: 15px; height: 15px; }
 .vk .pr-jm small { color: var(--tlum); font-size: 11px; margin-left: auto; }
 .vk .pr-dr { height: 100%; display: flex; align-items: center; background: repeating-linear-gradient(90deg, #2a3a5a 0 1px, transparent 1px calc(100% / 7)); }
 .vk .pr-dr u { display: block; height: 9px; background: var(--barva); }
@@ -97,6 +98,7 @@
 .vk .patra .leti th { border-color: var(--zlato); color: var(--zlato); }
 .vk .patra .lep { color: #7ff0a8; }
 .vk .patra .hor { color: var(--jejich); }
+.vk .ks-jinde { color: var(--tlum); padding: 4px 0 0 8px; }
 .vk .ks-formace { display: flex; align-items: center; gap: 6px; padding: 5px 0 0 8px; }
 .vk .ks-formace .iko { width: 16px; height: 16px; color: var(--me); }
 
@@ -109,7 +111,7 @@
 .vk .ks-vic { align-self: flex-start; }
 
 /* neurčený kontakt */
-.vk .ks-uvod .ozvena { position: absolute; right: 26px; top: -18px; width: 124px; height: 124px; }
+.vk .ks-uvod .ozvena { position: absolute; right: 34px; top: 0; width: 104px; height: 104px; }
 .vk .ozvena circle { fill: none; stroke: #5d3a36; stroke-width: 1; }
 .vk .ozvena ellipse { fill: var(--jejich); opacity: .8; }
 .vk .ks-muze { display: flex; flex-wrap: wrap; gap: 4px 14px; }
@@ -120,8 +122,8 @@
   .vk .ks, .vk .ks.vpravo { left: 0; right: 0; width: auto; top: auto; bottom: 0; max-height: 58%; border-width: 3px 0 0; clip-path: none; box-shadow: 0 -10px 30px rgba(0, 0, 0, .6); }
   .vk .ks.nahore { top: 44px; bottom: auto; border-width: 0 0 3px; border-bottom-color: var(--me); box-shadow: 0 10px 30px rgba(0, 0, 0, .6); }
   .vk .ks-telo { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
-  .vk .ks-uvod { min-height: 96px; }
-  .vk .ks-uvod .otocka { width: 190px; }
+  .vk .ks-uvod { min-height: 100px; }
+  .vk .ks-uvod .otocka { width: 184px; }
 }
 /* telefon na šířku: celá výška vedle bojiště */
 @media (max-height: 500px) {

@@ -11,6 +11,7 @@ import { uTelesa, zrychleni } from './pohyb'
 import type { Kontakt, PoleMinSystemu, RozkazPlavby, StavSystemu, Teleso, Uskupeni } from './typy'
 import { delka, krat, minus, odUsecky, plus, skal, smer, vzdal } from './vektor'
 import type { Mysl, Poslani } from './vnitrek'
+import { komentarStabu } from './vypravy'
 
 // ---------------------------------------------------------------- povahy
 export type PovahaPlavby = 'krahe' | 'ragna' | 'rada' | 'rook'
@@ -435,20 +436,16 @@ export function rozbor(stav: StavSystemu, strana: Strana, id?: string): RozborKo
   return o('mirik', podle[0].t.id, podle[0].d / w)
 }
 const JEJICH = new Set(['krahe', 'ragna', 'tove', 'moll', 'halm', 'dorn'])
-const hodiny = (n: number) => (n === 1 ? 'hodinu' : n < 5 ? `${n} hodiny` : `${n} hodin`)
-/** Jednou za čas věta štábu, proč si myslíme, že letí tam, kam letí. Soupeřův velitel mluví z kontaktů soupeře, ostatní z našich. */
+/** Kdo co řekne o kontaktu, který je pro jeho stranu nejdůležitější. Velitelé Prstence mluví z kontaktů soupeře, ostatní z našich. Slova dodává vypravy.ts. */
+export function komentarOd(stav: StavSystemu, kdo: string): { kdo: string; text: string } | null {
+  const r = rozbor(stav, JEJICH.has(kdo) ? 'souper' : 'hrac')
+  return r && komentarStabu({ duvod: r.duvod, cil: r.cil, cil2: r.cil2, hodin: r.hodin, stari: r.stari, seed: smichej(stav.seed, stav.hodina) }, kdo)
+}
+/** Zhruba jednou za tři hodiny věta od `kdo`; jindy, nebo když k tomu nemá co říct, null. */
 export function komentar(stav: StavSystemu, kdo: string): string | null {
   let h = 7
   for (const c of kdo) h = (h * 31 + c.charCodeAt(0)) | 0
   if (smichej(stav.seed + stav.hodina, h) % 3) return null
-  const r = rozbor(stav, JEJICH.has(kdo) ? 'souper' : 'hrac')
-  if (!r) return null
-  switch (r.duvod) {
-    case 'mirik': return r.cil && `Dráha míří na ${r.cil}. Doletí tam asi za ${hodiny(r.hodin)}.`
-    case 'zavira': return r.cil && `${r.cil}: někdo u něj stojí a čeká.`
-    case 'stiha': return `Letí po nás. Dožene nás asi za ${hodiny(r.hodin)}.`
-    case 'mizi': return r.cil ? `Ztratili jsme je před ${r.stari < 2 ? 'hodinou' : `${r.stari} hodinami`}. Naposled mířili na ${r.cil}.` : 'Vypnuli motory, nebo se schovali. Nevíme.'
-    case 'ceka': return 'Stojí a šetří palivo. Na někoho čekají.'
-    case 'pochyby': return r.cil && r.cil2 && `Dráha sedí na ${r.cil} i na ${r.cil2}. Ještě se nerozhodli, nebo to hrají.`
-  }
+  const x = komentarOd(stav, kdo)
+  return x?.kdo === kdo ? x.text : null
 }

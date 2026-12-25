@@ -62,7 +62,7 @@ export const VYZBROJ: Record<Trida, DataVyzbroje[]> = {
   ],
   krizniky: [
     { id: 'paprskova', jmeno: 'Paprsková', popis: 'Kosí lehké a střední lodě. Na pancíř nestačí.', zbrane: [{ zbran: 'paprsek', sila: 1, dosah: 1 }] },
-    { id: 'delova', jmeno: 'Dělová', popis: 'Těžká děla dostřelí daleko a prorážejí pancíř. Pálí jen dopředu a po rychlých cílech je bezradná.', zbrane: [{ zbran: 'tezke', sila: 0.85, dosah: 1.22 }, { zbran: 'paprsek', sila: 0.2, dosah: 0.7 }] },
+    { id: 'delova', jmeno: 'Dělová', popis: 'Těžká děla dostřelí daleko a prorážejí pancíř. Pálí jen dopředu a po rychlých cílech je bezradná.', zbrane: [{ zbran: 'tezke', sila: 0.8, dosah: 1.22 }, { zbran: 'paprsek', sila: 0.2, dosah: 0.7 }] },
     { id: 'smisena', jmeno: 'Smíšená', popis: 'Paprsky a tři salvy torpéd. Něco na každého, nic naplno.', zbrane: [{ zbran: 'paprsek', sila: 0.7, dosah: 0.95 }, { zbran: 'torpedo', sila: 0.6, dosah: 0.9, zasoba: 3 }] },
   ],
   bitevni: [
@@ -77,9 +77,9 @@ export const VYZBROJ: Record<Trida, DataVyzbroje[]> = {
  * blizko/nejmin = do jakého dílu dostřelu pálí naplno a kolik zbude na kraji.
  */
 export const PALBA: Record<Exclude<Zbran, 'miny'>, { interval: number; doba: number; uhel: number; blizko: number; nejmin: number }> = {
-  paprsek: { interval: 1.5, doba: 1.5, uhel: 270, blizko: 0.3, nejmin: 0.35 },
+  paprsek: { interval: 1.5, doba: 1.5, uhel: 270, blizko: 0.35, nejmin: 0.4 },
   tezke:   { interval: 4, doba: 4, uhel: 100, blizko: 0.6, nejmin: 0.7 },
-  torpedo: { interval: 99, doba: 9, uhel: 360, blizko: 1, nejmin: 1 },   // jedna salva za kolo
+  torpedo: { interval: 99, doba: 5.5, uhel: 360, blizko: 1, nejmin: 1 },   // jedna salva za kolo
   flak:    { interval: 1, doba: 1, uhel: 360, blizko: 0.5, nejmin: 0.5 },
   delo:    { interval: 1, doba: 1, uhel: 270, blizko: 0.4, nejmin: 0.5 },
 }
@@ -147,11 +147,11 @@ export const ROZPRASENI = 0.25
 
 /** zbraň → třída cíle. Tohle rozhoduje, kdo je proti komu silný. */
 export const UCINNOST_ZBRANI: Record<Zbran, Record<Trida, number>> = {
-  paprsek: { stihaci: 0.55, fregaty: 1.2, torpedovci: 1.3, krizniky: 1.0, bitevni: 0.6, transporty: 1.2 },
+  paprsek: { stihaci: 0.75, fregaty: 1.2, torpedovci: 1.35, krizniky: 1.1, bitevni: 0.65, transporty: 1.2 },
   tezke:   { stihaci: 0.1, fregaty: 0.7, torpedovci: 0.75, krizniky: 1.3, bitevni: 1.4, transporty: 1.0 },
-  torpedo: { stihaci: 0.1, fregaty: 0.6, torpedovci: 0.7, krizniky: 1.2, bitevni: 2.2, transporty: 1.6 },
-  flak:    { stihaci: 2.4, fregaty: 0.95, torpedovci: 1.3, krizniky: 0.5, bitevni: 0.2, transporty: 1.0 },
-  delo:    { stihaci: 1.0, fregaty: 0.6, torpedovci: 2.5, krizniky: 0.65, bitevni: 0.75, transporty: 1.6 },
+  torpedo: { stihaci: 0.1, fregaty: 0.55, torpedovci: 0.6, krizniky: 0.9, bitevni: 1.8, transporty: 1.6 },
+  flak:    { stihaci: 3.4, fregaty: 0.95, torpedovci: 1.3, krizniky: 0.5, bitevni: 0.2, transporty: 1.0 },
+  delo:    { stihaci: 1.0, fregaty: 0.45, torpedovci: 2.5, krizniky: 0.4, bitevni: 0.35, transporty: 1.6 },
   miny:    { stihaci: 0.5, fregaty: 1, torpedovci: 1, krizniky: 1, bitevni: 1, transporty: 1 },
 }
 /** útočník → cíl s výchozí výzbrojí; pro orientaci, boj počítá se zbraněmi */

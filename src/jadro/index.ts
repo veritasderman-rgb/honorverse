@@ -13,3 +13,4 @@ export {
 } from './vyzbroj'
 export { coVidi, kontakt, znama, vidiMiny, JMENA_VELIKOSTI, type Kontakt, type VelikostKontaktu, type VidenyStav } from './videni'
 export { doPasma, jdeRozestavit, prekryv, rozestav, stabRozestavi, type Rozestaveni } from './rozestaveni'
+export * from './sestavy'

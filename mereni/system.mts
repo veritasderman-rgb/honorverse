@@ -1,6 +1,6 @@
 /**
  * Tempo a vyvážení plavby: jednoduší hráči proletí každý systém mnohokrát, střety hraje skutečné jádro (štáb proti soupeři), nebo rychlý odhad.
- *   npx esbuild mereni/system.mts --bundle --platform=node --format=esm --outfile=/tmp/system.mjs && nice node /tmp/system.mjs [běhů=10] [systémy=vse|gen:pas,saturn] [--rychle] [--obtiznost=stredni] [--kdo=primy,lstivy] [--stopa]
+ *   npx esbuild mereni/system.mts --bundle --platform=node --format=esm --outfile=/tmp/system.mjs && nice node /tmp/system.mjs [běhů=10] [systémy=vse|gen:pas;saturn] [--rychle] [--obtiznost=stredni] [--kdo=primy,lstivy] [--stopa]
  */
 import { nahoda } from '../src/jadro/nahoda'
 import type { Obtiznost, Vec3 } from '../src/jadro/typy'
@@ -102,7 +102,7 @@ export function vyprava(v: (typeof VYPRAVY)[number], o: Volby): StavVypravy {
 
 if (process.argv[1]?.endsWith('system.mjs')) {
   const arg = process.argv.slice(2), poz = arg.filter((x) => !x.startsWith('--')), vol = (j: string, d: string) => arg.find((x) => x.startsWith(`--${j}=`))?.split('=')[1] ?? d
-  const N = Number(poz[0]) || 10, ktere = !poz[1] || poz[1] === 'vse' ? [...Object.keys(TYPY).map((t) => `gen:${t}`), ...Object.keys(RUCNI)] : poz[1].split(','), kdo = vol('kdo', Object.keys(BOTI).join(',')).split(',')
+  const N = Number(poz[0]) || 10, ktere = !poz[1] || poz[1] === 'vse' ? [...Object.keys(TYPY).map((t) => `gen:${t}`), ...Object.keys(RUCNI)] : poz[1].split(';'), kdo = vol('kdo', Object.keys(BOTI).join(',')).split(',')
   const obtiznost = vol('obtiznost', 'stredni') as Obtiznost, rychle = arg.includes('--rychle'), stopa = arg.includes('--stopa')
   const radka = (jmeno: string, v: Plavba[]) => {
     const p = (f: (x: Plavba) => number) => v.reduce((a, x) => a + f(x), 0) / v.length, d: Record<string, number> = {}
