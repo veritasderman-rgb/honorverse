@@ -1,0 +1,254 @@
+{
+ "salupa": {
+  "delka": 1,
+  "lod": [
+   "salupa-0.glb",
+   "salupa-1.glb",
+   "salupa-2.glb",
+   "salupa-3.glb"
+  ]
+ },
+ "vichr": {
+  "delka": 1,
+  "lod": [
+   "vichr-0.glb",
+   "vichr-1.glb",
+   "vichr-2.glb",
+   "vichr-3.glb"
+  ]
+ },
+ "sokol": {
+  "delka": 1,
+  "lod": [
+   "sokol-0.glb",
+   "sokol-1.glb",
+   "sokol-2.glb",
+   "sokol-3.glb"
+  ]
+ },
+ "praporec": {
+  "delka": 1,
+  "lod": [
+   "praporec-0.glb",
+   "praporec-1.glb",
+   "praporec-2.glb",
+   "praporec-3.glb"
+  ]
+ },
+ "vladar": {
+  "delka": 1,
+  "lod": [
+   "vladar-0.glb",
+   "vladar-1.glb",
+   "vladar-2.glb",
+   "vladar-3.glb"
+  ]
+ },
+ "korzar": {
+  "delka": 1,
+  "lod": [
+   "korzar-0.glb",
+   "korzar-1.glb",
+   "korzar-2.glb",
+   "korzar-3.glb"
+  ]
+ },
+ "cadiz": {
+  "delka": 1,
+  "lod": [
+   "cadiz-0.glb",
+   "cadiz-1.glb",
+   "cadiz-2.glb",
+   "cadiz-3.glb"
+  ]
+ },
+ "sevilla": {
+  "delka": 1,
+  "lod": [
+   "sevilla-0.glb",
+   "sevilla-1.glb",
+   "sevilla-2.glb",
+   "sevilla-3.glb"
+  ]
+ },
+ "burgos": {
+  "delka": 1,
+  "lod": [
+   "burgos-0.glb",
+   "burgos-1.glb",
+   "burgos-2.glb",
+   "burgos-3.glb"
+  ]
+ },
+ "aragon": {
+  "delka": 1,
+  "lod": [
+   "aragon-0.glb",
+   "aragon-1.glb",
+   "aragon-2.glb",
+   "aragon-3.glb"
+  ]
+ },
+ "asteroid-0": {
+  "delka": 1,
+  "lod": [
+   "asteroid-0-0.glb",
+   "asteroid-0-1.glb"
+  ]
+ },
+ "asteroid-1": {
+  "delka": 1,
+  "lod": [
+   "asteroid-1-0.glb",
+   "asteroid-1-1.glb"
+  ]
+ },
+ "asteroid-2": {
+  "delka": 1,
+  "lod": [
+   "asteroid-2-0.glb",
+   "asteroid-2-1.glb"
+  ]
+ },
+ "stanice": {
+  "delka": 1,
+  "lod": [
+   "stanice-0.glb",
+   "stanice-1.glb"
+  ],
+  "sekce": {
+   "jadro": {
+    "poloha": [
+     0,
+     0,
+     0
+    ],
+    "rozmer": [
+     0.141,
+     0.165,
+     0.141
+    ]
+   },
+   "zaklad": {
+    "poloha": [
+     0,
+     0.024,
+     0.001
+    ],
+    "rozmer": [
+     0.726,
+     0.856,
+     0.819
+    ]
+   },
+   "stit": {
+    "poloha": [
+     0,
+     0.282,
+     0
+    ],
+    "rozmer": [
+     0.53,
+     0.139,
+     0.462
+    ]
+   },
+   "dok-1": {
+    "poloha": [
+     0.402,
+     0.045,
+     0
+    ],
+    "rozmer": [
+     0.164,
+     0.281,
+     0.284
+    ]
+   },
+   "dok-2": {
+    "poloha": [
+     -0.402,
+     0.045,
+     0
+    ],
+    "rozmer": [
+     0.164,
+     0.281,
+     0.284
+    ]
+   },
+   "baterie-1": {
+    "poloha": [
+     0.294,
+     0.001,
+     0.294
+    ],
+    "rozmer": [
+     0.151,
+     0.144,
+     0.151
+    ]
+   },
+   "baterie-2": {
+    "poloha": [
+     -0.294,
+     0.001,
+     0.294
+    ],
+    "rozmer": [
+     0.151,
+     0.144,
+     0.151
+    ]
+   },
+   "baterie-3": {
+    "poloha": [
+     -0.294,
+     0.001,
+     -0.294
+    ],
+    "rozmer": [
+     0.151,
+     0.144,
+     0.151
+    ]
+   },
+   "baterie-4": {
+    "poloha": [
+     0.294,
+     0.001,
+     -0.294
+    ],
+    "rozmer": [
+     0.151,
+     0.144,
+     0.151
+    ]
+   },
+   "reaktor-1": {
+    "poloha": [
+     0,
+     -0.181,
+     0.243
+    ],
+    "rozmer": [
+     0.296,
+     0.238,
+     0.158
+    ]
+   },
+   "reaktor-2": {
+    "poloha": [
+     0,
+     -0.181,
+     -0.243
+    ],
+    "rozmer": [
+     0.296,
+     0.237,
+     0.158
+    ]
+   }
+  }
+ }
+}

@@ -1,0 +1,18 @@
+MODELY (public/modely)
+
+Lodě (salupa, vichr, sokol, praporec, vladar, korzar, cadiz, sevilla, burgos, aragon) a stanice:
+  vlastní práce projektu, postavené skripty tools/lode.mjs a tools/stanice.mjs.
+
+Asteroidy (asteroid-0 až 2), zjednodušené skeny z Poly Haven, licence CC0 1.0:
+  asteroid-0  Moon Rock 05            https://polyhaven.com/a/moon_rock_05
+  asteroid-1  Moon Rock 03            https://polyhaven.com/a/moon_rock_03
+  asteroid-2  Moon Rock 06            https://polyhaven.com/a/moon_rock_06
+  Autoři: Greg Zaal, Rico Cilliers, Jenelle van Heerden
+
+POVRCHY (public/povrch), upravené textury, licence CC0 1.0:
+  panel-a.jpg             MetalPlates008, ambientCG (Lennart Demes)  https://ambientcg.com/a/MetalPlates008
+  panel-b.jpg             MetalPlates002, ambientCG (Lennart Demes)  https://ambientcg.com/a/MetalPlates002
+  kamen.jpg, kamen-n.jpg  Rock Boulder Dry a Moon 01, Poly Haven     https://polyhaven.com/a/rock_boulder_dry  https://polyhaven.com/a/moon_01
+  Autoři (Poly Haven): Dimitrios Savva, Rico Cilliers, Greg Zaal, Jenelle van Heerden, Dario Barresi
+
+CC0 nevyžaduje uvedení autora, uvádíme je rádi. Text licence: https://creativecommons.org/publicdomain/zero/1.0/

@@ -1,0 +1,322 @@
+/* Velitelský stůl: skoro černá modř, zlatá jen pro rozhodnutí, modrá naše, oranžovočervená jejich. */
+@font-face { font-family: 'VA Fira'; src: url('/pismo/fira-400.woff') format('woff'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'VA Fira'; src: url('/pismo/fira-600.woff') format('woff'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'VA Fira'; src: url('/pismo/fira-800.woff') format('woff'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'VA Anton'; src: url('/pismo/anton.woff') format('woff'); font-display: swap; }
+
+.vk {
+  --noc: #060a13; --stul: #0c1322; --deska: #131d31; --hrana: #2a3a5a;
+  --text: #e8eef8; --tlum: #a3b2cc; --zlato: #ecba4f; --nasi: #6cb4ff; --jejich: #ff7a55;
+  --sklo: rgba(8, 13, 24, .93);
+  position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 10;
+  font: 400 14px/1.35 'VA Fira', system-ui, sans-serif; font-variant-numeric: tabular-nums lining-nums;
+  color: var(--text); -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+}
+.vk *, .vk *::before, .vk *::after { box-sizing: border-box; }
+.vk h1, .vk h2, .vk p, .vk ul, .vk ol, .vk figure { margin: 0; }
+.vk em { font-style: normal; }
+.vk .nasi { color: var(--nasi); }
+.vk .jejich { color: var(--jejich); }
+.vk .iko { width: 20px; height: 20px; flex: none; }
+
+/* tlačítka */
+.vk button {
+  pointer-events: auto; font: inherit; color: inherit; cursor: pointer; margin: 0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-width: 40px; min-height: 40px; padding: 0 12px;
+  background: var(--deska); border: 1px solid var(--hrana); border-radius: 4px; touch-action: manipulation;
+}
+.vk button:hover { border-color: #4a618f; }
+.vk button:focus-visible, .vk input:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.vk .okno:focus { outline: none; }
+.vk button[aria-pressed='true'] { border-color: var(--zlato); color: var(--zlato); box-shadow: inset 0 0 0 1px var(--zlato); }
+.vk button[aria-disabled='true'] { opacity: .4; cursor: default; }
+.vk button.zlate { background: var(--zlato); border-color: var(--zlato); color: #1b1204; font-weight: 800; }
+.vk button.zlate:hover { background: #f6cc6d; }
+.vk button.velke { min-height: 48px; font-size: 18px; }
+
+/* horní proužek */
+.vk .pruh {
+  pointer-events: auto; position: absolute; top: 0; left: 0; right: 0; height: 44px;
+  display: flex; align-items: center; gap: 16px; padding: 0 2px 0 12px;
+  background: var(--sklo); border-bottom: 1px solid var(--hrana); white-space: nowrap;
+}
+.vk .pruh .kolo b { font-weight: 800; font-size: 17px; }
+.vk .pomer { flex: 1; max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 8px; align-self: stretch; }
+.vk .pomer b { font-weight: 800; font-size: 16px; min-width: 4ch; }
+.vk .pomer b.nasi { text-align: right; }
+.vk .pomer .drazka { flex: 1; height: 8px; background: var(--jejich); overflow: hidden; }
+.vk .pomer i { display: block; height: 100%; background: var(--nasi); border-right: 2px solid var(--noc); transition: width .3s linear; }
+.vk .veleni i { font-style: normal; color: #52658c; font-size: 16px; margin-right: 2px; }
+.vk .veleni i.plny { color: var(--zlato); }
+.vk .stanice { display: flex; gap: 6px; color: var(--tlum); }
+.vk .stanice.nasi { color: var(--nasi); }
+.vk .stanice.jejich { color: var(--jejich); }
+.vk .stanice i { font-style: normal; }
+.vk .pruh .ikonove { border: 0; background: none; }
+
+/* spodní lišta */
+.vk .lista {
+  pointer-events: auto; position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  background: var(--sklo); border-top: 1px solid var(--hrana);
+}
+.vk .lista.planovani { display: grid; grid-template-columns: minmax(0, 1fr) 196px; grid-template-areas: 'rozkazy rozkazy' 'karty akce'; column-gap: 10px; }
+.vk .lista.prehravani { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.vk .prehravani .karty { grid-area: auto; }
+
+/* karty svazů: žetony na stole */
+.vk .karty { grid-area: karty; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.vk .karty > :first-child { margin-left: auto; }
+.vk .karty > :last-child { margin-right: auto; }
+.vk button.karta {
+  flex: 1 0 104px; max-width: 156px; height: 96px; min-width: 0; padding: 5px 7px 4px;
+  flex-direction: column; align-items: stretch; justify-content: space-between; gap: 2px; text-align: left;
+  border-radius: 0; border-top: 3px solid var(--nasi);
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 0 100%);
+  container-type: inline-size;
+}
+.vk button.karta[aria-pressed='true'] { color: var(--text); background: #1d3357; border-color: var(--nasi); box-shadow: inset 0 0 0 2px var(--nasi); }
+.vk button.karta.najeta { border-color: var(--nasi); }
+.vk button.karta:focus-visible { outline-offset: -4px; }
+.vk button.karta.mimo { border-top-color: var(--hrana); color: var(--tlum); }
+.vk .k-hlava { display: flex; align-items: center; gap: 4px; min-width: 0; line-height: 16px; }
+.vk .k-hlava .iko { width: 15px; height: 15px; color: var(--nasi); }
+.vk .k-hlava b { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.vk .k-hlava .vlajka { width: 12px; height: 12px; color: var(--text); }
+.vk .k-pocet { display: flex; align-items: baseline; justify-content: space-between; line-height: 22px; white-space: nowrap; }
+.vk .k-pocet strong { font-size: 22px; font-weight: 800; }
+.vk .k-odhad { display: flex; gap: 5px; font-size: 12px; font-weight: 600; }
+.vk .k-trup, .vk .k-moralka { display: block; position: relative; height: 6px; background: #243250; overflow: hidden; flex: none; }
+.vk .k-trup i, .vk .k-moralka i { display: block; height: 100%; background: var(--nasi); }
+.vk .k-trup u { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--jejich) 0 2px, #4a1c12 2px 4px); }
+.vk .k-moralka { height: 2px; }
+.vk .k-moralka i { background: #b9c6dd; }
+.vk .k-moralka.nizka i { background: var(--jejich); }
+.vk .k-pata { display: flex; align-items: center; gap: 4px; height: 16px; font-size: 11px; white-space: nowrap; overflow: hidden; color: var(--tlum); }
+.vk .k-pata .iko { width: 13px; height: 13px; }
+.vk .k-hl { display: flex; color: var(--text); }
+.vk .k-rozkaz { display: flex; gap: 2px; }
+.vk .k-rozkaz.zadany { color: var(--zlato); }
+.vk .k-pata .varovani { color: var(--jejich); overflow: hidden; text-overflow: ellipsis; }
+/* v úzké kartě má varování přednost před ikonami rozkazu */
+@container (max-width: 140px) { .vk .k-pata.ma-varovani .k-rozkaz { display: none; } }
+
+/* rozkazy vybraného svazu */
+.vk .rozkazy { grid-area: rozkazy; position: relative; margin-bottom: 6px; min-width: 0; }
+.vk .veta { min-height: 20px; line-height: 20px; margin-bottom: 4px; text-align: center; text-wrap: balance; }
+.vk .veta .pozor { color: var(--jejich); }
+.vk .rady { display: flex; justify-content: center; gap: 6px 12px; flex-wrap: wrap; }
+.vk .skupina { display: flex; gap: 2px; }
+.vk button.prik { flex-direction: column; gap: 1px; width: 54px; min-height: 48px; padding: 2px 1px; white-space: nowrap; }
+.vk .prik small { font-size: 11px; line-height: 12px; color: var(--tlum); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.vk .prik[aria-pressed='true'] small, .vk .prik.zadany small, .vk .prik.zadany { color: var(--zlato); }
+.vk .hladiny .prik { width: 48px; }
+.vk button.prik.cil { width: 92px; }
+.vk .prik.zasah small { color: var(--zlato); letter-spacing: 1px; }
+.vk .prik .jm { display: none; }
+.vk button.zasah-sbaleny { display: none; }
+.vk .zlom { display: none; }
+.vk .kosoctverec { font-size: 17px; line-height: 20px; color: var(--zlato); }
+.vk .nabidka {
+  pointer-events: auto; position: absolute; bottom: calc(100% + 10px); left: 50%; translate: -50% 0;
+  width: max-content; max-width: 100%; max-height: min(260px, 40vh); overflow-y: auto;
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 8px;
+  background: var(--stul); border: 1px solid var(--hrana); border-radius: 6px; z-index: 2;
+}
+.vk .nabidka > span { width: 100%; text-align: center; color: var(--tlum); }
+.vk .zasahy-nabidka .prik.zasah { width: 124px; min-height: 60px; }
+.vk .zasahy-nabidka .jm { display: block; font-size: 11px; white-space: normal; line-height: 12px; }
+
+/* provést */
+.vk .akce { grid-area: akce; display: grid; grid-template-columns: 1fr 44px; grid-template-rows: 1fr 40px; gap: 4px; height: 96px; align-self: end; }
+.vk .akce .provest { grid-column: 1 / -1; font-size: 19px; }
+.vk .akce .tl { padding: 0 6px; white-space: nowrap; }
+.vk .akce .vratit span { display: none; }
+
+/* přehrávání */
+.vk .prehravac { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.vk .cas { display: flex; align-items: center; gap: 8px; flex: 1 1 200px; max-width: 520px; }
+.vk .cas .drazka { flex: 1; position: relative; height: 6px; background: #243250; }
+.vk .cas i { display: block; height: 100%; background: var(--text); }
+.vk .cas u { position: absolute; top: -3px; width: 2px; height: 12px; background: var(--tlum); }
+.vk .cas b { min-width: 3.5ch; text-align: right; }
+.vk .ovladace { display: flex; gap: 4px; }
+
+.vk .hlasky { position: absolute; top: 52px; left: 8px; right: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.vk .hlaska {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; max-width: 100%;
+  padding: 6px 14px; background: var(--sklo); border-bottom: 2px solid var(--tlum); font-size: 15px; text-align: center; animation: vk-vyskoc .18s ease-out;
+}
+.vk .hlaska.nasi { border-color: var(--nasi); }
+.vk .hlaska.jejich { border-color: var(--jejich); }
+.vk .hlaska .iko { width: 16px; height: 16px; }
+.vk .hlaska.nasi .iko { color: var(--nasi); }
+.vk .hlaska.jejich .iko { color: var(--jejich); }
+@keyframes vk-vyskoc { from { opacity: 0; transform: translateY(-6px); } }
+
+/* shrnutí kola */
+.vk .lista.shrnuti {
+  left: 50%; right: auto; translate: -50% 0; bottom: 12px; width: min(560px, calc(100% - 16px));
+  padding: 14px 16px; border: 1px solid var(--hrana); border-radius: 6px; max-height: calc(100% - 64px); overflow-y: auto;
+}
+.vk .shrnuti h2 { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+.vk .shrnuti ul { list-style: none; padding: 0; margin-bottom: 12px; }
+.vk .shrnuti li { border-left: 3px solid transparent; padding: 2px 0 2px 8px; }
+.vk .shrnuti li.nasi { border-color: var(--nasi); color: var(--text); }
+.vk .shrnuti li.jejich { border-color: var(--jejich); color: var(--text); }
+.vk .dvojice { display: flex; gap: 6px; }
+.vk .dvojice > button { flex: 1 1 0; }
+.vk .dvojice > button.zlate { flex-grow: 1.6; }
+
+/* okna */
+.vk .zaves { pointer-events: auto; position: absolute; inset: 0; z-index: 5; display: flex; padding: 12px; background: rgba(3, 6, 12, .62); overflow-y: auto; }
+.vk .okno {
+  margin: auto; width: min(480px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 16px;
+  background: var(--stul); border: 1px solid var(--hrana); border-radius: 6px;
+}
+.vk .okno-hlava { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.vk .okno h2 { font-size: 18px; font-weight: 800; }
+.vk .kroky { padding-left: 20px; }
+.vk .kroky li { padding: 2px 0; }
+.vk .sloty { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.vk button.slot { flex-direction: column; gap: 2px; padding: 8px 4px; }
+.vk .slot .iko { width: 26px; height: 26px; color: var(--nasi); }
+.vk .slot b { font-weight: 600; font-size: 13px; }
+.vk .slot small { color: var(--tlum); }
+.vk .zvuk { display: flex; flex-direction: column; gap: 6px; }
+.vk .posuv { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.vk .posuv span { width: 56px; }
+.vk .posuv input { pointer-events: auto; flex: 1; height: 40px; accent-color: var(--zlato); }
+.vk .volby { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+.vk .volby.ctyri button { padding: 0 4px; }
+
+/* konec bitvy */
+.vk .konec .okno { width: min(520px, 100%); }
+.vk .okno h2.vysledek { font: 400 48px/1 'VA Anton', 'VA Fira', sans-serif; text-transform: uppercase; letter-spacing: .035em; }
+.vk .vysledek.vyhra { color: var(--nasi); }
+.vk .vysledek.prohra { color: var(--jejich); }
+.vk .ztraty { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.vk .ztraty b { display: block; font-size: 30px; line-height: 1.1; font-weight: 800; }
+.vk .ztraty span { color: var(--tlum); }
+.vk .nej .iko { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; color: var(--nasi); }
+.vk .popisek { color: var(--tlum); }
+.vk .graf svg { display: block; width: 100%; height: auto; }
+.vk .graf path { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.vk .graf path.hrac { stroke: var(--nasi); }
+.vk .graf path.souper { stroke: var(--jejich); }
+.vk .graf circle.hrac { fill: var(--nasi); }
+.vk .graf circle.souper { fill: var(--jejich); }
+.vk .graf .osa { stroke: var(--hrana); stroke-width: 1; }
+.vk .graf figcaption { font-size: 12px; color: var(--tlum); text-align: center; }
+
+/* menu */
+.vk .menu {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 20px;
+  padding: 16px clamp(16px, 5vw, 80px);
+  background: linear-gradient(90deg, rgba(6, 10, 19, .85), rgba(6, 10, 19, .45) 34%, transparent 56%);
+}
+.vk .nazev { font: 400 clamp(46px, 6.2vw, 92px)/1 'VA Anton', 'VA Fira', sans-serif; text-transform: uppercase; letter-spacing: .035em; text-shadow: 0 2px 24px #000; }
+.vk .deska { pointer-events: auto; width: min(420px, 100%); display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--sklo); border: 1px solid var(--hrana); border-radius: 6px; }
+.vk .volby.velikosti { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+.vk .volba { flex-direction: column; gap: 0; }
+.vk .velikosti .volba { min-height: 52px; }
+.vk .volba b { font-weight: 800; }
+.vk .volba small { color: var(--tlum); font-size: 12px; }
+.vk .siroke { justify-content: space-between; }
+.vk .ikonky { display: flex; gap: 2px; color: var(--nasi); }
+.vk .ikonky .iko { width: 17px; height: 17px; }
+
+.vk .nahravani { position: absolute; left: 50%; bottom: 18%; translate: -50% 0; width: min(360px, 80%); display: flex; flex-direction: column; align-items: center; gap: 8px; text-shadow: 0 1px 6px #000; }
+.vk .nahravani .drazka { width: 100%; height: 6px; background: #243250; }
+.vk .nahravani i { display: block; height: 100%; background: var(--zlato); }
+
+/* bublina a průvodce */
+.vk .bublina {
+  position: absolute; left: 0; top: 0; visibility: hidden; z-index: 8; width: max-content; max-width: min(280px, calc(100% - 16px));
+  padding: 7px 10px; background: #e8eef8; color: #0b1220; border-radius: 4px; font-size: 13px;
+}
+.vk .zvyrazneni { position: absolute; border: 2px solid var(--zlato); border-radius: 6px; z-index: 3; animation: vk-tep 1.4s ease-in-out infinite alternate; }
+@keyframes vk-tep { to { box-shadow: 0 0 14px 3px rgba(236, 186, 79, .55); } }
+.vk .pruvodce {
+  pointer-events: auto; position: absolute; z-index: 4; width: min(320px, calc(100% - 16px)); padding: 10px 12px;
+  background: var(--stul); border: 1px solid var(--zlato); border-radius: 6px;
+}
+.vk .pruvodce p { font-size: 15px; margin-bottom: 8px; }
+.vk .pruvodce div { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.vk .pruvodce span { margin-right: auto; color: var(--tlum); }
+
+/* užší okno: zásahy do jednoho tlačítka */
+@media (max-width: 899px) {
+  .vk .skupina.zasahy { display: none; }
+  .vk button.zasah-sbaleny { display: inline-flex; }
+  .vk .rady { column-gap: 8px; }
+}
+@media (max-width: 759px) {
+  .vk .pruh { gap: 8px; padding-left: 8px; }
+  .vk .stanice > span { display: none; }
+  .vk .rady { gap: 3px 2px; }
+  .vk .zlom { display: block; flex-basis: 100%; height: 0; margin-top: -4px; }
+  .vk .skupina { display: contents; }
+  .vk .skupina.zasahy { display: none; }
+  .vk .rady button.prik { flex: 1 1 0; width: auto; min-width: 40px; min-height: 40px; }
+  .vk .hladiny .prik:first-child { margin-left: 8px; }
+  .vk .rady button.prik.cil { flex-grow: 1.7; }
+}
+@media (max-width: 599px) {
+  .vk .kolo { font-size: 13px; }
+  .vk .pomer b { min-width: 3ch; font-size: 14px; }
+  .vk .pomer { gap: 5px; }
+  .vk .veleni i { font-size: 13px; margin: 0; }
+  .vk .lista { padding-top: 5px; padding-bottom: max(5px, env(safe-area-inset-bottom)); }
+  .vk .lista.planovani { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'rozkazy' 'karty' 'akce'; row-gap: 4px; }
+  .vk .rozkazy { margin-bottom: 0; }
+  .vk .veta { font-size: 12.5px; line-height: 14px; min-height: 28px; margin-bottom: 2px; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; column-gap: 4px; }
+  .vk button.karta { flex: 0 0 104px; height: 66px; padding: 2px 6px 1px; gap: 0; }
+  .vk .k-pocet { line-height: 18px; }
+  .vk .k-pocet strong { font-size: 18px; }
+  .vk .k-trup { height: 5px; }
+  .vk .k-pata { height: 14px; }
+  .vk .akce { grid-template-columns: 44px minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: 40px; height: 40px; }
+  .vk .akce .provest { grid-column: 3; grid-row: 1; font-size: 17px; white-space: nowrap; }
+  .vk .akce .poradit { grid-column: 2; grid-row: 1; }
+  .vk .akce .vratit { grid-column: 1; grid-row: 1; }
+  .vk .prehravac { gap: 4px; }
+  .vk .cas { flex-basis: 100%; }
+  .vk .hlaska { font-size: 13px; padding: 5px 10px; }
+  .vk .menu { justify-content: space-between; align-items: center; padding: max(20px, env(safe-area-inset-top)) 10px 10px; background: linear-gradient(rgba(6, 10, 19, .7), transparent 22%); }
+  .vk .nazev { font-size: clamp(42px, 13.5vw, 60px); }
+  .vk .lista.shrnuti { bottom: 8px; }
+}
+/* nízká obrazovka (telefon na šířku) */
+@media (max-height: 500px) {
+  .vk .pruh { height: 40px; }
+  .vk .lista { padding-top: 4px; padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+  .vk .rozkazy { margin-bottom: 4px; }
+  .vk .veta { font-size: 13px; line-height: 17px; min-height: 17px; margin-bottom: 2px; }
+  .vk button.prik { min-height: 42px; }
+  .vk .prik small { font-size: 10px; line-height: 11px; }
+  .vk button.karta { height: 84px; padding-top: 3px; padding-bottom: 2px; gap: 0; }
+  .vk .akce { height: 84px; grid-template-rows: 1fr 40px; }
+  .vk .lista.prehravani { gap: 4px; }
+  .vk .hlasky { top: 46px; }
+  .vk .konec { padding: 6px; }
+  .vk .konec .okno { width: min(720px, 100%); display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; padding: 12px 16px; align-content: center; }
+  .vk .konec .okno > * { grid-column: 1; }
+  .vk .konec .okno > .graf { grid-column: 2; grid-row: 1 / span 5; align-self: center; }
+  .vk .okno h2.vysledek { font-size: 34px; }
+  .vk .ztraty b { font-size: 24px; }
+  .vk .konec .okno > .dvojice { grid-column: 1 / -1; }
+  .vk .menu { justify-content: center; gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+  .vk .nazev { font-size: 40px; }
+  .vk .deska { width: min(600px, 100%); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto; }
+  .vk .volby.velikosti { grid-column: 1; grid-row: 1 / span 3; grid-template-columns: 1fr; }
+  .vk .velikosti .volba { min-height: 40px; }
+  .vk .velikosti .volba { flex-direction: row; justify-content: space-between; gap: 8px; }
+  .vk .deska > .volby:not(.velikosti) { grid-column: 2; }
+  .vk .deska > .siroke, .vk .deska > .zlate, .vk .deska > .dvojice { grid-column: 2; }
+}
+@media (max-width: 599px) and (min-height: 501px) { .vk .deska { width: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .vk *, .vk *::before { animation: none !important; transition: none !important; }
+}

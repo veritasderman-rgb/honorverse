@@ -1,0 +1,26 @@
+MAPY PLANET A OBLOHA – PŮVOD A LICENCE
+Soubory jsou upravené (zmenšené, oříznuté, převedené, barevně srovnané) nástrojem tools/svet_mapy.py.
+
+1) Solar System Scope / INOVE – CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+   https://www.solarsystemscope.com/textures/ – podle stránky zdroje vychází z výškových a obrazových dat NASA.
+   zeme-den, zeme-noc, zeme-mraky, zeme-relief, mars, jupiter, saturn, saturn-prstence
+   a odstupňování jasu měst v zeme-evropa-noc (vše včetně verzí -m).
+   Úpravy: zmenšení, změna barev Marsu, sloučení normál a masky moře, převod prstenců do jednoho řádku.
+   Povinné uvedení autora: "Textures: Solar System Scope (INOVE), CC BY 4.0, based on NASA data".
+
+2) NASA EOSDIS GIBS (https://gibs.earthdata.nasa.gov) – data NASA, volně k použití, žádá se uvedení zdroje.
+   zeme-evropa-den     Blue Marble Next Generation (NASA Earth Observatory, R. Stöckli)
+   zeme-evropa-noc     Black Marble 2016, Suomi NPP / VIIRS (NASA Earth Observatory, J. Stevens, M. Román a tým)
+   zeme-evropa-mraky   NOAA-20 / VIIRS Corrected Reflectance, 18. 6. 2022 (odečtený bezmračný povrch)
+   "We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS),
+   part of NASA's Earth Science Data and Information System (ESDIS)."
+
+3) NASA PDS Geosciences Node – Mars Global Surveyor, MOLA MEGDR (D. E. Smith a kol.), dílo NASA, volně k použití.
+   mars-relief, mars-marineris (sklony spočítané z výšek)
+   https://pds-geosciences.wustl.edu/missions/mgs/megdr.html
+
+4) NASA/Goddard Space Flight Center Scientific Visualization Studio – Deep Star Maps 2020 (Ernie Wright), dílo NASA, volně k použití.
+   mlecna-draha, hvezdy.bin (polohy, barvy a jasy vyčtené z mapy hvězd Hipparcos/Tycho)
+   https://svs.gsfc.nasa.gov/4851 – data: ESA Hipparcos/Tycho, Gaia DR2: ESA/Gaia/DPAC
+
+NASA žádnou podporu této hry nevyjadřuje.
