@@ -46,7 +46,7 @@ const tanker: MisePribehu = {
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 270])
     const okraden = ma(s, 'rookOkraden'), pritel = ma(s, 'rookPritel')
-    const celkem = silaSoupere(s, nasi, 3.6, 1.13 * poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.12 : 1))
+    const celkem = silaSoupere(s, nasi, 3.6, 1.09 * poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.12 : 1))
     const n: Nepritel[] = [
       { id: 'zastava', jmeno: 'Zástava', trida: 'krizniky', dil: 0.24, kde: [30, 0, -130], vlajkova: true },
       { id: 'urok', jmeno: 'Úrok', trida: 'fregaty', dil: 0.16, kde: [-170, 0, -180] },
@@ -128,7 +128,7 @@ const mracna: MisePribehu = {
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 240], 0.8)
     const pritel = ma(s, 'rookPritel'), okraden = ma(s, 'rookOkraden')
-    const celkem = silaSoupere(s, nasi, 3.9, 1.15 * poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.15 : 1))
+    const celkem = silaSoupere(s, nasi, 3.9, 1.2 * poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.15 : 1))
     // Rookovy plachty: kdo je prodal, ví i to, jak pod nimi svítí
     const skryty = pritel ? {} : { prilet: 2 }
     return bitva(s, {

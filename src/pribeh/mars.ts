@@ -298,7 +298,7 @@ const vlajky: MisePribehu = {
   zadani(s, vybrane) {
     if (ma(s, 'jednani')) {
       const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 60], 0.8), svaz('dluh', 'Dluh', 'bitevni', 9, [0, 0, -70], { velitel: 'krahe', zkusenost: 3, moralka: 95 }), svaz('verni', 'Věrní', 'krizniky', 44, [-190, 0, -40], { zkusenost: 2 })]
-      const celkem = silaSoupere(s, nasi, 7.2, 1.27 * (ma(s, 'ragnaBita') ? 0.92 : 1))
+      const celkem = silaSoupere(s, nasi, 7.2, 1.33 * (ma(s, 'ragnaBita') ? 0.92 : 1))
       const nejvys = Math.ceil(pocet(nasi) * 0.4)
       return bitva(s, {
         id: 'vlajky', nazev: 'Dvě vlajky', misto: 'mars', maxKol: 7, zamer: 'lov', stanice: { rezim: 'zadna', drzi: null },
@@ -329,7 +329,7 @@ const vlajky: MisePribehu = {
     }
     // Mars se dívá, komu věřit; Dornovi lidé stojí s námi v každém případě
     const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 280], 1, 200), svaz('molo', 'Molo tři', 'krizniky', 46, [250, 0, 250], { zkusenost: 1 }), svaz('hlidka', 'Přístavní hlídka', 'fregaty', 52, [-250, 0, 260], { zkusenost: 0 })]
-    const celkem = silaSoupere(s, nasi, 7.4, 0.86 * (ma(s, 'hodinaPorusena') ? 0.92 : 1) * (ma(s, 'ragnaBita') ? 0.95 : 1))
+    const celkem = silaSoupere(s, nasi, 7.4, 0.88 * (ma(s, 'hodinaPorusena') ? 0.92 : 1) * (ma(s, 'ragnaBita') ? 0.95 : 1))
     const nejvys = Math.ceil(pocet(nasi) * 0.4)
     return bitva(s, {
       id: 'vlajky', nazev: 'Dvě vlajky', misto: 'mars', maxKol: 11, zamer: 'utok', stanice: { rezim: 'zadna', drzi: null },
