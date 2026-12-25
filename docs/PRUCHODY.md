@@ -80,3 +80,10 @@ Každý průchod: jiná část hry, hrané na RTX 5070 v Chromu (pokud není uve
 **Předáno**
 - Záměr na cíl, který utekl, zůstal na kartě, jako by platil.
 - V hustém středu se štítky křídel lepily přes lodě.
+
+## 9. Tažení, finále mise 12 Slunovrat, střední, celé štábem – konec Zavřené dveře
+**Funguje:** 656 lodí ve čtyřech kartách, karta Transporty, konec s Danielem u Majáku a celý epilog; protisvětlé podobizny Tove, Ragny a Daniela drží náladu.
+**Opraveno**
+- Nabídka v bitvě se otevírala uvnitř horní lišty a byl z ní vidět jen proužek.
+- Čtvrtý záběr k rozhovorům mířil od planety do černa: teď zespodu od zádi, planeta svítí před přídí.
+- Cíl „místo setkání“ se na mapě jmenoval Průchod.

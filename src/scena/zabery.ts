@@ -7,7 +7,8 @@ import type { Formace, Misto, StavBitvy, Strana, Svaz, Trida } from '../jadro/ty
 import type { Boj } from './boj/boj'
 import type { Flotila, SvazScena } from './lode/flotila'
 import type { Obloha } from './svet/obloha'
-import { MISTA_PLANET, smerSlunce, ZADANI } from './svet/planeta'
+import { zadaniNebe } from './svet/nebe'
+import { sestav, smerSlunceZ, ZADANI, type Zadani } from './svet/planeta'
 
 export type DruhZaberu = 'uvod' | 'rozhovor' | 'mapa' | 'vyhra' | 'prohra'
 /** o kolik výšky obrazu je střed záběru nad středem obrazovky */
@@ -22,6 +23,7 @@ const P = new T.Vector3(), L = new T.Vector3(), V = new T.Vector3()
 export class Zabery {
   druh: DruhZaberu = 'uvod'
   misto: Misto = 'zeme'
+  /** postavení planety a slunce; v generovaném systému podle jeho nebe */ private H: Zadani = ZADANI.zeme
   hloubka = 0; vzdalenost = 300; fov = 45
   private t = 0; private verze = 0; private D = new T.Vector3(); private S = new T.Vector3(); private hl: SvazScena | null = null; private L = 40; private odletu = 0; private strana = 1
   constructor(private fl: Flotila, private boj: Boj, private obloha: Obloha) {}
@@ -29,7 +31,7 @@ export class Zabery {
   /** Sestava pro záběr; stav bitvy jen napoví, kdo v ní je. */
   priprav(druh: DruhZaberu, misto: Misto, kvalita: number, z?: StavBitvy): StavBitvy {
     this.druh = druh; this.misto = misto; this.t = 0; this.odletu = 0; if (druh === 'rozhovor') this.verze++
-    const c0 = ZADANI[misto].c[0], k = [0.5, 0.8, 1][kvalita]
+    this.H = z?.nebe ? zadaniNebe(z.nebe) : ZADANI[misto]; const c0 = this.H.c[0], k = [0.5, 0.8, 1][kvalita]
     // kam flotila letí: šikmo kolem okraje planety, po výhře a prohře k němu
     this.D.copy(smer(c0 + { uvod: -34, rozhovor: -52, mapa: 60, vyhra: -8, prohra: -6 }[druh])); this.S.crossVectors(this.D, Y).normalize()
     const svazy: Svaz[] = []
@@ -58,7 +60,7 @@ export class Zabery {
       const w = vyhra ? 's' : 'h'
       s(w + '91', 'bitevni', 1, 34, 34, -2); s(w + '92', 'bitevni', 1, 120, -62, -20); s(w + '93', 'krizniky', vyhra ? 16 : 10, 150, 20, -26, 'rozptyl'); s(w + '94', 'fregaty', 14, 90, -40, 10, 'rozptyl')
     }
-    return { verze: 1, seed: 0, velikost: 'bitva', obtiznost: 'stredni', misto, kolo: 1, maxKol: 1, konec: null, veleni: { hrac: 0, souper: 0 }, stanice: { poloha: [0, 0, 0], drzi: null, obsazeni: 0, sekce: [], rezim: 'zadna' }, pole: [], svazy }
+    return { verze: 1, seed: 0, velikost: 'bitva', obtiznost: 'stredni', misto, kolo: 1, maxKol: 1, konec: null, veleni: { hrac: 0, souper: 0 }, stanice: { poloha: [0, 0, 0], drzi: null, obsazeni: 0, sekce: [], rezim: 'zadna' }, pole: [], svazy, ...(z?.nebe ? { nebe: z.nebe } : {}) }
   }
   /** Bod v osách letu flotily. */
   private bod(vpred: number, vpravo: number, nahoru: number, v: T.Vector3) { return v.set(0, nahoru, 0).addScaledVector(this.D, vpred).addScaledVector(this.S, vpravo) }
@@ -87,9 +89,9 @@ export class Zabery {
 
   snimek(kam: T.PerspectiveCamera, dt: number, cas: number) {
     this.t += dt
-    const t = this.t, H = ZADANI[this.misto], kraj = H.c[1] + H.uhel   // výška okraje planety nad vodorovnou rovinou
+    const t = this.t, H = this.H, kraj = H.c[1] + H.uhel   // výška okraje planety nad vodorovnou rovinou
     let fov = 45; this.hloubka = 0
-    const nad = this.slunceNad(); if (nad !== null) this.obloha.nastavSlunce(smerSlunce(this.misto, nad, (this.druh === 'vyhra' ? -19 : 17) * (ZADANI[this.misto].druh > 1 ? 1.8 : 1)))
+    const nad = this.slunceNad(); if (nad !== null) this.obloha.nastavSlunce(smerSlunceZ(H, nad, (this.druh === 'vyhra' ? -19 : 17) * (H.druh > 1 ? 1.8 : 1) * (Math.sign(H.c[0]) || 1)))
     switch (this.druh) {
       case 'uvod': {
         // podél řady bitevních lodí, na konci se otevře výhled na soupeře
@@ -101,13 +103,13 @@ export class Zabery {
         const l = this.L, u = dojezd(t, 26), k = this.strana, v = this.verze % 4; this.hloubka = 0.85; fov = 32
         if (v === 0) { this.bod(l * (0.62 - 0.42 * u), k * l * 1.35, l * 0.26, P); this.bod(l * (0.12 - 0.10 * u), 0, l * 0.05, L) }           // bok s okny
         else if (v === 1) { this.bod(-l * (1.45 - 0.22 * u), k * l * (0.72 - 0.16 * u), l * 0.42, P); this.bod(l * 0.35, -k * l * 0.06, l * 0.02, L) } // od motorů po palubě
-        else if (v === 2) { this.bod(l * (1.25 + 0.18 * u), -k * l * 0.78, -l * 0.24, P); this.bod(l * 0.02, k * l * 0.02, l * 0.10, L) }      // zpod přídě proti nebi
+        else if (v === 2) { this.bod(-l * (1.22 - 0.2 * u), -l * (0.8 - 0.1 * u), -l * 0.2, P); this.bod(l * 0.3, l * 0.05, l * 0.1, L) }      // zespodu od zádi, vpravo před přídí svítí planeta
         else { this.bod(-l * (0.30 - 0.12 * u), k * l * 0.30, l * 0.50, P); this.bod(l * 2.2, k * l * 0.05, l * 0.30, L); fov = 46; this.hloubka = 0.5 } // z paluby přes příď
         break
       }
       case 'mapa': {
         // celá planeta v dálce, pomalu ji obletíme; malý konvoj letí přes ni
-        const c = MISTA_PLANET[this.misto].stred, n = V.crossVectors(c, Y).normalize(), u = Math.sin(t * 0.03) * 4
+        const c = sestav(H).stred, n = V.crossVectors(c, Y).normalize(), u = Math.sin(t * 0.03) * 4
         P.set(0, 0, 0); L.copy(c).addScaledVector(n, -0.16 + u * 0.004).addScaledVector(Y, 0.02).multiplyScalar(1000); fov = 40
         for (const s of this.fl.svazy) s.poloha.copy(c).multiplyScalar(620).addScaledVector(n, -170 + t * 5).addScaledVector(Y, 30 + t * 0.8)
         break
