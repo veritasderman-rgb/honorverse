@@ -15,6 +15,7 @@ import * as V from '../../vyprava/pravidla'
 import type { Obt, StavVypravy, Uzel, VLod, Zapis } from '../../vyprava/typy'
 import { lzeVolba, rozhodnuti, zvol, type Dopad } from '../../vyprava/udalosti'
 import { track } from '../analytics'
+import { AudioManager } from '../audio'
 import { hrajBitvu } from '../bitva/obrazovka'
 import { ZvukBitvy } from '../bitva/zvuk'
 import type { Bojiste3D, VzhledMista } from '../bitva/scena'
@@ -159,6 +160,7 @@ class Vyprava {
   // ---------- panely ----------
 
   private prekresli(): void {
+    if (!this.s.konec) AudioManager.hudba(this.s.naskok <= 1 ? 'tension' : 'cruise')
     const s = this.s, u = V.uzel(s)
     const pole = (k: string, x: string, tip = '', zle = false): string => `<span class="${zle ? 'bad' : ''}" title="${esc(tip)}"><small>${t(`vy.${k}`)}</small><b>${x}</b></span>`
     this.el.querySelector('.vy-lista')!.innerHTML = `<button data-a="menu">${t('vy.doMenu')}</button><b class="vy-den">${tf('vy.den', { n: s.den })}</b><span class="vy-kde">${esc(u.jmeno)}<small>${t(`vy.m.${u.druh}`)}</small></span>`
@@ -318,7 +320,8 @@ class Vyprava {
   private konec(): void {
     const s = this.s, k = s.konec!, st = s.statistika, denik = s.denik.map(z => `${tf('vy.den', { n: z.den })}: ${textZapisu(z)}`).join('\n')
     smaz()
-    const el = this.okno(`<h2 class="${k.vyhra ? 'win' : 'lose'}">${t(`vy.konec.${k.jak}`)}</h2><div class="brief">${t(`vy.konecT.${k.jak}`)}</div><div class="dim">${tf('vy.stat', { d: s.den, b: st.bitev, v: st.vyher, l: s.lode.length, p: s.padli.length, z: st.zajato })}</div><h4>${t('vy.denik')}</h4><div class="vy-cely">${s.denik.map(z => `<p><small>${z.den}</small>${esc(textZapisu(z))}</p>`).join('')}</div><div class="pz-dole"><button id="vy-kop">${t('vy.kopie')}</button><button id="vy-znovu" class="pz-hlavni">${t('vy.nova')}</button><button id="vy-men">${t('vy.doMenu')}</button></div>`)
+    AudioManager.hudba(k.vyhra ? 'victory' : 'defeat')
+    const el = this.okno(`<img class="vy-konec" src="img/vyprava/konec-${k.jak}.jpg" alt=""><h2 class="${k.vyhra ? 'win' : 'lose'}">${t(`vy.konec.${k.jak}`)}</h2><div class="brief">${t(`vy.konecT.${k.jak}`)}</div><div class="dim">${tf('vy.stat', { d: s.den, b: st.bitev, v: st.vyher, l: s.lode.length, p: s.padli.length, z: st.zajato })}</div><h4>${t('vy.denik')}</h4><div class="vy-cely">${s.denik.map(z => `<p><small>${z.den}</small>${esc(textZapisu(z))}</p>`).join('')}</div><div class="pz-dole"><button id="vy-kop">${t('vy.kopie')}</button><button id="vy-znovu" class="pz-hlavni">${t('vy.nova')}</button><button id="vy-men">${t('vy.doMenu')}</button></div>`)
     this.v.ui.onTap(el.querySelector('#vy-kop'), () => { void navigator.clipboard?.writeText(denik).then(() => { el.querySelector('#vy-kop')!.textContent = t('vy.zkopirovano') }).catch(() => { /* schránka není */ }) })
     this.v.ui.onTap(el.querySelector('#vy-znovu'), () => { el.remove(); this.zavri(); ukazVypravu(this.v) })
     this.v.ui.onTap(el.querySelector('#vy-men'), () => { el.remove(); this.zavri(); this.v.zpet() })
@@ -326,6 +329,7 @@ class Vyprava {
   private zavri(): void {
     if (!this.s.konec) uloz(this.s)
     this.zavreno = true
+    AudioManager.hudba(null)
     cancelAnimationFrame(this.raf)
     for (const f of this.uklid) f()
     this.scena?.zlikviduj()

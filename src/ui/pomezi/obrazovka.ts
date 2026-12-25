@@ -20,6 +20,7 @@ import type { Bitva, Budova, Lod, Majitel, Modul, Obtiznost, Soustava, StavPomez
 import { udalostDle, zvol } from '../../pomezi/udalosti'
 import { cekaPovyseni, MISTA_MODULU, MODULY, osadModul, povys } from '../../pomezi/vyzbroj'
 import { track } from '../analytics'
+import { AudioManager } from '../audio'
 import { hrajBitvu } from '../bitva/obrazovka'
 import { jeTelefon, maGrafiku } from '../bojkamera/grafika'
 import { Kvalita, STUPNE } from '../bojkamera/kvalita'
@@ -134,6 +135,7 @@ class Obrazovka {
       + '<div class="pz-uzly"></div><div class="pz-lista"></div><div class="pz-poradi"></div><div class="pz-rada"></div><aside class="pz-panel"></aside>'
       + `<div class="pz-akce"></div>`
     document.body.append(this.el)
+    AudioManager.hudba('cruise')
     this.platno = this.el.querySelector('.pz-3d')!
     this.znacky = this.el.querySelector('.pz-znacky')!
     this.panel = this.el.querySelector('.pz-panel')!
@@ -804,6 +806,7 @@ class Obrazovka {
 
   private konec(): void {
     const s = this.s, k = s.konec!, st = s.statistika
+    AudioManager.hudba(k.vyhra ? 'victory' : 'defeat')
     const W = 520, H = 150, max = Math.max(1, ...s.historie.flatMap(h => Object.values(h) as number[]))
     const cara = (f: Strana): string => s.historie.map((h, i) => `${(i / Math.max(1, s.historie.length - 1) * W).toFixed(1)},${(H - (h[f] ?? 0) / max * (H - 8) - 4).toFixed(1)}`).join(' ')
     const poradi = [...s.frakce].sort((a, b) => body(s, b.strana) - body(s, a.strana))
@@ -819,6 +822,7 @@ class Obrazovka {
   }
 
   private zavri(): void {
+    AudioManager.hudba(null)
     if (!this.s.konec) uloz(this.s)
     this.zavreno = true
     cancelAnimationFrame(this.raf)

@@ -258,6 +258,18 @@ export class AudioManager {
     return a?.ctx?.state === 'running' ? { ctx: a.ctx, vystup: a.sfxGain, sum: a.noiseBuf } : null
   }
 
+  /** režimy mimo simulaci (tahová bitva, Výprava, Pomezí) si hudbu řídí samy; null = zpět do menu */
+  static rezim: MusicState | null = null
+  static hudba(st: MusicState | null): void {
+    AudioManager.rezim = st
+    const a = AudioManager.aktivni
+    if (!a) return
+    a.missionMusic = null
+    a.finalDone = false
+    a.calmSince = null
+    if (a.current !== (st ?? 'menu')) a.applyMusic(st ?? 'menu')
+  }
+
   /** po dobu záběru ustoupí hudba do pozadí; na uložené nastavení nesahá */
   static behemZaberu(on: boolean): void {
     const a = AudioManager.aktivni

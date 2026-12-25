@@ -22,6 +22,7 @@ import { dojed, ohnisko, posunPohled, promitni, type Platno, type Pohled } from 
 import { avatarHtml, esc, SHIP_IMAGES } from '../panels'
 import type { UiDeps } from '../posadka/rozhovor'
 import { casovani } from './casovani'
+import { AudioManager } from '../audio'
 import { filmovyZaber } from './film'
 import { rohy, ROZTEC, SMER_Y, svet } from './prostor'
 import type { Bojiste3D, HoloM, PoleM, Prehravka, SipkaM, VzhledMista } from './scena'
@@ -160,8 +161,10 @@ class Boj {
   private videne(): Tahy { return Object.fromEntries(Object.entries(this.s.plan).filter(([id]) => { const l = lodId(this.s, Number(id)); return l && vidimeZamer(this.s, l) })) }
 
   /** po každé změně rozkazu: přepočítat předpověď a překreslit všechno */
+  private predtim = AudioManager.rezim
   private srovnej(): void {
     this.varovano = false
+    if (!this.s.vysledek) this.podkresli()
     this.predpoved = this.s.vysledek ? { s: this.s, u: [] } : proved(this.s, { ...this.videne(), ...this.plan }, this.navic)
     const ohrozena = this.ohrozene().length > 0
     if (ohrozena && !this.poplach) this.zvuk.poplach()
@@ -799,7 +802,13 @@ class Boj {
   // ---------- konec a film ----------
 
   private okno: HTMLElement | null = null
+  /** hudba podle toho, jak je zle: přiblížení, bitva, vlastní loď na dně */
+  private podkresli(): void {
+    const s = this.s, moje = zive(s, 'my'), zle = moje.some(l => l.trup < l.trupMax * 0.35) || s.lode.some(l => l.strana === 'my' && (l.stav === 'znicena' || l.stav === 'zajata'))
+    AudioManager.hudba(zle ? 'critical' : s.salvy.length || s.kolo > 2 ? 'combat' : 'tension')
+  }
   private konec(): void {
+    AudioManager.hudba(this.s.vysledek!.vitez === 'my' ? 'victory' : 'defeat')
     const s = this.s, v = s.vysledek!, vyhra = v.vitez === 'my'
     this.zvuk.konec(vyhra)
     this.cil = { ...this.celek(), d: 520, yaw: this.ted.yaw + 0.8 }
@@ -820,6 +829,7 @@ class Boj {
   }
   private zavri(): void {
     this.zavreno = true
+    AudioManager.hudba(this.predtim)
     cancelAnimationFrame(this.raf)
     for (const f of this.uklid) f()
     this.scena?.zlikviduj()
