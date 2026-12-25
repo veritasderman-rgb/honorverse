@@ -35,10 +35,11 @@ export function ukazDenni(ui: UiDeps, start: (s: StartDenni) => void, zpet: () =
     `<h2>${t('mezimise.denni.titul')}</h2>`
     + `<div class="brief">${tf('mezimise.denni.uvod', { datum: dnes })}</div>`
     + `<div class="denni-lode"><div><h4>${t('mezimise.denni.tvoje')}</h4>${flotila(bitva.cfg.player)}</div>`
-    + `<div><h4>${t('mezimise.denni.nepritel')}</h4>${flotila(bitva.cfg.enemy)}</div></div>`
+    + `<div><h4>${t('mezimise.denni.nepritel')}</h4>${flotila(bitva.cfg.enemy)}${bitva.povahy ? `<div class="amber">${t(`manevry.velitel.${bitva.povahy.nepritel}`)}</div>` : ''}</div></div>`
+    + (bitva.planu ? `<div class="brief">${tf(bitva.planu === 1 ? 'mezimise.denni.plan1' : 'mezimise.denni.planN', { n: bitva.planu })}</div>` : '')
     + `<div class="mz-radek"><button id="dn-vyzva" aria-pressed="false">□ ${tf('mezimise.denni.prijmout', { v: t(`mezimise.vyzva.${vyzva}`) })}</button></div>`
     + `<div class="dim">${tf(`mezimise.vyzva.${vyzva}Popis`, { cas: fmtTime(casovyLimit(bitva.cfg.rangeKm)) })}</div>`
-    + `<div class="mz-radek">`
+    + `<div class="mz-radek dole">`
     + (volny ? `<button id="dn-boj">${t('mezimise.denni.boj')}</button>` : '')
     + `<button id="dn-zkusit">${t('mezimise.denni.zkusit')}</button>`
     + `<button id="dn-zpet">${t('prep.back')}</button></div>`

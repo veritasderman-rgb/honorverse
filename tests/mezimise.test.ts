@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { SHIP_CLASSES } from '../src/data/defs'
 import { SCENARIOS } from '../src/data/missions'
 import {
-  buildSkirmish, datumUTC, denniBitva, DENNI_MAX_LODI, DENNI_POMER, fleetTotal, hodnotaFlotily,
+  buildSkirmish, datumUTC, denniBitva, DENNI_MAX_LODI, DENNI_POMER, DENNI_POMER_VYBER, fleetTotal, hodnotaFlotily,
   SKIRMISH_CLASSES, SKIRMISH_CLASSES_ENEMY,
 } from '../src/data/skirmish'
 import { sim } from '../src/sim/engine'
@@ -169,12 +169,25 @@ describe('denní bitva', () => {
         for (const id of Object.keys(counts)) expect(tridy as readonly string[]).toContain(id)
       }
       const pomer = hodnotaFlotily(b.cfg.enemy) / hodnotaFlotily(b.cfg.player)
-      expect(pomer, datum).toBeGreaterThanOrEqual(DENNI_POMER.min)
-      expect(pomer, datum).toBeLessThanOrEqual(DENNI_POMER.max)
+      const meze = b.planu ? DENNI_POMER_VYBER : DENNI_POMER
+      expect(pomer, datum).toBeGreaterThanOrEqual(meze.min)
+      expect(pomer, datum).toBeLessThanOrEqual(meze.max)
       expect(buildSkirmish(b.cfg).ships.every(s => SHIP_CLASSES[s.classId])).toBe(true)
       expect(VYZVY_DENNI).toContain(vyzvaDne(b.vyzvaCislo))
     }
   })
+
+  it('vybrané dny: tabulka sedí s pravidly boje, bitvu vyhraje jen část plánů', async () => {
+    const { VYBER, VYBER_OD } = await import('../src/data/denniVyber')
+    expect(VYBER).toMatch(/^([0-9a-z][12])+$/)
+    const { HRANE, prehraj } = await import('../src/ui/coKdyby')
+    for (const i of [0, 9]) {
+      const b = denniBitva(datumUTC(new Date(Date.parse(VYBER_OD) + i * 86_400_000)))
+      let vyher = 0
+      for (const p of HRANE) if ((await prehraj(denniScenar(b), p, async () => true))!.vyhra) vyher++
+      expect(vyher, `${b.datum}: po změně pravidel boje pusť scripts/denni-vyber.mts`).toBe(b.planu)
+    }
+  }, 60_000)
 
   it('nepřátelský velitel má povahu dne a scénář ji předá lodím', () => {
     const b = denniBitva('2026-12-23', ['cautious', 'cunning'])
