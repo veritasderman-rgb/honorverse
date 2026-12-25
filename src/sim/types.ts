@@ -542,7 +542,7 @@ export type LossCause =
 export interface TriggerCondition {
   kind: 'time' | 'distanceBelow' | 'distanceAbove' | 'shipDestroyed' | 'flag'
     | 'wedgeOn' | 'shipsDestroyedCount' | 'shipSurrendered' | 'classified'
-    | 'flagNot' | 'hullBelow' | 'holdZone'
+    | 'flagNot' | 'hullBelow' | 'holdZone' | 'shipsOutCount'
   t?: number
   shipA?: number
   shipB?: number
@@ -552,7 +552,7 @@ export interface TriggerCondition {
   flag?: string
   /** shipsDestroyedCount: strana, jejíž ztráty se počítají; classified: pozorující strana (default 'player') */
   side?: Side
-  /** shipsDestroyedCount: splněno při počtu zničených lodí strany >= count */
+  /** shipsDestroyedCount: splněno při počtu zničených lodí strany >= count; shipsOutCount počítá i kapitulované */
   count?: number
   /** hullBelow: splněno, když loď ŽIJE a hull < fraction × hullPoints třídy */
   fraction?: number

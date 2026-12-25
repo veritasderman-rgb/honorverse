@@ -141,6 +141,11 @@ function evalCondition(state: SimState, c: TriggerCondition, holdKey: string): b
       if (c.side === undefined || c.count === undefined) return false
       return state.ships.filter(s => s.side === c.side && s.destroyed && !s.mine && !s.echo)
         .length >= c.count
+    case 'shipsOutCount':
+      // vyřazené z boje: zničené i kapitulované
+      if (c.side === undefined || c.count === undefined) return false
+      return state.ships.filter(s => s.side === c.side && (s.destroyed || s.surrendered) && !s.mine && !s.echo)
+        .length >= c.count
     case 'classified':
       // splněno, když pozorující strana (default hráč) drží plnou identifikaci
       // kontaktu (idQuality 2 — aktivní zaměření zblízka); základ zvratu mise 5
