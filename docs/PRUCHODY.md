@@ -32,3 +32,13 @@ Každý průchod: jiná část hry, hrané na RTX 5070 v Chromu (pokud není uve
 - Štáb nechal Kovárnu (vlajkovou) spadnout z 26 na 6 lodí a ztratil celé Krtky.
 - Výuka v 1. misi ukazuje najednou příliš: přechází na tři křídla.
 **Chybí:** portréty Halma a dalších šesti postav (monogramy).
+
+## 4. Tažení, přelet a mise 2 Zhasnutý Maják, střední – nesplněno (prošlo málo transportů)
+**Funguje:** velení po křídlech (tři velké šipky, Přímo / Shora / Zdola s odhadem), mapa Saturnova systému s vlnou světla, dialogy po redakci („Polévku chceš?“ „Jakou?“).
+**Opraveno**
+- Návrat do tažení z menu pouštěl za vážným rozhovorem ukázkovou bitvu: teď klidný záběr místa mise.
+- Hlášení po nesplněné misi neříkalo proč: přibyla věta s rozhodující chvílí a radou.
+**Předáno**
+- Transporty neměly kartu a nešlo jim velet ani je krýt, přitom na nich mise stojí.
+- Přelet k Majáku nevyžadoval jediné rozhodnutí.
+- Podobizny místo monogramů TS, DŠ, JH.

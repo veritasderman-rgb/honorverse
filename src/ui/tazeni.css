@@ -193,6 +193,7 @@
 .vk .list h1 { font: 400 clamp(34px, 8vw, 54px)/1.1 'VA Anton', 'VA Fira', sans-serif; letter-spacing: .03em; }
 .vk .cile-vysledek { list-style: none; padding: 0; }
 .vk .cile-vysledek li, .vk .cile li { display: flex; gap: 10px; align-items: flex-start; padding: 3px 0; }
+.vk .proc-nevysla { margin: 4px 0 12px; max-width: 46ch; }
 .vk .cile-vysledek small { display: block; color: var(--tlum); }
 .vk .cile-vysledek i, .vk .cile li > i { width: 12px; height: 12px; margin-top: 3px; flex: none; border: 2px solid #52658c; border-radius: 50%; }
 .vk li.splnen > i { background: var(--nasi) !important; border-color: var(--nasi) !important; }
