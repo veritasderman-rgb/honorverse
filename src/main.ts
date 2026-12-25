@@ -61,6 +61,7 @@ import { PrevahaPruh } from './ui/mezimise/prevahaPruh'
 import { denniScenar, jeDenni, jeVolnaBitva } from './ui/mezimise/denniScenar'
 import { POSLEDNI_MISE, ukazZaver } from './ui/mezimise/zaver'
 import { ukazDenni, type StartDenni } from './ui/mezimise/denniObrazovka'
+import { prectiVyzvu } from './ui/vyzva'
 import { bitvaBezi, bitvaSkoncila, novaBitva, sledujBitvu, vyzvyVolneBitvy } from './ui/mezimise/bitva'
 
 // Initialize Vercel Web Analytics
@@ -430,11 +431,26 @@ function showStarMap(): void {
   // odchod z mapy: další obrazovky mají za zády zase flotilu
   const jinam = (kam: () => void) => (): void => { mapa.zavri(); setMenuBg(true); kam() }
   const znovu = (): void => { mapa.zavri(); showStarMap() }
+  // tahové režimy se stahují až na klepnutí; mapa zůstane, dokud nejsou hotové
+  const rezim = (jmeno: 'ukazVypravu' | 'ukazPomezi' | 'ukazOperace') => (): void => {
+    document.body.classList.add('nacita-rezim')
+    import('./ui/rezimy').then(m => jinam(() => m[jmeno]({ ui: uiDeps, zpet: showStarMap, vyzva: vyzva && (vyzva.rezim === 'v') === (jmeno === 'ukazVypravu') ? vyzva : undefined }))(), () => {
+      const el = overlay(`<h2>${t('mapa.t.' + { ukazVypravu: 'vyprava', ukazPomezi: 'pomezi', ukazOperace: 'operace' }[jmeno])}</h2><div class="brief">${t('mapa.nestazeno')}</div><button class="ok">OK</button>`)
+      onTap(el.querySelector('.ok'), () => el.remove())
+    }).finally(() => document.body.classList.remove('nacita-rezim'))
+  }
   const save = loadMissionSave()
+  const vyzva = prectiVyzvu(location.hash)
+  if (vyzva) history.replaceState(null, '', location.pathname + location.search)
   const mapa = ukazMapu({
     splnene: loadCleared(),
     vseOdemceno: unlockAllOn(),
     rozehrana: save && { missionId: save.missionId, t: save.t },
+    rezimy: [
+      { id: 'btn-vyprava', text: t('mapa.t.vyprava'), karta: { obr: 'img/vyprava/uvod.jpg', popis: t('mapa.r.vyprava') }, akce: rezim('ukazVypravu') },
+      { id: 'btn-pomezi', text: t('mapa.t.pomezi'), karta: { obr: 'img/pomezi/uvod.jpg', popis: t('mapa.r.pomezi') }, akce: rezim('ukazPomezi') },
+      { id: 'btn-operace', text: t('mapa.t.operace'), karta: { obr: 'img/operace/erupce.jpg', popis: t('mapa.r.operace') }, akce: rezim('ukazOperace') },
+    ],
     hrat: [
       { id: 'btn-skirmish', text: t('mapa.volna'), akce: jinam(showSkirmishBuilder) },
       { id: 'btn-daily', text: t('mapa.denni'), akce: jinam(() => ukazDenni(uiDeps, startDenni, showStarMap)) },
@@ -483,6 +499,7 @@ function showStarMap(): void {
     zastavHlas: stopVo,
     vplout: id => { setMenuBg(true); showMissionPrep(id) },
   })
+  if (vyzva) rezim(vyzva.rezim === 'v' ? 'ukazVypravu' : 'ukazPomezi')()
 }
 
 /** Síň flotily (C1): kariéra vlastních lodí (veteránství) + památník ztrát. */

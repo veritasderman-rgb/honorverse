@@ -948,6 +948,11 @@ const DICT: Record<string, { cs: string; en: string }> = {
 }
 
 /** překlad podle aktuálního jazyka (fallback čeština, pak samotný klíč) */
+/** doplní texty líně načtené části hry; hotové klíče nepřepisuje */
+export function pridejTexty(x: Record<string, { cs: string; en: string }>): void {
+  for (const k in x) DICT[k] ??= x[k]
+}
+
 export function t(key: string): string {
   const e = DICT[key]
   if (!e) return key

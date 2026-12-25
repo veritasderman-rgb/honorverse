@@ -10,6 +10,10 @@ docs/GAME_DESIGN.md): impelerové klíny, rakety s laserovými hlavicemi,
 vrstvená obrana. Kampaň o 12 misích a 3 vedlejší operace, minimalistická
 vektorová grafika.
 
+**Samostatné režimy:** Výprava (putující flotila), Dobývání Pomezí (stavba
+a boj o sektor) a Tahové bitvy ve 3D. Pravidla a měření:
+[docs/TAHOVE_BITVY.md](docs/TAHOVE_BITVY.md).
+
 **Stav projektu:** hratelná hra — mise `mission00`–`mission11` a vedlejší
 `side01`–`side03` (viz `src/data/missions/`).
 
