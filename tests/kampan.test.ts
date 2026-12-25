@@ -21,7 +21,7 @@ const rizeni = {
   rozhodni: (s, r, v) => ({ ...s, ocel: s.ocel + (r.volby.find((x) => x.id === v)!.nasledek.ocel ?? 0) }),
   zadani: () => ({}) as never,
   uzavri: (s, b) => ({ stav: { ...s, dalsi: s.dalsi + 1, historie: [...s.historie, { id: pribeh.mise[s.dalsi]!.id, vyhra: b.konec?.vitez === 'hrac', kol: 1, ztraty: 0, zniceno: 0, vedlejsi: [] }] }, zprava: { vyhra: true, ocel: 0, zmeny: [], ztraceno: [], cile: [] } }),
-  oprav: () => null, cenaOpravy: () => 1, vylepsi: () => null, konec: () => pribeh.konce[0]!,
+  oprav: () => null, cenaOpravy: () => 1, vylepsi: () => null, vyzbroj: () => null, konec: () => pribeh.konce[0]!,
 } as RizeniTazeni
 
 function hra(ulozene: StavTazeni | null = null) {

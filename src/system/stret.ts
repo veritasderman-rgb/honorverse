@@ -46,7 +46,7 @@ function strana(s: StavPlavby, u: Uskupeni, kdo: Strana): SestavaSvazu[] {
   const z = u.svazy.filter((x) => x.lodi > 0), v = vedouci(z)
   const moralka = Math.max(45, Math.min(100, MORALKA.start + (kdo === 'hrac' ? s.vnitrek.moralka : 0) - (u.naboje < 20 ? 8 : 0) - (u.rozhazene > 0 ? 8 : 0)))
   return rada(z.map((x) => ({ ...x, vlajkova: x === v })), [0, 490]).map((x) => ({
-    ...x, moralka, zasoba: +(u.naboje / u.maxNaboje).toFixed(2), poloha: [mez(x.poloha[0], 620), Math.max(470, Math.min(700, x.poloha[1]))] as [number, number],
+    ...x, moralka, ...(kdo === 'hrac' && s.vnitrek.rysy?.[x.id!] ? { vylepseni: [...(x.vylepseni ?? []), ...s.vnitrek.rysy[x.id!]] } : {}), zasoba: +(u.naboje / u.maxNaboje).toFixed(2), poloha: [mez(x.poloha[0], 620), Math.max(470, Math.min(700, x.poloha[1]))] as [number, number],
     // bez náhradního id z příběhu: kousek zná jen postava
     ...(x.velitel && !POSTAVY[x.velitel] ? { velitel: undefined, kousek: undefined } : {}),
   }))

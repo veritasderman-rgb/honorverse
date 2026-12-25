@@ -68,12 +68,21 @@ void main(){
   get kruh() { return this.zona ? Math.min(120, Math.max(52, this.zona.polomer * 0.72)) : 0 }
   async nahraj() {
     await (this.nahravani ??= (async () => {
-      const lod = (await this.modely.nactiIndex()).majak?.lod ?? [], u = (await Promise.all(lod.slice(0, 2).map(nactiUzly))).filter((x) => !!x)
+      const lod = (await this.modely.nactiIndex()).majak?.lod ?? [], u = (await Promise.all((lod.length > 1 ? lod.slice(1, 2) : lod).map(nactiUzly))).filter((x) => !!x)
       if (!u.length) return
       const h = u[1] ?? u[0]
       for (const [j, g] of u[0]) { const d = { jmeno: j, davka: [new Davka(g, this.mat, 1), new Davka(h.get(j) ?? g, this.mat, 1)], stin: new Davka(h.get(j) ?? g, this.matStin, 1) }; this.skupina.add(d.davka[0].sit, d.davka[1].sit); this.stiny.scena.add(d.stin.sit); this.dily.push(d) }
     })())
   }
+  /** V nejvyšší kvalitě po začátku bitvy vymění maják za podrobný. */
+  async dotahni() {
+    const f = (await this.modely.nactiIndex()).majak?.lod
+    if (this.podrobny || !this.dily.length || !f || f.length < 2) return
+    this.podrobny = true
+    const m = await nactiUzly(f[0])
+    for (const d of this.dily) { const g = m?.get(d.jmeno); if (g) d.davka[0].zaklad(g) }
+  }
+  private podrobny = false
   /** Loď prošla: závoj se rozzáří. */
   zableskni(sila = 0.5) { this.zar = Math.min(1.4, this.zar + sila) }
   snimek(kam: T.Camera, dt: number, cas: number) {

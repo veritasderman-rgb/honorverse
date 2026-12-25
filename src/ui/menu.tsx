@@ -1,4 +1,4 @@
-import { popisPrulomu } from '../hra/plavba'
+import { popisPrulomu } from '../hra/prulom-popis'
 import { useEffect, useState } from 'preact/hooks'
 import type { Hra } from '../hra/hra'
 import { MISTA, TRIDY, VELIKOSTI } from '../jadro/data'
@@ -6,7 +6,7 @@ import type { Misto, Obtiznost, Trida, Velikost } from '../jadro/typy'
 import { IkonaTridy, Zvuk } from './ikony'
 import { lodi, lodiSestavy } from './pomoc'
 import { NastaveniZvuku, Okno } from './zaklad'
-import { Prirucka } from './prirucka'
+import { Prirucka } from './lina'
 import { KROKY } from './pruvodce'
 import { PRIBEH, rizeni } from './data'
 import type { StavTazeni } from '../tazeni/typy'
@@ -44,19 +44,18 @@ export function Menu({ hra }: { hra: Hra }) {
         <h1 class="nazev">Velkoadmirál</h1>
         <nav class="rozc" aria-label="Hlavní nabídka">
           <div class="volba-hl">
-            <button class="hl zlate" data-dal data-hl="tazeni" onClick={() => (u ? hra.akce.pokracovat() : setOkno('nove'))}>
+            <button class="hl zlate" data-dal data-hl="prulom" onClick={() => hra.akce.prulom()}>
+              <b>Průlom</b>
+              <span>{popisPrulomu()}</span>
+            </button>
+          </div>
+          <div class="volba-hl">
+            <button class="hl" data-hl="tazeni" onClick={() => (u ? hra.akce.pokracovat() : setOkno('nove'))}>
               <b>Tažení</b>
               <span>{u ? (mise ? `Mise ${mise.cislo}: ${mise.nazev}` : 'Cesta je dokončená') : 'Dvanáct misí od Saturnu domů'}</span>
               <em>{u ? 'Pokračovat' : 'Začít'}</em>
             </button>
             {u && <button class="vedle" onClick={() => setOkno('nove')}>Nové tažení</button>}
-          </div>
-          <div class="volba-hl">
-            <button class="hl" data-hl="denni" onClick={() => setOkno('denni')}>
-              <b>Denní bitva</b>
-              <span>{pravidlo.nazev}</span>
-              <em>{stavDne(zaznamy.denni[dnes])}{sada > 0 && <small>série {dniPoSobe(sada)}</small>}</em>
-            </button>
           </div>
           <div class="volba-hl">
             <button class="hl" data-hl="rychla" onClick={() => setOkno('rychla')}>
@@ -65,9 +64,10 @@ export function Menu({ hra }: { hra: Hra }) {
             </button>
           </div>
           <div class="volba-hl">
-            <button class="hl" data-hl="prulom" onClick={() => hra.akce.prulom()}>
-              <b>Průlom</b>
-              <span>{popisPrulomu()}</span>
+            <button class="hl" data-hl="denni" onClick={() => setOkno('denni')}>
+              <b>Denní bitva</b>
+              <span>{pravidlo.nazev}</span>
+              <em>{stavDne(zaznamy.denni[dnes])}{sada > 0 && <small>série {dniPoSobe(sada)}</small>}</em>
             </button>
           </div>
           <div class="volba-hl">

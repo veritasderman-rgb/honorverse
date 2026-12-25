@@ -1,5 +1,9 @@
 /** Hudba: tři přehrávače, mezi kterými se prolíná (rychlé přeskakování obrazovek nic neusekne). Soubor se stahuje, až když je potřeba. */
 import type { Stopa } from './mix'
+import { TELEFON } from '../telefon'
+
+/** Čtvrt vteřiny ticha: přehrávače se jím jen odemknou a nic kvůli tomu nestahují. */
+const TICHO = 'data:audio/wav;base64,' + btoa('RIFF\x24\x08\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\0\x08\0\0' + '\x80'.repeat(2048))
 
 interface Prehravac { el: HTMLAudioElement; zisk: GainNode; stopa: Stopa | null; pauza: number; odemceny: boolean }
 const JEDNOU: Stopa[] = ['vitezstvi', 'porazka']
@@ -25,6 +29,8 @@ export class Hudba {
       c.createMediaElementSource(el).connect(zisk)
       zisk.connect(this.hlasitost)
       const x: Prehravac = { el, zisk, stopa: null, pauza: 0, odemceny: false }
+      // menší verze pro telefon chybí: vezmi plnou
+      el.addEventListener('error', () => { if (el.src.includes('-m.mp3')) { el.src = el.src.replace('-m.mp3', '.mp3'); if (this.zapnuta) void el.play().catch(() => {}) } })
       el.addEventListener('ended', () => {
         if (!this.zapnuta || x !== this.p[this.aktivni] || !x.stopa) return
         const dal = PO[x.stopa]
@@ -45,20 +51,20 @@ export class Hudba {
    * Volat přímo v obsluze dotyku: iOS pak dovolí přehrávačům hrát i později.
    * U dotyku platí jako gesto až zvednutí prstu, proto se to zkouší, dokud to nevyjde.
    */
-  odemkni(prvni: Stopa) {
+  odemkni() {
     for (const x of this.p) {
       if (x.stopa) {
         if (x === this.p[this.aktivni] && this.zapnuta && x.el.paused && !x.el.ended) void x.el.play().then(() => { x.odemceny = true }).catch(() => {})
         continue
       }
       if (x.odemceny) continue
-      x.el.src = this.url(prvni)
+      x.el.src = TICHO
       x.el.muted = true
       void x.el.play().then(() => { x.odemceny = true; x.el.muted = false; if (x.stopa === null) x.el.pause() }).catch(() => { x.el.muted = false })
     }
   }
 
-  private url(s: Stopa) { return `${this.zaklad}audio/hudba-${s}.mp3` }
+  private url(s: Stopa) { return `${this.zaklad}audio/hudba-${s}${TELEFON ? '-m' : ''}.mp3` }
 
   hraj(stopa: Stopa, prolnuti = 2.5) {
     this.chci = stopa

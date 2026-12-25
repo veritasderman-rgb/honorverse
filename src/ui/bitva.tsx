@@ -371,6 +371,8 @@ export function Akce({ hra }: { hra: Hra }) {
 export function Prehravac({ hra }: { hra: Hra }) {
   const s = hra.stav
   const delka = s.zaznam?.delka ?? DELKA_KOLA
+  // kolo bez výstřelu běží dvakrát rychleji (hra/vytvor.ts)
+  const zrychleno = !!s.zaznam && !s.zaznam.udalosti.some(u => u.typ === 'palba')
   return (
     <div class="prehravac">
       <div class="cas" role="progressbar" aria-label="Čas kola" aria-valuemin={0} aria-valuemax={delka} aria-valuenow={Math.round(s.cas)}>
@@ -379,6 +381,7 @@ export function Prehravac({ hra }: { hra: Hra }) {
           {s.zaznam?.udalosti.filter(u => u.typ === 'zlom' || u.typ === 'vlajkova' || u.typ === 'stanice').map(u => <u style={{ left: `${(u.t / delka) * 100}%` }} />)}
         </div>
         <b>{Math.floor(s.cas)} s</b>
+        {zrychleno && <span class="zrychleno" data-popis="V tomhle kole nikdo nestřílí, přehrává se dvakrát rychleji.">zrychleno</span>}
       </div>
       <div class="ovladace">
         {[1, 2, 4].map(r => <button class="tl" aria-pressed={s.rychlost === r} aria-label={`Rychlost ${r}×`} onClick={() => hra.akce.rychlost(r)}>{r}×</button>)}

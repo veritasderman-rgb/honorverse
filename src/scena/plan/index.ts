@@ -795,6 +795,8 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     if (tah || (listek && listek.svaz === my.id) || (pusteno?.svaz === my.id && Math.hypot(pusteno.x - x, pusteno.y - y) < 40) || uzelPod(x, y, false) !== null || stitekHladiny(x, y) !== null || svazPod(x, y, false, () => true) === my) return true
     const k = konecLetu(my), o = naObraz(k.p); return !!o && Math.hypot(o.x - x, o.y - y) < Math.max(22, Math.min(80, kde(my).r * o.mer))
   }
+  /** Na co šel poslední ťuk. Druhý ťuk dvojťuku platí pro totéž, i když se mezitím štítek přejmenoval nebo posunul. */
+  let prvniTuk: string | null = null
   const smi = () => zapnuto
   const odpojVstup = pripojVstup(platno, {
     stisk(x, y, dotyk) {
@@ -833,11 +835,13 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
       else vysliPohyb(t.svaz, t.kam, true)
     },
     tuk(x, y, dotyk) {
+      prvniTuk = null
       if (!plan) return
       const h = uzelPod(x, y, dotyk) ?? stitekHladiny(x, y)
       if (tukRezimu(x, y, dotyk)) return
       if (h !== null) { zmenHladinu(h); return }
       const s = svazPod(x, y, dotyk, () => true), my = vybrany()
+      prvniTuk = s?.id ?? null
       if (s?.strana === 'hrac') { zkoumany = null; if (velim(s)) vyber(s.id); spinavy = true; return }
       if (s) {
         // s vybraným svazem je ťuknutí rovnou volba cíle; slabé strany nepřítele zůstanou ukázané
@@ -852,6 +856,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
       // sekce stanice: první ťuk ukáže stav, druhý z ní udělá cíl
       const k = sekcePod(x, y, dotyk)
       if (k && !zkoumany) {
+        prvniTuk = k.id
         if (my) { sekceZkoumana = null; vysli({ typ: 'cil', svaz: my.id, cil: k.id }) } else sekceZkoumana = k.id
         spinavy = true; return
       }
@@ -863,9 +868,9 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
       vysliPohyb(my.id, orez(my, b), true); spinavy = true
     },
     dvojtuk(x, y, dotyk) {
-      const s = svazPod(x, y, dotyk, () => true)
+      const s = prvniTuk ? svaz(prvniTuk) : svazPod(x, y, dotyk, () => true)
       if (s?.strana === 'hrac' && plan?.rezim === 'pohyb') { if (velim(s)) vyber(s.id); naSvaz(s.id); return }
-      const my = vybrany(), k = s ? null : sekcePod(x, y, dotyk)
+      const my = vybrany(), k = s ? null : prvniTuk ? { id: prvniTuk } : sekcePod(x, y, dotyk)
       if (my && !stavi() && plan?.rezim === 'pohyb' && (s?.stav === 'boj' || k)) utok(my, s?.id ?? k!.id, x, y, dotyk)
       else this.tuk(x, y, dotyk)
     },

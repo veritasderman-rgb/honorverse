@@ -1,7 +1,7 @@
 /** Obrazovky mezi bitvami: mapa cesty, brífink, loděnice, zpráva po misi, epilog. */
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Hra } from '../hra/hra'
-import { HODNOSTI, KOUSKY, MISTA, TRIDY, VYLEPSENI } from '../jadro/data'
+import { HODNOSTI, KOUSKY, MISTA, TRIDY, VYLEPSENI, VYZBROJ } from '../jadro/data'
 import type { Misto } from '../jadro/typy'
 import { CENA_LODI, MAX_VYLEPSENI, PRAXE_NA_STUPEN } from '../tazeni'
 import type { MisePribehu, StavTazeni, SvazTazeni } from '../tazeni/typy'
@@ -11,6 +11,10 @@ import { Portret } from './lide'
 import { lodi, sklonuj } from './pomoc'
 import { Okno } from './zaklad'
 import { Drive, minuleVolby } from './volby'
+import { VyberVyzbroje } from './vyzbroj'
+import { NoveMedaile } from './zaznamy'
+import { hlaseni } from './zaznamy.uloziste'
+import { vyzbrojSvazu } from '../jadro/vyzbroj'
 
 const SVETY: Misto[] = ['saturn', 'jupiter', 'mars', 'zeme']
 const svazu = (n: number) => sklonuj(n, 'svaz', 'svazy', 'svazů')
@@ -168,7 +172,9 @@ function Planek({ t, vybrane }: { t: StavTazeni; vybrane: string[] }) {
 export function Brifink({ hra }: { hra: Hra }) {
   const s = hra.stav, t = s.tazeni!
   const m = rizeni.mise(t)
+  const [zbrojim, setZbrojim] = useState<string | null>(null)
   if (!m) return null
+  const zbroj = t.flotila.find(x => x.id === zbrojim)
   const vybrane = t.flotila.filter(x => s.vybrane.includes(x.id))
   const cile = cileMise(m, t, vybrane.length ? vybrane : t.flotila)
   const vedlejsi = cile.filter(c => !c.hlavni), hlavniCile = cile.filter(c => c.hlavni).map(c => c.text)
@@ -208,6 +214,11 @@ export function Brifink({ hra }: { hra: Hra }) {
                     onClick={() => { if (!nejde) hra.akce.prepniSvaz(x.id) }}>
                     <i class="fajfka" aria-hidden="true" /><RadekSvazu x={x} />
                   </button>
+                  {je && VYZBROJ[x.trida].length > 1 && (
+                    <button class="vyzbroj-svazu" onClick={() => setZbrojim(x.id)} aria-label={`Výzbroj svazu ${x.jmeno}: ${vyzbrojSvazu(x).jmeno}. Změnit`}>
+                      <small>Výzbroj</small><b>{vyzbrojSvazu(x).jmeno}</b>
+                    </button>
+                  )}
                 </li>
               )
             })}
@@ -219,6 +230,12 @@ export function Brifink({ hra }: { hra: Hra }) {
         <button class="tl" onClick={() => { zBrifinku = true; hra.akce.doLodenice() }}>Loděnice</button>
         <button class="zlate velke" data-dal disabled={!vybrane.length} onClick={() => { void hra.akce.zacitMisi() }}>Do boje</button>
       </footer>
+      {zbroj && (
+        <Okno nazev={`Výzbroj: ${zbroj.jmeno}`} zavrit={() => setZbrojim(null)}>
+          <p class="tlum">{TRIDY[zbroj.trida].jmeno}. Přezbrojení nic nestojí a platí, dokud ho nezměníš.</p>
+          <VyberVyzbroje trida={zbroj.trida} vybrana={zbroj.vyzbroj} onZmena={id => { hra.akce.vyzbrojMise(zbroj.id, id); setZbrojim(null) }} />
+        </Okno>
+      )}
     </div>
   )
 }
@@ -364,6 +381,7 @@ export function Zprava({ hra }: { hra: Hra }) {
           </section>
         )}
         </>}
+        <NoveMedaile ids={hlaseni.medaile} />
         <div class="dvojice">
           {!z.vyhra && <button class="tl" onClick={() => hra.akce.znovuMisi()}>Zkusit znovu</button>}
           <button class="zlate velke" data-dal onClick={() => hra.akce.dalsiKolo()}>Pokračovat</button>
@@ -395,6 +413,7 @@ export function Epilog({ hra }: { hra: Hra }) {
         </ul>
         {hotovo ? (
           <div class="konec-cesty">
+            <NoveMedaile ids={hlaseni.medaile} />
             {t.padli.length > 0 && <p class="tlum">Cestou padli: {t.padli.map(x => x.velitel ? postava(x.velitel).jmeno : `posádky svazu ${x.jmeno}`).join(', ')}.</p>}
             <button class="zlate velke" data-dal onClick={e => { e.stopPropagation(); hra.akce.doMenu() }}>Do menu</button>
           </div>

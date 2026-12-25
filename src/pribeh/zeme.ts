@@ -74,7 +74,7 @@ const smena: MisePribehu = {
     ]
     const ids = lode.map((x) => x.id!), lidi = pocet(lode), staci = Math.ceil(lidi * 0.5)
     const kam = { x: -120, z: 600, hladina: -1 as const, polomer: 140 }
-    const celkem = silaSoupere(s, nasi, 6.2, 1.68 * (kraheVede(s) ? 0.88 : 1))
+    const celkem = silaSoupere(s, nasi, 6.2, 1.63 * (kraheVede(s) ? 0.88 : 1))
     return bitva(s, {
       id: 'smena', nazev: 'Poslední směna', misto: 'zeme', maxKol: 9 + posun, zamer: 'lov', stanice: { rezim: 'sporna', drzi: 'hrac' },
       hrac: [...nasi, ...lode],
@@ -192,7 +192,7 @@ const evropa: MisePribehu = {
     // nejvýš dvanáct karet: kdo dorazí dřív, má přednost
     let mista = KARET - nasi.length
     const pomocnici = pomoc(s).filter((x) => x.svazy.length <= mista && (mista -= x.svazy.length) >= 0).slice(0, 3)
-    const celkem = silaSoupere(s, nasi, 4.2 + sila(domaci(s)), 1.66) + 0.5 * sila(pomocnici.flatMap((x) => x.svazy))
+    const celkem = silaSoupere(s, nasi, 4.2 + sila(domaci(s)), 1.6) + 0.5 * sila(pomocnici.flatMap((x) => x.svazy))
     const okraden = ma(s, 'rookOkraden') && !ma(s, 'rookSplaceno')
     return bitva(s, {
       id: 'evropa', nazev: 'Noční Evropa', misto: 'zeme', maxKol: 8, zamer: 'utok', stanice: { rezim: 'zadna', drzi: null },
@@ -274,7 +274,7 @@ const nocniHlidka = (s: StavTazeni): SestavaSvazu[] => [
 function protiPrstenci(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
   const ragnaVede = ma(s, 'kraheZajat') || ma(s, 'kraheMrtev')
   const nasi = [...rada(vybrane, [0, 260], 1.1, 230), ...domaci(s), nocniHlidka(s)[1], ...druhove(s, ['dluh', 'promlceni', 'svetla'], 2)]
-  const celkem = silaSoupere(s, nasi, 4.2 + sila(nasi.slice(vybrane.length)), 0.9 * (ma(s, 'ragnaOtresena') ? 0.95 : 1))
+  const celkem = silaSoupere(s, nasi, 4.2 + sila(nasi.slice(vybrane.length)), 0.83 * (ma(s, 'ragnaOtresena') ? 0.95 : 1))
   const vudce: Partial<Nepritel> = ragnaVede ? { velitel: 'ragna' } : { velitel: 'krahe' }
   return {
     maxKol: 12, zamer: 'utok', stanice: { rezim: 'sporna', drzi: 'hrac' }, hrac: nasi,
@@ -305,7 +305,7 @@ function protiPrstenci(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
 function protiRade(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
   const technici = maTechniky(s), cteno = ma(s, 'archivVerejny') || ma(s, 'archivPozde'), verohodne = cteno && ma(s, 'archivarka')
   const nasi = [...rada(vybrane, [0, 340], 1.1, 200), ...nocniHlidka(s), ...druhove(s, [], 4)]
-  const celkem = silaSoupere(s, nasi, 4.2 + sila(nasi.slice(vybrane.length)), 0.395 * (ma(s, 'radaKlidna') ? 1.1 : 1))
+  const celkem = silaSoupere(s, nasi, 4.2 + sila(nasi.slice(vybrane.length)), 0.31 * (ma(s, 'radaKlidna') ? 1.1 : 1))
   const vpad = !ma(s, 'slovoDodrzeno') && !ma(s, 'kraheSpojenec')
   const kol = technici ? 14 : 12
   return {
@@ -341,7 +341,7 @@ function protiRade(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
 function meziNimi(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
   const slovo = ma(s, 'slovoDodrzeno') || ma(s, 'kraheSpojenec'), cteno = ma(s, 'archivVerejny') || ma(s, 'archivPozde')
   const nasi = [...rada(vybrane, [0, 230], 0.9, 180), ...nocniHlidka(s), ...druhove(s, ['svetla'], 3)]
-  const celkem = silaSoupere(s, nasi, 4.2 + sila(nasi.slice(vybrane.length)), 0.93 * (ma(s, 'ragnaOtresena') ? 0.95 : 1))
+  const celkem = silaSoupere(s, nasi, 4.2 + sila(nasi.slice(vybrane.length)), 0.84 * (ma(s, 'ragnaOtresena') ? 0.95 : 1))
   const kam = { x: 0, z: -20, hladina: 0 as const, polomer: 120 }
   return {
     maxKol: 10, zamer: 'utok', stanice: { rezim: 'zadna', drzi: null },

@@ -113,13 +113,23 @@ describe('povahy', () => {
     expect(co('krahe')).toBe('doplnuje')
     expect(co('ragna')).toBe('tlaci')
   })
-  it('oslabený Krahe se stahuje, Ragna se třetinou lodí ještě ne', () => {
-    const co = (p: PovahaPlavby) => {
+  it('Krahe se stáhne pod 45 %, Ragna až rozbitá pod 40 % síly', () => {
+    const co = (p: PovahaPlavby, lodi: number) => {
       const s = stav([usk('c', 'souper', [6, 0, 0])], []), prvni = premyslej(s, 'souper', mysl(s, { c: p }))
-      return premyslej(stav([usk('c', 'souper', [6, 0, 0], {}, 18)], [kontakt('h1', [-8, 0, 0], [3, 0, 0])]), 'souper', prvni.mysl)
+      return premyslej(stav([usk('c', 'souper', [6, 0, 0], {}, lodi)], [kontakt('h1', [-8, 0, 0], [3, 0, 0])]), 'souper', prvni.mysl).mysl.poslani.c.ukol
     }
-    expect(co('krahe').mysl.poslani.c.ukol).toBe('ustup')
-    expect(co('ragna').mysl.poslani.c.ukol).not.toBe('ustup')
+    expect(co('krahe', 26)).toBe('ustup')
+    expect(co('ragna', 26)).not.toBe('ustup')
+    expect(co('ragna', 20)).toBe('ustup')
+  })
+  it('Ragna jde do střetu i proti čtyřnásobné přesile, Krahe ne', () => {
+    for (const [p, v] of [[[-3, 0, 0], [3, 0, 0]], [[-3, 0, 0], [0, 0, 0]], [[-5, 0, 2], [4, 0, 0]]] as [Vec3, Vec3][]) {
+      const co = (kdo: PovahaPlavby) => sled([usk('c', 'souper', [0, 0, 0])], { c: kdo }, [[kontakt('h1', p, v, { lodi: [240, 240] })]])[0]
+      const r = co('ragna')
+      // buď stíhá, nebo mu stojí v cestě a bojovat chce
+      expect(r.rozkazy.c?.typ === 'stret' || (r.rozkazy.c?.typ === 'let' && r.mysl.poslani.c.ukol === 'hlida')).toBe(true)
+      expect(co('krahe').rozkazy.c?.typ).not.toBe('stret')
+    }
   })
   it('Rook si na silnější uskupení netroufne, na oslabené ano', () => {
     const moje = [usk('k', 'souper', [0, 0, 0])], u = (lodi: [number, number]) => kontakt('h1', [-3, 0, 0], [3, 0, 0], { lodi })

@@ -20,6 +20,13 @@ describe('hotové sestavy', () => {
       for (const x of vse) expect(Math.abs(x - 1)).toBeLessThanOrEqual(0.1501)
     }
   })
+  it('každá má koho porazit i kdo porazí ji, a oba popisy se shodují', () => {
+    for (const d of Object.values(SESTAVY)) {
+      expect(d.porazi.length).toBeGreaterThan(0); expect(d.prohrava.length).toBeGreaterThan(0)
+      for (const x of d.porazi) expect(SESTAVY[x].prohrava, `${d.id} > ${x}`).toContain(d.id)
+      for (const x of d.prohrava) expect(SESTAVY[x].porazi, `${x} > ${d.id}`).toContain(d.id)
+    }
+  })
   it('zvládnou 1 až 14 svazů jakéhokoli složení: bez překryvu a v pásmu', () => {
     let h = 7
     const los = (n: number) => (h = (h * 1103515245 + 12345) & 0x7fffffff) % n

@@ -78,7 +78,10 @@ export function Pruvodce({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
     // otevřená nabídka cílů a krytí patří nad lištu taky, bublina jde nad ni (nabídka se vykreslí až po tomhle)
     const posad = () => {
       const lista = koren.querySelector('.lista')?.getBoundingClientRect(), nab = koren.querySelector('.nabidka')?.getBoundingClientRect()
-      d.style.bottom = `${r0.bottom - Math.min(lista?.top ?? r0.bottom, nab && nab.left < d.offsetWidth + 16 ? nab.top : Infinity) + 10}px`
+      // tlačítko „Co umí?“ musí zůstat vidět, na úzkém displeji si bublina sedne nad něj
+      const co = koren.querySelector('.kdo-je')?.getBoundingClientRect(), vlevo = d.offsetWidth + 16
+      const strop = Math.min(lista?.top ?? r0.bottom, ...[nab, co].flatMap(x => (x && x.width && x.left - r0.left < vlevo ? [x.top] : [])))
+      d.style.bottom = `${r0.bottom - strop + 10}px`
     }
     posad(); const c = requestAnimationFrame(posad); return () => cancelAnimationFrame(c)
   })

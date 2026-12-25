@@ -5,7 +5,9 @@ import type { Hra } from '../hra/hra'
 import { MEDAILE, type Medaile } from '../hra/medaile'
 import { MISTA, TRIDY, VELIKOSTI } from '../jadro/data'
 import type { Obtiznost, Strana, Velikost } from '../jadro/typy'
+import { postup as postupFlotily } from '../flotila'
 import { PRIBEH } from './data'
+import { SinPadlych } from './flotila'
 import { IkonaTridy } from './ikony'
 import { sklonuj } from './pomoc'
 import { hlaseni, nacti, postup, serie, type DenniZaznam, type Zaznamy } from './zaznamy.uloziste'
@@ -131,6 +133,7 @@ export function SinSlavy() {
           <ul class="dny">{dny.map(([d, v]) => <li><span>{cesky(d)}, {denniZadani(d).pravidlo.nazev}</span><Prubeh p={v.prubeh} /><b>{cislo(v.body)}</b></li>)}</ul>
         </>
       )}
+      <SinPadlych padle={postupFlotily().padle} />
       <h3>Medaile <span class="tlum">{ziskano} z {MEDAILE.length}</span></h3>
       <ul class="medaile-sit">{MEDAILE.map((m) => <Odznak m={m} z={z} />)}</ul>
       <h3>Konce tažení <span class="tlum">{konce.length} z {PRIBEH.konce.length}</span></h3>
@@ -145,21 +148,6 @@ export function NoveMedaile({ ids }: { ids: string[] }) {
     <ul class="nove-medaile" aria-label="Nové medaile">
       {ids.map((id) => { const m = medaile(id); return m && <li><small>Nová medaile</small><b>{m.jmeno}</b><span>{m.popis}</span></li> })}
     </ul>
-  )
-}
-
-/** Po misi a po tažení: výsledkovou obrazovku kreslí tažení, medaile se ukážou nad ní. */
-export function Oznameni({ hra }: { hra: Hra }) {
-  const f = hra.stav.faze
-  const [zavreno, setZavreno] = useState('')
-  const ids = f === 'zprava' || f === 'epilog' ? hlaseni.medaile : []
-  const klic = ids.join()
-  useEffect(() => { if (!klic) return; const c = setTimeout(() => setZavreno(klic), 9000); return () => clearTimeout(c) }, [klic])
-  if (!klic || zavreno === klic) return null
-  return (
-    <button class="oznameni" onClick={() => setZavreno(klic)} aria-label="Zavřít oznámení">
-      <NoveMedaile ids={ids} />
-    </button>
   )
 }
 

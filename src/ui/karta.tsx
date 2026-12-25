@@ -10,7 +10,7 @@ import { postava } from './data'
 import { Hladina, IkonaFormace, IkonaTridy, Velitelska } from './ikony'
 import { Portret, Prymky } from './lide'
 import { lodi, zeZaznamu, zivych } from './pomoc'
-import { Prirucka } from './prirucka'
+import { Prirucka } from './lina'
 import './karta.css'
 
 const KDE = `${import.meta.env.BASE_URL}img/lode/`

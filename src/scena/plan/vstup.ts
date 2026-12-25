@@ -23,7 +23,7 @@ type Rezim = 'nic' | 'ceka' | 'tah' | 'otaci' | 'posouva' | 'dva' | 'hotovo'
 export function pripojVstup(el: HTMLElement, g: Gesta, smi: () => boolean): () => void {
   const prsty = new Map<number, { x: number; y: number }>()
   let rezim: Rezim = 'nic', druh: 'tahni' | 'nic' = 'nic', hlavni = -1
-  let sx = 0, sy = 0, px = 0, py = 0, tlac = 0, dotyk = false, posledni = { t: 0, x: 0, y: 0 }, kolo = 0
+  let sx = 0, sy = 0, px = 0, py = 0, tlac = 0, stisknuto = 0, dotyk = false, posledni = { t: -1e9, x: 0, y: 0 }, kolo = 0
   let dva = { d: 0, u: 0, x: 0, y: 0 }
   const kde = (e: PointerEvent | WheelEvent): [number, number] => { const r = el.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] }
   const mer = () => {
@@ -41,7 +41,7 @@ export function pripojVstup(el: HTMLElement, g: Gesta, smi: () => boolean): () =
       rezim = 'dva'; dva = mer(); return
     }
     if (prsty.size > 1) return
-    hlavni = e.pointerId; dotyk = e.pointerType !== 'mouse'; tlac = e.button
+    hlavni = e.pointerId; dotyk = e.pointerType !== 'mouse'; tlac = e.button; stisknuto = e.timeStamp
     sx = px = x; sy = py = y; rezim = 'ceka'
     druh = tlac === 0 && !e.shiftKey ? g.stisk(x, y, dotyk) : 'nic'
   }
@@ -77,8 +77,9 @@ export function pripojVstup(el: HTMLElement, g: Gesta, smi: () => boolean): () =
     else if (rezim === 'ceka' && !zrus && smi()) {
       if (tlac === 2) g.pravyTuk(sx, sy)
       else if (tlac === 0) {
-        const ted = e.timeStamp, dvojty = ted - posledni.t < 340 && Math.hypot(sx - posledni.x, sy - posledni.y) < 24
-        if (dvojty) { g.dvojtuk(sx, sy, dotyk); posledni.t = 0 } else { g.tuk(sx, sy, dotyk); posledni = { t: ted, x: sx, y: sy } }
+        // od puštění prvního ťuku ke stisku druhého; čas dává událost, takže pomalé kreslení dvojťuk nerozdělí
+        const dvojty = stisknuto - posledni.t < (dotyk ? 420 : 340) && Math.hypot(sx - posledni.x, sy - posledni.y) < (dotyk ? 36 : 24)
+        if (dvojty) { g.dvojtuk(sx, sy, dotyk); posledni.t = -1e9 } else { g.tuk(sx, sy, dotyk); posledni = { t: e.timeStamp, x: sx, y: sy } }
       }
     }
     rezim = 'nic'; hlavni = -1

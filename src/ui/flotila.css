@@ -1,0 +1,41 @@
+/* živá flotila, předpona zf- */
+.vk .zf-lode { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 0; padding: 0; list-style: none; }
+.vk .zf-lode li { min-width: 0; }
+.vk .zf-lode button { min-height: 40px; padding: 0 10px; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+.vk .zf-lode i { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+.vk .zf-lode i.rys { background: var(--zlato); }
+.vk .zf-lode i.jizva { border: 1.5px solid var(--jejich); }
+.vk .zf-dalsi { color: var(--tlum); font-size: 14px; }
+
+.vk .zf-zpravy { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); margin: 0; padding: 0; list-style: none; }
+.vk .zf-zpravy button { display: flex; gap: 12px; align-items: center; width: 100%; height: 100%; padding: 8px 10px; text-align: left; white-space: normal; }
+.vk .zf-zpravy .zf-mala { width: 96px; height: 60px; flex: none; }
+.vk .zf-zpravy button > span { display: block; min-width: 0; }
+.vk .zf-zpravy b { display: block; font-size: 18px; }
+.vk .zf-zpravy small { display: block; color: var(--tlum); }
+.vk .zf-zpravy .veta { display: block; margin-top: 2px; font-weight: 400; line-height: 1.4; }
+.vk .zf-zpravy li.padla button { border-color: var(--jejich); }
+.vk .zf-zpravy li.padla .zf-mala { filter: grayscale(1) brightness(0.6); }
+.vk .zf-zpravy li.rys small { color: var(--zlato); }
+.vk .zf-nic { margin: 0; font-size: 18px; }
+
+.vk .zf-karta { display: grid; gap: 8px; }
+.vk .zf-karta p { margin: 0; }
+.vk .zf-portret { width: 100%; max-width: 420px; height: auto; justify-self: center; }
+.vk .zf-karta.padla .zf-portret { filter: grayscale(1) brightness(0.7); }
+.vk .zf-kdo b { display: block; font-size: 20px; }
+.vk .zf-kdo span { color: var(--tlum); }
+.vk .zf-karta blockquote { margin: 0; padding-left: 12px; border-left: 3px solid var(--jejich); font-size: 17px; }
+.vk .zf-karta cite { display: block; font-style: normal; font-size: 13px; color: var(--tlum); }
+.vk .zf-rysy { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.vk .zf-rysy b { color: var(--zlato); }
+.vk .zf-silueta { width: 100%; max-width: 420px; justify-self: center; }
+.vk .zf-silueta .trup { fill: rgba(140, 170, 200, 0.16); stroke: rgba(160, 190, 220, 0.7); stroke-width: 1.5; }
+.vk .zf-silueta circle { fill: var(--jejich); }
+.vk .zf-silueta text { fill: #200a05; font-size: 10px; font-weight: 700; text-anchor: middle; }
+.vk .zf-jizvy { margin: 0; padding-left: 20px; font-size: 14px; }
+
+.vk .zf-padli ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.vk .zf-padli li b { margin-right: 8px; }
+.vk .zf-padli li span { color: var(--tlum); }
+.vk .zf-padli li q { display: block; }

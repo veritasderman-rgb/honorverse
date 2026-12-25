@@ -27,6 +27,7 @@ export interface DataSestavy {
   /** jednou větou, k čemu je */ kCemu: string
   /** co dává, dokud drží pohromadě */ vyhoda: string
   /** jednou větou, co ji poráží */ slabina: string
+  /** změřeno v dávkách bitev: které sestavy obvykle porazí a které porazí ji */ porazi: string[]; prohrava: string[]
   /** první místo má vždy vlajková loď, další se plní od začátku */ mista: MistoSestavy[]
   bonus?: BonusSestavy
   /** uložil si ji hráč; výhodu nemá */ vlastni?: true
@@ -42,57 +43,65 @@ const vlajka = (hladina: Hladina, formace?: Formace) => m('vlajka', 0, 0, hladin
 export const SESTAVY: Record<string, DataSestavy> = {
   stit: {
     id: 'stit', jmeno: 'Štít', kCemu: 'Těsná hradba kolem vlajkové lodi, které torpéda ublíží nejmíň.',
-    vyhoda: 'Sestřelí o 15 % víc torpéd a zepředu dostane o 5 % míň.', slabina: 'Je celá v jedné hladině a pomalá: shora, zdola a z boku se dá obejít.',
+    vyhoda: 'Sestřelí o 15 % víc torpéd a zepředu dostane o 5 % míň.', slabina: 'Je celá v jedné hladině: Kleště ji berou shora i zdola, Kladivo a Karavana ji přetlačí.',
+    porazi: ['klin', 'schodiste'], prohrava: ['karavana', 'kleste', 'kladivo'],
     bonus: { odboj: 1.15, dostava: { celo: 0.95 } },
     mista: [vlajka(0, 'stena'), m('celo', 0, -125, 0, [F, S, K], 'koule'), ...par('straz', 150, -25, 0, LINIE, 'stena'), ...par('celo', 125, -150, 0, [S, F], 'rozptyl'), ...par('zaloha', 130, 80, 0, [T, D, S], 'rozptyl'),
       m('zaloha', 0, 80, 0, [D, F, T], 'koule'), ...par('kridlo', 300, -25, 0, LINIE, 'stena'), ...par('zaloha', 260, 80, 0, [D, T, S], 'rozptyl'), ...par('kridlo', 260, -150, 0, [F, S], 'koule')],
   },
   pulmesic: {
     id: 'pulmesic', jmeno: 'Půlměsíc', kCemu: 'Široký oblouk, který pomalejšího obejme z obou stran.',
-    vyhoda: 'Do boku a do zad pálí o 15 % silněji.', slabina: 'Prostředek je tenký a sevřený úder jím projde.',
+    vyhoda: 'Do boku a do zad pálí o 15 % silněji.', slabina: 'Prostředek je tenký a rychlý klín jím projede.',
+    porazi: ['zadnivoj'], prohrava: ['klin'],
     bonus: { rana: { bok: 1.15, zad: 1.15 } },
     mista: [vlajka(0, 'stena'), ...par('kridlo', 180, -30, 0, LINIE, 'stena', 15), ...par('kridlo', 430, -145, 0, [S, F, K], 'kuzel', 45), m('celo', 0, -115, 0, [F, S, K], 'rozptyl'), ...par('zaloha', 100, 85, 0, [T, D], 'rozptyl'),
       ...par('kridlo', 310, -85, 0, [K, F, T, S], 'stena', 30), ...par('kridlo', 560, -145, 0, [S, T, F], 'kuzel', 55), ...par('zaloha', 240, 85, 0, [D, T, F], 'rozptyl')],
   },
   schodiste: {
     id: 'schodiste', jmeno: 'Schodiště', kCemu: 'Tři hladiny za sebou. Kdo míří na jednu, dostává shora i zdola od ostatních.',
-    vyhoda: 'Shora a zdola dostane o 15 % míň a sama tam o desetinu víc rozdá.', slabina: 'Síla je rozdělená na tři patra a soustředěný úder ji láme po schodech.',
-    bonus: { dostava: { shora: 0.85, zdola: 0.85 }, rana: { shora: 1.1, zdola: 1.1 } },
+    vyhoda: 'Morálka klesá o desetinu pomaleji.', slabina: 'Síla je rozdělená na tři patra a těsná hradba ji rozebere jedno po druhém.',
+    porazi: ['karavana', 'klin', 'kleste'], prohrava: ['stit'],
+    bonus: { moralka: 0.9 },
     mista: [vlajka(1, 'stena'), m('celo', 90, -80, 0, LINIE, 'stena'), m('dno', -90, -150, -1, LINIE, 'stena'), m('straz', 0, -120, 1, [F, S], 'koule'), m('strop', 150, 20, 1, [T, S], 'rozptyl'), m('dno', 90, -150, -1, [S, F, K], 'kuzel'),
       m('celo', -90, -80, 0, [S, T, F], 'kuzel'), m('strop', -150, 20, 1, [T, S, F], 'rozptyl'), m('celo', 240, -80, 0, [K, F, B], 'stena'), m('dno', -240, -140, -1, [K, F, B], 'stena'), m('celo', -230, -80, 0, [F, S, K], 'koule'), m('dno', 230, -140, -1, [F, S, K], 'rozptyl'),
       ...par('zaloha', 100, 70, 0, [D, T, F], 'rozptyl'), m('zaloha', 0, 60, -1, [D, T], 'rozptyl')],
   },
   kladivo: {
     id: 'kladivo', jmeno: 'Kladivo', kCemu: 'Všechno těžké na jednom místě. Prorazí střed dřív, než se křídla stihnou sevřít.',
-    vyhoda: 'Čelem na čelo pálí o 12 % silněji a morálka klesá o desetinu pomaleji.', slabina: 'Nemá křídla: obejít zboku nebo couvat a držet si ji od těla.',
-    bonus: { rana: { celo: 1.12 }, moralka: 0.9 },
+    vyhoda: 'Do čela pálí o 15 % silněji a morálka klesá o desetinu pomaleji.', slabina: 'Nemá křídla ani rychlost: kdo couvá a střílí shora, drží si ji od těla.',
+    porazi: ['karavana', 'stit'], prohrava: ['zadnivoj'],
+    bonus: { rana: { celo: 1.15 }, moralka: 0.9 },
     mista: [vlajka(0, 'stena'), ...par('celo', 80, -130, 0, LINIE, 'stena'), m('straz', 145, -5, 0, [F, S], 'koule'), m('zaloha', 0, 95, 0, [T, D, F], 'rozptyl'), m('celo', 0, -110, 1, [S, F, K], 'kuzel'), m('celo', 0, -110, -1, [S, T, K], 'kuzel'),
       m('straz', -145, -5, 0, [F, K, S], 'koule'), ...par('zaloha', 125, 95, 0, [T, D, F], 'rozptyl'), ...par('celo', 220, -110, 0, [K, S, B], 'stena'), ...par('zaloha', 255, 60, 0, [D, T, S], 'rozptyl')],
   },
   kleste: {
-    id: 'kleste', jmeno: 'Kleště', kCemu: 'Dvě silná křídla, jedno nahoře, druhé dole, a uprostřed skoro nic.',
-    vyhoda: 'Shora, zdola a z boku pálí o 15 % silněji.', slabina: 'Křídla jsou daleko od sebe: rychlý průlet nebo úder středem je potká po jednom.',
-    bonus: { rana: { shora: 1.15, zdola: 1.15, bok: 1.15 } },
+    id: 'kleste', jmeno: 'Kleště', kCemu: 'Dvě silná křídla, jedno nahoře, druhé dole. Střed je prázdný a vlajková se drží dole vzadu.',
+    vyhoda: 'Shora a zdola pálí o 15 % silněji.', slabina: 'Křídla jsou daleko od sebe. Kdo je taky ve více hladinách, potká je po jednom.',
+    porazi: ['stit', 'zadnivoj'], prohrava: ['schodiste'],
+    bonus: { rana: { shora: 1.15, zdola: 1.15 } },
     mista: [vlajka(-1, 'stena'), ...par('kridlo', 215, -150, 1, LINIE, 'stena', 15, -1), m('straz', 0, -120, -1, [F, S], 'koule'), ...par('kridlo', 370, -170, 1, [S, F], 'kuzel', 30, -1), ...par('kridlo', 215, 0, 1, [T, S, F], 'rozptyl', 15, -1),
       ...par('kridlo', 380, -30, 1, [K, B, T], 'rozptyl', 25, -1), ...par('zaloha', 115, 60, -1, [D, F, T], 'rozptyl'), ...par('kridlo', 260, -120, 0, [F, S, K], 'rozptyl', 20)],
   },
   klin: {
     id: 'klin', jmeno: 'Rozeklaný klín', kCemu: 'Dva hroty v rychlých kuželech. Proletí kolem nepřítele, než se otočí.',
-    vyhoda: 'Z boku a zezadu dostane o 15 % míň, shora a zdola o desetinu.', slabina: 'V kuželu má slabší palbu, na pevné hradbě se rozbije.',
+    vyhoda: 'Z boku a zezadu dostane o 15 % míň, shora a zdola o desetinu.', slabina: 'Na pevné hradbě se rozbije a tři hladiny ho chytí ze všech stran.',
+    porazi: ['pulmesic'], prohrava: ['schodiste', 'stit'],
     bonus: { dostava: { bok: 0.85, zad: 0.85, shora: 0.9, zdola: 0.9 } },
     mista: [vlajka(0, 'stena'), ...par('celo', 150, -140, 0, [K, S, F], 'kuzel'), ...par('celo', 150, -130, 1, [S, F, K], 'kuzel', 0, -1), m('straz', 0, -115, 0, [F, S], 'koule'), ...par('kridlo', 160, 10, 0, [T, F, K], 'kuzel'),
       ...par('kridlo', 290, -60, 0, [K, S, F], 'kuzel'), ...par('zaloha', 70, 90, 0, [D, T, F], 'rozptyl'), ...par('kridlo', 300, 60, 0, [B, K, T, S], 'kuzel')],
   },
   karavana: {
     id: 'karavana', jmeno: 'Karavana', kCemu: 'Křehké lodě uvnitř, ozbrojené kolem nich ze všech stran i shora a zdola.',
-    vyhoda: 'Morálka klesá o 15 % pomaleji a ze všech stran dostane o desetinu míň.', slabina: 'Polovina zbraní míří jinam: kdo soustředí palbu na jednu stranu, má navrch.',
+    vyhoda: 'Morálka klesá o 15 % pomaleji a ze všech stran dostane o desetinu míň.', slabina: 'Kryje všechny strany naráz: soustředěný úder nebo palba ze tří hladin ji proráží.',
+    porazi: ['stit'], prohrava: ['schodiste', 'kladivo'],
     bonus: { moralka: 0.85, dostava: { celo: 0.9, bok: 0.9, zad: 0.9, shora: 0.9, zdola: 0.9 } },
     mista: [vlajka(0, 'stena'), ...par('straz', 160, -10, 0, LINIE, 'stena'), m('celo', 0, -115, 0, [F, S], 'koule'), m('zaloha', 0, 115, 0, [D, T], 'rozptyl'), m('strop', 0, 40, 1, [S, F, K], 'rozptyl'), m('dno', 0, 40, -1, [S, F, K], 'rozptyl'),
       ...par('zaloha', 110, 115, 0, [D, T], 'rozptyl'), ...par('celo', 140, -105, 0, [K, B, F], 'stena'), ...par('zaloha', 225, 115, 0, [D, T, F], 'rozptyl'), ...par('strop', 160, 40, 1, [F, S, T], 'koule', 0, -1)],
   },
   zadnivoj: {
     id: 'zadnivoj', jmeno: 'Zadní voj', kCemu: 'Mělká řada nahoře s nejdelším dostřelem. Couvá a střílí, honiče si drží od těla.',
-    vyhoda: 'Morálka klesá o 15 % pomaleji.', slabina: 'Rychlí ji dohoní a z jiné hladiny trefí stěny do dna.',
+    vyhoda: 'Morálka klesá o 15 % pomaleji.', slabina: 'Je mělká a celá nahoře: obejmou ji křídla z boku i zdola.',
+    porazi: ['kladivo'], prohrava: ['kleste', 'pulmesic'],
     bonus: { moralka: 0.85 },
     mista: [vlajka(1, 'stena'), ...par('kridlo', 170, 10, 1, LINIE, 'stena'), m('dno', 0, -125, 0, [F, S], 'koule'), ...par('kridlo', 300, 40, 1, [T, F], 'rozptyl'), ...par('dno', 150, -40, 0, [S, F], 'rozptyl'),
       ...par('kridlo', 330, -80, 1, [K, S, B], 'stena'), m('dno', 0, 40, 0, [D, F, S], 'rozptyl'), ...par('dno', 150, 90, 0, [D, T], 'rozptyl'), ...par('straz', 150, -130, 1, [F, S, K], 'koule')],
@@ -336,7 +345,7 @@ export function ulozVlastni(stav: StavBitvy, strana: Strana, jmeno: string, id =
   const s = stav.mise && stred ? podleCela(stred, strana) : vpred(strana)
   const doOs = (dx: number, dz: number): Smer2 => [-s[1] * dx + s[0] * dz, -s[0] * dx - s[1] * dz]
   return {
-    id, jmeno: jmeno.trim().slice(0, 24) || 'Vlastní sestava', kCemu: 'Tvoje rozestavení.', vyhoda: 'Bez zvláštní výhody.', slabina: 'Záleží na tom, jak sis ji postavil.', vlastni: true,
+    id, jmeno: jmeno.trim().slice(0, 24) || 'Vlastní sestava', kCemu: 'Tvoje rozestavení.', vyhoda: 'Bez zvláštní výhody.', slabina: 'Záleží na tom, jak sis ji postavil.', porazi: [], prohrava: [], vlastni: true,
     mista: (stred ? [stred, ...moji.filter((q) => q !== stred)] : []).map((q, i): MistoSestavy => {
       const [x, z] = doOs(q.poloha[0] - stred.poloha[0], q.poloha[2] - stred.poloha[2]).map(Math.round), c = doOs(q.celo[0], q.celo[2])
       const role: RoleSestavy = i === 0 ? 'vlajka' : q.hladina > stred.hladina ? 'strop' : q.hladina < stred.hladina ? 'dno' : Math.abs(x) > 220 ? 'kridlo' : z < -60 ? 'celo' : z > 60 ? 'zaloha' : 'straz'
@@ -351,7 +360,7 @@ export function overVlastni(d: unknown): DataSestavy | null {
   const formace = ['stena', 'kuzel', 'koule', 'rozptyl']
   if (!x.mista.every((q) => q && cislo(q.x) && cislo(q.z) && cislo(q.otoceni) && [-1, 0, 1].includes(q.hladina) && q.role in JMENA_ROLI && (q.formace === undefined || formace.includes(q.formace)) && Array.isArray(q.pro) && q.pro.every((t) => t in TRIDY))) return null
   const text = (t: unknown, jinak: string) => (typeof t === 'string' ? t.slice(0, 200) : jinak)
-  return { id: x.id, jmeno: x.jmeno.slice(0, 24), kCemu: text(x.kCemu, 'Tvoje rozestavení.'), vyhoda: text(x.vyhoda, 'Bez zvláštní výhody.'), slabina: text(x.slabina, ''), vlastni: true, mista: x.mista }
+  return { id: x.id, jmeno: x.jmeno.slice(0, 24), kCemu: text(x.kCemu, 'Tvoje rozestavení.'), vyhoda: text(x.vyhoda, 'Bez zvláštní výhody.'), slabina: text(x.slabina, ''), porazi: [], prohrava: [], vlastni: true, mista: x.mista }
 }
 
 /** Bod malého obrázku, souřadnice 0..1. */

@@ -30,6 +30,7 @@ export interface Vnitrek {
   /** kde hráč vletěl */ vstup: string
   padli: string[]
   hlavniSily: boolean
+  /** svaz hráče → účinky rysů jeho lodí (id pro jádro) */ rysy?: Record<string, string[]>
   /** jak dlouho kdo nahazuje zavřený Maják */ nahazuje?: Record<string, number>
   /** po střetu čekají čluny: kdo tu hodinu zůstane bez motorů, sebere je */ cluny?: { uskupeni: string; do: number; svazy: Record<string, number> }[]
   /** uskupení, která už prošla, i s tím, co vezla; a kudy */ prosle?: Uskupeni[]; vychod?: string

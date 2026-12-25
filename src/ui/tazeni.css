@@ -570,3 +570,37 @@
   .vk .rady > .skupina:not(.zasahy) { display: contents; }
   .vk .rady > .hladiny > button.prik:first-child { margin-left: 8px; }
 }
+
+/* porada: výzbroj vedle vybraného svazu */
+.vk .vyber-svazu li { display: flex; gap: 4px; min-width: 0; }
+.vk .vyber-svazu li > .svaz { flex: 1; min-width: 0; }
+.vk button.vyzbroj-svazu { flex: none; width: 112px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 4px 10px; text-align: left; line-height: 1.25; }
+.vk .vyzbroj-svazu small { color: var(--tlum); font-size: 12px; }
+.vk .vyzbroj-svazu b { font-weight: 600; font-size: 13.5px; }
+.vk .zaves .okno:has(.vyzbroje) { width: min(820px, 100%); }
+@media (max-width: 599px), (max-height: 500px) {
+  .vk .vyber-svazu li { flex-direction: column; gap: 2px; margin-bottom: 4px; }
+  .vk .vyber-svazu li > .svaz { flex: none; }
+  .vk button.vyzbroj-svazu { width: 100%; flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; }
+}
+
+/* nové medaile patří do zprávy, ne přes ni */
+.vk .list .nove-medaile { margin: 0; }
+@media (min-width: 1500px) and (min-height: 700px) { .vk .zprava .list > .nove-medaile { grid-column: 1; } }
+
+/* otevřená karta svazu: cíle, vysílačka a výuka uhnou vedle ní */
+@media (min-width: 600px) {
+  .vk { --karta: 380px; }
+  .vk:has(.ks.vpravo) .cile { right: calc(var(--karta) + 8px); }
+  .vk:has(.ks:not(.vpravo)) .vysilacka { left: calc(var(--karta) + 8px); }
+  .vk:has(.ks:not(.vpravo)) .pruvodce { left: auto; right: 8px; }
+}
+@media (min-width: 1100px) and (min-height: 501px) and (max-height: 760px) { .vk:has(.ks:not(.kontakt)) { --karta: 788px; } }
+@media (max-height: 500px) { .vk { --karta: 344px; } }
+@media (max-width: 599px) {
+  /* cíle zůstanou nad kartou, výuka počká, až ji hráč zavře */
+  .vk:has(.cile) .ks.nahore { top: 98px; max-height: calc(58% - 54px); }
+  .vk:has(.ks) .pruvodce, .vk:has(.ks) .zvyrazneni { display: none; }
+}
+
+.vk .zrychleno { color: var(--zlato); font-size: 13px; pointer-events: auto; }

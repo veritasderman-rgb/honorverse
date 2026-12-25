@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { nahoda, type Nahoda } from '../src/jadro/nahoda'
 import type { KdyzPriznak, Replika, SvazTazeni } from '../src/tazeni/typy'
 import { novaVyprava, zmenVSystemu, zvolCestu } from '../src/system/pruloma'
+import { ODMENY_TEXTY } from '../src/flotila/texty'
 import { TYPY, type TypSystemu } from '../src/system/sablony'
 import {
   dostupne, LIDE_CESTY, popisNasledku, postavaCesty, repliky, udalost, UDALOSTI, uplatni, volbyUdalosti, vyberUdalost,
   type KdeUdalost, type Nasledek, type StavCesty, type UdalostCesty,
 } from '../src/system/udalosti'
 import {
-  HLASENI, hlaska, JMENA_HVEZD, JMENA_LODI, JMENA_MAJAKU, JMENA_STANIC, JMENA_SYSTEMU, JMENA_TELES, KOMENTARE, komentarStabu, konecVypravy, POPISY_SYSTEMU, pritomni, VELITELE, VYPRAVY,
+  HLASENI, hlaska, JMENA_HVEZD, JMENA_MAJAKU, JMENA_STANIC, JMENA_SYSTEMU, JMENA_TELES, KOMENTARE, komentarStabu, konecVypravy, POPISY_SYSTEMU, pritomni, VELITELE, VYPRAVY,
   type DruhHlaseni, type DuvodKomentare, type IdVypravy, type Vyprava,
 } from '../src/system/vypravy'
 
@@ -22,6 +23,7 @@ interface Pruchod { zaznelo: Set<string>; videne: string[]; volby: string[]; kon
 /** Projede výpravu nanečisto: v každém systému událost na cestě a dvě u těles, mezi tím ztráty a doplňování. */
 function projed(v: Vyprava, r: Nahoda): Pruchod {
   let s = novy(v)
+  if (r() < 0.4) s.priznaky[r() < 0.5 ? 'odemceno_hlasy' : 'odemceno_dluhy'] = true
   const smula = r() < 0.3 ? 0.05 : r() * 0.6
   const p: Omit<Pruchod, 'konec' | 's'> = { zaznelo: new Set(), videne: [], volby: [], vyprava: v.id }
   const slys = (kde: string, x: Replika[], min: number, max: number, stav = s) => {
@@ -63,9 +65,9 @@ const cisty = (t: string) => {
 }
 
 describe('události: data', () => {
-  it('čtyřicet událostí, každá zvlášť pojmenovaná', () => {
-    expect(UDALOSTI).toHaveLength(40)
-    expect(new Set(UDALOSTI.map((u) => u.id)).size).toBe(40); expect(new Set(UDALOSTI.map((u) => u.nazev)).size).toBe(40)
+  it('čtyřicet událostí a šest odemykaných, každá zvlášť pojmenovaná', () => {
+    expect(UDALOSTI).toHaveLength(46)
+    expect(new Set(UDALOSTI.map((u) => u.id)).size).toBe(46); expect(new Set(UDALOSTI.map((u) => u.nazev)).size).toBe(46)
   })
   it('mluví jen lidé, kteří existují, a nikdo z cesty není zbytečný', () => {
     for (const r of texty) if (r.kdo !== 'vypravec') expect(postavaCesty(r.kdo), r.kdo).toBeDefined()
@@ -88,7 +90,7 @@ describe('události: data', () => {
     const nastavene = new Set(volby.flatMap(({ v }) => Object.keys(v.nasledek.priznaky ?? {})))
     const svazy = new Set([...VYPRAVY.flatMap((v) => v.flotila.flatMap((f) => [f.id, f.velitel ?? ''])), ...volby.flatMap(({ v }) => (v.nasledek.svaz ? [v.nasledek.svaz.id] : []))])
     const podminky = [...texty.map((r) => r.kdyz), ...UDALOSTI.map((u) => u.kdyz), ...volby.map(({ v }) => v.kdyz)].filter((x): x is KdyzPriznak => !!x)
-    for (const k of podminky) for (const p of [...(k.je ?? []), ...(k.neni ?? [])]) expect(p.startsWith('tu_') ? svazy.has(p.slice(3)) : nastavene.has(p), p).toBe(true)
+    for (const k of podminky) for (const p of [...(k.je ?? []), ...(k.neni ?? [])]) expect(p.startsWith('tu_') ? svazy.has(p.slice(3)) : p.startsWith('odemceno_') ? p.slice(9) in ODMENY_TEXTY : nastavene.has(p), p).toBe(true)
   })
 })
 
@@ -97,7 +99,7 @@ describe('události: následky', () => {
   it('každá volba něco opravdu změní a UI to umí říct', () => {
     for (const { u, v } of volby) {
       const s = bohaty(u), otisk = JSON.stringify(s)
-      const z = { ...s, priznaky: Object.fromEntries((v.kdyz?.je ?? []).filter((p) => !p.startsWith('tu_')).map((p) => [p, true])) }
+      const z = { ...s, priznaky: Object.fromEntries([...(v.kdyz?.je ?? []), ...(u.kdyz?.je ?? [])].filter((p) => !p.startsWith('tu_')).map((p) => [p, true])) }
       const po = uplatni(z, u, v.id)
       expect(JSON.stringify(s), 'stav se nesmí měnit na místě').toBe(otisk)
       expect({ ...po, videne: {}, priznaky: {} }, `${u.id}/${v.id}`).not.toEqual({ ...z, videne: {}, priznaky: {} })
@@ -186,7 +188,7 @@ describe('výpravy', () => {
 
 describe('jména, systémy a hlášení', () => {
   it('jména se v seznamech neopakují a nejsou dlouhá', () => {
-    for (const s of [JMENA_SYSTEMU, JMENA_HVEZD, JMENA_TELES, JMENA_STANIC, JMENA_MAJAKU, ...Object.values(JMENA_LODI), ...Object.values(VELITELE).map((v) => v.map((x) => x.jmeno))]) { expect(new Set(s).size).toBe(s.length); for (const j of s) expect(j.length, j).toBeLessThanOrEqual(18) }
+    for (const s of [JMENA_SYSTEMU, JMENA_HVEZD, JMENA_TELES, JMENA_STANIC, JMENA_MAJAKU, ...Object.values(VELITELE).map((v) => v.map((x) => x.jmeno))]) { expect(new Set(s).size).toBe(s.length); for (const j of s) expect(j.length, j).toBeLessThanOrEqual(18) }
     expect(Object.keys(POPISY_SYSTEMU).sort()).toEqual([...TYPY_SYSTEMU].sort())
     for (const p of Object.values(POPISY_SYSTEMU)) for (const t of [p.popis, p.rada]) { expect(t.length, t).toBeLessThanOrEqual(110); cisty(t) }
   })

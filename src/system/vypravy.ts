@@ -407,6 +407,7 @@ const EPILOG_CESTY: Epilog = [
   e('cisterna', 'Cisterna 9 stojí u přístavní lampy, třetí zleva, a čeká na další konvoj. Zpoždění zatím žádné.', kdyz(['tankerJede', 'tu_cisterna'], ['cisternaPryc'])),
   e('cisterna', 'Na adrese, kam odjela Cisterna 9, dodnes něco svítí. Kdo letí kolem, tomu to popřeje šťastnou cestu.', je('cisternaPryc')),
   e('kvapilova', 'Kovárna je pořád na futrech u Kvapilů. S dlouhým á.', kdyz(['sekyra'], ['futraVyrizena'])),
+  e('babka', 'Ludvika Hromová koupila na podzim další pytel mouky. Pro jistotu, kdyby ten první nedošel.', je('moukaSnedena')),
   e('burianova', 'Sto čtyřicet lidí z ledových dolů dostalo ubytování. Rada od nich chtěla nájem. Dostala ho v sušenkách.', je('nalodeni')),
   e('varga', 'Kos a Vaňková slouží na jedné lodi. Hádají se po služební vlně, ze zvyku. Inés to hlásit nebude.', je('svatba')),
   e('varga', 'Pes má hodnost pozorovatele a nárok na dovolenou. Zatím ji nevyčerpal.', je('pes')),
@@ -455,11 +456,6 @@ export const JMENA_HVEZD = ['Kolébka', 'Popelka', 'Svíčka', 'Lampář', 'Uhl�
 export const JMENA_TELES = ['Knoflík', 'Pecka', 'Mlýnek', 'Drobek', 'Klubko', 'Náprstek', 'Špunt', 'Kudla', 'Sukno', 'Hrách', 'Kachle', 'Podkova', 'Lžička', 'Oříšek', 'Cihla', 'Rampouch', 'Mince', 'Kolíček', 'Bochník', 'Trdlo', 'Čepec', 'Ponožka', 'Zástěra', 'Kvočna', 'Struhadlo', 'Pantofel', 'Zvonec', 'Kotlík', 'Rukavice', 'Vařečka']
 export const JMENA_STANIC = ['U Semaforu', 'Dolní Úhor', 'Horní Úhor', 'Mazárna', 'Překladiště', 'Váha', 'Druhá Směna', 'Noční Příjem', 'Šatna', 'Kantýna Sedm', 'Ztráty a Nálezy', 'Podchod', 'Vrátnice', 'Sušárna', 'Bez Obsluhy', 'Polední Klid']
 export const JMENA_MAJAKU = ['Horní Maják', 'Dolní Maják', 'Starý Maják', 'Levý Maják', 'Pravý Maják', 'Hluchý Maják', 'Líný Maják', 'Zadní Maják', 'Maják Na Kopci', 'Kvapilův Maják', 'Tichý Maják', 'Přední Maják']
-export const JMENA_LODI = {
-  nase: ['Trpělivost', 'Horlivost', 'Straka', 'Vytrvalá', 'Kvasnice', 'Zástrčka', 'Neděle', 'Vrabec', 'Sekyrka', 'Dobrý Den', 'Tetřev', 'Kladívko', 'Prudká', 'Přezůvka', 'Datel', 'Lopuch', 'Teta Marie', 'Lízátko', 'Hrdlička', 'Obrok', 'Náhradní', 'Sýček', 'Vlaštovka', 'Druhá Míza'],
-  prstenec: ['Nedoplatek', 'Splatnost', 'Ručitel', 'Protest', 'Zápůjčka', 'Přirážka', 'Dlužní Úpis', 'Obsílka', 'Nájemné', 'Záloha', 'Odklad', 'Kauce', 'Účtenka', 'Pohledávka', 'Kvitance', 'Lichva', 'Sleva', 'Třetí Upomínka', 'Zaokrouhleno', 'Půlroční'],
-  rada: ['Podatelna', 'Razítko', 'Příloha B', 'Doložka', 'Souhlas', 'Výjimka', 'Protokol', 'Kopie', 'V Zastoupení', 'Lhůta', 'Oběžník', 'Vyrozumění', 'Rubrika', 'Podací Lístek', 'Úřední Hodiny', 'Bez Závad'],
-}
 /** Velitelé cizích uskupení: jméno a jedna věta do karty kontaktu. */
 export const VELITELE: Record<'prstenec' | 'rada', { jmeno: string; povaha: string }[]> = {
   prstenec: [

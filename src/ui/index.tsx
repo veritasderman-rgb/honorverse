@@ -8,15 +8,13 @@ import { Cile, Vysilacka, Hlasky, Karty, Planovani, Prehravac, Pruh } from './bi
 import { Konec } from './vysledky'
 import { Rozestaveni } from './rozestaveni'
 import { Shrnuti } from './kolo'
-import { Oznameni } from './zaznamy'
 import { sledujZaznamy } from './zaznamy.uloziste'
 import { Pruvodce } from './pruvodce'
 import { Bublina } from './zaklad'
 import { zeZaznamu } from './pomoc'
 import { Rozhovor } from './rozhovor'
 import { Brifink, Epilog, Lodenice, Mapa, Zprava } from './tazeni'
-import { Prulom } from './prulom'
-import { System } from './system'
+import { Prulom, System } from './lina'
 import './tazeni.css'
 
 function UI({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
@@ -29,7 +27,7 @@ function UI({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
     <>
       {s.faze === 'menu' && <Menu hra={hra} />}
       {s.faze === 'vyprava' && s.plavba && <Prulom plavba={s.plavba} akce={hra.akce.plavba} />}
-      {s.faze === 'plavba' && s.plavba?.ovladac && <System o={s.plavba.ovladac} />}
+      {s.faze === 'plavba' && (s.preletMapa ?? s.plavba?.ovladac) && <System o={(s.preletMapa ?? s.plavba!.ovladac)!} />}
       {s.faze === 'nahravani' && <Nahravani podil={s.nahrano} zpet={() => hra.akce.doMenu()} />}
       {s.faze === 'rozhovor' && s.rozhovor && <Rozhovor hra={hra} />}
       {s.faze === 'mapa' && s.tazeni && <Mapa hra={hra} />}
@@ -51,7 +49,6 @@ function UI({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
       {vBitve && s.faze === 'prehravani' && <Hlasky hra={hra} />}
       {vBitve && s.faze === 'shrnuti' && <Shrnuti hra={hra} />}
       {s.faze === 'konec' && s.bitva && <Konec hra={hra} />}
-      <Oznameni hra={hra} />
       {s.faze === 'planovani' && s.napoveda !== null && <Pruvodce hra={hra} koren={koren} />}
       <Bublina koren={koren} />
     </>

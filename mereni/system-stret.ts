@@ -5,7 +5,7 @@
 import { novaMise, provedKolo } from '../src/jadro'
 import { TRIDY } from '../src/jadro/data'
 import { nahoda, smichej } from '../src/jadro/nahoda'
-import type { StavBitvy, Strana, ZadaniMise } from '../src/jadro/typy'
+import type { StavBitvy, Strana, ZadaniMise, ZaznamKola } from '../src/jadro/typy'
 import { POCATECNI } from '../src/pribeh/postavy'
 import { naplanuj, poradit } from '../src/souper'
 import { sila } from '../src/system/flotily'
@@ -14,11 +14,13 @@ import type { Stret, StavSystemu } from '../src/system/typy'
 import type { SvazTazeni } from '../src/tazeni/typy'
 
 export const vychoziFlotila = (): SvazTazeni[] => POCATECNI.map((x, i) => ({ id: x.id, jmeno: x.jmeno, trida: x.trida, lodi: x.lodi, maxLodi: x.lodi, velitel: x.velitel ?? null, zkusenost: x.zkusenost ?? 0, praxe: 0, vylepseni: [], vlajkova: i === 0 }))
-export function skutecnaBitva(z: ZadaniMise): StavBitvy {
+export function odehraj(z: ZadaniMise): ZaznamKola[] {
+  const kola: ZaznamKola[] = []
   let b = novaMise(z)
-  while (!b.konec) b = provedKolo(b, [...poradit(b, []), ...naplanuj(b, 'souper')]).po
-  return b
+  while (!b.konec) { const k = provedKolo(b, [...poradit(b, []), ...naplanuj(b, 'souper')]); kola.push(k); b = k.po }
+  return kola
 }
+export const skutecnaBitva = (z: ZadaniMise): StavBitvy => odehraj(z).at(-1)!.po
 /** Podíl bojového trupu, který strana v bitvě ztratila. */
 export function ztraceno(b: StavBitvy, strana: Strana): number {
   let c = 0, z = 0

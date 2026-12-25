@@ -2,11 +2,12 @@
 import * as T from 'three'
 import type { Udalost, ZaznamKola } from '../jadro/typy'
 import type { Flotila, SvazScena } from './lode/flotila'
+import type { Jmena } from './lode/jmena'
 import type { Stanice3D } from './svet/stanice'
 import type { Pruchod } from './svet/zona'
 
-type Druh = 'stret' | 'obrys' | 'prulet' | 'smrt' | 'souboj' | 'kuzel' | 'torpeda' | 'podelna' | 'zlom' | 'stanice' | 'roj' | 'jadro' | 'odlet' | 'posily' | 'prebeh' | 'kousek' | 'paluba' | 'stopar' | 'reakce' | 'stit' | 'rada'
-interface Namet { t: number; vaha: number; druh: Druh; od: SvazScena | null; na: SvazScena | null; lod: number; bod: T.Vector3 | null }
+type Druh = 'stret' | 'obrys' | 'prulet' | 'smrt' | 'souboj' | 'kuzel' | 'torpeda' | 'podelna' | 'zlom' | 'stanice' | 'roj' | 'jadro' | 'odlet' | 'posily' | 'prebeh' | 'kousek' | 'paluba' | 'stopar' | 'reakce' | 'stit' | 'rada' | 'hrdina'
+interface Namet { t: number; vaha: number; druh: Druh; od: SvazScena | null; na: SvazScena | null; lod: number; bod: T.Vector3 | null; /** pojmenovaná loď svazu `od`, přes kterou se záběr dívá (číslo ve flotile) */ hrdina?: number }
 interface Zaber { druh: Druh | 'celek'; delka: number; cas: number; strana: number; vyska: number; n: Namet | null; k: number; uhel: number }
 
 const A = new T.Vector3(), B = new T.Vector3(), S = new T.Vector3(), D = new T.Vector3(), N = new T.Vector3(0, 1, 0), P = new T.Vector3(), L = new T.Vector3(), O = new T.Vector3(), Q = new T.Vector3()
@@ -35,6 +36,8 @@ export class Rezie {
   }
 
   /** vysek = přehrává se jen kus kola: kamera začne rovnou na jeho nejdůležitější události. */
+  /** živá flotila; null = žádná loď jméno nemá a nic se nemění */
+  jmena: Jmena | null = null
   private prvni: Namet | null = null; private radVrade = 0
   zacni(z: ZaznamKola, kam: T.PerspectiveCamera, vysek: [number, number] | null = null) {
     this.prvni = null
@@ -44,7 +47,7 @@ export class Rezie {
     this.az = Math.atan2(kam.position.x, kam.position.z)
     const s = (id: string) => this.fl.podle.get(id) ?? null
     const p = (t: number, vaha: number, druh: Druh, od: SvazScena | null, na: SvazScena | null, lod = -1, bod: T.Vector3 | null = null) => this.namety.push({ t, vaha, druh, od, na, lod, bod })
-    const kdoNa = new Map<string, string>()
+    const kdoNa = new Map<string, string>(), kdoNaV: { t: number; svaz: string; od: string; lod: number }[] = []
     let bitevniMinule = -9
     for (const u of z.udalosti) switch (u.typ) {
       case 'palba': {
@@ -57,7 +60,7 @@ export class Rezie {
         else p(u.t, 14 + u.zasah * 12, 'souboj', o, n, -1, n ? null : this.bod(u.na))
         break
       }
-      case 'ztrata': { const n = s(u.svaz); if (n?.trida === 'bitevni') p(u.t, n.vlajkova && u.lod === 0 ? 130 : 78, 'smrt', s(kdoNa.get(u.svaz) ?? ''), n, u.lod); break }
+      case 'ztrata': { const n = s(u.svaz); kdoNaV.push({ t: u.t, svaz: u.svaz, od: kdoNa.get(u.svaz) ?? '', lod: u.lod }); if (n?.trida === 'bitevni') p(u.t, n.vlajkova && u.lod === 0 ? 130 : 78, 'smrt', s(kdoNa.get(u.svaz) ?? ''), n, u.lod); break }
       case 'vlajkova': { const n = s(u.svaz); p(u.t, 125, 'zlom', s(kdoNa.get(u.svaz) ?? ''), n); break }
       case 'zlom': p(u.t, 56, 'zlom', s(kdoNa.get(u.svaz) ?? ''), s(u.svaz)); break
       case 'podelna': p(u.t, 50, 'podelna', s(u.od), s(u.na)); break
@@ -76,8 +79,36 @@ export class Rezie {
         if (c) { p(f.t, 48, 'kuzel', k, c); break }
       }
     }
+    if (this.jmena?.zaznamy.length) this.hrdinove(z, kdoNaV, p)
     this.namety.sort((x, y) => x.t - y.t)
     if (vysek) { this.delkaKola = vysek[1]; for (const n of this.namety) if (n.t >= vysek[0] - 0.01 && n.t <= vysek[1] && (!n.na || (n.na.vid > 0.5 && n.na.zivych > 0)) && (!this.prvni || n.vaha > this.prvni.vaha)) this.prvni = n }
+  }
+  /** Chvíle pojmenovaných lodí: pád, zásah z jejich svazu, který ničí nepřítele, a krytí svazu pod palbou. */
+  private hrdinove(z: ZaznamKola, ztraty: { t: number; svaz: string; od: string; lod: number }[], p: (t: number, vaha: number, druh: Druh, od: SvazScena | null, na: SvazScena | null, lod?: number) => void) {
+    const jm = this.jmena!, fl = this.fl, padne = new Map<string, number>(); for (const u of ztraty) padne.set(u.svaz + '|' + u.lod, u.t)
+    for (const u of ztraty) {
+      const n = fl.podle.get(u.svaz); if (!n || u.lod >= n.n) continue
+      const r = jm.zaznam(n.start + u.lod); if (!r) continue
+      const stary = this.namety.find((x) => x.druh === 'smrt' && x.t === u.t && x.na === n && x.lod === u.lod), v = r.lod.vlajkova ? 145 : 108
+      if (stary) stary.vaha = Math.max(stary.vaha, v); else p(u.t, v, 'smrt', fl.podle.get(u.od) ?? null, n, u.lod)
+    }
+    // kdo ničí a kdo zachraňuje; z každého svazu nejsilnější dvě chvíle, celkem nejvýš čtyři
+    const kand: { t: number; v: number; od: SvazScena; na: SvazScena; lod: number; hrdina: number }[] = []
+    const zkus = (t: number, v: number, od: SvazScena | undefined, na: SvazScena | undefined, lod: number) => {
+      if (!od || !na || od.strana === na.strana) return
+      const h = jm.vSvazu(od.id).filter((x) => (padne.get(od.id + '|' + x.lod.index) ?? 1e9) > t + 1.5 && fl.zivy[x.j]).sort((a, b) => +b.lod.vlajkova - +a.lod.vlajkova || b.lod.znicila - a.lod.znicila || a.j - b.j)[0]
+      if (h) kand.push({ t, v: v + (h.lod.vlajkova ? 8 : 0), od, na, lod, hrdina: h.j })
+    }
+    for (const u of ztraty) { const na = fl.podle.get(u.svaz); if (na) zkus(u.t - 0.4, na.trida === 'bitevni' ? 88 : na.trida === 'krizniky' ? 76 : na.trida === 'stihaci' ? 26 : 40, fl.podle.get(u.od), na, na.trida === 'stihaci' ? -1 : u.lod) }
+    for (const r of z.rozkazy) if (r.postoj === 'kryt' && r.kryje) {
+      const kryty = this.palby.filter((u) => u.na === r.kryje).map((u) => u.od), u = this.palby.find((q) => q.od === r.svaz && kryty.includes(q.na)); if (u) zkus(u.t, 78, fl.podle.get(r.svaz), fl.podle.get(u.na), -1)
+    }
+    const pocet = new Map<SvazScena, number>(); let n = 0
+    for (const k of kand.sort((a, b) => b.v - a.v || a.t - b.t)) { const c = pocet.get(k.od) ?? 0; if (c >= 2 || n >= 4) continue; pocet.set(k.od, c + 1); n++; p(k.t, k.v, 'hrdina', k.od, k.na, k.lod); this.namety[this.namety.length - 1].hrdina = k.hrdina }
+  }
+  /** Loď, o které záběr je, a svazy v něm (pro štítky); -1 = žádná. */
+  hrdinaZaberu(): { hrdina: number; svazy: Set<string> } {
+    const n = this.zaber?.n; return { hrdina: n?.hrdina ?? (n?.druh === 'smrt' && n.na && n.lod >= 0 ? n.na.start + n.lod : -1), svazy: new Set([n?.od?.id, n?.na?.id].filter((x): x is string => !!x)) }
   }
   private bod(id: string) { const v = new T.Vector3(); return this.st.bod(id, v) ? v : null }
 
@@ -124,7 +155,7 @@ export class Rezie {
   /** Z několika postavení vybere to, kde je vidět nejvíc boje a nic nestojí v cestě. Vrací jeho cenu. */
   private postaveni(z: Zaber, ruch: Map<SvazScena, number>, stary: Zaber | null, osa: number): number {
     const n = z.n!; let nejV = -Infinity, sS = 1, vV = 1, sK = 0
-    const zvlastni = n.druh === 'paluba' || n.druh === 'stopar' || n.druh === 'prulet' || n.druh === 'smrt'
+    const zvlastni = n.druh === 'paluba' || n.druh === 'stopar' || n.druh === 'prulet' || n.druh === 'smrt' || n.druh === 'hrdina'
     for (const st of [1, -1]) for (const vy of [1, -0.8, 2.2, 3.2]) for (const uh of [0, 0.55, 1.1]) {
       z.strana = st; z.vyska = vy; z.uhel = uh; this.postavZ(z, 0.3, P, L)
       const b = Math.min(4, this.fl.nejblizsi(P, O)); D.copy(L).sub(P); const d = D.length(); D.divideScalar(d)
@@ -170,6 +201,7 @@ export class Rezie {
     const akce = n !== null && n === akcni
     this.radVrade = n?.druh === 'rada' ? this.radVrade + 1 : Math.max(0, this.radVrade - 0.5)   // měřítko ano, ale ne pořád dokola
     let delka = n?.druh === 'jadro' ? 12 : n?.druh === 'odlet' ? 4.6 : n?.druh === 'kousek' || n?.druh === 'stopar' ? 3.6 : n ? (n.vaha > 70 ? 5.2 : n.druh === 'rada' ? 4.6 : 4.2) : 3.6
+    if (n?.druh === 'smrt' && n.na && n.lod >= 0 && this.jmena?.zaznam(n.na.start + n.lod)) delka += 1   // se jménem se loučí o vteřinu déle
     if (zbyva < delka + 3 && n?.druh !== 'stopar') delka = Math.max(delka, zbyva + 1)   // ke konci už nestříhat
     if (akce) { this.akci++; this.nedavno.push(n!.na, n!.od); if (this.nedavno.length > 4) this.nedavno.splice(0, 2) } else { this.akci = 0; if (n) this.nedavno = [n.na, n.od] }
     z.delka = delka; this.akteri(z, 1)
@@ -250,7 +282,8 @@ export class Rezie {
     if (n.lod >= 0 && n.na && this.fl.zivy[n.na.start + n.lod]) this.fl.poloha(n.na.start + n.lod, B)
     else if (n.lod >= 0 && k < 1) B.copy(this.podB)
     else if (n.na) B.copy(n.na.poloha); else if (n.bod) B.copy(n.bod); else B.copy(this.st.stred)
-    if (n.od && n.od.zivych > 0) A.copy(n.od.poloha)
+    if (n.hrdina !== undefined && this.fl.zivy[n.hrdina]) this.fl.poloha(n.hrdina, A)
+    else if (n.od && n.od.zivych > 0) A.copy(n.od.poloha)
     else if (k < 1) A.copy(this.podA); else A.copy(B).add(Q.set(260, 60, 260))
     this.podA.lerp(A, k); this.podB.lerp(B, k)
   }
@@ -293,6 +326,9 @@ export class Rezie {
       case 'prulet': { // kamera se sune podél trupu bitevní lodi
         const d = n.na!.delka; Q.copy(n.na!.celo); S.crossVectors(Q, N).normalize()
         p.copy(B).addScaledVector(Q, d * (1.15 - e * 1.9)).addScaledVector(S, r * d * (0.95 + 0.25 * z.uhel)).addScaledVector(N, d * 0.30 * v); l.copy(B).addScaledVector(Q, d * (0.25 - e * 0.35)); return
+      }
+      case 'hrdina': { // přes bok pojmenované lodi na toho, koho právě ničí
+        const d = n.od!.delka; p.copy(A).addScaledVector(D, -d * (1.55 - e * 0.35)).addScaledVector(S, r * d * (1.25 + 0.3 * z.uhel)); p.y += d * 0.55 * v; l.copy(A).addScaledVector(D, Math.min(vzd, d * 3)); return
       }
       case 'kuzel': case 'roj':
         p.copy(A).addScaledVector(D, -(rA * 1.05 + 46) + e * 26).addScaledVector(S, r * (rA * 0.55 + 14)); p.y += (rA * 0.45 + 16) * v
@@ -379,17 +415,17 @@ export class Rezie {
     const velka = z.cas > 3 && z.n && z.n.vaha < 70 ? this.namety.some((n) => n.vaha >= 75 && n.t > t && n.t < t + 1.2 * r) : false
     const vrchol = z.cas > 0.8 && (z.n?.vaha ?? 0) < 150 && this.namety.some((n) => n.vaha >= 150 && n.t > t && n.t < t + 0.9 * r)
     if ((z.cas >= z.delka || velka || vrchol) && t < this.delkaKola - 0.5 * r) { this.novy(t, r); z = this.zaber! }
-    this.akteri(z, 1 - Math.exp(-dt * (z.druh === 'prulet' || z.druh === 'smrt' || z.druh === 'paluba' ? 14 : z.druh === 'rada' ? 6 : z.druh === 'stopar' ? 16 : 2.2)))
+    this.akteri(z, 1 - Math.exp(-dt * (z.druh === 'prulet' || z.druh === 'smrt' || z.druh === 'paluba' || z.druh === 'hrdina' ? 14 : z.druh === 'rada' ? 6 : z.druh === 'stopar' ? 16 : 2.2)))
     this.postavZ(z, z.cas, P, L)
     // nikdy uvnitř lodi
     const b = this.fl.nejblizsi(P, O)
-    const mez_ = z.druh === 'prulet' ? 0.85 : z.druh === 'paluba' ? 0.4 : z.druh === 'stopar' ? 1.5 : 2.1
+    const mez_ = z.druh === 'prulet' ? 0.85 : z.druh === 'hrdina' ? 1.1 : z.druh === 'paluba' ? 0.4 : z.druh === 'stopar' ? 1.5 : 2.1
     if (b < mez_) { const j = O.length() || 1; Q.copy(O).multiplyScalar((mez_ - b) * (j / Math.max(0.2, b)) / j) } else Q.set(0, 0, 0)
     if (P.distanceTo(this.st.stred) < this.st.polomer * 1.25) { O.copy(P).sub(this.st.stred); const j = O.length() || 1; Q.addScaledVector(O, (this.st.polomer * 1.25 - j) / j) }
     this.uhyb.lerp(Q, z.cas < 0.05 ? 1 : 1 - Math.exp(-dt * 3)); P.add(this.uhyb)
     if (this.prolnuti < 1) { this.prolnuti = Math.min(1, this.prolnuti + dt / 1.5); const e = hladce(this.prolnuti, 0, 1); P.lerpVectors(this.odPol, Q.copy(P), e); L.lerpVectors(this.odPoh, Q.copy(L), e) }
     this.poloha.copy(P); this.pohled.copy(L)
-    this.vzdalenost = P.distanceTo(L); const chciH = z.druh === 'smrt' ? 0.75 : z.druh === 'prulet' ? 0.9 : z.druh === 'paluba' ? 0.35 : 0
+    this.vzdalenost = P.distanceTo(L); const chciH = z.druh === 'smrt' ? 0.75 : z.druh === 'prulet' ? 0.9 : z.druh === 'paluba' ? 0.35 : z.druh === 'hrdina' ? 0.2 : 0
     this.hloubka += (chciH - this.hloubka) * (1 - Math.exp(-dt * 3))
     kam.position.copy(P); kam.up.set(0, 1, 0)
     const c = this.cas, d = P.distanceTo(L)

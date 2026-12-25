@@ -106,3 +106,18 @@
   .vk .pl-mluvci.s-jejich .portret { border-color: var(--jejich); }
   .vk .pl-mluvci figcaption { font-weight: 800; text-align: right; }
 }
+.vk .pl-veteran { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; max-width: 100%; }
+.vk .pl-veteran > .tl { display: flex; align-items: center; gap: 12px; text-align: left; white-space: normal; flex: 1 1 250px; min-width: 0; }
+.vk .pl-veteran > .volba { min-height: 44px; }
+.vk .pl-veteran img { width: 96px; height: 60px; flex: none; }
+.vk .pl-veteran small { display: block; color: var(--tlum); }
+
+.vk .pl-odemcene, .vk .pl-nove { display: grid; gap: 8px; justify-items: center; text-align: center; width: 100%; max-width: 640px; margin-inline: auto; }
+.vk .pl-odemcene p, .vk .pl-nove ul { margin: 0; }
+.vk .pl-odemcene .volby { flex-wrap: wrap; justify-content: center; }
+.vk .pl-odemcene .volby .volba { min-height: 40px; }
+.vk .pl-nove ul { list-style: none; padding: 0; display: grid; gap: 8px; }
+.vk .pl-nove li b { display: block; color: var(--zlato); }
+.vk .pl-nove .pl-veteran { width: 100%; }
+.vk .pl-korist, .vk .pl-jmena { text-align: center; margin: 0; }
+.vk .pl-korist b { display: block; color: var(--zlato); }

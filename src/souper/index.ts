@@ -15,9 +15,9 @@ export { rozestavSoupere, volbaRozestaveni } from './priblizeni'
 /** pokusu = kolik nanečisto přehraných kol; chyby = podíl svazů s náhodným nápadem */
 export interface Usili { pokusu: number; zasahy: boolean; chyby: number; styly: boolean }
 export const USILI: Record<Obtiznost, Usili> = {
-  lehka: { pokusu: 20, zasahy: true, chyby: 0.08, styly: false },
+  lehka: { pokusu: 14, zasahy: true, chyby: 0.12, styly: false },
   stredni: { pokusu: 39, zasahy: true, chyby: 0, styly: true },
-  tezka: { pokusu: 66, zasahy: true, chyby: 0, styly: true },
+  tezka: { pokusu: 76, zasahy: true, chyby: 0, styly: true },
 }
 const VSECHNY_STYLY: Styl[] = [
   { tempo: 'utok', kridel: 1, odstup: 0.5 }, { tempo: 'sevrene', kridel: 2, odstup: 0.62 }, { tempo: 'cekat', kridel: 1, odstup: 0.8 },

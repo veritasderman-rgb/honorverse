@@ -67,7 +67,7 @@ if 'zeme' in CO:
     g = cv2.GaussianBlur(g[int(20 / 180 * 4096):int(65 / 180 * 4096), int(155 / 360 * 8192):int(235 / 360 * 8192)], (0, 0), .8)
     svit *= .30 + .70 * np.clip(cv2.resize(g, (8192, 4608), interpolation=cv2.INTER_CUBIC), 0, 1) ** .8
     dvojice(svit, 'zeme-evropa-noc', 8192, 4608, 74, 2048, 80)
-    dvojice(cti('8k_earth_clouds.jpg', 'L'), 'zeme-mraky', 4096, 2048, 78)
+    dvojice(cti('8k_earth_clouds.jpg', 'L'), 'zeme-mraky', 4096, 2048, 78, 1536, 72)
     # mraky z jednoho skutečného dne: co je bělejší než bezmračná země
     o, d = slozit('oblaka', 'jpeg').astype(np.float32), cv2.GaussianBlur(slozit('den', 'png').astype(np.float32), (0, 0), 6)
     mn, mx = o.min(2), o.max(2)
@@ -78,9 +78,9 @@ if 'zeme' in CO:
     # sluneční odlesk na moři je hladký: odečti pomalé pozadí tam, kde chybí drobné členění
     hl = cv2.GaussianBlur(a, (0, 0), 24); cl = cv2.GaussianBlur(np.abs(a - cv2.GaussianBlur(a, (0, 0), 5)), (0, 0), 24)
     a = np.clip(a - np.clip(hl, 0, .35) * np.clip(1 - cl / .035, 0, 1) * np.clip((.62 - hl) / .2, 0, 1), 0, 1)
-    dvojice(a ** .8 * 255, 'zeme-evropa-mraky', 6144, 3456, 74, 2048)
+    dvojice(a ** .8 * 255, 'zeme-evropa-mraky', 6144, 3456, 74, 1024)
     r, v = cti('8k_earth_normal_map.tif'), cti('8k_earth_specular_map.tif', 'L')
-    dvojice(np.dstack([r[..., 0], r[..., 1], v]), 'zeme-relief', 4096, 2048, 84, barevne444=True)
+    dvojice(np.dstack([r[..., 0], r[..., 1], v]), 'zeme-relief', 4096, 2048, 84, 1024, barevne444=True)
 
 if 'mars' in CO:
     m = cti('8k_mars.jpg').astype(np.float32) / 255

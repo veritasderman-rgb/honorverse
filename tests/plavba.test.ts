@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { KLIC, popisPrulomu, sinPrulomu, ulozenyPrulom, vytvorPlavbu, zasoby, type PlavbaStav } from '../src/hra/plavba'
 import type { StavBitvy } from '../src/jadro/typy'
-import { vychody, vytvorSystem } from '../src/system'
-import { volbyUdalosti, udalost } from '../src/system/udalosti'
+import { cekajiCluny, vychody, vytvorSystem } from '../src/system'
+import { volbyUdalosti } from '../src/system/udalosti'
+import { udalostVypravy } from '../src/system/udalosti-lodi'
 import { stavCesty } from '../src/system/pruloma'
 import type { StavSystemu } from '../src/system/typy'
 import type { VstupOvladace } from '../src/ui/system.ovladac'
@@ -44,7 +45,7 @@ function dal(h: Hra) {
   else if (o === 'plavba') hodina(h)
   else if (o === 'udalost') {
     if (h.s.udalost!.vysledek) h.a.dal()
-    else h.a.volba(volbyUdalosti(stavCesty(h.s.v!), udalost(h.s.udalost!.id)!).find((v) => v.jde)!.id)
+    else h.a.volba(volbyUdalosti(stavCesty(h.s.v!), udalostVypravy(h.s.v!, h.s.udalost!.id, h.s.udalost!.lod)!).find((v) => v.jde)!.id)
   }
 }
 /** Dovede čerstvou výpravu na mapu prvního systému. */
@@ -118,6 +119,28 @@ describe('průběh Průlomu', () => {
     expect(['plavba', 'udalost', 'pribeh', 'konec']).toContain(h.s.obrazovka)
   })
 
+  it('čluny se nevrátí dvakrát: po Posbírat ani po Nechat hodina bez motorů nic nepřidá', () => {
+    for (const posbirat of [true, false]) {
+      const h = kestretu(naMape())
+      h.a.boj()
+      const b = vyhra(h.bitva)
+      for (const q of b.svazy) if (q.strana === 'hrac') q.lode.fill(0, 0, Math.ceil(q.lode.length / 2))
+      h.p.bitvaSkoncila(b); h.p.poBitve(b)
+      const c = h.s.hlaseni!.cluny!
+      expect(c.lodi).toBeGreaterThan(0)
+      expect(cekajiCluny(h.m, h.s.porada!.hrac)).toBe(c.lodi)
+      const id = h.s.porada!.hrac
+      const lode = (m: StavSystemu) => m.uskupeni.find((u) => u.id === id)!.svazy.reduce((a, x) => a + x.lodi, 0)
+      const pred = lode(h.m)
+      h.a.cluny(posbirat)
+      expect(lode(h.m)).toBe(pred + (posbirat ? c.lodi : 0))
+      expect(cekajiCluny(h.m, id)).toBe(0)
+      const stoji: StavSystemu = { ...h.m, stret: null, miny: [], uskupeni: h.m.uskupeni.filter((u) => u.strana === 'hrac').map((u) => ({ ...u, rozkaz: null })) }
+      expect(lode(R.hodina(stoji).po)).toBe(lode(h.m))
+      h.a.vzdat()
+    }
+  })
+
   it('spodní řádek bere lodě, palivo a náboje z mapy, ne ze stavu před vstupem', () => {
     const h = naMape()
     const pred = zasoby(h.p.stav.v!)
@@ -134,8 +157,10 @@ describe('průběh Průlomu', () => {
     expect(ztraty).toBeGreaterThan(0)
     expect(po.lode).toBe(start.lode - ztraty)
     expect([po.palivo, po.naboje]).toEqual([Math.round(n.palivo), Math.round(n.naboje)])
-    expect(po.palivo).toBeLessThanOrEqual(41)
-    expect(po.naboje).toBeLessThan(start.naboje)
+    expect(po.palivo).toBeLessThanOrEqual(41 + (x.korist?.palivo ?? 0))
+    // střet náboje spotřebuje, kořist za rozbité uskupení je zvlášť
+    expect(x.naboje).toBeGreaterThan(0)
+    expect(po.naboje).toBe(Math.min(100, start.naboje - x.naboje + (x.korist?.naboje ?? 0)))
   })
 
   it('výsledek cizí nebo nedohrané bitvy nic nezmění', () => {

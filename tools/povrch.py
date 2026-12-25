@@ -44,3 +44,8 @@ if PH:
     uloz(np.clip((b ** 1.25) * m * np.array([.345, .332, .322]), .03, .8), 'kamen.jpg', 84)
     a, c = cti(f'{PH}/rock_boulder_dry_nor_gl.jpg') - .5, cti(f'{PH}/moon_01_nor_gl.jpg') - .5
     n = a[..., :2] * 1.25 + c[..., :2] * .8; n -= n.mean((0, 1)); uloz(np.dstack([n[..., 0] + .5, n[..., 1] + .5, np.ones(n.shape[:2])]), 'kamen-n.jpg', 80)
+
+# menší dlaždice pro telefon (-m)
+for f in sorted(os.listdir(VEN)):
+    if f.endswith('.jpg') and not f.endswith('-m.jpg'):
+        Image.open(os.path.join(VEN, f)).resize((512, 512), Image.LANCZOS).save(os.path.join(VEN, f[:-4] + '-m.jpg'), quality=82, optimize=True)

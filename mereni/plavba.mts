@@ -15,7 +15,7 @@ import { rychlaBitva, skutecnaBitva, vychoziFlotila, ztraceno } from './system-s
 const arg = process.argv.slice(2), poz = arg.filter((x) => !x.startsWith('--')), vol = (j: string, d: string) => arg.find((x) => x.startsWith(`--${j}=`))?.split('=')[1] ?? d
 const N = Number(poz[0]) || 20, KDO = (poz[1] ?? 'primy,vyhybavy,bojovny,chytry').split(','), VSE = [...Object.keys(RUCNI), ...Object.keys(TYPY).map((t) => `gen:${t}`)]
 const TLAK = vol('tlak', '')
-const SYSTEMY = !poz[2] || poz[2] === 'vse' ? VSE.map((x) => (TLAK && x.startsWith('gen:') ? `${x}:domu,domu:${TLAK}` : x)) : poz[2].split(','), OBT = vol('obtiznost', 'stredni') as Obtiznost, OD = Number(vol('od', '1')), STOPA = arg.includes('--stopa')
+const SYSTEMY = (!poz[2] || poz[2] === 'vse' ? VSE : poz[2].split(',')).map((x) => (TLAK && x.startsWith('gen:') ? `${x}:domu,domu:${TLAK}` : x)), OBT = vol('obtiznost', 'stredni') as Obtiznost, OD = Number(vol('od', '1')), STOPA = arg.includes('--stopa')
 const SKUTECNE = arg.includes('--bitvy')
 if (vol('sila', '')) SOUPER[OBT].sila = Number(vol('sila', '1'))
 const R = vytvorSystem()

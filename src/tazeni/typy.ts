@@ -1,4 +1,5 @@
 /** SMLOUVA tažení. Mění ji jen hlavní vlákno. Příběh (src/pribeh) dodává data, tažení (src/tazeni) drží stav, UI ukazuje. */
+import type { StavSystemu } from '../system/typy'
 import type { Kousek, Misto, Obtiznost, StavBitvy, Trida, ZadaniMise } from '../jadro/typy'
 
 export type IdPostavy = 'varga' | 'sip' | 'haas' | 'roth' | 'reyes' | 'rook' | 'brandl' | 'krahe' | string
@@ -52,7 +53,7 @@ export interface MisePribehu {
 export interface KonecPribehu { id: string; nazev: string; kdyz?: KdyzPriznak; text: Replika[]; /** dovětek: co se stalo s lidmi */ epilog: { kdo: IdPostavy; text: string; kdyz?: KdyzPriznak }[] }
 export interface Pribeh { nazev: string; prolog: Replika[]; postavy: Record<string, Postava>; pocatecni: NovySvaz[]; mise: MisePribehu[]; konce: KonecPribehu[] }
 
-export interface SvazTazeni { id: string; jmeno: string; trida: Trida; lodi: number; maxLodi: number; velitel: IdPostavy | null; zkusenost: 0 | 1 | 2 | 3; /** body k dalšímu stupni */ praxe: number; vylepseni: string[]; vlajkova: boolean }
+export interface SvazTazeni { id: string; jmeno: string; trida: Trida; lodi: number; maxLodi: number; velitel: IdPostavy | null; zkusenost: 0 | 1 | 2 | 3; /** body k dalšímu stupni */ praxe: number; vylepseni: string[]; vlajkova: boolean; /** id z VYZBROJ[trida]; chybí = výchozí (i ve starých uloženích) */ vyzbroj?: string }
 export interface ZaznamMise { id: string; vyhra: boolean; kol: number; ztraty: number; zniceno: number; vedlejsi: string[] }
 export interface StavTazeni {
   verze: 1; seed: number; obtiznost: Obtiznost; osloveni: 'Admirále' | 'Admirálko'
@@ -61,7 +62,11 @@ export interface StavTazeni {
   flotila: SvazTazeni[]; padli: { jmeno: string; velitel: IdPostavy | null; mise: string }[]
   ocel: number; moralka: number; priznaky: Priznaky; historie: ZaznamMise[]
   konec: string | null
+  /** přelet systémem před misí; ve starých uloženích chybí */
+  plavba?: PlavbaTazeni
 }
+/** `system` je rozehraná mapa; null = přelet skončil a zbytek se propíše do mise `mise`. */
+export interface PlavbaTazeni { mise: string; system: StavSystemu | null; /** nejvýš tolik nábojů ponesou svazy do mise (0..1) */ zasoba?: number; /** v 1. kole soupeř nestřílí */ prekvapeny?: boolean }
 export interface ZpravaPoMisi { vyhra: boolean; ocel: number; zmeny: { svaz: string; pred: number; po: number; povyseni: boolean }[]; ztraceno: string[]; cile: { text: string; splnen: boolean; hlavni: boolean }[] }
 
 /** Implementuje src/tazeni/index.ts (čisté funkce, bez DOM; ukládání zvlášť v uloziste.ts) */
@@ -78,5 +83,7 @@ export interface RizeniTazeni {
   oprav(s: StavTazeni, svaz: string, lodi: number): StavTazeni | null
   cenaOpravy(svaz: SvazTazeni): number
   vylepsi(s: StavTazeni, svaz: string, vylepseni: string): StavTazeni | null
+  /** přezbrojení na poradě, zadarmo; null = takovou výzbroj třída nemá */
+  vyzbroj(s: StavTazeni, svaz: string, vyzbroj: string): StavTazeni | null
   konec(s: StavTazeni): KonecPribehu | null
 }

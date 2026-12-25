@@ -13,6 +13,7 @@ import type { Stiny } from '../svet/stiny'
 import { KOUSEK_BARVA } from '../znaky'
 import { Davka, materialDucha, materialLodi, materialStinu } from './material'
 import { Modely, nahradniLod, najdiTrysky, oznacVeze, type Index } from './modely'
+import type { Jmena } from './jmena'
 import { VEZE } from './veze'
 import type { Cary } from '../boj/cary'
 import { tvarZ, type Fyzika } from '../fyzika/fyzika'
@@ -79,6 +80,10 @@ const STROP = [[2, 34, 260], [5, 90, 520], [42, 440, 1900]] as const   // podle 
 export class Flotila {
   readonly skupina = new T.Group()
   svazy: SvazScena[] = []
+  /** změna sestavy (nový svaz, nová bitva) */
+  verze = 0
+  /** pojmenované lodě; null = žádné nejsou */
+  jmenovite: Jmena | null = null
   podle = new Map<string, SvazScena>()
   n = 0
   P = new Float32Array(0); V = new Float32Array(0); Q = new Float32Array(0)
@@ -106,6 +111,8 @@ export class Flotila {
   private mat = new Map<string, [T.ShaderMaterial, T.ShaderMaterial]>()
   private matDuch: T.ShaderMaterial; private duchove = new Map<Tvar, Davka>()
   private kvalita = 2
+  /** až po začátku bitvy se dotahují nejpodrobnější modely a rozlámané díly */
+  private detail = false
   /** poslední zásah: místo v osách lodi a žár */
   Z = new Float32Array(0)
   private matStin = materialStinu()
@@ -165,12 +172,14 @@ export class Flotila {
   /** Nová bitva. */
   async zaloz(st: StavBitvy, postup?: (p: number) => void): Promise<void> {
     this.vycisti()
+    this.detail = false
     for (const z of st.svazy) this.pridejSvaz(z)
     this.srovnej(st, true)
     await this.pripravModely(postup)
   }
 
   private pridejSvaz(z: Svaz): SvazScena {
+    this.verze++
     const d = TRIDY[z.trida], n0 = this.n, n = n0 + z.lode.length, k = this.svazy.length
     const s: SvazScena = {
       id: z.id, jmeno: z.jmeno, strana: z.strana, puvod: z.id[0] === 's' ? 'souper' : z.id[0] === 'h' ? 'hrac' : z.strana, velitel: z.velitel ?? null, kousek: z.kousek ?? null, trida: z.trida, vlajkova: z.vlajkova, start: n0, n: z.lode.length, delka: d.delka, rozestup: d.rozestup,
@@ -534,7 +543,7 @@ export class Flotila {
     const strop = STROP[kvalita], { P, Q, V, K, U, zare } = this
     for (const x of this.sady.values()) { for (const l of x.lod) l.zacni(); for (const l of x.dily) l.zacni() }
     for (const d of this.duchove.values()) d.zacni()
-    zare.zacni(); this.proudy?.zacni()
+    zare.zacni(); this.proudy?.zacni(); const jm = this.jmenovite; jm?.zacni()
     this.vzorek.fill(0)
     for (const s of this.svazy) {
       if (s.vid <= 0.001) continue
@@ -606,6 +615,7 @@ export class Flotila {
         D[a + 12] = prot; D[a + 13] = tah; D[a + 14] = DLAZDIC[s.trida]; D[a + 15] = 1 + (1 - zao) * 9 + s.zlato * 1.5 + (meni ? 5 * Math.max(0, 1 - Math.abs(prech - 0.4 - r * 2.2)) : 0)
         D[a + 16] = this.Z[k4]; D[a + 17] = this.Z[k4 + 1]; D[a + 18] = this.Z[k4 + 2]; D[a + 19] = this.Z[k4 + 3]; D[a + 23] = 0
         D[a + 27] = s.mira
+        if (jm) { const o = jm.opotrebeni(j); if (o > D[a + 8]) D[a + 8] = o; if (l < 2) jm.pridej(j, x, y, z, M, qx, qy, qz, qw, sada.tvar.lod[1] ?? sada.tvar.nahrada, px, cas, true) }
         if (l < 2 && s.mira > 0) { q1.set(-qx, -qy, -qz, qw); v1.set(s.mir.x - x, s.mir.y - y, s.mir.z - z).normalize().applyQuaternion(q1); D[a + 24] = v1.x; D[a + 25] = v1.y; D[a + 26] = v1.z }
         // přeludy: tři blikající dvojníci obíhají skutečnou loď
         if (s.prelud > 0.02) for (let n = 0; n < 3; n++) {
@@ -632,6 +642,7 @@ export class Flotila {
       const K = chladne(2450, Math.max(0, st), 0.045)
       D[a + 8] = w.dil >= 0 ? 0.45 + 0.5 * (1 - Math.exp(-st * 0.035)) : 0.62 + 0.38 * (1 - Math.exp(-st * 0.22)); D[a + 9] = Math.max(0, (K - 700) / 1800) + 0.45 * Math.exp(-st * 1.2); D[a + 10] = 0; D[a + 11] = this.S[w.svaz.start + w.lod]
       D[a + 12] = 1; D[a + 13] = 0; D[a + 14] = DLAZDIC[w.svaz.trida]; D[a + 15] = 0.12; D[a + 16] = D[a + 17] = D[a + 18] = D[a + 19] = 0; D[a + 20] = w.rez[0]; D[a + 21] = w.rez[1]; D[a + 22] = w.rez[2]; D[a + 23] = w.rez[3]; D[a + 27] = 0
+      if (jm && l < 2) jm.pridej(w.svaz.start + w.lod, v1.x, v1.y, v1.z, w.meritko, w.q.x, w.q.y, w.q.z, w.q.w, sada.tvar.lod[1] ?? sada.tvar.nahrada, px, cas, false)
     }
     if (this.stiny.zapnuto) this.vrhni()
     // prahy se samy posouvají, aby počet podrobných lodí nepřerostl strop
@@ -641,7 +652,7 @@ export class Flotila {
     }
     for (const x of this.sady.values()) { for (const l of x.lod) l.hotovo(); for (const l of x.dily) l.hotovo() }
     for (const d of this.duchove.values()) d.hotovo()
-    this.navic?.(zare)
+    jm?.hotovo(kvalita); this.navic?.(zare)
     zare.hotovo()
   }
   /** Manévrovací trysky: hoří ty, které opravdu dávají potřebný točivý moment; při brzdění tryská příď dopředu. */
@@ -715,31 +726,45 @@ export class Flotila {
     return m
   }
 
-  private async pripravModely(postup?: (p: number) => void) {
-    const chci = new Map<string, Trida>(), index = await this.modely.nactiIndex()
+  /** Modely, které bitva potřebuje: model → třída. */
+  private chtene(index: Index) {
+    const chci = new Map<string, Trida>()
     for (const s of this.svazy) { chci.set(TRIDY[s.trida].model[s.puvod], s.trida); const v = this.modelVlajky(s); if (v && index[v]) chci.set(v, s.trida) }
+    return chci
+  }
+  private async nactiLod(model: string, trida: Trida, l: number) {
+    const g = await this.modely.lod(model, l); if (!g) return
+    const t = this.tvar(model, trida)
+    t.lod[l] = g; if (l < 2 && VEZE[model]) oznacVeze(g, VEZE[model])
+    if (l === 1 || (!t.trysky && l === 0)) {
+      const u = najdiTrysky(g)
+      if (u.length) { const w = u.reduce((a, q) => a + q[3] * q[3], 0), st = [0, 1, 2].map((k) => u.reduce((a, q) => a + q[k] * q[3] * q[3], 0) / w); t.trysky = { usti: u, stred: [...st, Math.min(0.11, Math.sqrt(w))] } }
+    }
+    t.stin.zaklad(this.nej(t, trida === 'bitevni' || trida === 'krizniky' || trida === 'transporty' ? 2 : 3))
+    this.duchove.get(t)?.zaklad(this.nej(t, 2))
+    for (const x of this.sady.values()) if (x.tvar === t) x.lod.forEach((d, k) => d.zaklad(this.nej(t, k)))
+  }
+  private async pripravModely(postup?: (p: number) => void) {
+    const chci = this.chtene(await this.modely.nactiIndex())
     let hotovo = 0
     const celkem = chci.size * 3
     await Promise.all([...chci].map(async ([model, trida]) => {
       const t = this.tvar(model, trida); if (t.nahrano) { hotovo += 3; postup?.(hotovo / celkem); return }
-      const nacti = async (l: number) => {
-        const g = await this.modely.lod(model, l); if (!g) return
-        t.lod[l] = g; if (l < 2 && VEZE[model]) oznacVeze(g, VEZE[model])
-        if (l === 1 || (!t.trysky && l === 0)) {
-          const u = najdiTrysky(g)
-          if (u.length) { const w = u.reduce((a, q) => a + q[3] * q[3], 0), st = [0, 1, 2].map((k) => u.reduce((a, q) => a + q[k] * q[3] * q[3], 0) / w); t.trysky = { usti: u, stred: [...st, Math.min(0.11, Math.sqrt(w))] } }
-        }
-        t.stin.zaklad(this.nej(t, trida === 'bitevni' || trida === 'krizniky' || trida === 'transporty' ? 2 : 3))
-        this.duchove.get(t)?.zaklad(this.nej(t, 2))
-        for (const x of this.sady.values()) if (x.tvar === t) x.lod.forEach((d, k) => d.zaklad(this.nej(t, k)))
-      }
-      await Promise.all([3, 2, 1].map((l) => nacti(l).then(() => postup?.(++hotovo / celkem))))
+      await Promise.all([3, 2, 1].map((l) => this.nactiLod(model, trida, l).then(() => postup?.(++hotovo / celkem))))
       t.nahrano = t.lod.some(Boolean)
-      // nejpodrobnější model a rozlámané díly dojedou na pozadí
-      void nacti(0)
-      if (this.kvalita > 0) void this.nactiDily(model, t, index)
     }))
     for (const s of this.svazy) s.sady = null
+  }
+  /** Po začátku bitvy, na pozadí: v nejvyšší kvalitě nejpodrobnější modely, od střední rozlámané díly. Dokud nejsou, kreslí se menší. */
+  async dotahni() {
+    if (this.detail || this.kvalita === 0) return
+    this.detail = true
+    const index = await this.modely.nactiIndex()
+    for (const [model, trida] of this.chtene(index)) {
+      const t = this.tvar(model, trida)
+      if (this.kvalita === 2 && !t.lod[0]) void this.nactiLod(model, trida, 0)
+      if (!t.dily.length) void this.nactiDily(model, t, index)
+    }
   }
   private async nactiDily(model: string, t: Tvar, index: Index) {
     const g: T.BufferGeometry[] = []
@@ -750,6 +775,7 @@ export class Flotila {
   }
 
   vycisti() {
+    this.verze++
     this.svazy = []; this.podle.clear(); this.vraky = []; this.n = 0
     this.OM = this.AL = this.AF = this.K = this.KV = this.U = this.UV = this.P = this.V = this.Z = this.Q = this.trup = this.trupA = this.trupB = this.zar = this.S = new Float32Array(0)
     this.zivy = this.umira = this.lodLod = new Uint8Array(0); this.svazLodi = new Uint16Array(0)

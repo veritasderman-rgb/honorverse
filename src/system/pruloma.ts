@@ -6,15 +6,19 @@
  *   → poSystemu → faze 'cesta' (další systém si hráč vybral Majákem, kterým proletěl; tady opraví, vylepší, přijde událost) → … → 'konec'.
  * Všechno jsou čisté funkce nad JSON stavem.
  */
+import {
+  doplnLode, poBitve, pridejVeterana, rysySvazu, srovnejLode, upravFlotilu, VELITELE_NAVIC, zachranLode, zalozLode, zasluhy, zkontrolujLode, type Lod, type Postup, type ZpravaLodi,
+} from '../flotila'
 import { TRIDY } from '../jadro/data'
 import { nahoda, smichej } from '../jadro/nahoda'
-import type { Obtiznost } from '../jadro/typy'
+import type { Obtiznost, ZaznamKola } from '../jadro/typy'
 import { CENA_LODI, hodnota, vytvorTazeni } from '../tazeni'
 import type { Pribeh, StavTazeni, SvazTazeni } from '../tazeni/typy'
 import { NABOJE, PALIVO } from './cisla'
 import { sebranaOcel, sMoralkou, vychody, vytvorSystem } from './index'
+import { sila } from './flotily'
 import { TYPY, type TypSystemu } from './sablony'
-import type { StavSystemu } from './typy'
+import type { StavSystemu, Stret } from './typy'
 import type { StavCesty } from './udalosti'
 import { kopie, type StavPlavby } from './vnitrek'
 import type { Vyprava } from './vypravy'
@@ -33,8 +37,14 @@ export interface StavVypravy extends StavCesty {
   /** hodnota flotily na začátku, pro skóre */ zacatek: number
   /** zničené lodě soupeře a počet střetů, hlásí poStretu() */ zniceno: number; stretu: number
   useky: UsekVypravy[]
+  /** jmenovité lodě i s padlými (docs/FLOTILA.md); starší uložení je doplní zkontrolujVypravu */ lode?: Lod[]
+  /** kolik uskupení soupeře flotila rozbila a kolikrát skrz ně jen proletěla */ porazeno?: number; pruletu?: number
+  /** co přinesl poslední střet, pro hlášení */ posledniStret?: PosledniStret
   vysledek: null | 'doma' | 'zniceni' | 'odrizli'
 }
+/** Za poražené uskupení: kořist z vraků a hodiny, o které se zpozdí hlavní síly. */
+export interface Korist { kdo: string; palivo: number; naboje: number; ocel: number; hodin: number }
+export interface PosledniStret { zpravy: ZpravaLodi[]; korist: Korist | null; /** padlé jmenovité lodě, které se vrátí, když se posbírají čluny */ zachranitelne: string[] }
 const RIZENI = vytvorSystem()
 const VSECHNY = Object.keys(TYPY) as TypSystemu[]
 const cesta = (typ: TypSystemu): Cesta => ({ id: typ, typ, ...TYPY[typ] })
@@ -48,15 +58,39 @@ function nabidni(seed: number, system: number, byly: TypSystemu[], kolik: number
   return v.sort((a, b) => TYPY[b].nebezpeci - TYPY[a].nebezpeci)
 }
 
-export function novaVyprava(v: Vyprava, o: { seed: number; obtiznost: Obtiznost }): StavVypravy {
-  const flotila = v.flotila.map((n, i): SvazTazeni => ({ id: n.id, jmeno: n.jmeno, trida: n.trida, lodi: n.lodi, maxLodi: n.lodi, velitel: n.velitel ?? null, zkusenost: n.zkusenost ?? 0, praxe: 0, vylepseni: [], vlajkova: i === 0 }))
+/** Co si hráč na výpravu vybral z odemčeného; neodemčené se tiše vynechá. */
+export interface VolbyVypravy { /** id odměny druhu flotila */ flotila?: string; velitel?: string; veteran?: boolean }
+export function novaVyprava(v: Vyprava, o: { seed: number; obtiznost: Obtiznost; postup?: Postup; volby?: VolbyVypravy }): StavVypravy {
+  const ma = new Set(o.postup?.odemceno ?? []), w = o.volby ?? {}
+  const navrh = w.flotila && ma.has(w.flotila) ? upravFlotilu(v.flotila, w.flotila) : v.flotila, novy = w.velitel && ma.has(w.velitel) ? w.velitel : null
+  const kam = novy ? navrh.findIndex((n, i) => i > 0 && n.trida === VELITELE_NAVIC[novy]) : -1
+  const flotila = navrh.map((n, i): SvazTazeni => ({ id: n.id, jmeno: n.jmeno, trida: n.trida, lodi: n.lodi, maxLodi: n.lodi, velitel: i === kam ? novy : n.velitel ?? null, zkusenost: n.zkusenost ?? 0, praxe: 0, vylepseni: [], vlajkova: i === 0 }))
   const typy = nabidni(o.seed, 1, [], 2)
+  let lode = zalozLode(flotila, o.seed)
+  if (w.veteran && ma.has('veteran') && o.postup?.veteran) lode = pridejVeterana(lode, o.postup.veteran) ?? lode
   return {
     verze: 1, seed: o.seed, obtiznost: o.obtiznost, vyprava: v.id, faze: 'cesta', system: 1, typ: typy[0], nabidka: typy.map(cesta), stavSystemu: null,
-    palivo: v.palivo, naboje: v.naboje, ocel: v.ocel ?? 0, moralka: v.moralka ?? STRED_MORALKY, zdrzeni: 0, mapa: [], flotila, priznaky: {}, videne: {},
-    zacatek: hodnota(flotila), zniceno: 0, stretu: 0, useky: [], vysledek: null,
+    palivo: v.palivo, naboje: v.naboje, ocel: v.ocel ?? 0, moralka: v.moralka ?? STRED_MORALKY, zdrzeni: 0, mapa: [], flotila,
+    priznaky: { ...v.priznaky, ...Object.fromEntries([...ma].map((id) => [`odemceno_${id}`, true])) }, videne: {},
+    zacatek: hodnota(flotila), zniceno: 0, stretu: 0, useky: [], lode, porazeno: 0, pruletu: 0, vysledek: null,
   }
 }
+
+/* ---- Jmenovité lodě ---- */
+const kdeJe = (s: StavVypravy) => ({ misto: s.stavSystemu?.jmeno ?? 'mezi systémy', seed: smichej(s.seed, s.stretu * 53 + s.system) })
+/** Rysy lodí platí v bitvách: mapa si je nese s sebou, střet je předá jádru. */
+function rysyNaMapu(s: StavVypravy): StavVypravy {
+  if (!s.stavSystemu) return s
+  const m = s.stavSystemu as StavPlavby, rysy = Object.fromEntries([...new Set((s.lode ?? []).map((l) => l.svaz))].map((id) => [id, rysySvazu(s.lode!, id)]).filter(([, x]) => x.length))
+  return { ...s, stavSystemu: { ...m, vnitrek: { ...m.vnitrek, rysy } } as StavSystemu }
+}
+/** Srovná jména s tím, co flotila opravdu má. `odesle` = chybějící svaz odletěl, ne zahynul. */
+function srovnat(s: StavVypravy, svazy: SvazTazeni[], odesle: boolean): StavVypravy {
+  if (!s.lode) return s
+  const lode = srovnejLode(s.lode, svazy, kdeJe(s), odesle).lode, znama = new Set(lode.map((l) => l.svaz))
+  return rysyNaMapu({ ...s, lode: doplnLode(lode, svazy.filter((x) => !znama.has(x.id)), s.seed) })
+}
+
 /** Jak silný je soupeř v prvním, druhém a třetím systému: flotila cestou slábne a hráč se učí. */
 export const TLAK = [0.45, 0.55, 0.65]
 const doBitvy = (moralka: number) => Math.round(Math.max(-12, Math.min(8, (moralka - STRED_MORALKY) / 4)))
@@ -74,7 +108,7 @@ export function zvolCestu(s: StavVypravy, id: string): StavVypravy {
     const n = u.svazy.reduce((a, x) => a + x.lodi, 0)
     m.kontakty.hrac.push({ id: u.id, videno: u.poloha, rychlost: u.rychlost, stari: 1.5, lodi: [Math.round(n * 0.7), Math.round(n * 1.3)], nejistota: 2.5, ztraceny: true })
   }
-  return { ...s, faze: 'system', typ: c.typ, nabidka: [], stavSystemu: m, zdrzeni: 0, mapa: [] }
+  return rysyNaMapu({ ...s, faze: 'system', typ: c.typ, nabidka: [], stavSystemu: m, zdrzeni: 0, mapa: [], ...(s.lode ? { lode: doplnLode(srovnejLode(s.lode, s.flotila, kdeJe(s)).lode, s.flotila, smichej(s.seed, s.system)) } : {}) })
 }
 
 const vsechnyLode = (m: StavPlavby) => [...(m.vnitrek.prosle ?? []), ...m.uskupeni.filter((u) => u.strana === 'hrac')]
@@ -104,10 +138,49 @@ export function zmenVSystemu(s: StavVypravy, kdo: string, zmen: (s: StavVypravy)
   cil.svazy.push(...[...nove.values()].filter((x) => x.lodi > 0))
   m.uskupeni = m.uskupeni.filter((u) => u.strana !== 'hrac' || u.svazy.length > 0)
   m.vnitrek.moralka = doBitvy(po.moralka)
-  return { ...po, zdrzeni: s.zdrzeni, stavSystemu: m }
+  return srovnat({ ...po, zdrzeni: s.zdrzeni, stavSystemu: m }, vsechnyLode(m).flatMap((u) => u.svazy), true)
 }
-/** Po vysledekStretu(): uloží nový stav mapy a připočte, kolik lodí soupeře padlo. */
-export const poStretu = (s: StavVypravy, po: StavSystemu, zniceno: number): StavVypravy => ({ ...s, stavSystemu: po, zniceno: s.zniceno + zniceno, stretu: s.stretu + 1 })
+/** Podíl původní síly, pod kterým je uskupení soupeře rozbité. */
+const ROZBITE = 0.4
+export const KORIST = { palivo: 15, naboje: 12, /** díl hodnoty zničených lodí */ ocel: 0.15, hodin: 2, /** za lovce, který šel přímo po nás */ hodinLovec: 3 }
+/** Co přinese střet, po kterém se soupeřovo uskupení rozpadlo; podruhé za totéž uskupení už nic. */
+function korist(pred: StavPlavby, po: StavPlavby, st: Stret): Korist | null {
+  const a = pred.uskupeni.find((u) => u.id === st.souper), b = po.uskupeni.find((u) => u.id === st.souper), plna = pred.vnitrek.zaklad[st.souper] ?? 0
+  if (!a || !plna || sila(a.svazy) < plna * ROZBITE || (b && sila(b.svazy) >= plna * ROZBITE)) return null
+  const zbylo = new Map((b?.svazy ?? []).map((x) => [x.id, x.lodi])), ocel = a.svazy.reduce((n, x) => n + (x.lodi - (zbylo.get(x.id) ?? 0)) * CENA_LODI[x.trida], 0) * KORIST.ocel
+  const lovec = pred.vnitrek.mysl.poslani[st.souper]?.povaha === 'ragna' || pred.vnitrek.mysl.poslani[st.souper]?.ukol === 'lovi'
+  return { kdo: a.jmeno, palivo: KORIST.palivo, naboje: KORIST.naboje, ocel: Math.round(ocel), hodin: lovec ? KORIST.hodinLovec : KORIST.hodin }
+}
+/**
+ * Po vysledekStretu(): uloží nový stav mapy, připočte zničené lodě a kořist a zapíše bitvu do pamětí lodí.
+ * Bez záznamů kol (starší volání) se lodě jen srovnají podle počtů.
+ */
+export function poStretu(s: StavVypravy, po: StavSystemu, zniceno: number, o: { zaznamy?: ZaznamKola[]; stret?: Stret } = {}): StavVypravy {
+  const pred = s.stavSystemu as StavPlavby | null, m = kopie(po), st = o.stret, zisk = pred && st && !m.konec ? korist(pred, m, st) : null
+  if (zisk) {
+    const u = m.uskupeni.find((x) => x.id === st!.hrac)
+    if (u) { u.palivo = Math.min(u.maxPalivo, u.palivo + zisk.palivo); u.naboje = Math.min(u.maxNaboje, u.naboje + zisk.naboje) }
+    m.vnitrek.ocel += zisk.ocel
+    if (!m.vnitrek.hlavniSily) m.lhuta += zisk.hodin
+  }
+  let n: StavVypravy = { ...s, stavSystemu: m, zniceno: s.zniceno + zniceno, stretu: s.stretu + 1, porazeno: (s.porazeno ?? 0) + Number(!!zisk), pruletu: (s.pruletu ?? 0) + Number(st?.druh === 'prulet') }
+  const zpravy: ZpravaLodi[] = [], zachranitelne: string[] = []
+  if (s.lode) {
+    const kde = kdeJe(s), b = o.zaznamy?.length ? poBitve(s.lode, o.zaznamy, kde) : { lode: s.lode, zpravy: [] }, svazy = vsechnyLode(m).flatMap((u) => u.svazy), c = srovnejLode(b.lode, svazy, kde, false)
+    zpravy.push(...b.zpravy, ...c.zpravy)
+    // z každého svazu, na který čekají čluny, jde zachránit nejzasloužilejší z těch, co dnes padly
+    const cluny = m.vnitrek.cluny?.find((x) => x.uskupeni === st?.hrac && x.do === m.hodina)?.svazy ?? {}
+    for (const id of Object.keys(cluny)) { const l = c.lode.filter((x) => x.svaz === id && zpravy.some((z) => z.typ === 'padla' && z.lod === x.id)).sort((x, y) => zasluhy(y) - zasluhy(x))[0]; if (l) zachranitelne.push(l.id) }
+    n = rysyNaMapu({ ...n, lode: c.lode })
+  }
+  return { ...n, posledniStret: { zpravy, korist: zisk, zachranitelne } }
+}
+/** Po poberCluny(): lodě, na které se počkalo, se vrátí i se jménem. */
+export function vratZeClunu(s: StavVypravy): StavVypravy {
+  const ids = s.posledniStret?.zachranitelne ?? [], m = s.stavSystemu as StavPlavby | null
+  if (!s.lode || !m) return s
+  return srovnat({ ...s, lode: zachranLode(s.lode, ids), ...(s.posledniStret ? { posledniStret: { ...s.posledniStret, zachranitelne: [] } } : {}) }, vsechnyLode(m).flatMap((u) => u.svazy), true)
+}
 
 /** Zavolat, když stavSystemu.konec není null: posbírá, co prošlo, a připraví další úsek nebo konec. */
 export function poSystemu(s: StavVypravy): StavVypravy {
@@ -125,6 +198,8 @@ export function poSystemu(s: StavVypravy): StavVypravy {
     palivo: Math.round(Math.min(PALIVO.max, Math.max(prumer('palivo') + 25, 65))), naboje: Math.round(Math.min(NABOJE.max, Math.max(prumer('naboje') + 15, 40))),
     ocel: s.ocel + (doslo ? sebranaOcel(m) : 0), moralka: Math.max(0, Math.min(100, s.moralka + (ztraty > pocet(s.flotila) * 0.25 ? -8 : 4))),
   }
+  // kdo Majákem neprošel, zůstal tam i se jménem
+  if (s.lode) n.lode = srovnejLode(s.lode, proslo, kdeJe(s), false).lode
   if (!doslo) return { ...n, faze: 'konec', vysledek: m.konec.vysledek === 'odrizli' ? 'odrizli' : 'zniceni' }
   if (s.system >= SYSTEMU) return { ...n, faze: 'konec', vysledek: 'doma' }
   const dal = vychod?.vede && Object.hasOwn(TYPY, vychod.vede) ? (vychod.vede as TypSystemu) : nabidni(s.seed, s.system + 1, n.useky.map((u) => u.typ), 1)[0]
@@ -134,7 +209,7 @@ export function poSystemu(s: StavVypravy): StavVypravy {
 /* ---- Dílna mezi systémy: ceny a meze jsou z tažení ---- */
 const DILNA = vytvorTazeni({ nazev: '', prolog: [], postavy: {}, pocatecni: [], mise: [], konce: [] } satisfies Pribeh)
 const jakoTazeni = (s: StavVypravy): StavTazeni => ({ verze: 1, seed: s.seed, obtiznost: s.obtiznost, osloveni: 'Admirále', dalsi: 0, flotila: s.flotila, padli: [], ocel: s.ocel, moralka: 0, priznaky: {}, historie: [], konec: null })
-const zTazeni = (s: StavVypravy, t: StavTazeni | null): StavVypravy | null => t && { ...s, flotila: t.flotila, ocel: t.ocel }
+const zTazeni = (s: StavVypravy, t: StavTazeni | null): StavVypravy | null => t && { ...s, flotila: t.flotila, ocel: t.ocel, ...(s.lode ? { lode: doplnLode(s.lode, t.flotila.filter((x) => x.lodi > (s.flotila.find((y) => y.id === x.id)?.lodi ?? 0)), smichej(s.seed, s.system * 7 + 3)) } : {}) }
 export const opravVypravu = (s: StavVypravy, svaz: string, lodi: number) => (s.faze === 'cesta' ? zTazeni(s, DILNA.oprav(jakoTazeni(s), svaz, lodi)) : null)
 export const vylepsiVypravu = (s: StavVypravy, svaz: string, vylepseni: string) => (s.faze === 'cesta' ? zTazeni(s, DILNA.vylepsi(jakoTazeni(s), svaz, vylepseni)) : null)
 export { CENA_LODI }
@@ -152,6 +227,7 @@ export function skore(s: StavVypravy): { celkem: number; radky: RadekSkore[] } {
     pridej('Ocel v nákladu', s.ocel * 0.5)
   }
   pridej('Zničené lodě', Math.min(300, s.zniceno))
+  pridej('Rozbitá uskupení', (s.porazeno ?? 0) * 40)
   if (s.vysledek === 'doma' && s.stretu === 0) pridej('Ani jeden výstřel', 200)
   const k = OBTIZNOST[s.obtiznost]
   if (k !== 1) pridej(k < 1 ? 'Lehká obtížnost' : 'Těžká obtížnost', secti() * (k - 1))
@@ -164,5 +240,7 @@ export function zkontrolujVypravu(x: unknown): StavVypravy | null {
   if (typeof s !== 'object' || !s || s.verze !== 1 || !['cesta', 'system', 'konec'].includes(s.faze) || !Array.isArray(s.flotila) || !Array.isArray(s.nabidka) || !Array.isArray(s.useky) || !Number.isFinite(s.seed)) return null
   if (s.flotila.some((f) => !f?.id || !Object.hasOwn(TRIDY, f.trida) || !(f.lodi > 0)) || s.nabidka.some((c) => !Object.hasOwn(TYPY, c?.typ))) return null
   if (s.faze === 'system' && !((s.stavSystemu as StavPlavby | null)?.vnitrek && Array.isArray(s.stavSystemu!.uskupeni))) return null
-  return s.faze === 'cesta' && !s.nabidka.length ? null : s
+  if (s.faze === 'cesta' && !s.nabidka.length) return null
+  const lode = zkontrolujLode(s.lode)
+  return lode ? { ...s, lode } : rysyNaMapu({ ...s, lode: zalozLode(stavCesty(s).flotila, s.seed) })
 }

@@ -1,5 +1,5 @@
 /** Uložené tažení v prohlížeči. Nic odsud nesmí shodit hru: poškozený zápis se tváří, že neexistuje. */
-import { TRIDY, VYLEPSENI } from '../jadro/data'
+import { TRIDY, VYLEPSENI, VYZBROJ } from '../jadro/data'
 import type { StavTazeni, SvazTazeni } from './typy'
 
 export const KLIC = 'velkoadmiral-tazeni-1'
@@ -37,6 +37,7 @@ function svaz(x: unknown): SvazTazeni | null {
     id: text(x.id), jmeno: text(x.jmeno) || text(x.id), trida: x.trida as SvazTazeni['trida'], lodi, maxLodi: Math.max(lodi, Math.floor(cislo(x.maxLodi, lodi))),
     velitel: text(x.velitel) || null, zkusenost: Math.max(0, Math.min(3, Math.floor(cislo(x.zkusenost, 0)))) as SvazTazeni['zkusenost'], praxe: Math.max(0, cislo(x.praxe, 0)),
     vylepseni: pole(x.vylepseni).filter((v): v is string => typeof v === 'string' && Object.hasOwn(VYLEPSENI, v)), vlajkova: x.vlajkova === true,
+    ...(VYZBROJ[x.trida as SvazTazeni['trida']].some((v) => v.id === x.vyzbroj) && { vyzbroj: text(x.vyzbroj) }),
   }
 }
 
@@ -63,5 +64,14 @@ export function zkontroluj(x: unknown): StavTazeni | null {
       vedlejsi: pole(h.vedlejsi).filter((v): v is string => typeof v === 'string'),
     })),
     konec: text(x.konec) || null,
+    ...plavba(x.plavba),
   }
+}
+/** Rozbitá mapa se zahodí, přelet se pak nabídne znovu. */
+function plavba(x: unknown): Pick<StavTazeni, 'plavba'> {
+  if (!obj(x) || !text(x.mise)) return {}
+  const m = x.system
+  const system = obj(m) && m.verze === 1 && text(m.id) && Array.isArray(m.uskupeni) && Array.isArray(m.telesa) && obj(m.vnitrek) && obj(m.kontakty) ? (m as unknown as NonNullable<StavTazeni['plavba']>['system']) : null
+  const zasoba = cislo(x.zasoba, -1)
+  return { plavba: { mise: text(x.mise), system, ...(zasoba >= 0 && { zasoba: Math.min(1, zasoba) }), ...(x.prekvapeny === true && { prekvapeny: true }) } }
 }

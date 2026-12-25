@@ -33,6 +33,14 @@ export const padliVelitele = (s: StavSystemu) => (s as StavPlavby).vnitrek?.padl
 export const sMoralkou = (s: StavSystemu, o: number): StavSystemu => { const k = kopie(s); k.vnitrek.moralka = Math.round(o); return k }
 /** Kolik lodí se po střetu dá zachránit, když uskupení příští hodinu nesáhne na motory (rozkaz null nebo tiše). */
 export const cekajiCluny = (s: StavSystemu, uskupeni: string): number => { const c = (s as StavPlavby).vnitrek?.cluny?.find((x) => x.uskupeni === uskupeni && x.do === s.hodina); return c ? Object.values(c.svazy).reduce((a, n) => a + n, 0) : 0 }
+/** Rozhodnutí o člunech hned po střetu: sebrat lodě teď, nebo je nechat být. Podruhé už se nevrátí nic. */
+export function poberCluny(s: StavSystemu, uskupeni: string, sebrat: boolean): StavSystemu {
+  if (!cekajiCluny(s, uskupeni)) return s
+  const n = kopie(s as StavPlavby), c = n.vnitrek.cluny!.find((x) => x.uskupeni === uskupeni && x.do === n.hodina)!
+  if (sebrat) for (const x of n.uskupeni.find((u) => u.id === uskupeni)?.svazy ?? []) x.lodi += Math.min(c.svazy[x.id] ?? 0, x.maxLodi - x.lodi)
+  n.vnitrek.cluny = n.vnitrek.cluny!.filter((x) => x !== c)
+  return n
+}
 /** Maják, kterým se dá odletět dál; ten, kterým flotila přiletěla, se nepočítá. */
 const jeVychod = (s: StavSystemu, t: Teleso) => t.druh === 'majak' && !!t.vede && t.id !== (s as StavPlavby).vnitrek?.vstup
 export const vychody = (s: StavSystemu): Teleso[] => s.telesa.filter((t) => jeVychod(s, t))

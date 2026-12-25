@@ -51,7 +51,7 @@ export function silaSoupere(s: StavTazeni, nasi: Lodstvo, ceka: number, pomer: n
 export interface Nepritel {
   id: string; jmeno: string; trida: Trida; /** podíl na celkové síle soupeře */ dil: number
   kde: [x: number, hladina: Hladina, z: number]; prilet?: number; formace?: Formace
-  velitel?: string; vlajkova?: boolean; zkusenost?: 0 | 1 | 2 | 3; moralka?: number; vylepseni?: string[]
+  velitel?: string; vlajkova?: boolean; zkusenost?: 0 | 1 | 2 | 3; moralka?: number; vylepseni?: string[]; vyzbroj?: string
 }
 const NEJMIN: Record<Trida, number> = { stihaci: 10, fregaty: 6, torpedovci: 5, krizniky: 5, bitevni: 2, transporty: 3 }
 export function soupere(celkem: number, n: Nepritel[]): SestavaSvazu[] {
@@ -63,7 +63,7 @@ export function svaz(id: string, jmeno: string, trida: Trida, lodi: number, kde:
   return {
     id, jmeno, trida, lodi, poloha: [kde[0], kde[2]], hladina: kde[1],
     ...(o.formace && { formace: o.formace }), ...(o.velitel && { velitel: o.velitel }), ...(kousek && { kousek }), ...(o.vlajkova && { vlajkova: true }),
-    ...(o.prilet && { prilet: o.prilet }), ...(o.moralka !== undefined && { moralka: o.moralka }), ...(o.zkusenost !== undefined && { zkusenost: o.zkusenost }), ...(o.vylepseni && { vylepseni: o.vylepseni }),
+    ...(o.prilet && { prilet: o.prilet }), ...(o.moralka !== undefined && { moralka: o.moralka }), ...(o.zkusenost !== undefined && { zkusenost: o.zkusenost }), ...(o.vylepseni && { vylepseni: o.vylepseni }), ...(o.vyzbroj && { vyzbroj: o.vyzbroj }),
   }
 }
 
@@ -88,7 +88,7 @@ export function rada(vybrane: SvazTazeni[], stred: [number, number], sirka = 1, 
     const kousek = v.velitel ? POSTAVY[v.velitel]?.kousek : undefined
     return {
       id: v.id, jmeno: v.jmeno, trida: v.trida, lodi: v.lodi, poloha: [mez(stred[0] + x * sirka + navic), mez(stred[1] + z + navic * 0.5)] as [number, number], hladina: h,
-      zkusenost: v.zkusenost, vylepseni: v.vylepseni, ...(v.velitel && { velitel: v.velitel }), ...(kousek && { kousek }), ...(v.vlajkova && { vlajkova: true }),
+      zkusenost: v.zkusenost, vylepseni: v.vylepseni, ...(v.vyzbroj && { vyzbroj: v.vyzbroj }), ...(v.velitel && { velitel: v.velitel }), ...(kousek && { kousek }), ...(v.vlajkova && { vlajkova: true }),
     }
   })
 }

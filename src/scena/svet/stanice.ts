@@ -47,7 +47,18 @@ export class Stanice3D {
   private hori = 0; private beh = 0
   private v = new T.Vector3()
   constructor(private sd: Sdilene, private sumTex: T.Texture, private plechy: { value: T.Texture }, private modely: Modely, private stiny: Stiny, kvalita: number) { this.nastavKvalitu(kvalita) }
+  private kvalita = 0; private jm = ''; private podrobne = new Set<string>()
+  /** V nejvyšší kvalitě po začátku bitvy vymění díly za podrobné. */
+  async dotahni() {
+    const jm = this.jm, f = (await this.modely.nactiIndex())[jm]?.lod
+    if (this.kvalita < 2 || !f || f.length < 2 || this.podrobne.has(jm)) return
+    this.podrobne.add(jm)
+    const m = await nactiUzly(f[0])
+    if (!m) return void this.podrobne.delete(jm)
+    for (const d of this.zasoba.get(jm) ?? []) { const g = m.get(d.jmeno); if (g) d.davka[0].zaklad(g) }
+  }
   nastavKvalitu(kvalita: number) {
+    this.kvalita = kvalita
     const m = materialLodi(this.sd, BARVA.nikdo, this.sumTex, this.plechy, { nadech: 0.25, okraj: 0.3, jas: 0.95, svetla: 0.22, detail: true, kvalita })
     m.uniforms.uStrana.value = this.barva
     for (const z of this.zasoba.values()) for (const d of z) for (const x of d.davka) x.sit.material = m
@@ -63,7 +74,7 @@ export class Stanice3D {
     for (const d of this.dily) for (const x of [...d.davka, d.stin]) { x.zacni(); x.hotovo() }
     // sekce se vymění až spolu s díly, jinak by snímek během nahrávání četl díly staré stanice
     this.sekce = st.stanice.sekce.map((s) => ({ ...s, je: s.max ? s.trup / s.max : 0, cil: s.max ? s.trup / s.max : 0 }))
-    this.dily = dily; this.prumer = index[jm]?.prumer ?? PRUMER; this.polomer = this.prumer / 2
+    this.jm = jm; this.dily = dily; this.prumer = index[jm]?.prumer ?? PRUMER; this.polomer = this.prumer / 2
     // doky pevnosti míří k jejímu držiteli: model je stavěný pro soupeře
     this.otoceni.setFromAxisAngle(w1.set(0, 1, 0), this.pevnost && st.stanice.drzi === 'hrac' ? Math.PI : 0)
     for (const d of dily) d.stred.copy(d.puv).applyQuaternion(this.otoceni)
@@ -136,7 +147,8 @@ export class Stanice3D {
 
   private async nahraj(jmeno: string, lod: string[], prumer: number): Promise<Dil[]> {
     const urovne: Map<string, T.BufferGeometry>[] = [], ven: Dil[] = []
-    for (const f of lod.slice(0, 2)) {
+    // jen hrubší stupeň; podrobný dotáhne dotahni() po začátku bitvy
+    for (const f of lod.length > 1 ? lod.slice(1, 2) : lod) {
       const m = await nactiUzly(f)
       if (m?.size) urovne.push(m)
     }

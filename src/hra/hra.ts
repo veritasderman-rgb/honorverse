@@ -33,6 +33,8 @@ export interface HraStav {
   tazeni: StavTazeni | null
   /** režim Průlom; null = nehraje se */
   plavba: PlavbaStav | null
+  /** mapa systému při přeletu v tažení (faze 'plavba') */
+  preletMapa: import('../ui/system.ovladac').OvladacSystemu | null
   /** hraje se denní bitva tohoto dne (datum v Praze), jinak null */
   denni: { datum: string } | null
   ulozene: StavTazeni | null            // uložené tažení k pokračování (menu)
@@ -61,6 +63,8 @@ export interface HraAkce {
   zacitMisi(): Promise<void>
   oprav(svaz: string, lodi: number): void
   vylepsi(svaz: string, vylepseni: string): void
+  /** výzbroj svazu tažení, volí se na poradě */
+  vyzbrojMise(svaz: string, vyzbroj: string): void
   /** po prohrané misi zkusit znovu se stejnou flotilou */
   znovuMisi(): void
   nastavit(n: Partial<NastaveniBitvy>): void

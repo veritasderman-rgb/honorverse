@@ -57,7 +57,7 @@ export function vytvorZvuk(): Zvuk {
     if (ctx) {
       if (document.hidden) return
       if (ctx.state !== 'running') void ctx.resume()
-      hudba?.odemkni(stopa)
+      hudba?.odemkni()
       return
     }
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
@@ -72,7 +72,7 @@ export function vytvorZvuk(): Zvuk {
     ustup.connect(hlavni)
     motory = new Motory(ctx, efekty.hlasitost)
     hudba = new Hudba(ctx, ustup, import.meta.env.BASE_URL)
-    hudba.odemkni(stopa)
+    hudba.odemkni()
     hudba.hraj(stopa, 1.5)
     nastav()
     void ctx.resume()

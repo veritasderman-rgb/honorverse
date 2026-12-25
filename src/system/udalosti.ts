@@ -87,6 +87,12 @@ export const LIDE_CESTY: Record<string, Postava> = Object.fromEntries([
   hlas('ulehla', 'Blažej Úlehla', 'Starosta', 'sami', 'Kroniku po dědečkovi umí nazpaměť i s chybami.'),
   hlas('skalova', 'Miluše Skálová', 'Hlasatelka stanice', 'sami', 'Devět let ohlašuje spoje, které nejezdí. Bez jediného přeřeknutí.'),
   hlas('horejsi', 'Nela Hořejší', 'Porodní bába konvoje', 'sami', 'Válku považuje za špatně zvolenou dobu.'),
+  hlas('linka', 'Noční linka', 'Hlas po půlnoci', 'sami', 'Zdvihne to každému. Na jména se neptá, na počasí ano.'),
+  hlas('dvojnik', 'Štěpán Ozvěna', 'Imitátor', 'sami', 'Pětadvacet hlasů a žádný z nich není jeho.'),
+  hlas('sbormistr', 'Alois Tenora', 'Sbor osady Sedm Oken', 'sami', 'Diriguje do mikrofonu. Říká, že je to slyšet.'),
+  hlas('exekutor', 'Vilém Stach', 'Vykonavatel Prstence', 'jejich', 'Vždycky zaklepe a vždycky se zuje.'),
+  hlas('dedic', 'Horymír Lada', 'Spolumajitel flotily', 'sami', 'Podíl zdědil po dědovi, je to jedna dvoutisícina. Opatruje ho v pytlíku.'),
+  hlas('babka', 'Ludvika Hromová', 'Poslední dům na stanici', 'sami', 'V zimě jí bylo devatenáct. Půjčené věci si pamatuje všechny.'),
   hlas('zach', 'Ondřej Zach', 'Mluvčí kolonie Dno', 'sami', 'Topenář ve třetí generaci. Ruce si ohřívá i v létě, ze zvyku.'),
 ])
 export const postavaCesty = (id: string): Postava | undefined => LIDE_CESTY[id] ?? POSTAVY[id]
@@ -406,6 +412,106 @@ const RETEZY: UdalostCesty[] = [
         odpoved: scena(['zelinkova', 'To je v pořádku. V zimě se stejně stahujeme všichni do jednoho domu.']) },
       { id: 'pul', text: 'Půlku si pro jistotu nechat', naznak: 'Něco dáme, něco dostaneme.', nasledek: { palivo: 10, moralka: -1, priznaky: { cockaZaseta: true } },
         odpoved: scena(['moucka', 'Pro jistotu čeho?']) },
+    ],
+  },
+]
+
+/* ---- Odemykané události: příznak nastaví trvalý postup ---- */
+const ODEMYKANE: UdalostCesty[] = [
+  {
+    id: 'linka', nazev: 'Noční linka', kde: ['cesta', 'stanice', 'vrak'], kdyz: je('odemceno_hlasy'),
+    text: scena(
+      ['reyes', 'Mezi jednou a druhou v noci tu někdo vysílá poradnu. Volají tam naši. A jejich taky.'],
+      ['linka', 'Dobrý večer, Noční linka. Zbraně neřešíme. Co vás trápí?'],
+      ['varga', 'Včera hodinu radili někomu, kdo nemůže spát kvůli tomu, že honí nás.'],
+    ),
+    volby: [
+      { id: 'volat', text: 'Nechat posádky volat', naznak: 'Vyspí se líp. Druhá strana uslyší, odkud volají.', nasledek: { cas: 2, moralka: 9 },
+        odpoved: scena(['reyes', 'Volalo dvacet šest lidí. Nejčastější dotaz: jestli mají taky čočku.']) },
+      { id: 'poslouchat', text: 'Jen poslouchat, co říkají ti druzí', naznak: 'Kdo si stěžuje, řekne i kde stojí.', nasledek: { moralka: -3, mapa: ['hlidky'] },
+        odpoved: scena(['varga', 'Jejich hlídka u Majáku má mokré boty a tchyni. Víc jsem poslouchat nechtěla.']) },
+      { id: 'pocasi', text: 'Poprosit Linku o falešné hlášení', naznak: 'Věří jí všichni. Zatím.', nasledek: { cas: -4, moralka: -6 },
+        odpoved: scena(['linka', 'Dobře. Řeknu jim, že jste letěli zpátky.'], ['reyes', 'Zítra v jednu už nevysílala.']) },
+    ],
+  },
+  {
+    id: 'dvojnik', nazev: 'Docela rozumné rozkazy', kde: ['cesta', 'stanice'], kdyz: je('odemceno_hlasy'),
+    text: scena(
+      ['reyes', 'Někdo na naší vlně vydává rozkazy vaším hlasem.'],
+      ['varga', 'Jsou docela rozumné. Dva už jsme splnili.'],
+      ['dvojnik', 'Omlouvám se. Umím pětadvacet hlasů a nikdo mě tu nemá komu pustit.'],
+    ),
+    volby: [
+      { id: 'najmout', text: 'Najmout ho', naznak: 'Deset oceli. Bude vydávat rozkazy cizím.', nasledek: { ocel: -10, cas: -3, moralka: 1 },
+        odpoved: scena(['reyes', 'Řekl jim hlasem jejich velitele, ať se vyspí. Poslechli okamžitě.']) },
+      { id: 'vecer', text: 'Udělat s ním večer pro posádky', naznak: 'Dvě hodiny. Dojde i na štáb.', nasledek: { cas: 2, moralka: 9 },
+        odpoved: scena(['varga', 'Mě předváděl čtvrt hodiny. Smáli se u toho až moc ochotně.']) },
+      { id: 'umlcet', text: 'Zabavit mu vysílačku', naznak: 'Rozkazy bude zase dávat jen jeden člověk.', nasledek: { cas: -1, moralka: -3 },
+        odpoved: scena(['dvojnik', 'Berte. Mám ještě pusu.'], ['varga', 'Tu poslední větu řekl mým hlasem.']) },
+    ],
+  },
+  {
+    id: 'sbor', nazev: 'Chybí nám bas', kde: ['cesta', 'planeta', 'mesic', 'stanice'], kdyz: je('odemceno_hlasy'),
+    text: scena(
+      ['sbormistr', 'Tady sbor osady Sedm Oken. Zpíváme po drátě, každý ze svého domu. Neměli byste bas?'],
+      ['varga', 'Kolik vás zpívá?'],
+      ['sbormistr', 'Šest. Dřív sedm. Ten bas bydlel nejdál a na jaře mu přestalo svítit okno.'],
+    ),
+    volby: [
+      { id: 'zazpivat', text: 'Zazpívat s nimi, celá flotila', naznak: 'Dvě hodiny. Basů máme dost.', nasledek: { cas: 2, moralka: 9 },
+        odpoved: scena(['reyes', 'Tisíc osm set lidí a nikdo neznal druhou sloku. Osada nám ji předříkávala.']) },
+      { id: 'dojit', text: 'Zaletět k tomu sedmému oknu', naznak: 'Hodina. Někdo se tam podívat má.', nasledek: { cas: 1, moralka: -2, ocel: 14 },
+        odpoved: scena(['varga', 'Odešel v noci ve spánku. Pohřbili jsme ho. Sbor nám za to poslal jeho nářadí a jednu stranu not.']) },
+      { id: 'dal', text: 'Popřát jim hodně štěstí', naznak: 'Neztratíme nic.', nasledek: { cas: -1, moralka: -3 },
+        odpoved: scena(['reyes', 'Zpívají dál. Když přijde na bas, vždycky tři vteřiny počkají.']) },
+    ],
+  },
+  {
+    id: 'vykonavatel', nazev: 'Přiměřený předmět', kde: ['cesta', 'stanice', 'majak'], kdyz: je('odemceno_dluhy'),
+    text: scena(
+      ['exekutor', 'Vykonavatel Stach, dobrý den. Přišel jsem zabavit jeden předmět. Můžu se zout?'],
+      ['varga', 'Jste sám na člunu proti celé flotile.'],
+      ['exekutor', 'Ano. Předpis říká jeden vykonavatel a přiměřený předmět. Vybral jsem ten kávovar.'],
+    ),
+    volby: [
+      { id: 'kavovar', text: 'Vydat mu kávovar', naznak: 'Hned odletí a řekne svým, že jste zaplatili.', nasledek: { cas: -3, moralka: -7 },
+        odpoved: scena(['exekutor', 'Tady je potvrzení. Splaceno: jedna miliontina.'], ['varga', 'Zarámovala jsem ho. Visí tam, kde stál kávovar.']) },
+      { id: 'ocel', text: 'Zaplatit ocelí', naznak: 'Patnáct oceli. Kávovar zůstane.', nasledek: { ocel: -15, moralka: 4 },
+        odpoved: scena(['exekutor', 'Děkuji. Jste první, kdo zaplatil. Nevím teď, co se dělá dál.']) },
+      { id: 'vyprovodit', text: 'Vyprovodit ho ven', naznak: 'Nic nedostane. Jenže on si to zapíše.', nasledek: { cas: 2, moralka: 2 },
+        odpoved: scena(['varga', 'Odešel slušně a boty si obul až venku. Za hodinu jich přiletělo dvanáct. S razítkem.']) },
+    ],
+  },
+  {
+    id: 'podil', nazev: 'Jedna dvoutisícina', kde: ['stanice', 'planeta', 'mesic', 'cesta'], kdyz: je('odemceno_dluhy'),
+    text: scena(
+      ['dedic', 'Dobrý den. Děda si v roce 2299 koupil podíl na téhle flotile. Patří mi z ní jedna dvoutisícina.'],
+      ['varga', 'Ten papír je pravý. Rada je tenkrát prodávala, když neměla na šrouby.'],
+      ['dedic', 'Nic nechci. Jen bych rád viděl, co mi patří.'],
+    ),
+    volby: [
+      { id: 'ukazat', text: 'Provést ho', naznak: 'Dvě hodiny a hodně schodů.', nasledek: { cas: 2, moralka: 6 },
+        odpoved: scena(['varga', 'Spočítali jsme mu to na jedny dveře ve skladu. Pohladil je a poprosil, ať se nebouchají.']) },
+      { id: 'vykoupit', text: 'Vykoupit ten podíl zpátky', naznak: 'Dvanáct oceli. Má prý plnou garáž paliva.', nasledek: { ocel: -12, palivo: 20 },
+        odpoved: scena(['dedic', 'Tak dobře. Děda říkal, ať to držím, že to jednou poletí nahoru.']) },
+      { id: 'nabor', text: 'Vysvětlit mu, že majitel ručí i za dluhy', naznak: 'Přestane se ptát. A něco dá.', nasledek: { ocel: 16, moralka: -5 },
+        odpoved: scena(['dedic', 'Aha. A kolik dělá jedna dvoutisícina?'], ['varga', 'Zaplatil hned a v drobných.']) },
+    ],
+  },
+  {
+    id: 'mouka', nazev: 'Půjčená mouka', kde: ['stanice', 'mesic', 'planeta', 'cesta'], kdyz: je('odemceno_dluhy'),
+    text: scena(
+      ['babka', 'Vy letíte k těm ze Saturnu? Dlužím jim pytel mouky. Půjčili mi ho v zimě, než sami neměli.'],
+      ['varga', 'Paní Hromová, my s nimi máme válku.'],
+      ['babka', 'Já ne. Tak kdo to vezme?'],
+    ),
+    volby: [
+      { id: 'dorucit', text: 'Doručit ji', naznak: 'Dvě hodiny a bílá vlajka z ubrusu.', nasledek: { cas: 2, moralka: 5, mapa: ['hlidky'] },
+        odpoved: scena(['reyes', 'Převzali ji. Podepsali. A řekli nám, kudy zpátky, ať na nás jejich hlídky nestřílejí, dokud neseme mouku.']) },
+      { id: 'upect', text: 'Vzít ji a upéct z ní chleba', naznak: 'Posádky chleba neviděly měsíc. Paní Hromová to neuvidí.', nasledek: { moralka: 4, priznaky: { moukaSnedena: true } },
+        odpoved: scena(['varga', 'Nejlepší chleba za celou cestu. Nikdo neřekl z čeho a nikdo si nepřidal.']) },
+      { id: 'odmitnout', text: 'Říct jí, že to nejde', naznak: 'Palivo nám dá i tak.', nasledek: { palivo: 12, moralka: -4 },
+        odpoved: scena(['babka', 'Nevadí. Já ji tu mám připravenou. Každý rok kupuju čerstvou.']) },
     ],
   },
 ]
@@ -781,7 +887,7 @@ const JEDNOTLIVE: UdalostCesty[] = [
   },
 ]
 
-export const UDALOSTI: UdalostCesty[] = [...RETEZY, ...JEDNOTLIVE]
+export const UDALOSTI: UdalostCesty[] = [...RETEZY, ...ODEMYKANE, ...JEDNOTLIVE]
 const PODLE_ID = new Map(UDALOSTI.map((u) => [u.id, u]))
 export const udalost = (id: string): UdalostCesty | undefined => PODLE_ID.get(id)
 
@@ -810,7 +916,8 @@ export function dostupne(s: StavCesty, kde: KdeUdalost): UdalostCesty[] {
 const vaha = (s: StavCesty, u: UdalostCesty): number => {
   // rozhodnutí, na kterém stojí konec výpravy, přijde v posledním systému skoro jistě
   if (s.system === 3 && u.id === { zadnivoj: 'paka', konvoj: 'kupole', kamna: 'stitek' }[s.vyprava]) return 60
-  return u.po ? 9 : u.vypravy || u.typy ? 4 : s.system < 3 && RETEZY.includes(u) ? 2 : 1
+  // co si hráč odemkl, má taky vidět; začátky řetězů patří dopředu, ať mají kam pokračovat
+  return u.po ? 9 : u.vypravy || u.typy ? 4 : ODEMYKANE.includes(u) ? 3 : RETEZY.includes(u) ? (s.system === 1 ? 4 : 2) : 1
 }
 export function vyberUdalost(s: StavCesty, kde: KdeUdalost, seed: number): UdalostCesty | null {
   const d = dostupne(s, kde)

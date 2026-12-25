@@ -24,6 +24,8 @@ function Schema({ sestava, svazy }: { sestava: DataSestavy; svazy: readonly Clen
   )
 }
 
+const jmena = (ids: readonly string[]) => ids.map((id) => SESTAVY[id as keyof typeof SESTAVY]?.jmeno ?? id).join(', ')
+
 export function VyberSestavy({ vybrana, svazy, onVyber, ulozit }: {
   vybrana?: string; svazy: readonly Clen[]; onVyber: (id: string) => void
   /** uložit dnešní rozestavení na místo 0..2; bez toho se jen vybírá */
@@ -36,7 +38,9 @@ export function VyberSestavy({ vybrana, svazy, onVyber, ulozit }: {
       <b>{d.jmeno}</b>
       <Schema sestava={d} svazy={svazy} />
       <span class="vyhoda">{d.vlastni ? d.kCemu : d.vyhoda}</span>
-      {!d.vlastni && <><span>{d.kCemu}</span><span>Poráží ji: {d.slabina}</span></>}
+      {!d.vlastni && <><span>{d.kCemu}</span><span>Slabina: {d.slabina}</span></>}
+      {/* sklon změřený v bitvách, ne jistota */}
+      {!!(d.porazi.length || d.prohrava.length) && <span class="sklon">{[d.porazi.length && `Obvykle porazí: ${jmena(d.porazi)}`, d.prohrava.length && `Prohrává s: ${jmena(d.prohrava)}`].filter(Boolean).join(' · ')}</span>}
     </button>
   )
   return (

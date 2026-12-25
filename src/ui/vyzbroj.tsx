@@ -3,7 +3,7 @@ import { useState } from 'preact/hooks'
 import { TRIDY, VYZBROJ, ZBRANE } from '../jadro/data'
 import type { Trida } from '../jadro/typy'
 import { dostrelZbrane, vyzbrojSvazu } from '../jadro/vyzbroj'
-import { Prirucka } from './prirucka'
+import { Prirucka } from './lina'
 import './rozestaveni.css'
 
 /** Tlačítko s příručkou „Lodě a zbraně“: okno si otevře a zavře samo. */

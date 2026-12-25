@@ -7,6 +7,7 @@
 import { smichej } from '../jadro/nahoda'
 import type { Obtiznost, Strana, Vec3 } from '../jadro/typy'
 import { MEZ, MINY, NABOJE, PALIVO, SOUPER } from './cisla'
+import { sila } from './flotily'
 import { jeUTelesa, uTelesa, zrychleni } from './pohyb'
 import type { Kontakt, PoleMinSystemu, RozkazPlavby, StavSystemu, Teleso, Uskupeni } from './typy'
 import { delka, krat, minus, odUsecky, plus, skal, smer, vzdal } from './vektor'
@@ -23,10 +24,10 @@ interface Letora {
   /** jak rychle letí za kořistí */ tempo: number
   /** jak moc bere světlo doslova, místo aby čekal úskok */ veri: number
 }
-/** Krahe počká, šetří lidi a zavírá cesty. Ragna žene i bez paliva. Rada hlídkuje podle předpisu. Rook číhá na oslabené. */
+/** Krahe počká, šetří lidi a zavírá cesty. Ragna žene i bez paliva a do boje jde proti jakékoli přesile, dokud není rozbitá. Rada hlídkuje podle předpisu. Rook číhá na oslabené. */
 export const LETORY: Record<PovahaPlavby, Letora> = {
   krahe: { odvaha: 0.7, nadrz: 26, ustup: 0.45, zavira: 1.5, honi: 0.7, tempo: 4.5, veri: 0.2 },
-  ragna: { odvaha: 0.42, nadrz: 14, ustup: 0.2, zavira: 0.35, honi: 1.8, tempo: 7, veri: 0.9 },
+  ragna: { odvaha: 0, nadrz: 14, ustup: 0.4, zavira: 0.35, honi: 1.8, tempo: 7, veri: 0.9 },
   rada: { odvaha: 0.55, nadrz: 30, ustup: 0.35, zavira: 1, honi: 0.5, tempo: 4, veri: 0.5 },
   rook: { odvaha: 1.05, nadrz: 22, ustup: 0.6, zavira: 0.6, honi: 0.8, tempo: 5, veri: 0.3 },
 }
@@ -55,7 +56,7 @@ export interface Pamet {
   /** kolikrát nás čím napálil: falešný kurz, tiché plutí, zákryt, návnada */ triky: { kurz: number; ticho: number; zakryt: number; navnada: number }
   /** cíle, které už jednou předstíral */ klam: Record<string, number>
   role: Record<string, Ukol>
-  /** lodí na začátku */ zaklad: Record<string, number>
+  /** lodí na začátku */ zaklad: Record<string, number>; /** síla na začátku; stejná míra, podle které plavba pozná rozbité uskupení */ silaZ?: Record<string, number>
   /** od kdy Rada ví o kontaktu ve svém okrsku */ hlaseno: Record<string, number>
   /** z kterého uskupení jsme poslali oddělit návnadu */ navnadaZ: string | null
   /** do které hodiny kdo nechá motory vypnuté, aby sběrači něco nabrali */ sbira: Record<string, number>
@@ -208,6 +209,7 @@ export function premyslej(stav: StavSystemu, strana: Strana, stara?: MyslSoupere
     mysl.poslani[u.id] ??= vychoziPoslani(p, u, mysl.poslani)
     if (m.zaklad[u.id] === undefined && m.navnadaZ && u.id.startsWith(m.navnadaZ + '-')) { mysl.poslani[u.id].ukol = 'navnada'; delete mysl.poslani[u.id].odhalena; m.navnadaZ = null }
     m.zaklad[u.id] = Math.max(m.zaklad[u.id] ?? 0, lodiU(u))
+    ;(m.silaZ ??= {})[u.id] = Math.max(m.silaZ[u.id] ?? 0, sila(u.svazy))
   }
   for (const id of Object.keys(m.role)) if (!p.moje.some((u) => u.id === id)) delete m.role[id]
   const pov = (u: Uskupeni) => mysl.poslani[u.id].povaha as PovahaPlavby
@@ -247,7 +249,7 @@ function rozdelUkoly(c: Ctx, dom: Domneni[]) {
   for (const u of p.moje) {
     const l = LETORY[c.pov(u)], po = mysl.poslani[u.id], stara = m.role[u.id], v = delka(u.rychlost), nej = Math.min(...dom.filter((d) => d.stari < 2).map((d) => vzdal(d.ted, u.poloha)))
     if (po.ukol === 'navnada' && !po.odhalena) dej(u, 'navnada', null, po.misto)
-    else if (lodiU(u) < l.ustup * m.zaklad[u.id]) dej(u, 'ustup', null, null)
+    else if (c.pov(u) === 'ragna' ? sila(u.svazy) < l.ustup * m.silaZ![u.id] : lodiU(u) < l.ustup * m.zaklad[u.id]) dej(u, 'ustup', null, null)
     else if (zdroj && (nej > 7 || (nej > 2.5 && u.palivo < PALIVO.zaRychlost * v + 2)) && (u.palivo < Math.max(l.nadrz, (l.veri > 0.8 ? 0.8 : 1.4) * PALIVO.zaRychlost * v) || (stara?.role === 'doplnuje' && u.palivo < 70))) dej(u, 'doplnuje', null, stara?.role === 'doplnuje' ? stara.misto : nejblizsiZdroj(c, u))
     else if (c.pov(u) === 'rada' && !radaSmi(c, u, dom)) dej(u, po.misto && !po.trasa.length ? 'zavira' : 'hlidkuje', null, po.misto)
     else volni.push(u)
@@ -395,7 +397,10 @@ function honit(c: Ctx, u: Uskupeni, d: Domneni, a: number, l: Letora, let_: Let)
   const cesta = d.mizi || delka(d.rychlost) < 0.8 ? null : vCeste(u, a, d, g, tempoNaPalivo(u, l.tempo), Math.min(c.um.hodin, ostre ? 3 : 9))
   if (cesta) { c.cekaji.add(u.id); return let_(cesta, l.tempo, true, true) }
   // kdo u Majáku brzdí nebo stojí, toho nejde přeletět: dobrzdit přímo k němu
-  if (!d.mizi && blizko > 1.2 && delka(u.rychlost) > 1.5 && (delka(d.rychlost) < 1.5 || (g && jehoCas(d, g) < 1.7))) { c.cekaji.add(u.id); return let_(g && jehoCas(d, g) < 1.7 ? g : plus(d.ted, d.rychlost, 0.5), 5) }
+  const stoji = delka(d.rychlost) < 1.5
+  if (!d.mizi && !stoji && blizko > 1.2 && delka(u.rychlost) > 1.5 && g && jehoCas(d, g) < 1.7) { c.cekaji.add(u.id); return let_(g, 5) }
+  // kdo se skoro nehýbe, k tomu se jde rovnou, ať stojí kdekoli; dobrzdění řeší rozkaz ke střetu
+  if (!d.mizi && stoji && blizko < 9) return { typ: 'stret', cil: d.id }
   const s = setkani(u, a, d, g, tempo, c.um.hodin)
   if (!d.mizi && (blizko < (d.stari < 0.5 ? 6 : 4.5) || (s && s.t <= 1))) return { typ: 'stret', cil: d.id }
   return let_(s ? s.bod : kdeBude(d, g, Math.min(c.um.hodin, blizko / tempo)), l.tempo, !ostre)

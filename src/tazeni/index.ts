@@ -7,7 +7,7 @@
  * - postava s `padl_<id>` už nemluví
  * - morálku z voleb (`moralka`) přidává zadani() tady, příběh ji sám nepřičítá
  */
-import { MORALKA, TRIDY, VYLEPSENI } from '../jadro/data'
+import { MORALKA, TRIDY, VYLEPSENI, VYZBROJ } from '../jadro/data'
 import { nahoda, smichej } from '../jadro/nahoda'
 import type { SestavaSvazu, StavBitvy, Trida, ZadaniMise } from '../jadro/typy'
 import {
@@ -160,7 +160,7 @@ export function vytvorTazeni(pribeh: Pribeh): RizeniTazeni {
       const velitel = t.velitel ?? undefined
       return {
         ...e, id: t.id, jmeno: t.jmeno, trida: t.trida, lodi: Math.max(1, Math.min(e.lodi, t.lodi)), moralka,
-        velitel, kousek: velitel ? pribeh.postavy[velitel]?.kousek : undefined, zkusenost: t.zkusenost, vylepseni: [...t.vylepseni],
+        velitel, kousek: velitel ? pribeh.postavy[velitel]?.kousek : undefined, zkusenost: t.zkusenost, vylepseni: [...t.vylepseni], ...(t.vyzbroj && { vyzbroj: t.vyzbroj }),
       }
     })
     if (hrac.length && !hrac.some((e) => e.vlajkova)) {
@@ -341,6 +341,10 @@ export function vytvorTazeni(pribeh: Pribeh): RizeniTazeni {
       const x = s.flotila.find((v) => v.id === id), v = Object.hasOwn(VYLEPSENI, vylepseni) ? VYLEPSENI[vylepseni] : undefined
       if (!x || !v || x.vylepseni.includes(vylepseni) || x.vylepseni.length >= MAX_VYLEPSENI || (v.tridy && !v.tridy.includes(x.trida)) || v.cena > s.ocel) return null
       return uprav(s, id, (y) => ({ ...y, vylepseni: [...y.vylepseni, vylepseni] }), v.cena)
+    },
+    vyzbroj(s, id, vyzbroj) {
+      const x = s.flotila.find((v) => v.id === id)
+      return x && VYZBROJ[x.trida].some((v) => v.id === vyzbroj) ? uprav(s, id, (y) => ({ ...y, vyzbroj }), 0) : null
     },
     konec(s) {
       if (aktualni(s)) return null

@@ -1,6 +1,7 @@
 /**
  * Vyvážení tažení: štáb odehraje příběh proti soupeři a před každou misí se ze stejného stavu zkusí i jiné způsoby hraní.
  *   npx esbuild mereni/tazeni.mts --bundle --platform=node --format=esm --outfile=/tmp/tazeni.mjs && node /tmp/tazeni.mjs [běhů=12] [mise=vse|zvoneni,majak] [kdo=stab,hromada,stat] [--obtiznost=stredni] [--od=1] [--kola] [--volby] [--stav=1|0.55]
+ * --prelet=0.85,0.96,0: před misemi 2, 7 a 10 je let systémem: zásoba, zbylé lodě, morálka (výchozí je průměr štábu; nejhorší 0.5,0.9,-10)
  * --stav=1: do každé mise jde plná flotila, 0.55 = oslabená (jinak podle toho, jak tažení šlo)
  * kdo: stab = poradit(), dobry = pečlivější štáb, hromada = všichni na nejbližšího, utek = všichni couvají ke kraji, stat = nikdo se nehne, beh = kdo má kam letět, letí naplno
  */
@@ -23,6 +24,7 @@ const obtiznost = vol('obtiznost', 'stredni') as Obtiznost, OD = Number(vol('od'
 const r = vytvorTazeni(PRIBEH)
 
 const JINAK = JSON.parse(vol('vahy', '{}')) as Partial<typeof VAHA_CILE>
+const PRELET = vol('prelet', '0.85,0.96,0').split(',').map(Number)
 type Hrac = (b: StavBitvy) => Rozkaz[]
 const moji = (b: StavBitvy) => b.svazy.filter((x) => x.strana === 'hrac' && vBoji(x, b.kolo))
 const vz = (a: Svaz, b: Svaz) => Math.hypot(a.poloha[0] - b.poloha[0], a.poloha[1] - b.poloha[1], a.poloha[2] - b.poloha[2])
@@ -100,7 +102,9 @@ for (let i = 0; i < N; i++) {
     if (STAV) s = { ...s, flotila: s.flotila.map((x) => ({ ...x, lodi: Math.max(2, Math.round(x.maxLodi * STAV)) })) }
     // vlajková jede vždycky, zbytek podle počtu lodí, občas náhodně
     const vybrane = [...s.flotila].map((x) => ({ x, v: (x.vlajkova ? 9 : 0) + x.lodi / x.maxLodi + rnd() * (i % 2 ? 1 : 0.1) })).sort((a, b) => b.v - a.v).slice(0, m.mist).map((y) => y.x.id)
-    const z = r.zadani(s, vybrane), chyby = zkontrolujZadani(z)
+    const let_ = ['majak', 'kanon', 'smena'].includes(m.id)
+    if (let_) s = { ...s, moralka: s.moralka + PRELET[2], flotila: s.flotila.map((x) => ({ ...x, lodi: Math.max(1, Math.round(x.lodi * PRELET[1])) })) }
+    const z0 = r.zadani(s, vybrane), z = let_ ? { ...z0, hrac: z0.hrac.map((x) => ({ ...x, zasoba: PRELET[0] })) } : z0, chyby = zkontrolujZadani(z)
     if (chyby.length) console.log('CHYBA ZADÁNÍ', chyby)
     const zajima = !chci || chci.includes(m.id)
     let hlavni: StavBitvy | null = null
