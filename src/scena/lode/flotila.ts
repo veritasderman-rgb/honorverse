@@ -200,6 +200,16 @@ export class Flotila {
     this.vraky = this.vraky.filter((w) => !this.zivy[w.svaz.start + w.lod])
   }
 
+  /** Nový svaz uprostřed přehrávání: přiletí skokem, zbytek bitvy se nehne. */
+  pridejPosily(z: Svaz, cas: number) {
+    let s = this.podle.get(z.id)
+    if (!s) { s = this.pridejSvaz(z); void this.pripravModely() }
+    s.stav = z.stav; s.snimky = null; s.formaceA = s.formaceB = z.formace; s.prechod = 1; s.poloha.set(...z.poloha); s.rychlost.set(0, 0, 0)
+    if (z.celo[0] || z.celo[1] || z.celo[2]) s.celo.set(...z.celo).normalize()
+    let n = 0; for (let i = 0; i < s.n; i++) { const j = s.start + i, h = z.lode[i] ?? 0; this.zivy[j] = h > 0 ? 1 : 0; if (h > 0) n++; this.trup[j] = this.trupA[j] = this.trupB[j] = h }
+    s.zivych = n; s.polomer = polomerFormace(z.formace, s.n, s.rozestup); this.osy(s, 1); this.usad(s)
+    if (s.vidCil === 0) { s.vidCil = 1; this.onPrilet?.(s) }
+  }
   /** Svaz mizí skokem: buď do bezpečí, nebo na útěku. */
   odlet(s: SvazScena, hned = false) {
     if (s.vidCil === 1 && s.vid > 0 && s.zivych > 0 && !hned) this.onOdlet?.(s)
@@ -375,6 +385,10 @@ export class Flotila {
   rychlostLodi(j: number, cil: T.Vector3) { return cil.set(this.V[j * 3], this.V[j * 3 + 1], this.V[j * 3 + 2]) }
   pridFwd(j: number, cil: T.Vector3) { const k = j * 4; q1.set(this.Q[k], this.Q[k + 1], this.Q[k + 2], this.Q[k + 3]); return cil.set(0, 0, -1).applyQuaternion(q1) }
 
+  /** Bod v osách lodi (v jednotkách scény) do světa. */
+  doSveta(j: number, v: T.Vector3) { this.natoceni(j, v); v.x += this.P[j * 3]; v.y += this.P[j * 3 + 1]; v.z += this.P[j * 3 + 2]; return v }
+  natoceni(j: number, v: T.Vector3) { const k = j * 4; return v.applyQuaternion(q1.set(this.Q[k], this.Q[k + 1], this.Q[k + 2], this.Q[k + 3])) }
+
   /** Zásah trupu v bodě světa: místo se rozžhaví. */
   zasahni(j: number, bod: T.Vector3, zar: number) {
     const s = this.svazy[this.svazLodi[j]], k = j * 4
@@ -530,10 +544,12 @@ export class Flotila {
   }
   /** Rozpoznávací světla: vlajková loď nese dva zlaté majáky, velitel dvojblik v barvě svého kousku. V dálce drží stálou velikost. */
   private znameni(s: SvazScena, x: number, y: number, z: number, M: number, vz: number, cas: number, e: number) {
+    // zblízka loď poznáš sama a z tečky by byla kapka
+    e *= Math.min(1, Math.max(0, (vz / M - 7) / 9)); if (e <= 0.01) return
     const u = s.osaY, w = Math.max(M * 0.045, vz * 0.0021), h = M * 0.24
     if (s.vlajkova) {
       const a = (0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(cas * 2.6), 3)) * e
-      for (const k of [1, -1]) { const q = h * (k > 0 ? 1 : 0.8); this.zare.pridej(x + u.x * q * k, y + u.y * q * k, z + u.z * q * k, x + u.x * (q + M * 0.12) * k, y + u.y * (q + M * 0.12) * k, z + u.z * (q + M * 0.12) * k, w, 1, 0.74, 0.28, a * 1.5) }
+      for (const k of [1, -1]) { const q = h * (k > 0 ? 1 : 0.8); this.zare.pridej(x + u.x * q * k, y + u.y * q * k, z + u.z * q * k, x + u.x * q * k, y + u.y * q * k + 0.02, z + u.z * q * k, w, 1, 0.74, 0.28, a * 1.7) }
     }
     if (s.kousek) {
       const f = (cas * 0.8 + s.start * 0.13) % 1, a = (f < 0.09 || (f > 0.17 && f < 0.26) ? 1.9 : 0.28) * e, c = barvaK.setHex(KOUSEK_BARVA[s.kousek]), q = h * (s.vlajkova ? 1.9 : 1.2)

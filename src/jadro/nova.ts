@@ -1,7 +1,7 @@
 /** Založení bitvy a mise: rozestavení, jména, stanice, pevnost, asteroidy. */
-import { BOJISTE, LODI_VE_SVAZU, MORALKA, PEVNOST, TRIDY, VELENI_ZA_KOLO, VELIKOSTI, VYSKA_HLADINY } from './data'
+import { BOJISTE, LODI_VE_SVAZU, MORALKA, PEVNOST, TRIDY, VELENI_ZA_KOLO, VELIKOSTI, VELITELE, VYSKA_HLADINY } from './data'
 import { nahoda, smichej, type Nahoda } from './nahoda'
-import type { Formace, Hladina, NastaveniBitvy, Pole, Sekce, SestavaSvazu, Stanice, StavBitvy, Strana, StranaPevnosti, Svaz, Trida, Vec3, Velikost, ZadaniMise } from './typy'
+import type { Formace, Hladina, Kousek, NastaveniBitvy, Pole, Sekce, SestavaSvazu, Stanice, StavBitvy, Strana, StranaPevnosti, Svaz, Trida, Vec3, Velikost, ZadaniMise } from './typy'
 
 const JMENA: Record<Strana, Record<Trida | 'posily', string[]>> = {
   hrac: {
@@ -84,6 +84,26 @@ function sekce(nasobek: number): Sekce[] {
   ]
 }
 
+const LIDE = [
+  'Anežka Rybová', 'Tobiáš Kalous', 'Ludmila Kostková', 'Radim Hořejš', 'Ester Vondrová', 'Matouš Bříza', 'Klára Jelínková', 'Oldřich Samek', 'Judita Malá', 'Vilém Strnad', 'Dorota Peková', 'Šimon Drobek',
+  'Ingrid Solberg', 'Mateo Quispe', 'Amara Okonjo', 'Pavel Zorin', 'Leila Haddad', 'Henrik Aalto', 'Noor Rahimi', 'Tomasz Wilk', 'Yuna Seo', 'Davit Beridze', 'Bianca Moretti', 'Kofi Mensah',
+]
+/** Rozdá velitele s kousky: stejné sestavy dostanou stejné kousky na stejné svazy, jen lidé jsou jiní. */
+export function velitele(hrac: Svaz[], souper: Svaz[], n: Pick<NastaveniBitvy, 'seed' | 'velikost'>) {
+  const zamichej = <T>(a: readonly T[], r: Nahoda): T[] => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [b[i], b[j]] = [b[j], b[i]] } return b }
+  const lide = zamichej(LIDE, nahoda(smichej(n.seed, 41)))
+  for (const flotila of [hrac, souper]) {
+    const r = nahoda(smichej(n.seed, 43)), pouzite = new Set<Kousek>()
+    let zbyva = VELITELE.pocet[n.velikost]
+    for (const s of zamichej(flotila, r)) {
+      const k = zamichej(VELITELE.kousky[s.trida], r).find((x) => !pouzite.has(x))
+      if (!k || !zbyva) continue
+      zbyva--; pouzite.add(k)
+      s.kousek = k; s.zkusenost = 1; s.velitel = lide.pop()!
+    }
+  }
+}
+
 export function novaBitva(n: NastaveniBitvy): StavBitvy {
   const v = VELIKOSTI[n.velikost]
   const r = nahoda(smichej(n.seed, 7))
@@ -97,6 +117,7 @@ export function novaBitva(n: NastaveniBitvy): StavBitvy {
   const pole = asteroidy(r)
   const souper = flotila('souper', v.sestava, n, posun)
   const hrac = flotila('hrac', n.sestava?.length ? n.sestava : v.sestava, n, posun)
+  if (VELITELE.zapnuto) velitele(hrac, souper, n)
   return {
     verze: 1, seed: n.seed, velikost: n.velikost, obtiznost: n.obtiznost, misto: n.misto ?? (['zeme', 'jupiter', 'saturn', 'mars'] as const)[Math.abs(n.seed) % 4]!, kolo: 1, maxKol: v.maxKol,
     svazy: [...hrac, ...souper],

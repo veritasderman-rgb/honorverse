@@ -157,7 +157,7 @@ const majak: MisePribehu = {
       zvraty: [
         zvrat('sviti', { kolo: 1 }, reci(s, ['daniel', 'Pojistky jsem vyrobil z lžiček. Svítíme!'])),
         zvrat('vzadu', { kolo: 3 - driv }, reci(s, ['reyes', 'Za námi! Schovávali se v prstenci s vypnutým topením.'], ma(s, 'toveVolna') && ['varga', 'Letěli za Toviným světlem. Počítali jsme s tím.'])),
-        zvrat('zespoda', { kolo: 4 }, reci(s, ma(s, 'toveZajata') ? ['tove', 'Vpravo dole je díra v ledu. Tam nikdo není, vsaďte se.'] : ['roth', 'Torpédovci zprava zespodu. Já bych tam čekal taky.'])),
+        zvrat('zespoda', { kolo: 4 }, reci(s, ma(s, 'toveZajata') ? ['tove', 'Vpravo dole je díra v ledu. Tam nikdo není, vsaďte se.'] : ['roth', 'Torpédovci zprava zespodu. Mířit umí, učil jsem se od stejných lidí.'])),
         zvrat('lzicky', { kolo: 6 }, reci(s, ['daniel', 'Zbývají mi dvě lžičky. Nechci vás honit, ale honím.'])),
         zvrat('prosli', { cil: 'dovest' }, reci(s, ['daniel', 'Vidím je v průchodu. Šťastnou cestu a neotáčejte se, oslepilo by vás to.'])),
       ],

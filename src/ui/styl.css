@@ -101,6 +101,7 @@
 .vk .k-pata .varovani { color: var(--jejich); overflow: hidden; text-overflow: ellipsis; }
 /* v úzké kartě má varování přednost před ikonami rozkazu */
 @container (max-width: 140px) { .vk .k-pata.ma-varovani .k-rozkaz { display: none; } }
+@container (max-width: 100px) { .vk .k-pata.ma-varovani .k-hl { display: none; } }
 
 /* rozkazy vybraného svazu */
 .vk .rozkazy { grid-area: rozkazy; position: relative; margin-bottom: 6px; min-width: 0; }

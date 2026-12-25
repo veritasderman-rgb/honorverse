@@ -1,8 +1,8 @@
 /** Čísla tažení na jednom místě: ceny, praxe, náhrady, pojistka proti slepé uličce. */
 import type { Trida } from '../jadro/typy'
 
-/** Ocel za jednu nahrazenou loď. Celá čísla, ať dílčí oprava sedí přesně. Plný svaz vyjde na 70 až 110. */
-export const CENA_LODI: Record<Trida, number> = { stihaci: 1, fregaty: 2, torpedovci: 2, krizniky: 3, bitevni: 12, transporty: 2 }
+/** Ocel za jednu nahrazenou loď. Celá čísla, ať dílčí oprava sedí přesně. Plný svaz vyjde na 100 až 160. */
+export const CENA_LODI: Record<Trida, number> = { stihaci: 2, fregaty: 3, torpedovci: 3, krizniky: 4, bitevni: 16, transporty: 3 }
 export const MAX_VYLEPSENI = 2
 /** Sklad na začátku: stačí na jedno vylepšení nebo pár lodí. */
 export const POCATECNI_OCEL = 60

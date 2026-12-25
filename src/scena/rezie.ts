@@ -3,8 +3,9 @@ import * as T from 'three'
 import type { Udalost, ZaznamKola } from '../jadro/typy'
 import type { Flotila, SvazScena } from './lode/flotila'
 import type { Stanice3D } from './svet/stanice'
+import type { Pruchod } from './svet/zona'
 
-type Druh = 'stret' | 'obrys' | 'prulet' | 'smrt' | 'souboj' | 'kuzel' | 'torpeda' | 'podelna' | 'zlom' | 'stanice' | 'roj'
+type Druh = 'stret' | 'obrys' | 'prulet' | 'smrt' | 'souboj' | 'kuzel' | 'torpeda' | 'podelna' | 'zlom' | 'stanice' | 'roj' | 'jadro' | 'odlet' | 'posily' | 'prebeh' | 'kousek'
 interface Namet { t: number; vaha: number; druh: Druh; od: SvazScena | null; na: SvazScena | null; lod: number; bod: T.Vector3 | null }
 interface Zaber { druh: Druh | 'celek'; delka: number; cas: number; strana: number; vyska: number; n: Namet | null; k: number; uhel: number }
 
@@ -21,7 +22,14 @@ export class Rezie {
   private podA = new T.Vector3(); private podB = new T.Vector3()   // vyhlazené polohy aktérů
   /** vzdálenost kamery od děje a síla rozostření (jen v detailech) */
   vzdalenost = 500; hloubka = 0
+  pruchod: Pruchod | null = null
   constructor(private fl: Flotila, private st: Stanice3D, private slunce: T.Vector3) {}
+  /** Záběr na to, co se stalo po kole: přílet posil nebo přeběhnutí. */
+  dohra(druh: 'posily' | 'prebeh', s: SvazScena | null) {
+    if (!s) return
+    this.zaber = { druh, delka: 20, cas: 0, strana: s.poloha.x > 0 ? -1 : 1, vyska: 1, n: { t: 0, vaha: 200, druh, od: null, na: s, lod: -1, bod: null }, k: Math.random(), uhel: 0 }
+    this.podB.copy(s.poloha); this.podA.copy(s.poloha); this.akteri(this.zaber, 1); this.prolnuti = 1; this.uhyb.set(0, 0, 0)
+  }
 
   zacni(z: ZaznamKola, kam: T.PerspectiveCamera) {
     this.namety = []; this.zaber = null; this.palby = z.udalosti.flatMap((u) => (u.typ === 'palba' ? [{ t: u.t, od: u.od, na: u.na }] : [])); this.akci = 0; this.nedavno = []; this.delkaKola = z.delka
@@ -45,7 +53,10 @@ export class Rezie {
       case 'zlom': p(u.t, 56, 'zlom', s(kdoNa.get(u.svaz) ?? ''), s(u.svaz)); break
       case 'podelna': p(u.t, 50, 'podelna', s(u.od), s(u.na)); break
       case 'stanice': p(u.t, 46, 'stanice', null, null, -1, this.st.stred.clone()); break
-      case 'sekce': p(u.t, 44, 'stanice', null, null, -1, this.bod(u.sekce)); break
+      case 'sekce': { const j = this.st.pevnost && this.st.druhSekce(u.sekce) === 'jadro'; p(u.t, j ? 220 : this.st.pevnost ? 72 : 44, j ? 'jadro' : 'stanice', null, null, -1, this.bod(u.sekce)); break }
+      case 'odlet': p(u.t + 0.5, 92, 'odlet', null, s(u.svaz)); break
+      case 'posily': p(u.t, 60, 'posily', null, s(u.svaz)); break
+      case 'kousek': p(u.t + 0.2, 74, 'kousek', null, s(u.svaz)); break
     }
     // průraz kužele: kdy se dostane nepříteli na tělo
     for (const r of z.rozkazy) {
@@ -65,7 +76,7 @@ export class Rezie {
     for (const n of this.namety) {
       if (n.t < t + 0.15 * r) continue
       if (n.t > t + 2.4 * r) break
-      if (n.na && (n.na.vid < 0.5 || n.na.zivych === 0)) continue
+      if (n.na && n.druh !== 'posily' && (n.na.vid < 0.5 || n.na.zivych === 0)) continue
       if (n.od && (n.od.vid < 0.5 || n.od.zivych === 0)) continue
       let w = n.vaha - (n.t - t) / r * 3
       if (n.na && this.nedavno.includes(n.na)) w *= 0.62
@@ -84,7 +95,7 @@ export class Rezie {
     if (!n && this.zaber !== null && nahrada < 2) n = this.stret(t, r)
     if (n?.druh === 'stret' && !nahrada && this.klidnych++ % 2 === 1) n = this.svetelny(t) ?? n   // každý druhý klidný záběr patří světlu
     const stary = this.zaber, akce = n !== null && n.druh !== 'stret' && n.druh !== 'obrys' && n.druh !== 'prulet'
-    let delka = n ? (n.vaha > 70 ? 5.2 : 4.2) : this.zaber === null ? 3 : 3.6
+    let delka = n?.druh === 'jadro' ? 12 : n?.druh === 'odlet' ? 4.6 : n?.druh === 'kousek' ? 3.6 : n ? (n.vaha > 70 ? 5.2 : 4.2) : this.zaber === null ? 3 : 3.6
     if (zbyva < delka + 3) delka = Math.max(delka, zbyva + 1)   // ke konci už nestříhat
     if (akce && n) { this.akci++; this.nedavno.push(n.na, n.od); if (this.nedavno.length > 4) this.nedavno.splice(0, 2) } else { this.akci = 0; if (n) this.nedavno = [n.na, n.od] }
     const z: Zaber = { druh: n?.druh ?? 'celek', delka, cas: 0, strana: 1, vyska: 1, n, k: Math.random(), uhel: 0 }
@@ -97,7 +108,7 @@ export class Rezie {
         let v = b * 6 + (vy === 1 ? 2 : 0) + Math.random() * 3
         O.copy(this.st.stred).sub(P); const pod = O.dot(D), kol = Math.sqrt(Math.max(0, O.lengthSq() - pod * pod))
         // stanice nesmí stát v záběru velká ani zakrývat aktéry
-        if (n.druh !== 'stanice' && pod > 0) v -= 60 * Math.min(1.2, this.st.polomer / pod) * Math.max(0, 1 - kol / (this.st.polomer + pod * 0.42)) * (pod < d ? 1.6 : 1)
+        if (n.druh !== 'stanice' && n.druh !== 'jadro' && pod > 0) v -= 60 * Math.min(1.2, this.st.polomer / pod) * Math.max(0, 1 - kol / (this.st.polomer + pod * 0.42)) * (pod < d ? 1.6 : 1)
         // protisvětlo a boční světlo modelují trupy, slunce přímo v zádech je placka
         { const sv = -D.dot(this.slunce); v += sv < 0 ? 5 * Math.min(1, -sv * 1.6) : sv > 0.75 ? -5 : 2 }
         if (P.distanceTo(this.st.stred) < this.st.polomer * 1.5) v -= 25
@@ -158,7 +169,7 @@ export class Rezie {
   /** Postavení i s pootočením kolem cíle a s couvnutím kvůli spodní liště. */
   private postavZ(z: Zaber, u: number, p: T.Vector3, l: T.Vector3) {
     this.postav(z, u, p, l)
-    if (z.uhel && z.druh !== 'stret' && z.druh !== 'zlom' && z.druh !== 'obrys' && z.druh !== 'prulet') p.sub(l).applyAxisAngle(N, z.uhel * z.strana).add(l)
+    if (z.uhel && z.druh !== 'stret' && z.druh !== 'zlom' && z.druh !== 'obrys' && z.druh !== 'prulet' && z.druh !== 'odlet') p.sub(l).applyAxisAngle(N, z.uhel * z.strana).add(l)
     p.sub(l).multiplyScalar(1 + this.posun * 1.7).add(l)   // volná část obrazu nad lištou je nižší
   }
   /** Postavení kamery záběru v jeho čase u (s). */
@@ -206,6 +217,19 @@ export class Rezie {
       case 'podelna': // podél řady: kamera vedle dráhy střely, za cílem vidět dlouhou řadu lodí
         p.copy(B).addScaledVector(D, -(rB * 1.25 + 78) + e * 20).addScaledVector(S, r * (rB * 0.62 + 34)); p.y += (rB * 0.42 + 26) * v
         l.copy(B).addScaledVector(D, rB * 0.35); return
+      case 'jadro': { // celá pevnost, zpočátku blízko, pak couvá před výbuchem
+        const R = this.st.polomer, d = R * (3.0 + 2.6 * hladce(u, 1.5, 5)), a = z.k * 6.28 + u * 0.035
+        p.copy(this.st.stred); p.x += Math.cos(a) * d; p.z += Math.sin(a) * d; p.y += d * 0.22 * v; l.copy(this.st.stred); return
+      }
+      case 'odlet': { // zezadu přes lodě do průchodu, bez průchodu z boku podél letu
+        const m = this.pruchod?.zona, s = n.na!; Q.copy(m && s.poloha.distanceTo(m.poloha) < m.polomer * 2.5 ? m.osa : s.celo); S.crossVectors(Q, N).normalize(); O.copy(m ? m.poloha : s.poloha)
+        const K = m ? this.pruchod!.kruh : rB; p.copy(O).addScaledVector(Q, -(K * 2.5 + rB * 0.5) + e * 22).addScaledVector(S, r * (K * 0.95 + 20)); p.y += K * 0.5 * v; l.copy(O).addScaledVector(Q, K * 0.4); return
+      }
+      case 'posily': case 'prebeh': case 'kousek': { // čelní tříčtvrteční pohled, svaz přes celý obraz
+        const s = n.na!, d = Math.max(110, rB * (n.druh === 'kousek' ? 3.1 : 2.5)) * Math.max(1, 1.35 / this.pomer), a = 0.62 + z.uhel - e * 0.28
+        Q.copy(s.celo).setY(0); if (Q.lengthSq() < 0.01) Q.set(0, 0, 1); Q.normalize(); S.crossVectors(Q, N)
+        p.copy(B).addScaledVector(Q, Math.cos(a) * d).addScaledVector(S, r * Math.sin(a) * d); p.y += d * 0.26 * v; l.copy(B); return
+      }
       case 'zlom': {
         const a = 0.7 + z.uhel + e * 0.35
         p.copy(B).addScaledVector(D, -Math.cos(a) * (rB * 1.9 + 95)).addScaledVector(S, r * Math.sin(a) * (rB * 1.9 + 95)); p.y += (rB * 0.55 + 40) * v

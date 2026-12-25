@@ -3,8 +3,8 @@
  * Vše se v kroku nejdřív spočítá a teprve pak zapíše, takže pořadí svazů nikoho nezvýhodňuje.
  */
 import {
-  BOJISTE, CENA_HLADINY, DALKA, DELKA_KOLA, FORMACE, HONBA, KROK, KRYT, MORALKA, PEVNOST, POLE, PRULOM, ROZPRASENI, SKLON_CELA, SOUSTREDIT, STANICE, TEMPO, UTOK, TORPEDO,
-  TRIDY, UCINKY, UCINNOST, VAHA_VYSKY, VELENI_ZA_KOLO, VYSKA_HLADINY, ZASAHY, type DataFormace, type DataTridy,
+  BOJISTE, CENA_HLADINY, DALKA, DELKA_KOLA, FORMACE, HONBA, KROK, KRYT, MORALKA, PEVNOST, POLE, PRULOM, ROZPRASENI, SKLON_CELA, SOUSTREDIT, STANICE, TAH, TEMPO, UTOK, TORPEDO,
+  TRIDY, UCINKY, UCINNOST, USTUP, VAHA_VYSKY, VELENI_ZA_KOLO, VYSKA_HLADINY, ZASAHY, type DataFormace, type DataTridy,
 } from './data'
 import { delka, letiPruletem, letZaKolo, odkrytiSekce, orizniKam, polomerSvazu, smerVOsach } from './geometrie'
 import { nahoda, smichej, type Nahoda } from './nahoda'
@@ -165,7 +165,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
       palil[s.i] = 1
       const sw = smerVOsach(s.cx, s.cy, s.cz, dx, dy, dz)
       let sila = s.n * s.d.sila * s.d.interval * TEMPO * tabulka(s, 'palba', sw) * dalka(d, s.d.dosah)
-      sila *= s.r.postoj === 'utok' ? UTOK.palba : s.r.postoj === 'ustup' ? 0.35 : s.r.postoj === 'kryt' ? 0.85 : 1
+      sila *= s.r.postoj === 'utok' ? UTOK.palba : s.r.postoj === 'ustup' ? USTUP.palba : s.r.postoj === 'kryt' ? 0.85 : 1
       if (s.rozevrit) sila *= 0.5
       sila *= s.palba
       if (s.kousek === 'salva') { if (s.salvaDo < 0) s.salvaDo = tp + UCINKY.salvaDoba; if (tp < s.salvaDo) sila *= UCINKY.salva }
@@ -402,8 +402,9 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
   function obrana(c: S, smer: Smer): number {
     if (c.stav === 'utek') return UTEK_KRYT
     let m = tvarObrany(c, smer)
-    m *= c.r.postoj === 'utok' ? UTOK.dostava : c.r.postoj === 'ustup' ? 0.6 : 1
+    m *= c.r.postoj === 'utok' ? UTOK.dostava : c.r.postoj === 'ustup' ? USTUP.dostava : 1
     if (c.rozevrit) m *= 0.5
+    if (c.tah && c.leti) m *= TAH.dostava
     if (c.pole) m *= POLE.zasah
     if (c.kousek === 'navnada') m *= UCINKY.navnada
     return m
@@ -531,6 +532,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
     s.klid += dt
     let zisk = 0
     if (s.klid > 4) zisk += MORALKA.klid
+    if (s.r.postoj === 'ustup') zisk += USTUP.moralka
     if (drzi === s.v.strana && uStanice(s)) zisk += MORALKA.stanice
     for (const g of ziva) if (g.jeVlajka && g !== s && g.v.strana === s.v.strana && g.stav === 'boj' && vzd(g, s) < 260) { zisk += MORALKA.uVlajky; break }
     // kužel zblízka

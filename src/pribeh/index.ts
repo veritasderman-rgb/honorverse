@@ -2,10 +2,12 @@
 import type { Pribeh } from '../tazeni/typy'
 import { KONCE } from './konce'
 import { POCATECNI, POSTAVY } from './postavy'
+import { JUPITER } from './jupiter'
+import { MARS } from './mars'
 import { PROLOG, SATURN } from './saturn'
 
 export const PRIBEH: Pribeh = {
   nazev: 'Dlouhý návrat', prolog: PROLOG, postavy: POSTAVY, pocatecni: POCATECNI,
-  mise: [...SATURN],
+  mise: [...SATURN, ...JUPITER, ...MARS],
   konce: KONCE,
 }

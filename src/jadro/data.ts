@@ -22,7 +22,7 @@ export interface DataTridy {
   model: Record<'hrac' | 'souper', string>
 }
 export const TRIDY: Record<Trida, DataTridy> = {
-  stihaci:    { jmeno: 'Stíhači', jednotne: 'stíhač', popis: 'Rychlý roj. Zaměstná torpédovce a dobije zlomené, fregaty ho sundají.', let: 430, dosah: 150, zbran: 'delo', sila: 1.5, trup: 10, odboj: 0.5, delka: 5, rozestup: 9, otaceni: 30, interval: 1, model: { hrac: 'salupa', souper: 'korzar' } },
+  stihaci:    { jmeno: 'Stíhači', jednotne: 'stíhač', popis: 'Rychlý roj. Zaměstná torpédovce a dobije zlomené, fregaty ho sundají.', let: 430, dosah: 150, zbran: 'delo', sila: 1.75, trup: 10, odboj: 0.5, delka: 5, rozestup: 9, otaceni: 30, interval: 1, model: { hrac: 'salupa', souper: 'korzar' } },
   fregaty:    { jmeno: 'Fregaty', jednotne: 'fregata', popis: 'Štít flotily. Kosí stíhače a sestřeluje torpéda svazu, který kryje.', let: 330, dosah: 250, zbran: 'flak', sila: 1.6, trup: 16, odboj: 3, delka: 9, rozestup: 14, otaceni: 15, interval: 1, model: { hrac: 'vichr', souper: 'cadiz' } },
   torpedovci: { jmeno: 'Torpédovci', jednotne: 'torpédovec', popis: 'Křehcí zabijáci velkých lodí. Salva letí několik sekund a dá se sestřelit.', let: 300, dosah: 400, zbran: 'torpedo', sila: 5.5, trup: 13, odboj: 0.2, delka: 9, rozestup: 14, otaceni: 12, interval: 5.5, model: { hrac: 'sokol', souper: 'sevilla' } },
   krizniky:   { jmeno: 'Křižníky', jednotne: 'křižník', popis: 'Páteř linie. Umí všechno, nic nejlíp.', let: 230, dosah: 420, zbran: 'paprsek', sila: 1.6, trup: 19, odboj: 1, delka: 16, rozestup: 21, otaceni: 9, interval: 1.5, model: { hrac: 'praporec', souper: 'burgos' } },
@@ -33,6 +33,8 @@ export const TRIDY: Record<Trida, DataTridy> = {
 /** ---- Tempo a pravidla boje ---- */
 export const TEMPO = 0.13                   // společný násobek veškerého poškození
 export const UTOK = { palba: 1.3, dostava: 1.2 }  // postoj Útok
+export const USTUP = { palba: 0.35, dostava: 0.5, moralka: 1.2 }  // postoj Ústup; morálka za sekundu
+export const TAH = { dostava: 0.5 }         // Plný tah: kolik zásahů projde, dokud svaz letí
 export const SOUSTREDIT = 1.45
 export const VAHA_VYSKY = 1.8              // jak snadno se rána z jiné hladiny počítá jako shora/zdola (zhruba do 290 vodorovně)
 export const SKLON_CELA = 0.15             // jak moc se čelo naklání k cíli v jiné hladině
@@ -86,12 +88,12 @@ export const POSTOJE: Record<Postoj, { jmeno: string; popis: string }> = {
   utok:   { jmeno: 'Útok',   popis: 'Pálí, co to jde. O 30 % víc rozdá, o 20 % víc dostane.' },
   drzet:  { jmeno: 'Držet',  popis: 'Drží místo, morálka klesá pomaleji.' },
   kryt:   { jmeno: 'Krýt',   popis: 'Stojí u vybraného svazu, sestřeluje mu torpéda a bere na sebe část palby.' },
-  ustup:  { jmeno: 'Ústup',  popis: 'Couvá čelem k nepříteli. Skoro nepálí, ale málo ztrácí.' },
+  ustup:  { jmeno: 'Ústup',  popis: 'Couvá čelem k nepříteli. Skoro nepálí, dostane polovinu a posádkám se vrací morálka.' },
 }
 export const ZASAHY: Record<Zasah, { jmeno: string; popis: string; cena: number }> = {
   soustredit: { jmeno: 'Soustředit palbu', popis: '+45 % poškození na vybraný cíl.', cena: 1 },
   rozevrit:   { jmeno: 'Rozevřít řady',    popis: 'Polovina zásahů proletí naprázdno, vlastní palba klesne na polovinu.', cena: 1 },
-  plnyTah:    { jmeno: 'Plný tah',         popis: 'Dvojnásobný let, ale bez palby.', cena: 1 },
+  plnyTah:    { jmeno: 'Plný tah',         popis: 'Dvojnásobný let bez palby. Dokud svaz letí, polovina zásahů mine.', cena: 1 },
   vzpruha:    { jmeno: 'Vzpruha',          popis: '+30 morálky, v tomto kole se svaz nezlomí.', cena: 2 },
 }
 export const VELENI_ZA_KOLO = 3
@@ -123,6 +125,12 @@ export const KOUSKY: Record<Kousek, { jmeno: string; popis: string }> = {
   ruseni:  { jmeno: 'Ticho v éteru', popis: 'Nepřátelé poblízku míří naslepo: jejich palba klesne na polovinu.' },
   lov:     { jmeno: 'Lov',           popis: 'Zlomený nebo oslabený cíl neuteče a dostane dvojnásob.' },
   slib:    { jmeno: 'Slib',          popis: 'Flotila slyší hlas velitele: +20 morálky všem svazům.' },
+}
+/** Velitelé ve volné bitvě: kolik na každé straně a které kousky se ke které třídě hodí. Obě strany mají totéž. */
+export const VELITELE: { zapnuto: boolean; pocet: Record<Velikost, number>; kousky: Record<Trida, Kousek[]> } = {
+  zapnuto: false,
+  pocet: { sarvatka: 2, bitva: 3, velkobitva: 4, armagedon: 4 },
+  kousky: { stihaci: ['prulet', 'lov'], fregaty: ['ruseni', 'navnada'], torpedovci: ['salva', 'ruseni'], krizniky: ['zed', 'navnada', 'oprava'], bitevni: ['slib', 'oprava', 'zed'], transporty: [] },
 }
 export const HODNOSTI = ['Nováčci', 'Ostřílení', 'Veteráni', 'Legendy'] as const
 /** Trvalá vylepšení svazu v tažení; účinek počítá jádro. */

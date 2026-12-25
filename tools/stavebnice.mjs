@@ -127,16 +127,17 @@ export class Stavba {
    * o: l látka, plat velikost plátu, zdvih, m maska, okna (hustota), krupky (podíl prohlubní s technikou), hladke
    */
   platy(a, b, c, d, o = {}) {
-    const A = V(...a), B = V(...b), Cc = V(...c), Dd = V(...d), l = o.m ? { ...(o.l ?? this.L.trup), m: o.m } : o.l ?? this.L.trup
+    const A = V(...a), B = V(...b), Cc = V(...c), Dd = V(...d), lz = o.m ? { ...(o.l ?? this.L.trup), m: o.m } : o.l ?? this.L.trup
     const P = (u, v) => A.clone().multiplyScalar((1 - u) * (1 - v)).addScaledVector(B, u * (1 - v)).addScaledVector(Cc, u * v).addScaledVector(Dd, (1 - u) * v)
     const su = Math.max(A.distanceTo(B), Dd.distanceTo(Cc)), sv = Math.max(A.distanceTo(Dd), B.distanceTo(Cc))
     if (su < 1e-5 || sv < 1e-5) return
     const n = P(1, 0.5).sub(P(0, 0.5)).cross(P(0.5, 1).sub(P(0.5, 0))).normalize()
-    if (this.u >= 2 || o.hladke) return this.plocha([A, B, Cc, Dd], l, o.ton ?? 1)
+    if (this.u >= 2 || o.hladke) return this.plocha([A, B, Cc, Dd], lz, o.ton ?? 1)
     const u1 = this.u === 1, cil = (o.plat ?? 0.04) * (u1 ? 2.7 : 1), pom = o.pomer ?? 1.7, zd = o.zdvih ?? 0.0022
-    if (!u1) { const z = -(o.hloubka ?? 0.0055), e = 0.0; this.plocha([P(e, e), P(1 - e, e), P(1 - e, 1 - e), P(e, 1 - e)].map(p => p.addScaledVector(n, z)), l, 0.5) }
+    if (!u1) { const z = -(o.hloubka ?? 0.0055), e = 0.0; this.plocha([P(e, e), P(1 - e, e), P(1 - e, 1 - e), P(e, 1 - e)].map(p => p.addScaledVector(n, z)), lz, 0.5) }
     const zona = (o.ton ?? 1) * (this.sance(0.25) ? this.mezi(0.78, 0.9) : this.mezi(0.95, 1.04))
     const list = (u0, v0, u1_, v1_) => {
+      const l = this.zaplaty && !o.m && this.sance(this.zaplaty.p) ? this.zaplaty.l[(this.r() * this.zaplaty.l.length) | 0] : lz      // vyměněné pláty
       const w = (u1_ - u0) * su, h = (v1_ - v0) * sv, B4 = (x0, y0, x1, y1, z) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => P(x, y).addScaledVector(n, z))
       let ton = zona * this.mezi(0.95, 1.05); if (this.sance(0.07)) ton *= 0.8; else if (this.sance(0.05)) ton *= 1.1
       if (u1) return this.plocha(B4(u0, v0, u1_, v1_, 0), l, ton)

@@ -2,7 +2,7 @@
 import * as T from 'three'
 import type { Misto } from '../../jadro/typy'
 import { GLSL_KONEC, type Sdilene } from '../sdilene'
-import { MISTA_PLANET, Planeta } from './planeta'
+import { MISTA_PLANET, Planeta, type MistoPlanety } from './planeta'
 import { mala, ostra } from './planeta-mapy'
 import { VS_PAPRSEK } from './planeta-shader'
 
@@ -85,10 +85,11 @@ export class Obloha {
     this.skupina.traverse((o) => { o.frustumCulled = false })
   }
 
-  async nastav(misto: Misto, kvalita: number) {
+  /** `uprava` = jiné postavení planety nebo slunce než v bitvě (mapa, záběry). */
+  async nastav(misto: Misto, kvalita: number, uprava?: Partial<Pick<MistoPlanety, 'uhel' | 'slunce' | 'stred'>>) {
     this.kvalita = kvalita
     this.misto = misto; const muj = ++this.beh, plati = () => muj === this.beh
-    const t = (this.tema = TEMATA[misto] ?? TEMATA.zeme), p = MISTA_PLANET[misto] ?? MISTA_PLANET.zeme
+    const p = { ...(MISTA_PLANET[misto] ?? MISTA_PLANET.zeme), ...uprava }, z = TEMATA[misto] ?? TEMATA.zeme, t = (this.tema = { ...z, slunce: p.slunce.clone().normalize() })
     this.sd.uSlunce.value.copy(t.slunce).normalize()
     const b = new T.Color(t.barvaSlunce); this.sd.uSlunceBarva.value.copy(b).multiplyScalar(2.1); this.uS.uB.value.copy(b); this.uO.uB.value.copy(b)
     this.uN.uOsy.value.setFromMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...t.nebe))); this.uN.uJas.value = t.jasNebe
@@ -97,6 +98,12 @@ export class Obloha {
     if (!plati()) return
     this.odraz.smer.copy(this.planeta.odrazSmer); this.odraz.barva.copy(this.planeta.odrazBarva)
     if (kvalita === 2 && !this.ostreNebe) void ostra(this.r, 'mlecna-draha', 4096, 4096, {}, () => this.zije).then((x) => { if (x) { this.ostreNebe = true; this.uN.uM.value?.dispose(); this.uN.uM.value = x } })
+  }
+  /** Slunce jde po obloze: změní světlo, odraz planety i stín na bojišti. */
+  nastavSlunce(s: T.Vector3) {
+    if (this.tema.slunce.dot(s) > 0.9999985) return
+    this.tema.slunce.copy(s).normalize(); this.planeta.nastavSlunce(this.tema.slunce); this.stin.uStinSlunce.value.copy(this.tema.slunce)
+    this.odraz.smer.copy(this.planeta.odrazSmer); this.odraz.barva.copy(this.planeta.odrazBarva)
   }
   /** Obloha je pro všechna místa stejná, nahraje se jednou. */
   private async nahrajNebe() {
@@ -112,7 +119,7 @@ export class Obloha {
   }
 
   /** ostré mapy žijí jen v grafice, po ztrátě kontextu se nahrají znovu */
-  private ztrata = () => { this.uN.uM.value = null; this.ostreNebe = false }
+  private ztrata = () => { this.uN.uM.value = null; this.planeta.nahrano = false; this.ostreNebe = false }
   /** Změna kvality za běhu: jen přeloží shader, mapy nechá být. */
   nastavKvalitu(q: number) { this.kvalita = q; this.planeta.nastavKvalitu(q) }
 

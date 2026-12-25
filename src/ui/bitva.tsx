@@ -21,10 +21,12 @@ export function Pruh({ hra, zive }: { hra: Hra; zive: Zive }) {
     .reduce((a, x) => a + (zive?.[x.id] ? zive[x.id].zivych : zivych(x)), 0)
   const my = sila('hrac'), oni = sila('souper')
   const drzi = s.faze === 'prehravani' ? b.stanice.drzi : s.zaznam?.po.stanice.drzi ?? b.stanice.drzi
+  // po kole se ukazuje to odehrané, ne už další
+  const kolo = s.faze === 'planovani' ? b.kolo : s.zaznam?.kolo ?? b.kolo
   const body = s.faze === 'planovani' ? s.veleniZbyva : b.veleni.hrac
   return (
     <header class="pruh">
-      <span class="kolo">Kolo <b>{b.kolo}</b>/{b.maxKol}</span>
+      <span class="kolo">Kolo <b>{kolo}</b>/{b.maxKol}</span>
       <div class="pomer" data-popis={`Naše lodě: ${my}. Jejich lodě: ${oni}.`}>
         <b class="nasi">{my}</b>
         <div class="drazka"><i style={{ width: `${my + oni ? (my / (my + oni)) * 100 : 50}%` }} /></div>

@@ -2,7 +2,7 @@
 import { novaBitva, novaMise, provedKolo, odhad, vychoziRozkaz } from '../jadro'
 import { ZASAHY } from '../jadro/data'
 import type { Rozkaz, StavBitvy, Zvrat, Udalost, ZaznamKola } from '../jadro/typy'
-import { naplanuj, zamery, poradit } from '../souper'
+import { naplanujPoCastech, zamery, poradit } from '../souper'
 import type { Scena, UdalostSceny } from '../scena/smlouva'
 import type { Zvuk } from '../zvuk/smlouva'
 import { PRIBEH, rizeni } from './rizeni'
@@ -27,6 +27,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     tazeni: null, ulozene: nactiTazeni(), rozhovor: null, vybrane: [], zprava: null, vysilacka: [],
   }
   const odberatele = new Set<(s: HraStav) => void>()
+  let soupereCekej: Promise<void> = Promise.resolve()
   let souperovy: Rozkaz[] = []
   let zmenene = new Set<string>()
   let vracet: { rozkazy: Record<string, Rozkaz>; zmenene: Set<string> }[] = []
@@ -75,9 +76,15 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
       // styl svazu se dědí z minulého kola, let a zásah se zadávají znovu
       rozkazy[x.id] = { ...v, formace: x.formace, cil, kryje, postoj: kryje ? 'kryt' : stary && stary.postoj !== 'kryt' ? stary.postoj : v.postoj }
     }
-    souperovy = naplanuj(bitva, 'souper')
+    // soupeř přemýšlí po částech, obraz mezitím neškube; záměry naskočí, až je hotový
+    souperovy = []
+    const muj = beh
+    soupereCekej = naplanujPoCastech(bitva, 'souper').then((x) => {
+      if (muj !== beh || s.bitva !== bitva) return
+      souperovy = x; zmen({ zamery: zamery(bitva, x) }); prepocti(s.rozkazy)
+    })
     zmenene = new Set(); vracet = []; predTazenim = null
-    zmen({ faze: 'planovani', bitva, zamery: zamery(bitva, souperovy), cas: 0, hlasky: [], rezim: 'pohyb', vybrany: rozkazy[s.vybrany ?? ''] ? s.vybrany : null })
+    zmen({ faze: 'planovani', bitva, zamery: [], cas: 0, hlasky: [], rezim: 'pohyb', vybrany: rozkazy[s.vybrany ?? ''] ? s.vybrany : null })
     scena.ukazat(bitva)
     prepocti(rozkazy)
     scena.kamera.prehled()
@@ -173,6 +180,9 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     async provest() {
       if (s.faze !== 'planovani' || !s.bitva) return
       zvuk.klik('provest')
+      const muj = beh, bitva = s.bitva
+      await soupereCekej
+      if (muj !== beh || s.faze !== 'planovani' || s.bitva !== bitva) return
       const z = provedKolo(s.bitva, [...Object.values(s.rozkazy), ...souperovy])
       zmen({ historie: [...s.historie, z] })
       await prehraj(z)

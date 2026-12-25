@@ -53,6 +53,10 @@ export interface Jeviste {
   kazdySnimek(f: (dt: number) => void): () => void
   /** aktuální vykreslená poloha a poloměr formace svazu */
   svazVeScene(id: string): { poloha: T.Vector3; polomer: number; viditelny: boolean } | null
+  /** sekce stanice: střed, poloviční rozměry a zbývající díl trupu 0..1 */
+  sekceVeScene?(id: string): { poloha: T.Vector3; pul: T.Vector3; podil: number } | null
+  /** průchod, kam se vede doprovod */
+  pruchod?(): { poloha: T.Vector3; polomer: number; osa: T.Vector3; kruh: number } | null
   /** kvalita: 0 slabý telefon … 2 stolní */
   kvalita: 0 | 1 | 2
 }
@@ -61,6 +65,8 @@ export interface PlanVrstva {
   ukazat(p: PlanZobrazeni | null): void
   on(f: (u: UdalostSceny) => void): () => void
   kamera: Scena['kamera']
+  /** přehrávání bez filmu: drž v záběru tohle, dokud hráč kamerou sám nepohne; null = konec */
+  sleduj?(koule: (() => { p: T.Vector3; r: number }[]) | null): void
   /** při přehrávání kolo řídí filmová kamera, ovládání se vypne */
   ovladani(zapnuto: boolean): void
   znicit(): void

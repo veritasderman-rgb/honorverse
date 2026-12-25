@@ -3,6 +3,7 @@ import { DALKA, DELKA_KOLA, FORMACE, TEMPO, TRIDY, UCINNOST } from '../jadro/dat
 import { smerVOsach } from '../jadro/geometrie'
 import { sectiVysledek } from '../jadro/kolo'
 import type { StavBitvy, Strana, Svaz } from '../jadro/typy'
+import { hodnotaCilu, unik, VAHA_CILE } from './cile'
 
 export const druha = (s: Strana): Strana => (s === 'hrac' ? 'souper' : 'hrac')
 export const zivych = (s: Svaz) => { let n = 0; for (const l of s.lode) if (l > 0) n++; return n }
@@ -28,18 +29,20 @@ export function tlak(a: Svaz, na: number, b: Svaz): number {
 
 /** Váhy ocenění, vyladěné soubojem plánovače se sebou samým. */
 export const VAHY = { vlajka: 2000, moralka: 0.6, postaveni: 1, stanice: 0.1, drzeni: 0.06 }
-/** Hodnota stavu pro stranu: kladná = vede. Jednotka je zhruba bod trupu. */
-export function hodnota(po: StavBitvy, strana: Strana, posledni: boolean, w: typeof VAHY = VAHY): number {
+/** Hodnota stavu pro stranu: kladná = vede. Jednotka je zhruba bod trupu. `setri` = kolikrát víc váží vlastní ztráty než cizí. */
+export function hodnota(po: StavBitvy, strana: Strana, posledni: boolean, w: typeof VAHY = VAHY, setri = 1): number {
   const h: Record<Strana, number> = { hrac: 0, souper: 0 }
-  const boj: { s: Svaz; n: number }[] = []
+  const boj: { s: Svaz; n: number }[] = [], ustupuje = po.mise?.zamer === 'ustup'
   let meritko = 0
   for (const s of po.svazy) {
     if (s.prilet > po.kolo) continue
     const c = cena(s), plno = s.lode.length * c
     meritko += plno
+    if (s.odletel) { h[s.strana] += zdravi(s) * c * (ustupuje && s.strana === 'souper' ? 1 + VAHA_CILE.unik : 1); continue }
     const zije = s.stav === 'boj', n = s.stav === 'pryc' ? 0 : zdravi(s)
     h[s.strana] += n * c * (zije ? 0.45 + 0.55 * Math.min(1, s.moralka / 75) : 0.12)
-    if (s.vlajkova) h[s.strana] += zije && n > 0 ? w.vlajka * Math.min(1, n / s.lode.length + 0.15) * (0.3 + 0.7 * Math.min(1, s.moralka / 55)) : -w.vlajka
+    if (ustupuje && zije && s.strana === 'souper') h.souper += n * c * VAHA_CILE.unik * unik(s)
+    if (s.vlajkova && !po.mise) h[s.strana] += zije && n > 0 ? w.vlajka * Math.min(1, n / s.lode.length + 0.15) * (0.3 + 0.7 * Math.min(1, s.moralka / 55)) : -w.vlajka
     if (zije && n > 0) boj.push({ s, n })
   }
   // postavení na příští kolo: každý svaz pálí na cíl, kterému ublíží nejvíc
@@ -51,9 +54,10 @@ export function hodnota(po: StavBitvy, strana: Strana, posledni: boolean, w: typ
     }
     h[a.s.strana] += nej * w.postaveni
   }
-  const st = po.stanice.obsazeni * 0.01 * meritko * w.stanice + (po.stanice.drzi === 'hrac' ? 1 : po.stanice.drzi === 'souper' ? -1 : 0) * meritko * w.drzeni
+  const st = po.stanice.rezim === 'zadna' ? 0 : po.stanice.obsazeni * 0.01 * meritko * w.stanice + (po.stanice.drzi === 'hrac' ? 1 : po.stanice.drzi === 'souper' ? -1 : 0) * meritko * w.drzeni
   h.hrac += st
-  let v = h[strana] - h[druha(strana)]
-  if (posledni) { const b = sectiVysledek(po).body; v += (b[strana] - b[druha(strana)]) * 30 + Math.sign(b[strana] - b[druha(strana)]) * 2000 }
+  let v = h[strana] * setri - h[druha(strana)]
+  if (po.mise) v += hodnotaCilu(po, meritko) * (strana === 'hrac' ? 1 : -1)
+  else if (posledni) { const b = sectiVysledek(po).body; v += (b[strana] - b[druha(strana)]) * 30 + Math.sign(b[strana] - b[druha(strana)]) * 2000 }
   return v
 }

@@ -8,7 +8,7 @@ import { writeFileSync } from 'node:fs'
 import { FORMACE, POSTOJE, TRIDY, VELIKOSTI, ZASAHY } from '../src/jadro/data'
 import { novaBitva, odhad, provedKolo, vychoziRozkaz } from '../src/jadro'
 import type { Formace, Hladina, Postoj, Rozkaz, StavBitvy, Strana, Svaz, Trida, Velikost, Zasah } from '../src/jadro/typy'
-import { promysli } from '../src/souper'
+import { promysli, STAB } from '../src/souper'
 import { bitva, kolik, pct, serie, type Velitel } from './bitva'
 
 const [casti0, n0] = process.argv.slice(2).filter((x) => !x.startsWith('--'))
@@ -101,6 +101,13 @@ cast('obtiznost', 'Obtížnosti a povahy', () => {
   for (const [a, b] of [['stredni', 'lehka'], ['tezka', 'stredni'], ['tezka', 'lehka']] as const) pis(`| ${a} × ${b} | ${duel(N, DVE, { obtiznost: a }, { obtiznost: b })} |`)
   pis(`| lehka × pasivní | ${duel(N, DVE, { obtiznost: 'lehka' }, 'pasivni')} |`)
   for (const [a, b] of [['utocny', 'opatrny'], ['obchvatny', 'opatrny'], ['obchvatny', 'utocny']] as const) pis(`| ${a} × ${b} | ${duel(N, DVE, { povaha: a }, { povaha: b })} |`)
+})
+cast('stab', 'Průměrný hráč (štáb) proti obtížnostem', () => {
+  pis('Štáb hraje za hráče, soupeř na dané obtížnosti, rychlá bitva. Cíl: lehká 85 %, střední 60 %, těžká 35 %.\n\n| Obtížnost | Šarvátka | Bitva | Velkobitva | Průměr | Kola |\n|---|---|---|---|---|---|')
+  for (const obtiznost of ['lehka', 'stredni', 'tezka'] as const) {
+    const s = (['sarvatka', 'bitva', 'velkobitva'] as Velikost[]).map((v) => serie(N, v, STAB, { obtiznost }, {}, 700)), v = s.map((x) => x.vyhry + x.remizy / 2)
+    pis(`| ${obtiznost} | ${v.map((x) => pct(x, N)).join(' | ')} | ${pct(v.reduce((a, b) => a + b), 3 * N)} | ${s.map(kolik).join(', ')} |`)
+  }
 })
 /** Bez = velitel, který volbu nesmí použít; Jen = používá jen ji. Obojí proti volnému veliteli. */
 type Filtr = ((r: Rozkaz, s: Svaz) => Rozkaz) | null

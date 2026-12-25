@@ -6,15 +6,30 @@ import { novaMise, provedKolo, vychoziRozkaz, vBoji, zkontrolujZadani } from '..
 import { VYLEPSENI } from '../src/jadro/data'
 import { nahoda } from '../src/jadro/nahoda'
 import { naplanuj } from '../src/souper'
-import type { StavBitvy } from '../src/jadro/typy'
+import type { Rozkaz, StavBitvy } from '../src/jadro/typy'
 import type { Rozhodnuti, StavTazeni } from '../src/tazeni/typy'
 
 const BEHU = Number(process.env.SIM ?? 0)
 const r = vytvorTazeni(PRIBEH)
 
+/** Soupeřova taktika za hráče cíle mise moc neřeší: kdo má někam doletět, letí tam; na stanici a sekce se posílá přímo. */
+function sCili(b: StavBitvy, rozkazy: Rozkaz[]): Rozkaz[] {
+  for (const { stav, cil: c } of b.mise?.cile ?? []) {
+    if (stav !== 'bezi') continue
+    if (c.druh === 'dovest') return rozkazy.map((q) => c.svazy.includes(q.svaz) ? { ...q, kam: { x: c.kam.x, z: c.kam.z, hladina: c.kam.hladina }, postoj: 'drzet', kryje: null } : q)
+    const st = b.stanice.poloha
+    if (c.druh === 'obsadit' || c.druh === 'udrzet') return rozkazy.map((q, i) => i % 3 === 2 ? q : { ...q, kam: { x: st[0] + (i - 2) * 50, z: st[2] + 90, hladina: 0 }, kryje: null, postoj: 'drzet' })
+    if (c.druh === 'sekce') {
+      const s = b.stanice.sekce.find((x) => c.sekce.includes(x.id) && x.trup > 0)
+      if (s) return rozkazy.map((q, i) => i % 3 === 2 ? q : { ...q, cil: s.id, kam: { x: s.poloha[0] + (i - 2) * 60, z: s.poloha[2] + 230, hladina: 0 }, kryje: null, postoj: 'utok' })
+    }
+  }
+  return rozkazy
+}
+
 function odehraj(b: StavBitvy, pasivni: boolean): StavBitvy {
   while (!b.konec) {
-    const hrac = pasivni ? b.svazy.filter((x) => x.strana === 'hrac' && vBoji(x, b.kolo)).map((x) => vychoziRozkaz(b, x.id)) : naplanuj(b, 'hrac')
+    const hrac = pasivni ? b.svazy.filter((x) => x.strana === 'hrac' && vBoji(x, b.kolo)).map((x) => vychoziRozkaz(b, x.id)) : sCili(b, naplanuj(b, 'hrac'))
     b = provedKolo(b, [...hrac, ...naplanuj(b, 'souper')]).po
     expect(b.kolo).toBeLessThanOrEqual(40)
   }

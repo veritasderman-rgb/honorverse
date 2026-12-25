@@ -193,7 +193,7 @@ export function vytvorTazeni(pribeh: Pribeh): RizeniTazeni {
       { jmeno: 'Učni', trida: 'krizniky', lodi: 18 }, { jmeno: 'Dobrovolníci', trida: 'fregaty', lodi: 22 },
       { jmeno: 'Druhá směna', trida: 'torpedovci', lodi: 20 }, { jmeno: 'Brigáda', trida: 'stihaci', lodi: 40 },
     ]
-    for (let i = 0; i < vzory.length && (f.length < POSILA.svazu || (chybi > 30 && f.length < 5)); i++) {
+    for (let i = 0; i < vzory.length && (f.length < POSILA.svazu || (chybi > 45 && f.length < 5)); i++) {
       const v = vzory[i]
       if (f.some((s) => s.jmeno === v.jmeno)) continue
       f.push(novySvaz({ ...v, id: `novacci-${poradi}-${i}` }))

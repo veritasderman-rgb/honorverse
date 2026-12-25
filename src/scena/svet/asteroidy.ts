@@ -62,13 +62,13 @@ void main(){
     if (muj !== this.poradi) return
     for (const o of this.skupina.children) (o as T.Mesh).geometry.dispose(); this.skupina.clear(); for (const o of this.stinove) { o.geometry.dispose(); o.removeFromParent() } this.stinove = []
     if (!pole.length) return
-    const na = [46, 90, 150][kvalita]
+    const na = [66, 150, 260][kvalita]
     geo.forEach((dva, k) => {
       const A: number[][] = [[], []], B: number[][] = [[], []]
       pole.forEach((p, pi) => {
         for (let i = 0; i < Math.ceil(na / 3); i++) {
           const s = i * 3 + k + pi * 991, u = sum(s, 1) * 6.283, y = sum(s, 2) * 2 - 1, q = Math.sqrt(1 - y * y), r = p.polomer * Math.pow(sum(s, 3), 0.5) * 1.05
-          const vel = 2.2 + Math.pow(sum(s, 4), 5) * p.polomer * 0.30 + sum(s, 5) * 3
+          const vel = 2.6 + Math.pow(sum(s, 4), 3.6) * p.polomer * 0.36 + sum(s, 5) * 4
           const maly = kvalita < 2 || vel < 7 ? 1 : 0; A[maly].push(p.poloha[0] + Math.cos(u) * q * r, p.poloha[1] + y * r * 0.62, p.poloha[2] + Math.sin(u) * q * r, vel)
           const a = sum(s, 6) * 6.283; B[maly].push(Math.cos(a) * 0.8, 0.6, Math.sin(a) * 0.8, (sum(s, 7) - 0.5) * 0.5 / Math.sqrt(vel))
         }

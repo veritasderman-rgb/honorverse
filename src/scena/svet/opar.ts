@@ -34,7 +34,7 @@ void main(){ float r=dot(vU,vU); if(r>1.) discard; vec2 u=vU*.30+vI.z*vec2(5.3,9
     const A: number[] = [], B: number[] = [], kus = [4, 9, 16][kvalita]
     pole.forEach((p, pi) => { for (let i = 0; i < kus; i++) {
       const s = i + pi * 77 + 5000, u = sum(s, 1) * 6.283, r = p.polomer * 0.75 * Math.sqrt(sum(s, 2))
-      A.push(p.poloha[0] + Math.cos(u) * r, p.poloha[1] + (sum(s, 3) - 0.5) * p.polomer * 0.6, p.poloha[2] + Math.sin(u) * r, p.polomer * (0.45 + sum(s, 4) * 0.5)); B.push(0.55, sum(s, 5), 0, 0)
+      A.push(p.poloha[0] + Math.cos(u) * r, p.poloha[1] + (sum(s, 3) - 0.5) * p.polomer * 0.6, p.poloha[2] + Math.sin(u) * r, p.polomer * (0.40 + sum(s, 4) * 0.4)); B.push(0.17, sum(s, 5), 0, 0)
     } })
     // nad bojištěm sotva znatelný opar: dá paprskům slunce a výbuchům prostor
     if (bojiste) for (let i = 0; i < [0, 14, 34][kvalita]; i++) { const s = i + 9000, u = sum(s, 1) * 6.283, r = 780 * Math.sqrt(sum(s, 2)); A.push(Math.cos(u) * r, (sum(s, 3) - 0.5) * 560, Math.sin(u) * r, 130 + sum(s, 4) * 190); B.push(0.075, sum(s, 5), 0, 0) }

@@ -94,7 +94,7 @@ void main(){
   vec3 b = vB.rgb*uJas;
   float jas = dot(b, vec3(.3,.55,.15));
   b = mix(b, uStrana*(.25+jas)*.62, natr*.95);                       // pruhy a znaky v barvě strany
-  b = mix(b, uStrana*(jas*1.15+.06), uNadech*(.02+.34*dal*dal));
+  b = mix(b, uStrana*(jas*1.15+.06), uNadech*(.02+.07*dal*dal));
   b *= (.82+.36*s.g)*mix(1.,ton*2.,.85);
   b *= 1. - .85*spal;
   float dr = clamp(mix(.60,.30,kov)+(.5-ton)*.55+(s.b-.5)*.22+spal*.3, .2, .92), a=dr*dr;
@@ -124,7 +124,7 @@ void main(){
   c = mix(c, zdroj*max(zivy,0.), vB.a*step(pos,.985));
   // obrys v barvě strany: zblízka jen náznak, v přehledu nese čitelnost
   float okraj = pow(1. - nv, 3.);
-  c += uStrana*(okraj*mix(.05,.95,dal)+.035*dal)*uOkraj*vT.z*(1.-.75*spal);
+  c += uStrana*(okraj*mix(.04,.34,dal)+.010*dal)*uOkraj*vT.z*(1.-.75*spal);
   // žhavé trhliny, hrany řezu a čerstvý zásah
   float zhave = smoothstep(.055,.0, vS.z)*smoothstep(.25,.7,s.r) + smoothstep(.5,.62,s.b)*smoothstep(.35,.9,pos)*.4;
   c += vec3(2.6,.62,.10)*(.35+s.g)*zhave*min(vS.y,1.2);

@@ -21,8 +21,18 @@ export const kdyzVse = (k: KdyzPriznak, r: Replika[]): Replika[] => r.map((x) =>
 
 /* ---- Stav ---- */
 export const ma = (s: StavTazeni, p: string) => !!s.priznaky[p]
+/** Kdo po vzpouře odletěl v dobrém, vrací se v bitvě nad Evropou. Rook se nevrací. */
+export const VRACI_SE = ['reyes', 'haas', 'roth', 'dorn']
 /** Je hrdina naživu a s námi? */
-export const zije = (s: StavTazeni, kdo: string) => !s.priznaky[`padl_${kdo}`] && !s.priznaky[`odesel_${kdo}`]
+export const zije = (s: StavTazeni, kdo: string) =>
+  !s.priznaky[`padl_${kdo}`] && (!s.priznaky[`odesel_${kdo}`] || (ma(s, 'vzpouraVolna') && VRACI_SE.includes(kdo) && s.historie.some((h) => h.id === 'evropa')))
+/** Nepřítomní mlčí. `poNavratu` = scéna až po bitvě nad Evropou. */
+export const jenPritomni = (r: Replika[], poNavratu = false): Replika[] => r.flatMap((x) => {
+  const o = `odesel_${x.kdo}`
+  if (!['sip', 'rook', ...VRACI_SE].includes(x.kdo) || x.kdyz?.je?.includes(o) || x.kdyz?.neni?.includes(o)) return [x]
+  const tady = { ...x, kdyz: spoj(x.kdyz, neni(o)) }
+  return poNavratu && VRACI_SE.includes(x.kdo) ? [tady, { ...x, kdyz: spoj(x.kdyz, je(o, 'vzpouraVolna')) }] : [tady]
+})
 
 /* ---- Bitvy ---- */
 type Lodstvo = Pick<SestavaSvazu, 'trida' | 'lodi' | 'zkusenost' | 'vylepseni'>[]

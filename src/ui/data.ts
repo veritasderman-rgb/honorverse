@@ -21,3 +21,8 @@ export const monogram = (jmeno: string) => jmeno.split(/\s+/).map(s => s[0]).sli
 export function cileMise(m: MisePribehu, t: StavTazeni, vybrane: SvazTazeni[]): Pick<StavCile, 'id' | 'text' | 'hlavni'>[] {
   try { return m.zadani(t, vybrane).cile } catch { return [] }
 }
+
+/** Zadání chystané mise s vybranými svazy, pro plánek v brífinku. */
+export function zadaniMise(t: StavTazeni, vybrane: string[]) {
+  try { return rizeni.zadani(t, vybrane) } catch { return null }
+}

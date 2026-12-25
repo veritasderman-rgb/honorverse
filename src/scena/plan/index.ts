@@ -595,10 +595,10 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
       platno.style.cursor = uzel !== null ? 'ns-resize' : jde ? (velim(s) && plan.rezim === 'pohyb' ? 'grab' : 'pointer') : plan.rezim === 'cil' ? 'crosshair' : ''
     },
     odjeti() { najed(null) },
-    otoc(dx, dy) { rizeni.otoc(dx, dy) },
-    posun(dx, dy) { rizeni.posun(dx, dy) },
-    natoc(u) { rizeni.natoc(u) },
-    pribliz(k, x, y) { rizeni.priblizK(k, x, y) },
+    otoc(dx, dy) { sleduje = null; rizeni.otoc(dx, dy) },
+    posun(dx, dy) { sleduje = null; rizeni.posun(dx, dy) },
+    natoc(u) { sleduje = null; rizeni.natoc(u) },
+    pribliz(k, x, y) { sleduje = null; rizeni.priblizK(k, x, y) },
     hladina(o) { const s = vybrany(); if (s) zmenHladinu(T.MathUtils.clamp((kamLeti(s) ?? vBode(s)).hladina + o, -1, 1) as Hladina) },
   }, smi)
 
@@ -645,8 +645,17 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
   }
 
   let minulyAz = 0
+  // ---------- přehrávání bez filmu: kamera sama drží boj v záběru ----------
+  let sleduje: (() => { p: T.Vector3; r: number }[]) | null = null, odRamu = 0
+  function ramuj(dt: number) {
+    odRamu -= dt; if (!sleduje || odRamu > 0) return
+    odRamu = 0.25
+    const k = sleduje(); if (!k.length) return
+    const o = rizeni.zaramuj(k, rizeni.chci.az, T.MathUtils.clamp(rizeni.chci.sklon, 0.3, 1.0))
+    rizeni.leti({ ...o, vzdal: Math.max(o.vzdal, 380) }); rizeni.klidne()
+  }
   const odpojSnimek = j.kazdySnimek((dt) => {
-    if (zapnuto) rizeni.snimek(dt)
+    if (zapnuto) { ramuj(dt); rizeni.snimek(dt) }
     if (!plan) return
     cary.cas.value = (cary.cas.value + Math.min(dt, 0.1)) % 3600
     if (cekaEmise && tah && performance.now() - emise > Math.max(33, emiseTrva * 2.5)) {
@@ -692,6 +701,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     on(f) { posluchaci.add(f); return () => { posluchaci.delete(f) } },
     kamera: { naSvaz, prehled: () => pohled('prehled'), zboku: () => pohled('zboku'), shora: () => pohled('shora') },
     ovladani(ano) { rucne = true; zapni(ano) },
+    sleduj(k) { sleduje = k; odRamu = 0 },
     znicit() {
       odpojSnimek(); odpojVstup(); hlidac.disconnect(); posluchaci.clear()
       j.scena.remove(skupina); cary.znicit(); plochy.znicit(); roviny.znicit(); tma.znicit(); stitky.znicit(); platno.style.cursor = ''; plan = null

@@ -5,9 +5,9 @@ import { HODNOSTI, KOUSKY, MISTA, TRIDY, VYLEPSENI } from '../jadro/data'
 import type { Misto } from '../jadro/typy'
 import { CENA_LODI, MAX_VYLEPSENI, PRAXE_NA_STUPEN } from '../tazeni'
 import type { MisePribehu, StavTazeni, SvazTazeni } from '../tazeni/typy'
-import { cileMise, osloveni, postava, PRIBEH, rizeni } from './data'
+import { cileMise, osloveni, postava, PRIBEH, rizeni, zadaniMise } from './data'
 import { IkonaTridy, Velitelska } from './ikony'
-import { Portret, Prymky } from './lide'
+import { Portret } from './lide'
 import { lodi, sklonuj } from './pomoc'
 import { Okno } from './zaklad'
 
@@ -17,12 +17,13 @@ const klid = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 /** Z loděnice se vrací tam, odkud se přišlo. */
 let zBrifinku = false
 
-/** Mise po číslech; z větví se ukáže ta, kterou hráč hrál nebo bude hrát. */
-function cesta(t: StavTazeni, dalsi: MisePribehu | null): MisePribehu[] {
+/** Dvanáct míst na cestě, po třech u každého světa. Z větví se ukáže ta, kterou hráč hrál nebo bude hrát. */
+function cesta(t: StavTazeni, dalsi: MisePribehu | null) {
   const mise = PRIBEH.mise ?? []
-  return [...new Set(mise.map(m => m.cislo))].sort((a, b) => a - b).map(c => {
-    const v = mise.filter(m => m.cislo === c)
-    return v.find(m => m === dalsi) ?? v.find(m => t.historie.some(h => h.id === m.id)) ?? v[0]
+  return Array.from({ length: 12 }, (_, k) => {
+    const cislo = k + 1, v = mise.filter(m => m.cislo === cislo)
+    const m = v.find(m => m === dalsi) ?? v.find(m => t.historie.some(h => h.id === m.id)) ?? v[0] ?? null
+    return { cislo, m, kapitola: m?.kapitola ?? SVETY[Math.floor(k / 3)] }
   })
 }
 
@@ -34,9 +35,9 @@ function Stav({ t }: { t: StavTazeni }) {
       <dl class="stavy">
         <div><dt>Lodě</dt><dd>{n}<small> z {max}</small></dd></div>
         <div><dt>Ocel</dt><dd>{t.ocel}</dd></div>
-        <div><dt>Morálka</dt><dd class={t.moralka < 0 ? 'jejich' : ''}>{t.moralka > 0 ? '+' : ''}{t.moralka}</dd></div>
         <div><dt>Padlí</dt><dd><button class="odkaz" onClick={() => setPadli(true)} aria-label={`Padlí: ${t.padli.length}. Ukázat jména`}>{t.padli.length}</button></dd></div>
       </dl>
+      {t.moralka !== 0 && <p class={'moralka-dal ' + (t.moralka < 0 ? 'jejich' : 'nasi')}>Morálka {t.moralka > 0 ? `+${t.moralka}` : `−${-t.moralka}`} pro příští misi</p>}
       {padli && (
         <Okno nazev="Padlí" zavrit={() => setPadli(false)}>
           {t.padli.length === 0 ? <p>Zatím nikdo.</p> : (
@@ -67,19 +68,19 @@ export function Mapa({ hra }: { hra: Hra }) {
       </header>
       <ol class="cesta" aria-label="Cesta od Saturnu k Zemi" ref={ref}>
         {SVETY.map(svet => {
-          const tady = mise.filter(m => m.kapitola === svet)
+          const tady = mise.filter(x => x.kapitola === svet)
           return (
             <li class={`svet ${svet}${dalsi?.kapitola === svet ? ' tady' : ''}`}>
               <h2><i class="planeta" aria-hidden="true" />{MISTA[svet].jmeno}</h2>
               <ol>
-                {tady.map(m => {
-                  const h = [...t.historie].reverse().find(x => x.id === m.id)
-                  const stav = m === dalsi ? 'dalsi' : h ? (h.vyhra ? 'vyhra' : 'prohra') : 'ceka'
+                {tady.map(({ cislo, m }) => {
+                  const h = m && [...t.historie].reverse().find(x => x.id === m.id)
+                  const stav = m && m === dalsi ? 'dalsi' : h ? (h.vyhra ? 'vyhra' : 'prohra') : 'ceka'
                   return (
                     <li class={stav} aria-current={stav === 'dalsi' ? 'step' : undefined}>
-                      <i class="bod">{m.cislo}</i>
+                      <i class="bod">{cislo}</i>
                       <span>
-                        <b>{stav === 'ceka' ? <span class="jen-ctecka">Mise před námi</span> : m.nazev}</b>
+                        <b>{stav === 'ceka' || !m ? <span class="jen-ctecka">Mise před námi</span> : m.nazev}</b>
                         {h && stav !== 'dalsi' && <small>{h.vyhra ? 'splněno' : 'nesplněno'}<em>, ztráty {h.ztraty}</em></small>}
                       </span>
                     </li>
@@ -113,10 +114,39 @@ function RadekSvazu({ x }: { x: SvazTazeni }) {
       <span class="sv-popis">
         <b>{x.jmeno}{x.vlajkova && <Velitelska />}</b>
         <small>{TRIDY[x.trida].jmeno}{v ? `, ${v.jmeno}` : ''}</small>
+        <small class="sv-stupen">{x.vlajkova && <em>Letí vždy</em>}{HODNOSTI[x.zkusenost]}</small>
         <span class="trup"><i style={{ width: `${(x.lodi / x.maxLodi) * 100}%` }} /></span>
       </span>
-      <span class="sv-cislo"><strong>{x.lodi}</strong><small>z {x.maxLodi}</small><Prymky n={x.zkusenost} popis={HODNOSTI[x.zkusenost]} /></span>
+      <span class="sv-cislo"><strong>{x.lodi}</strong><small>z {x.maxLodi}</small></span>
     </>
+  )
+}
+
+/** Rozestavení ze zadání: naši dole, soupeř nahoře, stejně jako po startu kamery. */
+function Planek({ t, vybrane }: { t: StavTazeni; vybrane: string[] }) {
+  const z = zadaniMise(t, vybrane)
+  if (!z) return null
+  const kam = z.cile.flatMap(c => c.cil.druh === 'dovest' ? [c.cil.kam] : [])
+  const vCas = (x: { prilet?: number }) => !x.prilet || x.prilet <= 1
+  const nasi = z.hrac.filter(vCas), oni = z.souper.filter(vCas)
+  const pevnost = z.stanice.rezim === 'pevnost'
+  return (
+    <figure class="planek">
+      <svg viewBox="-760 -760 1520 1520" role="img" aria-label={`Plánek rozestavení: našich svazů ${nasi.length}, jejich ${oni.length}.`}>
+        <rect class="okraj" x="-720" y="-720" width="1440" height="1440" rx="24" />
+        {z.pole?.map(a => <circle class="pole" cx={a.poloha[0]} cy={a.poloha[1]} r={a.polomer} />)}
+        {kam.map(k => <circle class="kam" cx={k.x} cy={k.z} r={k.polomer} />)}
+        {z.stanice.rezim !== 'zadna' && <path class={'st ' + z.stanice.drzi} d={pevnost ? 'M0-110 110 0 0 110-110 0Z' : 'M0-55 55 0 0 55-55 0Z'} />}
+        {oni.map(x => <path class="oni" transform={`translate(${x.poloha[0]} ${x.poloha[1]})`} d="M-30-24H30L0 32Z" />)}
+        {nasi.map(x => <path class={x.trida === 'transporty' ? 'nasi transport' : 'nasi'} transform={`translate(${x.poloha[0]} ${x.poloha[1]})`} d={x.trida === 'transporty' ? 'M-24-24H24V24H-24Z' : 'M-30 24H30L0-32Z'} />)}
+      </svg>
+      <figcaption>
+        <span class="l-nasi">naši</span><span class="l-oni">soupeř</span>
+        {z.pole?.length ? <span class="l-pole">asteroidy</span> : null}
+        {kam.length ? <span class="l-kam">sem doletět</span> : null}
+        {z.stanice.rezim !== 'zadna' && <span class="l-st">{pevnost ? 'pevnost' : 'stanice'}</span>}
+      </figcaption>
+    </figure>
   )
 }
 
@@ -144,6 +174,7 @@ export function Brifink({ hra }: { hra: Hra }) {
             <h2>Navíc za odměnu</h2>
             <ul class="ukoly vedlejsi">{vedlejsi.map(c => <li>{osloveni(c.text, t)}{m.odmena.zaCil?.[c.id]?.ocel ? <em> +{m.odmena.zaCil[c.id].ocel} oceli</em> : null}</li>)}</ul>
           </>}
+          <Planek t={t} vybrane={s.vybrane} />
           <div class="rada">
             <Portret p={postava('varga')} cls="maly" />
             <p><b>{postava('varga').jmeno} radí</b>{osloveni(m.rada, t)}</p>
@@ -177,6 +208,8 @@ export function Brifink({ hra }: { hra: Hra }) {
   )
 }
 
+const vylepseniPro = (x: SvazTazeni) => Object.entries(VYLEPSENI).filter(([id, v]) => !x.vylepseni.includes(id) && (!v.tridy || v.tridy.includes(x.trida)))
+
 export function Lodenice({ hra }: { hra: Hra }) {
   const t = hra.stav.tazeni!
   const [kam, setKam] = useState<string | null>(null)
@@ -196,6 +229,7 @@ export function Lodenice({ hra }: { hra: Hra }) {
           const celkem = rizeni.cenaOpravy(x)
           const kolik = Math.min(chybi, Math.floor(t.ocel / cena))
           const praxe = x.zkusenost < 3 ? PRAXE_NA_STUPEN[x.zkusenost] : null
+          const nabidka = vylepseniPro(x).sort((a, b) => a[1].cena - b[1].cena)
           return (
             <li class="lod">
               <div class="lod-hlava">
@@ -203,17 +237,20 @@ export function Lodenice({ hra }: { hra: Hra }) {
                 <div>
                   <h2><IkonaTridy t={x.trida} />{x.jmeno}{x.vlajkova && <Velitelska />}</h2>
                   <p>{v ? v.jmeno : 'Bez velitele'}</p>
-                  <p class="tlum">{HODNOSTI[x.zkusenost]} <Prymky n={x.zkusenost} /></p>
+                  <p class="stupen" aria-label={`${HODNOSTI[x.zkusenost]}, stupeň ${x.zkusenost} ze 3`}>{HODNOSTI[x.zkusenost]} <span aria-hidden="true">{[1, 2, 3].map(i => <i class={i <= x.zkusenost ? 'plny' : ''} />)}</span></p>
                   {v?.kousek && <p class="kousek-jm" data-popis={KOUSKY[v.kousek].popis} tabIndex={0}>Kousek: {KOUSKY[v.kousek].jmeno}</p>}
-                  {praxe && <span class="praxe" role="img" aria-label={`Praxe ${x.praxe} z ${praxe}`} data-popis={`Praxe ${x.praxe} z ${praxe}. Pak budou ${HODNOSTI[x.zkusenost + 1].toLowerCase()}.`} tabIndex={0}><i style={{ width: `${Math.min(100, (x.praxe / praxe) * 100)}%` }} /></span>}
+                  {praxe && <span class="praxe-radek" data-popis={`Praxe z misí. Po naplnění postoupí na stupeň ${HODNOSTI[x.zkusenost + 1]}.`} tabIndex={0}>
+                    <span class="praxe" aria-hidden="true"><i style={{ width: `${Math.min(100, (x.praxe / praxe) * 100)}%` }} /></span>
+                    <small>praxe {x.praxe} z {praxe}</small>
+                  </span>}
                 </div>
               </div>
               <div class="lod-stav">
                 <strong>{x.lodi}</strong><span>z {lodi(x.maxLodi)}</span>
                 <span class="trup"><i style={{ width: `${(x.lodi / x.maxLodi) * 100}%` }} /></span>
               </div>
-              <div class="lod-opravy">
-                {chybi === 0 ? <p class="tlum">V plném stavu.</p> : t.ocel < cena ? <p class="nema">Na jednu loď chybí {cena - t.ocel} oceli.</p> : <>
+              {chybi > 0 && <div class="lod-opravy">
+                {t.ocel < cena ? <p class="nema">Na jednu loď chybí {cena - t.ocel} oceli.</p> : <>
                   <button class="tl" onClick={() => hra.akce.oprav(x.id, 1)}>+1 loď<em>{cena} oceli</em></button>
                   {chybi > 1 && (celkem <= t.ocel
                     ? <button class="tl" onClick={() => hra.akce.oprav(x.id, chybi)}>Naplno<em>{celkem} oceli</em></button>
@@ -221,13 +258,16 @@ export function Lodenice({ hra }: { hra: Hra }) {
                       ? <button class="tl" onClick={() => hra.akce.oprav(x.id, kolik)}>+{lodi(kolik)}<em>{kolik * cena} oceli</em></button>
                       : <button class="tl" aria-disabled="true">Naplno<em>chybí {celkem - t.ocel}</em></button>)}
                 </>}
-              </div>
+              </div>}
               <div class="lod-mista">
                 {Array.from({ length: MAX_VYLEPSENI }, (_, i) => {
                   const id = x.vylepseni[i]
                   return id
                     ? <span class="misto plne" data-popis={VYLEPSENI[id]?.popis} tabIndex={0}>{VYLEPSENI[id]?.jmeno ?? id}</span>
-                    : <button class="misto" onClick={() => setKam(x.id)}>Volné místo</button>
+                    : <button class="misto" onClick={() => setKam(x.id)}>{(() => {
+                      const n = nabidka[i - x.vylepseni.length]
+                      return n ? <><b>{n[1].jmeno}</b><small>{n[1].cena > t.ocel ? `chybí ${n[1].cena - t.ocel} oceli` : `${n[1].cena} oceli`}</small></> : 'Volné místo'
+                    })()}</button>
                 })}
               </div>
             </li>
@@ -238,7 +278,7 @@ export function Lodenice({ hra }: { hra: Hra }) {
         <Okno nazev={`Vylepšení: ${svaz.jmeno}`} zavrit={() => setKam(null)}>
           <p>Ve skladu {t.ocel} oceli.</p>
           <ul class="nabidka-vylepseni">
-            {Object.entries(VYLEPSENI).filter(([id, v]) => !svaz.vylepseni.includes(id) && (!v.tridy || v.tridy.includes(svaz.trida))).map(([id, v]) => {
+            {vylepseniPro(svaz).map(([id, v]) => {
               const chybi = v.cena - t.ocel
               return (
                 <li>
@@ -263,6 +303,13 @@ export function Zprava({ hra }: { hra: Hra }) {
   // prohra, po které se mise hraje znovu: flotila zůstala, jak byla
   const opakuje = !z.vyhra && !!posledni && rizeni.mise(t)?.id === posledni.id
   const ztraty = z.zmeny.reduce((a, x) => a + Math.max(0, x.pred - x.po), 0)
+  // posila přijde jako zvláštní řádek „Jméno: nováčci“, v tabulce patří k řádku svazu
+  const radky = z.zmeny.filter(x => !x.svaz.endsWith(': nováčci')).map(x => ({ ...x, novacci: 0 }))
+  for (const n of z.zmeny.filter(x => x.svaz.endsWith(': nováčci'))) {
+    const jmeno = n.svaz.replace(/: nováčci$/, ''), r = radky.find(x => x.svaz === jmeno)
+    if (r) { r.novacci = n.po - n.pred; r.po += r.novacci }
+    else radky.push({ ...n, svaz: jmeno, novacci: n.po - n.pred })
+  }
   const padli = t.padli.filter(p => p.mise === posledni?.id && z.ztraceno.includes(p.jmeno))
   return (
     <div class="obrazovka zprava">
@@ -279,11 +326,11 @@ export function Zprava({ hra }: { hra: Hra }) {
         <table class="ztraty-svazu">
           <thead><tr><th>Svaz</th><th>Před</th><th>Po</th></tr></thead>
           <tbody>
-            {z.zmeny.map(x => {
+            {radky.map(x => {
               const sv = svaz(x.svaz)
               return (
                 <tr>
-                  <th scope="row">{x.svaz.replace(/: nováčci$/, '')}{x.po > x.pred && <em class="povyseni">přišli nováčci</em>}{x.povyseni && <em class="povyseni">{sv ? `povýšení: ${HODNOSTI[sv.zkusenost].toLowerCase()}` : 'povýšení'}</em>}</th>
+                  <th scope="row">{x.svaz}{x.novacci > 0 && <em class="povyseni">doplnili nováčci: {x.novacci}</em>}{x.povyseni && <em class="povyseni">{sv ? `povýšení: ${HODNOSTI[sv.zkusenost].toLowerCase()}` : 'povýšení'}</em>}</th>
                   <td>{x.pred}</td>
                   <td class={x.po < x.pred ? 'jejich' : x.po > x.pred ? 'nasi' : ''}>{x.po}</td>
                 </tr>

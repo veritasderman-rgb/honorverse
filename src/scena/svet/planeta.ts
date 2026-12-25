@@ -50,6 +50,8 @@ export class Planeta {
   readonly odrazSmer = new T.Vector3(0, -1, 0); readonly odrazBarva = new T.Color()
   private osy = new T.Matrix3(); private osySvet = new T.Matrix4()
   private mapy: T.Texture[] = []; private sum = sumovaTextura(256); private vzduch: T.Texture | null = null
+  /** false = mapy se musí nahrát znovu (jiná planeta, ztráta grafiky) */
+  nahrano = false
   private m!: MistoPlanety; private vzdal = 1; private beh = 0; private v = new T.Vector3(); private q = new T.Vector3()
   constructor(private r: T.WebGLRenderer) {
     this.uniformy = {
@@ -64,6 +66,9 @@ export class Planeta {
 
   /** Postaví místo a nahraje malé mapy; ostré dojedou samy. */
   async nastav(m: MistoPlanety, kvalita: number): Promise<void> {
+    // stejná planeta v jiném postavení: mapy nech být, jen ji přesuň
+    if (this.nahrano && this.m?.druh === m.druh) { this.m = m; this.postav(); return }
+    this.nahrano = false
     const muj = ++this.beh, u = this.uniformy, plati = () => muj === this.beh
     const mapy = await Promise.all(MAPY[m.druh].map((x) => mala(this.r, x.jmeno, x.d)))
     const prst = m.druh === 3 ? await new T.TextureLoader().loadAsync((import.meta.env?.BASE_URL ?? '/') + 'svet/saturn-prstence.png').catch(() => null) : null
@@ -77,7 +82,7 @@ export class Planeta {
       u.uProp.value = this.vzduch = propustnost(o); u.uMol.value.fromArray(o.molekuly); u.uPra.value.fromArray(o.prach); u.uPoh.value.fromArray(o.pohlceni)
       u.uVys.value.set(o.hMolekul, o.hPrachu, o.hPohlceni, o.sirkaPohlceni); u.uStrop.value = o.strop; u.uG.value = o.g
     }
-    this.nastavKvalitu(kvalita); this.postav(); this.sit.visible = true
+    this.nastavKvalitu(kvalita); this.postav(); this.sit.visible = true; this.nahrano = true
     if (kvalita > 0) void this.zaostri(m.druh, kvalita, plati)
   }
   nastavKvalitu(kvalita: number) {
@@ -112,6 +117,21 @@ export class Planeta {
     u.uZpl.value = m.druh === 2 ? 1 / (1 - 0.0649) : m.druh === 3 ? 1 / (1 - 0.098) : 1
     if (m.druh === 2) this.mesicek()
     this.odraz(n, s, b)
+  }
+  /** Slunce se pohnulo, planeta zůstává natočená stejně. */
+  nastavSlunce(s: T.Vector3) {
+    if (!this.m) return
+    this.m = { ...this.m, slunce: s.clone() }
+    this.odraz(this.m.stred.clone().normalize().negate(), s.clone().normalize(), new T.Color(this.m.barva))
+  }
+  /** Kolik slunečního světla projde kolem okraje planety na bojiště (po barvách): u vzduchu zčervená, za planetou zhasne. */
+  propousti(ven: T.Color): T.Color {
+    if (!this.m) return ven.setRGB(1, 1, 1)
+    const s = this.q.copy(this.m.slunce).normalize(), k = this.v.copy(this.m.stred).normalize().multiplyScalar(-this.vzdal), b = k.dot(s)
+    if (b > 0) return ven.setRGB(1, 1, 1)
+    const d = Math.sqrt(Math.max(0, k.lengthSq() - b * b)), o = this.m.druh < 2 ? 1 : 0.35, S = T.MathUtils.smoothstep
+    ven.setRGB(S(d, 0.998, 1.012 + 0.010 * o), S(d, 0.999, 1.013 + 0.018 * o), S(d, 1, 1.014 + 0.034 * o))
+    const j = ven.r * 0.55 + ven.g * 0.45; ven.g += (j - ven.g) * 0.35; ven.b += (j - ven.b) * 0.25; return ven
   }
   /** Měsíc Jupiteru visí mezi kamerou a okrajem, jeho stín padá na osvětlené mraky. */
   private mesicek() {
@@ -166,6 +186,8 @@ function uObzoru(c: T.Vector3, uhel: number, nad: number, bok: number): T.Vector
 }
 /** c = [azimut, výška] středu planety, s = [stupňů nad okrajem, kam po okraji] slunce */
 export type Zadani = Omit<MistoPlanety, 'stred' | 'slunce'> & { c: [number, number]; s: [number, number] }
+/** Směr slunce, když stojí `nad` stupňů nad okrajem planety; `bok` = kam po okraji (jinak podle místa). */
+export const smerSlunce = (m: Misto, nad: number, bok?: number) => { const o = ZADANI[m]; return uObzoru(smer(o.c[0], o.c[1]), o.uhel, nad, bok ?? o.s[1]) }
 export const sestav = (o: Zadani): MistoPlanety => { const stred = smer(o.c[0], o.c[1]); return { ...o, stred, slunce: uObzoru(stred, o.uhel, o.s[0], o.s[1]) } }
 export const ZADANI: Record<Misto, Zadani> = {
   zeme: { druh: 0, c: [68, -44], uhel: 54, s: [24, -40], sirka: 47, delka: 9, azSlunce: 78, sila: 8.4, barva: 0xfff4e6, albedo: [0.30, 0.34, 0.42], vyrez: [-25, 70, 80, 45] },

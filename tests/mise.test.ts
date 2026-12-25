@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { TRIDY, VYSKA_HLADINY, dosahLetu, novaMise, odhad, odkrytiSekce, provedKolo, zkontrolujZadani, type Rozkaz, type StavBitvy, type ZadaniMise } from '../src/jadro'
+import { TRIDY, VYSKA_HLADINY, novaMise, odhad, provedKolo, zkontrolujZadani, type Rozkaz, type StavBitvy, type ZadaniMise } from '../src/jadro'
 import { cil, hraj, mise, naZivu, roz, sv, zadani } from './mise-pomoc'
 
 const sv_ = (s: StavBitvy, id: string) => s.svazy.find((v) => v.id === id)!
@@ -213,4 +213,3 @@ test('mise je deterministická a nemění vstup', () => {
   expect(JSON.stringify(hraj(s, 8, jed))).toBe(JSON.stringify(hraj(s, 8, jed)))
   expect(JSON.stringify(s)).toBe(pred)
 })
-void dosahLetu; void odkrytiSekce
