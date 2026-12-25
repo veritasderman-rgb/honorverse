@@ -2,6 +2,7 @@
 const T = (cs: string, en: string): { cs: string; en: string } => ({ cs, en })
 export const TEXTY: Record<string, { cs: string; en: string }> = {
   'tb.kolo': T('KOLO {n} / {c}', 'ROUND {n} / {c}'), 'tb.provest': T('PROVÉST KOLO', 'EXECUTE'), 'tb.bezi': T('PROBÍHÁ…', 'IN PROGRESS…'), 'tb.navrh': T('NÁVRH KAPITÁNŮ', 'CAPTAINS’ PLAN'),
+  'tb.vrat': T('VRÁTIT KOLO', 'TAKE BACK ROUND'), 'tb.vratTip': T('Jednou za bitvu: minulé kolo byl jen výpočet taktičky a jede se znovu.', 'Once per battle: the last round was only the tactical officer\'s projection and runs again.'), 'tb.vraceno': T('Zpátky před minulé kolo. Víš, co přijde; podruhé už to nepůjde.', 'Back before the last round. You know what is coming; there is no second time.'),
   'tb.navrhTip': T('Kapitáni navrhnou rozkazy. Záměry nepřítele do nich nezapočítají, to je na tobě.', 'Your captains propose orders. They ignore the enemy’s intentions; that part is up to you.'),
   'tb.orbita': T('Oběžná dráha', 'Orbit'), 'tb.orbitaTip': T('Za každé kolo, kdy držíš zlatá pole sám, máš bod. Tři body vyhrávají.', 'Every round you hold the gold hexes alone earns a point. Three points win.'),
   'tb.ztraty': T('Ztráty trupu', 'Hull lost'), 'tb.ztratyTip': T('Po posledním kole ustoupí, kdo je na tom hůř. Při podobných ztrátách útočník, ledaže má víc než dvojnásobek sil.', 'After the last round the side in worse shape withdraws. If losses are close, the attacker does, unless they have more than twice the strength left.'),
