@@ -259,7 +259,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     const p = sd.uPlanBarva.value.copy(obloha.odraz.barva).multiplyScalar(4.1), jas = p.r * 0.3 + p.g * 0.55 + p.b * 0.15
     // za zatmění drží trupy čitelné prstenec světla kolem planety
     const dno = 0.075 + 0.05 * tma + (zaberBezi && (zabery.druh === 'vyhra' || zabery.druh === 'prohra') ? 0.16 : 0)
-    if (jas < dno) p.lerp(barvaA.setHex(t.atmosfera).lerp(barvaB, 0.3).multiplyScalar(0.2 + 0.14 * tma + (dno > 0.2 ? 0.45 : 0)), 1 - jas / dno)
+    if (jas < dno) p.lerp(barvaA.setHex(t.atmosfera).lerp(barvaB, 0.3).multiplyScalar(0.2 + 0.14 * tma + (dno > 0.2 ? 0.8 : 0)), 1 - jas / dno)
     else if (jas > 0.3) p.multiplyScalar(0.3 / jas)
     slunce.position.copy(sd.uSlunce.value).multiplyScalar(1000)
   }

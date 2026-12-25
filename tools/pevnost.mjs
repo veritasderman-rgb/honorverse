@@ -57,7 +57,7 @@ function jerab(S, v, d, o = {}) {
 }
 
 function zaklad(S) {
-  S.krokP = 3; S.ridka = true; S.platB = 0.042; S.oknaK = 0.6
+  S.krokP = 3; S.ridka = true; S.platB = 0.042; S.oknaK = 0.55
   const J = !S.u, P = (x, y, z, w, h, d, o = {}) => S.v(mat4([x, 0, z]), () => deska(S, osmi(w / 2, d / 2, Math.min(w, d) * (o.k ?? 0.16)), y, y + h, { zuz: o.zuz ?? 0.94, st: i => ({ okna: o.okna ?? 0.8, radku: 4, m: o.m?.includes(i) ? 1 : 0, l: o.l }), vrch: { krupky: 0.2, l: o.lv }, dno: o.dno ? { l: L.trup2 } : null }))
   // horní tvrz: stupňovité bloky, nahoře dvě nestejné věže
   P(0, 0.062, 0, 0.270, 0.034, 0.270, { zuz: 1.0, k: 0.28, l: L.beton, dno: 1, okna: 0.5 }); P(0, 0.096, 0, 0.250, 0.030, 0.250, { k: 0.28, okna: 0.9 }); P(0, 0.126, 0, 0.176, 0.030, 0.186, { k: 0.24, okna: 0.95 })

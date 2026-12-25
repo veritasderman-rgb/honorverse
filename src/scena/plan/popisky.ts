@@ -23,7 +23,7 @@ export class Popisky {
       this.st.nastav(z.map((s) => this.stitek(s, !!akteri)))
     }
     this.st.sleduj((id, v) => { const s = this.fl.podle.get(id); if (s) v.copy(s.poloha) })
-    this.st.snimek(kam, w, h, { x0: 8, y0: 52, x1: w - 8, y1: h - dole }, dt)
+    this.st.snimek(kam, w, h, { x0: 8, y0: 52, x1: w - 8, y1: h - dole }, dt, !akteri)
   }
   skryj() { if (this.zapnuto) { this.zapnuto = false; this.st.ukaz(false) } }
   znicit() { this.st.znicit() }

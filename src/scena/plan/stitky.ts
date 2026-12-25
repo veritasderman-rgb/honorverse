@@ -89,7 +89,7 @@ export class Stitky {
   }
   /** Přepíše jen polohy, texty zůstanou. */
   sleduj(f: (svaz: string, bod: T.Vector3) => void) { for (const z of this.poradi) if (z.s.svaz) f(z.s.svaz, z.s.bod) }
-  snimek(kamera: T.PerspectiveCamera, w: number, h: number, v: Vyrez, dt: number) {
+  snimek(kamera: T.PerspectiveCamera, w: number, h: number, v: Vyrez, dt: number, kraj = true) {
     const mer = h / (2 * Math.tan((kamera.fov * Math.PI) / 360)), hotove: Zivy[] = [], q = 1 - Math.exp(-dt * 18)
     const d = ['', '']
     for (const z of this.poradi) {
@@ -103,7 +103,7 @@ export class Stitky {
         z.ax = x; z.ay = y
         mimo = x < v.x0 - 12 ? 'l' : x > v.x1 + 12 ? 'p' : y < v.y0 - 24 ? 'n' : y > v.y1 + 30 ? 'd' : ''
         if (mimo) { z.ax = T.MathUtils.clamp(x, v.x0, v.x1); z.ay = T.MathUtils.clamp(y, v.y0, v.y1) }
-        videt = true
+        videt = kraj || !mimo
       } else if (videt) {
         B.applyMatrix4(kamera.projectionMatrix)
         z.ax = (B.x * 0.5 + 0.5) * w; z.ay = (0.5 - B.y * 0.5) * h
