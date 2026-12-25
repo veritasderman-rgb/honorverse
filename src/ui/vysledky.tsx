@@ -26,7 +26,7 @@ const DUVODY = {
   rozprasen: { hrac: 'Jejich flotila se rozprchla.', souper: 'Naše flotila se rozprchla.', nikdo: 'Obě flotily se rozprchly.' },
   cas: { hrac: 'Čas vypršel a na body vedeme.', souper: 'Čas vypršel a na body vedou oni.', nikdo: 'Čas vypršel, body jsou vyrovnané.' },
   cile: { hrac: 'Úkol je splněný.', souper: 'Úkol se nepodařil.', nikdo: 'Úkol zůstal nedokončený.' },
-  vzdal: { hrac: 'Soupeř to vzdal.', souper: 'Bitvu jsi vzdal.', nikdo: 'Bitva skončila bez vítěze.' },
+  vzdal: { hrac: 'Soupeř to vzdal.', souper: 'Bitva skončila vzdáním.', nikdo: 'Bitva skončila bez vítěze.' },
 }
 
 function Graf({ sily }: { sily: { hrac: number; souper: number }[] }) {

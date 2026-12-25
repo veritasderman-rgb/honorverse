@@ -16,7 +16,7 @@ import { nacti as nactiZaznamy, serie } from './zaznamy.uloziste'
 const OBTIZNOSTI: [Obtiznost, string, string][] = [
   ['lehka', 'Lehká', 'Soupeř chybuje a své plány neskrývá.'],
   ['stredni', 'Střední', 'Soupeř velí rozumně. Část plánů neuvidíš.'],
-  ['tezka', 'Těžká', 'Soupeř velí tvrdě a většinu plánů skrývá.'],
+  ['tezka', 'Těžká', 'Soupeř velí tvrdě a třetinu plánů skrývá.'],
 ]
 const RADA: Trida[] = ['bitevni', 'krizniky', 'fregaty', 'torpedovci', 'stihaci']
 
@@ -145,7 +145,7 @@ export function Menu({ hra }: { hra: Hra }) {
         <Okno nazev="Jak se hraje" zavrit={() => setOkno(null)}>
           <p>Velíš celým svazům. Obě strany plánují naráz a pak se přehraje dvacet sekund boje.</p>
           <ol class="kroky">{KROKY.map(k => <li>{k.text}</li>)}</ol>
-          <p>Vyhraješ, když padne nepřátelská vlajková loď nebo jim zbude méně než čtvrtina flotily a zbytek se rozprchne. Totéž platí pro tebe.</p>
+          <p>Vyhraješ, když padne nepřátelská vlajková loď nebo jim zbude méně než čtvrtina flotily a zbytek se rozprchne. Totéž platí pro tebe. V tažení rozhodují úkoly mise a prohraješ, když tvoje vlajková loď padne dřív, než je splníš.</p>
           <button class="zlate" onClick={() => { hra.akce.napoveda(0); void hra.akce.zacit() }}>Zahrát s průvodcem</button>
           <p class="zdroje"><small>Mapy planet: Solar System Scope (INOVE), CC BY 4.0, podle dat NASA. Mraky, reliéf Marsu a hvězdy: NASA. Povrchy: ambientCG a Poly Haven, CC0. Písma Fira Sans a Anton, OFL.</small></p>
         </Okno>
