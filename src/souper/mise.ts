@@ -1,5 +1,5 @@
 /** Vzory pro mise: doprovod, lov, obrana, ústup a dobývání pevnosti. Upravují základní plán, plánovač je pak ladí. */
-import { BOJISTE, PEVNOST, POLE, TRIDY, VYSKA_HLADINY } from '../jadro/data'
+import { BOJISTE, KRAJ_USTUPU, PEVNOST, POLE, TRIDY, VYSKA_HLADINY } from '../jadro/data'
 import { letZaKolo, odkrytiSekce } from '../jadro/geometrie'
 import type { Nahoda } from '../jadro/nahoda'
 import type { Formace, Hladina, Rozkaz, Sekce, Svaz, Vec3 } from '../jadro/typy'
@@ -15,7 +15,7 @@ export function doKruhu(p: Prehled, s: Svaz, kam: Dovest['kam'], z: Partial<Rozk
 }
 /** K vlastnímu kraji a pryč. */
 export const domu = (p: Prehled, s: Svaz, z: Partial<Rozkaz> = {}): Rozkaz =>
-  slozit(p, s, rozkaz(s, { kam: { x: s.poloha[0] * 0.9, z: p.strana === 'hrac' ? BOJISTE : -BOJISTE, hladina: s.hladina }, formace: 'kuzel', postoj: 'ustup', ...z }))
+  slozit(p, s, rozkaz(s, { kam: { x: s.poloha[0] * 0.9, z: p.strana === 'hrac' ? BOJISTE : -KRAJ_USTUPU - 30, hladina: s.hladina }, formace: 'kuzel', postoj: 'ustup', ...z }))
 
 /** Kde bude transport za `t` kol, když poletí rovnou do kruhu. */
 function naCeste(s: Svaz, kam: Dovest['kam'], t: number): Vec3 {
@@ -95,7 +95,7 @@ export function podleMise(p: Prehled, plan: Map<string, Rozkaz>) {
   }
   if (m.zamer === 'ustup') {
     // rychlí kryjí pomalé; jakmile jsou pomalí blízko kraje, jdou všichni
-    const dal = (s: Svaz) => (s.poloha[2] + BOJISTE - 30) / letZaKolo(s.trida, 'kuzel', null, s.vylepseni)
+    const dal = (s: Svaz) => (s.poloha[2] + KRAJ_USTUPU) / letZaKolo(s.trida, 'kuzel', null, s.vylepseni)
     const nejpomalejsi = Math.max(...p.moji.map(dal))
     for (const s of p.moji) {
       const zaloha = (s.trida === 'stihaci' || s.trida === 'fregaty') && dal(s) < nejpomalejsi - 0.5 && s.moralka > 45

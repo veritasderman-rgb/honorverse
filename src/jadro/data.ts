@@ -106,8 +106,8 @@ export const PRULET = { unasi: 270, nejmin: 130, kol: 4, presnost: 0.7 }
 
 /** ---- Tempo a pravidla boje ---- */
 export const TEMPO = 0.13                   // společný násobek veškerého poškození
-/** Šarvátka má málo svazů: pomalejší palba, ať se stihne manévrovat. Jen volná bitva, mise mají tempo základní. */
-export const TEMPO_VELIKOST: Record<Velikost, number> = { sarvatka: 0.8, bitva: 1, velkobitva: 1, armagedon: 1 }
+/** Násobek palby podle velikosti, jen pro volnou bitvu. Od delšího přiblížení mají všechny stejně. */
+export const TEMPO_VELIKOST: Record<Velikost, number> = { sarvatka: 1, bitva: 1, velkobitva: 1, armagedon: 1 }
 /** Naložené transporty: kolikrát dál letí s Plným tahem; formace je nezrychlí. */
 export const TRANSPORTY_TAH = 1.4
 export const UTOK = { palba: 1.3, dostava: 1.2 }  // postoj Útok

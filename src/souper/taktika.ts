@@ -6,7 +6,7 @@ import { vBoji, vychoziRozkaz } from '../jadro/kolo'
 import { nahoda, smichej, type Nahoda } from '../jadro/nahoda'
 import type { Formace, Hladina, Rozkaz, StavBitvy, Strana, Svaz, Zasah } from '../jadro/typy'
 import { doprovody, klicove, kruhSvazu } from './cile'
-import { kladeMiny, priblizeni, priblizuje } from './priblizeni'
+import { kladeMiny, mimoMiny, priblizeni, priblizuje } from './priblizeni'
 import { doKruhu, domu, kotva, moznostMise, podleMise, uKotvy } from './mise'
 import { dosah, nejdal, ucinnost } from './zbrane'
 import { cena, druha, vzdal, zivych } from './sila'
@@ -118,7 +118,7 @@ export function doktrina(p: Prehled, styl: Styl = STYLY[p.povaha]): Rozkaz[] {
   const hotovo = () => {
     podleMise(p, plan)
     if (priblizuje(p)) { const n = priblizeni(p, plan, nahoda(smichej(stav.seed, stav.kolo * 7 + (p.strana === 'hrac' ? 3 : 4)))); for (const [k, v] of n) plan.set(k, v) }
-    return moji.map((s) => plan.get(s.id)!)
+    return moji.map((s) => mimoMiny(p, s, plan.get(s.id)!))
   }
   if (!cizi.length) {
     for (const s of moji) plan.set(s.id, s.vlajkova || bezStanice || s.trida === 'transporty' ? vychoziRozkaz(stav, s.id) : keStanici(p, s))
@@ -197,9 +197,9 @@ function predDostrel(p: Prehled, s: Svaz, kam: NonNullable<Rozkaz['kam']>, mez: 
 /** Jiné, taktikou podložené možnosti pro jeden svaz; plánovač z nich losuje a zkouší je. */
 export function moznost(p: Prehled, s: Svaz, ted: Rozkaz, r: Nahoda): Rozkaz {
   const zMise = moznostMise(p, s, ted, r)
-  if (zMise) return naUzde(p, zMise)
+  if (zMise) return mimoMiny(p, s, naUzde(p, zMise))
   if (s.trida === 'transporty') return ted
-  return naUzde(p, moznostBoje(p, s, ted, r))
+  return mimoMiny(p, s, naUzde(p, moznostBoje(p, s, ted, r)))
 }
 /** Kdo brání, nelítá daleko od toho, co brání. */
 function naUzde(p: Prehled, r: Rozkaz): Rozkaz {

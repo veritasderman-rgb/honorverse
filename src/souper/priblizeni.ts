@@ -44,16 +44,45 @@ export function rozestavSoupere(stav: StavBitvy): StavBitvy {
 }
 
 /** Je ještě klid před bojem? První dvě kola volné bitvy, dokud na sebe linie nedostřelí. */
-export const priblizuje = (p: Prehled) => !p.stav.mise && p.stav.kolo <= 2 && p.cizi.length > 0 && !p.moji.some((s) => s.trida !== 'stihaci' && p.cizi.some((c) => vzdal(s, c) < 520))
+export const priblizuje = (p: Prehled) => !p.stav.mise && p.stav.kolo <= 3 && p.cizi.length > 0 && !p.moji.some((s) => s.trida !== 'stihaci' && p.cizi.some((c) => vzdal(s, c) < 520))
 
 const teziste = (a: Svaz[]) => { let x = 0, z = 0, v = 0; for (const s of a) { const w = zivych(s) * cena(s); x += s.poloha[0] * w; z += s.poloha[2] * w; v += w } return { x: x / (v || 1), z: z / (v || 1) } }
+
+/** Přetíná let svazu pole v jeho hladině? Vrací nejbližší takové. Kdo v poli stojí, jen ať odletí. */
+function vCeste(p: Prehled, s: Svaz, x: number, z: number, h: Hladina) {
+  let nej: { m: NonNullable<StavBitvy['miny']>[number]; u: number } | null = null
+  for (const m of p.stav.miny ?? []) {
+    if (m.sila < 0.1 || Math.abs(m.poloha[1] - h * VYSKA_HLADINY) > 60 && Math.abs(m.poloha[1] - s.poloha[1]) > 60) continue
+    const r = m.polomer + 25, dx = x - s.poloha[0], dz = z - s.poloha[2], l2 = dx * dx + dz * dz || 1, ax = m.poloha[0] - s.poloha[0], az = m.poloha[2] - s.poloha[2]
+    if (Math.hypot(ax, az) < m.polomer && Math.hypot(m.poloha[0] - x, m.poloha[2] - z) > r) continue
+    const u = Math.max(0, Math.min(1, (ax * dx + az * dz) / l2))
+    if (Math.hypot(ax - dx * u, az - dz * u) < r && (!nej || u < nej.u)) nej = { m, u }
+  }
+  return nej
+}
+/** Vede let mimo známá minová pole: nejdřív kolem, a když to nejde, zastaví před nimi. */
+export function mimoMiny(p: Prehled, s: Svaz, r: Rozkaz): Rozkaz {
+  if (!p.stav.miny?.length) return r
+  const kam = r.kam ?? { x: s.poloha[0], z: s.poloha[2], hladina: s.hladina }, k = vCeste(p, s, kam.x, kam.z, kam.hladina)
+  if (!k) return r
+  const dx = kam.x - s.poloha[0], dz = kam.z - s.poloha[2], l = Math.hypot(dx, dz) || 1, rr = k.m.polomer + 45
+  const kousky: [number, number][] = []
+  for (const st of [1, -1]) for (const o of [1.05, 1.6]) kousky.push([k.m.poloha[0] - dz / l * rr * o * st + dx / l * 20, k.m.poloha[2] + dx / l * rr * o * st + dz / l * 20])
+  kousky.sort((a, b) => Math.hypot(a[0] - kam.x, a[1] - kam.z) - Math.hypot(b[0] - kam.x, b[1] - kam.z))
+  const pred = Math.max(0, k.u - (rr + 10) / l)
+  kousky.push([s.poloha[0] + dx * pred, s.poloha[2] + dz * pred])
+  for (const [x, z] of kousky) { const q = slozit(p, s, { ...r, kam: { x, z, hladina: kam.hladina } }); if (!vCeste(p, s, q.kam!.x, q.kam!.z, q.kam!.hladina)) return q }
+  return r
+}
 
 /** Pole do cesty: mezi nepřítele a vlastní linii, kam se dá doletět a další kolo zase uletět. */
 export function kladeMiny(p: Prehled, s: Svaz, r: Nahoda): Rozkaz | null {
   if (!majiMiny(s) || !p.cizi.length) return null
   const linie = p.moji.filter((x) => x !== s && x.trida !== 'stihaci'), my = teziste(linie.length ? linie : [s]), c = p.cizi.slice().sort((a, b) => zivych(b) * cena(b) / (300 + Math.hypot(b.poloha[0] - my.x, b.poloha[2] - my.z)) - zivych(a) * cena(a) / (300 + Math.hypot(a.poloha[0] - my.x, a.poloha[2] - my.z)))[Math.floor(r() * r() * Math.min(3, p.cizi.length))]
-  const [cx, cz, ch] = p.kde.get(c.id) ?? [c.poloha[0], c.poloha[2], c.hladina], k = 0.35 + r() * 0.35
+  const [cx, cz, ch] = p.kde.get(c.id) ?? [c.poloha[0], c.poloha[2], c.hladina], k = 0.45 + r() * 0.35
   const kam = { x: my.x + (cx - my.x) * k, z: my.z + (cz - my.z) * k, hladina: r() < 0.75 ? ch : s.hladina }
+  // vlastní svazy musí mít kudy: pole patří před linii, do cizí hladiny nebo na křídlo, ne pod sebe
+  if (p.moji.some((x) => x !== s && x.hladina === kam.hladina && Math.hypot(x.poloha[0] - kam.x, x.poloha[2] - kam.z) < 210)) return null
   if ((p.stav.miny ?? []).some((m) => Math.hypot(m.poloha[0] - kam.x, m.poloha[2] - kam.z) < m.polomer * 1.6 && Math.round(m.poloha[1] / VYSKA_HLADINY) === kam.hladina)) return null
   return slozit(p, s, rozkaz(s, { kam, formace: 'koule', postoj: 'drzet', miny: true }))
 }

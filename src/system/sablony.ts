@@ -108,6 +108,8 @@ const ZEME: Sablona = {
   ],
   miny: [{ strana: 'souper', poloha: [21.4, 1.6, -5], polomer: 1.2, sila: 1 }],
 }
+/** V tažení je východ jen jeden a flotila musí vystačit i na mise, proto slabší soupeř než v Průlomu. */
+const TLAK_TAZENI = 0.7
 export const RUCNI: Record<string, Sablona> = { saturn: SATURN, jupiter: JUPITER, mars: MARS, zeme: ZEME }
 
 /* ---- Generované systémy pro Průlom ---- */
@@ -200,7 +202,7 @@ export function vygeneruj(typ: TypSystemu, seed: number, obtiznost: Obtiznost, c
  * Tlak násobí sílu soupeře: výprava začíná mírněji a přituhuje. Stráž u bližšího Majáku povoluje méně, ta má zůstat zdí, kterou je lepší obejít.
  */
 export function najdiSablonu(id: string, seed: number, obtiznost: Obtiznost): Sablona {
-  if (Object.hasOwn(RUCNI, id)) return structuredClone(RUCNI[id])
+  if (Object.hasOwn(RUCNI, id)) { const m = structuredClone(RUCNI[id]); for (const u of m.souper) u.dil *= TLAK_TAZENI; return m }
   const [g, typ, cesty, tlak] = id.split(':')
   if (g !== 'gen' || !Object.hasOwn(TYPY, typ)) throw new Error(`Neznámý systém ${id}`)
   const m = vygeneruj(typ as TypSystemu, seed, obtiznost, cesty ? cesty.split(',') : undefined), k = Number(tlak) || 1

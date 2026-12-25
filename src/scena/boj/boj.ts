@@ -453,11 +453,11 @@ export class Boj {
   private meteory(p: T.Vector3, t0: number, n: number) {
     const o = this.ovzdusi; if (!o || this.kvalita === 0) return
     for (let k = 0; k < n; k++) {
-      nahSmer(d); a.copy(p).sub(o.stred).normalize().addScaledVector(d, 0.10 + 0.16 * nahoda()).normalize()   // místo vstupu pod bojištěm
+      nahSmer(d); a.copy(p).sub(o.stred).normalize().addScaledVector(d, 0.03 + 0.11 * nahoda()).normalize()   // místo vstupu pod bojištěm
       const kdy = t0 + 2.5 + nahoda() * 9, trva = 1.3 + nahoda() * 1.6, R = o.polomer * 1.012; nahSmer(e); e.addScaledVector(a, -e.dot(a)).normalize().addScaledVector(a, -0.10).normalize()
       b.copy(o.stred).addScaledVector(a, R); g.copy(b).addScaledVector(e, 95 * trva + 60)
       teleso(2400 + nahoda() * 1500, barvaT)
-      this.strely.pridej(b, g, kdy, trva, 1.5, barvaT, 0.5 + nahoda() * 0.5, 1, 70)
+      this.strely.pridej(b, g, kdy, trva, 1.7, barvaT, 0.35 + nahoda() * 0.35, 2, 110)
       for (let i = 0; i < 3; i++) { c.lerpVectors(b, g, 0.45 + i * 0.17); this.zablesky.pridej(c.x, c.y, c.z, kdy + trva * (0.45 + i * 0.17), 0.45, 1, 5 - i, ZARE, barvaT.r, barvaT.g, barvaT.b, 0.7) }
     }
   }

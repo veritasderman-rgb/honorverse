@@ -20,7 +20,7 @@ function mapa() {
       o.onCas?.(1)
     },
     nastavRychlost() {}, preskocit() { pauzy.push(false); pust?.() }, pozastav(a) { pauzy.push(a); if (!a) pust?.() },
-    kamera: { cely() {}, na() {} }, on(f) { posli = f; return () => {} }, snimek() {}, velikost() {}, nastavKvalitu() {}, mereni: () => ({ volani: 0, trojuhelniky: 0 }), znicit() {},
+    kamera: { cely() {}, ramec() {}, na() {} }, on(f) { posli = f; return () => {} }, snimek() {}, velikost() {}, nastavKvalitu() {}, mereni: () => ({ volani: 0, trojuhelniky: 0 }), znicit() {},
   }
   return { m, posli: (u: UdalostMapy) => posli(u), get posledni() { return posledni }, pauzy }
 }
@@ -53,6 +53,18 @@ describe('ovladač plavby', () => {
     const { o } = await hra(); const m = o.stav.system!.telesa.find(t => t.druh === 'majak')!
     o.akce.teleso(m.id); expect(o.stav.nabidka.map(n => n.rozkaz.typ)).toContain('majak')
     o.akce.rozkaz(o.stav.nabidka[0].rozkaz); expect(o.stav.system!.uskupeni[0].rozkaz).toEqual({ typ: 'majak', teleso: m.id }); expect(o.stav.teleso).toBeNull()
+  })
+  it('letí hodinu za hodinou a zastaví se, když se něco stane', async () => {
+    const h = await hra('gen:prazdny', 5), m = Object.keys(h.o.stav.prilety)[0]
+    h.o.akce.rozkaz({ typ: 'majak', teleso: m }); expect(h.o.stav.prilety[m]).toBeGreaterThan(3)
+    h.o.akce.dokud()
+    for (let t = 0; t < 300 && h.o.stav.dokud; t++) { await new Promise(r => setTimeout(r, 10)); if (h.o.stav.faze === 'pauza' && h.o.stav.kontakt) h.o.akce.pokracovat() }
+    expect(h.o.stav.dokud).toBe(false); expect(h.hodin).toBeGreaterThan(0); expect(['plan', 'stret']).toContain(h.o.stav.faze)
+  }, 20000)
+  it('cesta za tři hodiny pokračuje až k cíli', async () => {
+    const h = await hra(), m = Object.keys(h.o.stav.prilety)[0]; h.o.akce.rozkaz({ typ: 'majak', teleso: m })
+    const t = h.x.posledni!.trasy!.h1, cil = h.o.stav.system!.telesa.find(x => x.id === m)!.poloha
+    expect(t.length).toBeGreaterThan(10); expect(Math.hypot(...t.at(-1)!.map((x, i) => x - cil[i]))).toBeLessThan(1.5)
   })
   it('hodina za hodinou nikdy neuvázne a střet předá do boje', async () => {
     const h = await hra('saturn', 3); let stretu = 0

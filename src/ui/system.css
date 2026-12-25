@@ -49,7 +49,8 @@
 .vk .zasoba.malo .drazka i { background: var(--jejich); }
 .vk .us-rozkaz { grid-column: 1 / -1; font-size: 12.5px; color: var(--tlum); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vk .uskupeni.zadano .us-rozkaz { color: var(--zlato); }
-.vk button.sy-hodina { min-width: 176px; min-height: 64px; }
+.vk .sy-letet { display: grid; grid-template-rows: 1fr auto; gap: 5px; min-width: 226px; }
+.vk .sy-letet button:not(.zlate) { min-height: 34px; font-size: 13px; }
 .vk .sy-prehravac { display: grid; grid-template-columns: auto auto; gap: 6px 8px; align-content: center; min-width: 270px; }
 .vk .sy-prehravac .drazka { grid-column: 1 / -1; }
 
@@ -98,7 +99,8 @@
   .vk .sy-pruh .ikonove { padding: 0 6px; }
   .vk .sy-spodek { grid-template-columns: minmax(0, 1fr); }
   .vk button.uskupeni { min-width: 150px; padding: 4px 8px; }
-  .vk button.sy-hodina { min-height: 48px; }
+  .vk .sy-letet { grid-template: auto / 1fr 1fr; }
+  .vk .sy-letet button:not(.zlate) { order: -1; min-height: 48px; line-height: 1.15; padding: 0 8px; }
   .vk .rada-tl { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 0 -8px; padding: 0 8px; }
   .vk .rada-tl > * { flex: none; }
   .vk .sy-karta { top: auto; right: 0; left: 0; bottom: 0; width: auto; border-inline: 0; border-bottom: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); z-index: 3; }
@@ -118,7 +120,8 @@
   .vk .rada-tl button, .vk .skupina .udaj { min-height: 36px; }
   .vk button.uskupeni { padding: 3px 10px; }
   .vk .us-rozkaz { display: none; }
-  .vk button.sy-hodina { min-height: 44px; min-width: 150px; font-size: 16px; }
+  .vk .sy-letet .zlate { min-height: 38px; font-size: 16px; }
+  .vk .sy-letet button:not(.zlate) { min-height: 30px; }
   .vk .sy-karta { top: 48px; right: 8px; width: 300px; max-height: calc(100% - 56px); overflow-y: auto; font-size: 13.5px; gap: 5px; padding: 6px 12px 10px; z-index: 3; }
   .vk .sy-stret { padding-block: 10px; gap: 4px 20px; }
   .vk .sy-stret ul { font-size: 14px; }

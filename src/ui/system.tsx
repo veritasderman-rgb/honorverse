@@ -26,7 +26,7 @@ function Prehled({ o, zbyva }: { o: OvladacSystemu; zbyva: number }) {
   return (
     <span class="sy-prehled">
       {v.length > 0 && <button onClick={() => o.akce.ukaz(dalsi(s.teleso, v.map(x => x.t.id)))} data-popis="Ukázat Maják, kterým se letí ven.">
-        <small>{v.length > 1 ? `${sklonuj(v.length, 'východ', 'východy', 'východů')}, nejblíž` : 'Východ'}</small><b>{v[0].t.jmeno}</b></button>}
+        <small>{v.length > 1 ? `${sklonuj(v.length, 'východ', 'východy', 'východů')}, nejblíž` : 'Východ'}</small><b>{v[0].t.jmeno}{s.prilety[v[0].t.id] != null && `, ${zaHodin(s.prilety[v[0].t.id]!)}`}</b></button>}
       <button class={k.length ? 'jejich' : ''} disabled={!k.length} onClick={() => o.akce.ukaz(dalsi(s.kontakt, k.map(x => x.id)))} data-popis="Ukázat, koho vidíme.">
         <small>Soupeř</small><b>{k.length ? `vidíme ${sklonuj(k.length, 'uskupení', 'uskupení', 'uskupení')}` : 'zatím nevidíme'}</b></button>
       <span class={'sy-lhuta' + (zbyva < 4 ? ' jejich' : '')} data-popis="Pak se za námi otevře průchod a přiletí to, čemu se silou neubráníme.">
@@ -234,9 +234,14 @@ export function System({ o }: { o: OvladacSystemu }) {
               <div class="sy-prehravac">
                 <span class="drazka"><i style={{ width: `${s.cas * 100}%` }} /></span>
                 <span class="skupina" role="group" aria-label="Rychlost přehrávání">{[1, 2, 4].map(r => <button aria-pressed={s.rychlost === r} onClick={() => o.akce.rychlost(r)}>{r}×</button>)}</span>
-                {s.faze === 'pauza' ? <button class="zlate" onClick={() => o.akce.pokracovat()}>Pokračovat</button> : <button onClick={() => o.akce.preskocit()}><Preskocit />Přeskočit</button>}
+                {s.faze === 'pauza' ? <button class="zlate" onClick={() => o.akce.pokracovat()}>Pokračovat</button> : <button onClick={() => o.akce.preskocit()}><Preskocit />{s.dokud ? 'Zastavit' : 'Přeskočit'}</button>}
               </div>
-            ) : <button class="zlate velke sy-hodina" onClick={() => o.akce.hodina()} data-popis="Obě strany letí naráz. Zastaví se, když se něco objeví.">Letět hodinu</button>}
+            ) : (
+              <div class="sy-letet">
+                <button class="zlate velke" onClick={() => o.akce.hodina()} data-popis="Obě strany letí naráz. Zastaví se, když se něco objeví.">Letět hodinu</button>
+                <button onClick={() => o.akce.dokud()} data-popis="Hodina za hodinou. Zastaví nový kontakt, střet, změna kurzu soupeře, dolet a docházející palivo.">Letět, dokud se něco nestane</button>
+              </div>
+            )}
           </div>
         </footer>
       )}

@@ -558,7 +558,7 @@
 .vk .dosahy { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
 .vk .dosahy > div { border-left: 3px solid var(--nasi); padding-left: 10px; }
 .vk .dosahy > .oni { border-left-color: var(--jejich); }
-.vk .dosahy li { color: var(--tlum); }
-.vk .dosahy li b { color: var(--text); margin-right: 6px; }
-.vk .dosahy li b::after { content: ':'; }
+.vk .dosahy li { display: flex; align-items: center; gap: 8px; color: var(--tlum); }
+.vk .dosahy li b { color: var(--text); }
+.vk .dosahy .iko { width: 14px; height: 14px; }
 @media (max-width: 599px) { .vk .dosahy { grid-template-columns: 1fr; } }

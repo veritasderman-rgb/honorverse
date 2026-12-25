@@ -150,7 +150,7 @@ function mesic(r: T.WebGLRenderer, id: string, polomer: number, kv: Kvalita): Te
   let zije = true, ostre = false; const textury: T.Texture[] = []
   const u = {
     uSl: { value: new T.Vector3(1, 0, 0) }, uMapa: { value: null as T.Texture | null }, uVys: { value: null as T.Texture | null }, uRel: { value: o.rel }, uOpar: { value: o.opar ?? 0 }, uPecene: { value: 0 }, uCas: { value: 0 },
-    uMlha: { value: new T.Color(o.opar ? 0xc99050 : 0) }, uHorko: { value: Array.from({ length: 5 }, () => new T.Vector4()) },
+    uMlha: { value: new T.Color(o.opar ? 0xc99050 : 0) }, uHorko: { value: Array.from({ length: 5 }, () => new T.Vector4(0, 0, 0, 0)) },
   }
   const mat = new T.ShaderMaterial({ uniforms: u, vertexShader: VS_SVET, fragmentShader: FS_SKALA })
   const koule = new T.Mesh<T.BufferGeometry>(HLADKY(kv), mat); telo.add(koule)
@@ -386,7 +386,7 @@ function vymysleny(r: T.WebGLRenderer, druh: Svet, id: string, polomer: number, 
     uSl: { value: new T.Vector3(1, 0, 0) }, uMapa: { value: mapa.texture }, uMraky: { value: mraky?.texture ?? null }, uCas: { value: 0 },
     uRel: { value: druh === 'mrtvy' ? 2.6 : druh === 'oceansky' ? 0.5 : druh === 'deimos' ? 0.8 : 1.8 }, uOvz: { value: new T.Color(druh === 'plynny' ? pal[2] : ob) },
     // pro společný shader měsíců (mrtvé světy)
-    uVys: { value: null }, uOpar: { value: 0 }, uPecene: { value: 1 }, uMlha: { value: new T.Color(0) }, uHorko: { value: Array.from({ length: 5 }, () => new T.Vector4()) },
+    uVys: { value: null }, uOpar: { value: 0 }, uPecene: { value: 1 }, uMlha: { value: new T.Color(0) }, uHorko: { value: Array.from({ length: 5 }, () => new T.Vector4(0, 0, 0, 0)) },
   }
   const skala = druh === 'mrtvy' || druh === 'deimos'
   const mat = skala ? new T.ShaderMaterial({ uniforms: u, vertexShader: VS_SVET, fragmentShader: FS_SKALA }) : new T.ShaderMaterial({ defines: { TYP: TYP[druh] }, uniforms: u, vertexShader: VS_SVET, fragmentShader: FS_SVET })

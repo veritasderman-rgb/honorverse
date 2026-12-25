@@ -58,7 +58,7 @@ export function okamziky(z0: ZaznamKola): Okamzik[] {
     for (const u of tady) pocty.set(u.smer, (pocty.get(u.smer) ?? 0) + 1)
     const smer = [...pocty].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'celo', nase = s.strana === 'hrac'
     const vaha = tady.length * trup(s) / (celkem[s.strana] || 1) + (vlajka ? 1 : 0) + (zlom ? 0.06 : 0)
-    if (!vlajka && !zlom && (tady.length < 2 || vaha < 0.02)) continue
+    if (!vlajka && !zlom && tady.length < 2) continue
     const text = vlajka ? `Svaz ${s.jmeno}: padla vlajková loď.` : zlom ? `Svaz ${s.jmeno} se zlomil a utíká.` : `Svaz ${s.jmeno} přišel o ${lodi(tady.length)}.`
     ven.push({ od: t0, do: t1, druh: nase ? 'jejich' : 'nasi', text, proc: proc(z, s, t0, t1, smer), vaha, svaz: s.id })
   }
@@ -70,6 +70,8 @@ export function okamziky(z0: ZaznamKola): Okamzik[] {
     }
   }
   ven.sort((a, b) => b.vaha - a.vaha)
+  // drobnosti jen tehdy, když se nic většího nestalo
+  const velke = ven.filter(x => x.vaha >= 0.02); if (velke.length) ven.splice(0, ven.length, ...velke); else ven.splice(1)
   const vyber: Okamzik[] = []
   const volny = (x: Okamzik) => !vyber.some(y => y.svaz === x.svaz && x.svaz !== '')
   for (const x of ven) if (vyber.length < 3 && volny(x)) vyber.push(x)
@@ -91,7 +93,7 @@ export function vyhled(z: ZaznamKola) {
 }
 function Vyhled({ z }: { z: ZaznamKola }) {
   const v = vyhled(z)
-  const radky = (l: { cil: string; kdo: string[] }[]) => l.slice(0, 3).map(x => <li><b>{x.cil}</b> {x.kdo.slice(0, 3).join(', ')}{x.kdo.length > 3 ? ` a ${x.kdo.length - 3} další` : ''}</li>)
+  const radky = (l: { cil: string; kdo: string[] }[]) => l.slice(0, 3).map(x => <li><span>{x.kdo.slice(0, 2).join(', ')}{x.kdo.length > 2 ? ` +${x.kdo.length - 2}` : ''}</span><Sipka /><b>{x.cil}</b></li>)
   return (
     <div class="vyhled">
       {v.urceni.length > 0 && <>

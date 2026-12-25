@@ -2,7 +2,7 @@
  * Cíle mise očima plánovače: jak daleko je hráč k výhře. Obě strany počítají totéž, soupeř s opačným znaménkem,
  * takže sám od sebe brání to, co hráč chce získat, a jde po tom, co hráč musí uchránit.
  */
-import { BOJISTE, CENA_HLADINY, ROZPRASENI_MISE, TRIDY, VYSKA_HLADINY } from '../jadro/data'
+import { CENA_HLADINY, KRAJ_USTUPU, ROZPRASENI_MISE, TRIDY, VYSKA_HLADINY } from '../jadro/data'
 import { letZaKolo, odkrytiSekce } from '../jadro/geometrie'
 import type { DruhCile, StavBitvy, StavCile, StavMise, Svaz } from '../jadro/typy'
 import { cena, zivych } from './sila'
@@ -173,7 +173,7 @@ export function hodnotaCilu(po: StavBitvy, meritko: number, w = VAHA_CILE): numb
 }
 
 /** Soupeř na ústupu: kolik si cení svazu, který je blíž svému kraji (0..1). */
-export const unik = (s: Svaz) => (s.odletel ? 1 : mez(1 - (s.poloha[2] + BOJISTE - 30) / (BOJISTE * 1.6)))
+export const unik = (s: Svaz) => (s.odletel ? 1 : mez(1 - (s.poloha[2] + KRAJ_USTUPU) / 1150))
 /** Průchod, který se teprve otevře: úkol o něm mluví od začátku, tak se s ním dá počítat. */
 function ohlaseny(m: StavMise, id: string): Dovest | null {
   for (const z of m.zvraty) if ('kolo' in z.kdy && !m.hotove.includes(z.id)) for (const a of z.akce) if (a.typ === 'cil' && a.cil.cil.druh === 'dovest' && a.cil.cil.svazy.includes(id)) return a.cil.cil
