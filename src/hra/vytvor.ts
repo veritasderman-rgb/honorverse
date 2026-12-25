@@ -8,7 +8,7 @@ import type { Zvuk } from '../zvuk/smlouva'
 import type { Hra, HraAkce, HraStav } from './hra'
 
 const KLIC = 'velkoadmiral-1'
-interface Ulozeno { velikost?: HraStav['nastaveni']['velikost']; obtiznost?: HraStav['nastaveni']['obtiznost']; zvuk?: HraStav['zvuk']; film?: boolean; pruvodce?: boolean }
+interface Ulozeno { misto?: HraStav['nastaveni']['misto']; velikost?: HraStav['nastaveni']['velikost']; obtiznost?: HraStav['nastaveni']['obtiznost']; zvuk?: HraStav['zvuk']; film?: boolean; pruvodce?: boolean }
 const nacti = (): Ulozeno => { try { return JSON.parse(localStorage.getItem(KLIC) ?? '{}') as Ulozeno } catch { return {} } }
 const uloz = (u: Ulozeno) => { try { localStorage.setItem(KLIC, JSON.stringify({ ...nacti(), ...u })) } catch { /* soukromé okno */ } }
 
@@ -16,7 +16,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
   const u = nacti()
   let s: HraStav = {
     faze: 'menu', nahrano: 0,
-    nastaveni: { velikost: u.velikost ?? 'sarvatka', obtiznost: u.obtiznost ?? 'stredni', seed: nahodnySeed() },
+    nastaveni: { velikost: u.velikost ?? 'sarvatka', obtiznost: u.obtiznost ?? 'stredni', misto: u.misto ?? 'zeme', seed: nahodnySeed() },
     bitva: null, vybrany: null, najety: null, rozkazy: {}, zamery: [], odhady: {}, veleniZbyva: 0, rezim: 'pohyb',
     zaznam: null, historie: [], cas: 0, rychlost: 1, film: u.film ?? true, hlasky: [], napoveda: null,
     zvuk: u.zvuk ?? { hudba: 0.6, efekty: 0.8, ticho: false },
@@ -102,7 +102,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
   }
 
   const akce: HraAkce = {
-    nastavit: (n) => { zmen({ nastaveni: { ...s.nastaveni, ...n } }); uloz({ velikost: s.nastaveni.velikost, obtiznost: s.nastaveni.obtiznost }) },
+    nastavit: (n) => { zmen({ nastaveni: { ...s.nastaveni, ...n } }); uloz({ velikost: s.nastaveni.velikost, obtiznost: s.nastaveni.obtiznost, misto: s.nastaveni.misto }); if (n.misto && s.faze === 'menu') scena.menu(true, n.misto) },
     async zacit() {
       const muj = ++beh
       const poprve = !nacti().pruvodce
@@ -166,7 +166,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     doMenu() {
       beh++; scena.preskocit(); scena.plan(null)
       zmen({ faze: 'menu', bitva: null, vybrany: null, rozkazy: {}, zaznam: null, historie: [], hlasky: [], napoveda: null, nastaveni: { ...s.nastaveni, seed: nahodnySeed() } })
-      scena.menu(true); zvuk.faze('menu', null)
+      scena.menu(true, s.nastaveni.misto); zvuk.faze('menu', null)
     },
     napoveda: (napoveda) => zmen({ napoveda }),
     zvuk: (z) => { zmen({ zvuk: { ...s.zvuk, ...z } }); zvuk.hlasitost(s.zvuk); uloz({ zvuk: s.zvuk }) },

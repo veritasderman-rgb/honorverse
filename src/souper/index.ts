@@ -2,10 +2,11 @@
 import { TRIDY, ZASAHY } from '../jadro/data'
 import { orizniKam } from '../jadro/geometrie'
 import { nahoda, smichej, type Nahoda } from '../jadro/nahoda'
-import { spocti, vBoji } from '../jadro/kolo'
+import { novaBitva } from '../jadro/nova'
+import { spocti, vBoji, vychoziRozkaz } from '../jadro/kolo'
 import type { Obtiznost, Rozkaz, StavBitvy, Strana, Svaz, Zamer } from '../jadro/typy'
-import { hodnota, VAHY } from './sila'
-import { chut, najezd, doktrina, domnenky, moznost, prehled, ZASAHY_ZKUS, type Povaha, type Styl } from './taktika'
+import { hodnota, VAHY, vzdal } from './sila'
+import { doktrina, domnenky, moznost, prehled, ZASAHY_ZKUS, type Povaha, type Styl } from './taktika'
 
 const POVAHY: Povaha[] = ['utocny', 'opatrny', 'obchvatny']
 export const povaha = (seed: number, strana: Strana): Povaha => POVAHY[smichej(seed, strana === 'hrac' ? 311 : 733) % 3]
@@ -22,7 +23,7 @@ const VSECHNY_STYLY: Styl[] = [
   { tempo: 'utok', kridel: 3, odstup: 0.62 }, { tempo: 'sevrene', kridel: 0, odstup: 0.7 },
 ]
 
-export interface Volby { usili?: Partial<Usili>; obtiznost?: Obtiznost; povaha?: Povaha; pevne?: Rozkaz[]; /** pro měření: upraví nebo zakáže nápad */ filtr?: (r: Rozkaz, s: Svaz) => Rozkaz; vahy?: Partial<typeof VAHY>; zk?: string }
+export interface Volby { usili?: Partial<Usili>; obtiznost?: Obtiznost; povaha?: Povaha; pevne?: Rozkaz[]; /** pro měření: upraví nebo zakáže nápad */ filtr?: (r: Rozkaz, s: Svaz) => Rozkaz; vahy?: Partial<typeof VAHY> }
 /** Společné jádro soupeře i štábu: vybere styl, pak zlepšuje plán po jednom svazu na nečisto. */
 export function promysli(stav: StavBitvy, strana: Strana, o: Volby = {}): Rozkaz[] {
   const u = { ...USILI[o.obtiznost ?? stav.obtiznost], ...o.usili }, f = (x: Rozkaz) => (o.filtr ? o.filtr(x, stav.svazy.find((s) => s.id === x.svaz)!) : x)
@@ -39,12 +40,13 @@ export function promysli(stav: StavBitvy, strana: Strana, o: Volby = {}): Rozkaz
   if (!volne.length || !u.pokusu) return plan
 
   const posledni = stav.kolo >= stav.maxKol, vahy = { ...VAHY, ...o.vahy }
-  const zk = 'MP' + (o.zk ?? '')
+  // jak se nejspíš zachová protivník: kdo dosud stál, bude stát, jinak půjde po svém nejlepším cíli
   const proti = strana === 'hrac' ? 'souper' : 'hrac'
-  const ciziM = zk.includes('R') ? promysli(stav, proti, { usili: { pokusu: 14, zasahy: false, chyby: 0, styly: true }, zk: '' }) : zk.includes('M') ? doktrina(prehled(stav, proti, 'utocny', domnenky(stav, proti)), VSECHNY_STYLY[zk.includes('N') ? 1 : 0]) : ciziA
-  if (zk.includes('P')) { const p2 = prehled(stav, strana, moje, ciziM); p.kde = p2.kde; plan = uprav(doktrina(p)) }
+  const model = stojiNaMiste(stav, proti) ? p.cizi.map((s) => vychoziRozkaz(stav, s.id)) : doktrina(prehled(stav, proti, 'utocny', domnenky(stav, proti)), VSECHNY_STYLY[0])
+  p.kde = prehled(stav, strana, moje, model).kde
+  plan = uprav(doktrina(p))
   let zbyva = u.pokusu
-  const ohodnot = (x: Rozkaz[]) => { zbyva--; return hodnota(spocti(stav, [...x, ...ciziM], { zaznam: false, odhad: true }).po, strana, posledni, vahy) }
+  const ohodnot = (x: Rozkaz[]) => { zbyva--; return hodnota(spocti(stav, [...x, ...model], { zaznam: false, odhad: true }).po, strana, posledni, vahy) }
   const cenaPlanu = (x: Rozkaz[]) => x.reduce((a, y) => a + (y.zasah ? ZASAHY[y.zasah].cena : 0), 0)
   let nej = ohodnot(plan)
   // povaha má malý náskok, aby se velitelé lišili, ale zjevně lepší styl zvítězí
@@ -54,14 +56,6 @@ export function promysli(stav: StavBitvy, strana: Strana, o: Volby = {}): Rozkaz
   }
   for (let k = 0; zbyva > 0 && k < 400; k++) {
     const i = volne[k % volne.length], zkus = plan.slice()
-    if (zk.includes('S') && r() < 0.2 && volne.length > 2) {
-      const c = p.cizi[Math.floor(r() * p.cizi.length)], h = (Math.floor(r() * 3) - 1) as -1 | 0 | 1, kolik = 2 + Math.floor(r() * 2)
-      const jdou = volne.map((j) => ({ j, d: chut(p, p.moji[j], c) })).filter((q) => !(p.moji[q.j].vlajkova && r() < 0.6)).sort((a, b) => b.d - a.d).slice(0, kolik)
-      for (const q of jdou) { const s = p.moji[q.j]; zkus[q.j] = f({ ...najezd(p, s, c, (r() - 0.5) * 1.6, TRIDY[s.trida].dosah * (0.4 + r() * 0.4), s.hladina !== c.hladina && r() < 0.7 ? s.hladina : h, { formace: s.trida === 'stihaci' ? 'kuzel' : r() < 0.5 ? 'rozptyl' : 'stena' }), zasah: plan[q.j].zasah }) }
-      const v = ohodnot(zkus)
-      if (v > nej) { nej = v; plan = zkus }
-      continue
-    }
     zkus[i] = f(u.zasahy && r() < 0.25 ? sZasahem(p.moji[i].moralka, plan[i], r) : moznost(p, p.moji[i], plan[i], r))
     if (cenaPlanu(zkus) > stav.veleni[strana]) continue
     if (zkus[i].kam) zkus[i] = { ...zkus[i], kam: orizniKam(p.moji[i], zkus[i].kam!, zkus[i].formace, zkus[i].zasah) }
@@ -69,6 +63,18 @@ export function promysli(stav: StavBitvy, strana: Strana, o: Volby = {}): Rozkaz
     if (v > nej) { nej = v; plan = zkus }
   }
   return plan
+}
+/** Pozoruje protivníka: když se od začátku bitvy skoro nehnul, bere ho jako stojící terč. */
+function stojiNaMiste(stav: StavBitvy, strana: Strana): boolean {
+  if (stav.kolo < 2) return false
+  const start = new Map(novaBitva({ velikost: stav.velikost, obtiznost: stav.obtiznost, seed: stav.seed }).svazy.map((s) => [s.id, s]))
+  let uslo = 0, mohlo = 0
+  for (const s of stav.svazy) {
+    const z = start.get(s.id)
+    if (!z || s.strana !== strana || s.stav !== 'boj' || s.prilet > 0) continue
+    uslo += vzdal(s, z); mohlo += TRIDY[s.trida].let
+  }
+  return mohlo > 0 && uslo < mohlo * 0.2
 }
 function sZasahem(moralka: number, r0: Rozkaz, r: Nahoda): Rozkaz {
   if (r0.zasah && r() < 0.5) return { ...r0, zasah: null }

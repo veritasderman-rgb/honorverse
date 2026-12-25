@@ -147,7 +147,7 @@ describe('směry', () => {
     expect(souboj(0, 'stena')).toBeLessThan(1.3)
   })
   test('padají lodě na zasažené straně', () => {
-    const s = situace([{ id: 'h1', trida: 'fregaty', x: 500, z: 60, h: 1, dil: 0.5, formace: 'rozptyl' }, { id: 's1', trida: 'stihaci', x: 500, z: 0, formace: 'koule' }, ...stranou])
+    const s = situace([{ id: 'h1', trida: 'fregaty', x: 500, z: 60, h: 1, formace: 'rozptyl' }, { id: 's1', trida: 'stihaci', x: 500, z: 0, formace: 'koule' }, ...stranou])
     const z = provedKolo(s, [rozkaz(s, 'h1', { cil: 's1' })])
     const lode = z.udalosti.flatMap((u) => (u.typ === 'ztrata' && u.svaz === 's1' ? [u.lod] : []))
     expect(lode.length).toBeGreaterThan(3)

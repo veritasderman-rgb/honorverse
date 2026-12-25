@@ -1,7 +1,7 @@
 /** Převádí události záznamu na paprsky, torpéda, výbuchy a vraky mezi skutečnými loděmi. */
 import * as T from 'three'
 import type { Udalost } from '../../jadro/typy'
-import { BARVA, POCET_BLESKU, type Sdilene } from '../sdilene'
+import { BARVA, MAX_SVETEL, SVETEL, type Sdilene } from '../sdilene'
 import type { Flotila, SvazScena } from '../lode/flotila'
 import type { Stanice3D } from '../svet/stanice'
 import { Strely, Torpeda } from './cary'
@@ -11,14 +11,14 @@ type Kval = 0 | 1 | 2
 const KAPACITA = [{ strel: 260, torped: 160, zablesku: 900, ulomku: 380, dilku: 7 }, { strel: 700, torped: 340, zablesku: 1900, ulomku: 900, dilku: 9 }, { strel: 1700, torped: 620, zablesku: 4200, ulomku: 2200, dilku: 12 }]
 /** nejvýš střel za sekundu a na jednu salvu */
 const TOK = [45, 110, 230], SALVA = [7, 16, 32]
-const MODRY = new T.Color(0.30, 0.68, 1.0), RUDY = new T.Color(1.0, 0.30, 0.13), ZLATY = new T.Color(1, 0.72, 0.36)
+const MODRY = new T.Color(0.15, 0.48, 1.0), RUDY = new T.Color(1.0, 0.22, 0.07), ZLATY = new T.Color(1, 0.72, 0.36)
 const barvaStrany = (s: string) => (s === 'hrac' ? MODRY : s === 'souper' ? RUDY : ZLATY)
 
 const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), d = new T.Vector3(), e = new T.Vector3(), g = new T.Vector3(), k0 = new T.Vector3()
 const nah = (x: number) => (Math.random() - 0.5) * 2 * x
 const nahSmer = (v: T.Vector3) => { const u = Math.random() * 6.283, y = nah(1), q = Math.sqrt(1 - y * y); return v.set(Math.cos(u) * q, y, Math.sin(u) * q) }
 
-interface Blesk { p: T.Vector3; t0: number; trva: number; sila: number; dosah: number; r: number; g: number; b: number }
+interface Blesk { p: T.Vector3; t0: number; trva: number; sila: number; dosah: number; r: number; g: number; b: number; ted: number }
 
 export class Boj {
   readonly skupina = new T.Group()
@@ -26,6 +26,8 @@ export class Boj {
   /** otřes kamery 0..1, ubývá sám */
   otres = 0; otresKde = new T.Vector3()
   private blesky: Blesk[] = []
+  /** tlakové vlny, které v obraze lámou světlo */
+  vlny: { p: T.Vector3; t0: number; trva: number; r: number; sila: number }[] = []
   private fronta: { t: number; f: () => void }[] = []
   private zasobnik = 0
   private kap = KAPACITA[2]
@@ -42,7 +44,7 @@ export class Boj {
 
   smaz(iUlomky = true) {
     this.strely.z.smaz(); this.torpeda.z.smaz(); this.zablesky.z.smaz(); if (iUlomky) this.ulomky.smaz()
-    this.blesky.length = 0; this.fronta.length = 0; this.otres = 0; this.fl.umira.fill(0)
+    this.blesky.length = 0; this.vlny.length = 0; this.fronta.length = 0; this.otres = 0; this.fl.umira.fill(0)
   }
 
   krok(cas: number, dt: number) {
@@ -52,18 +54,24 @@ export class Boj {
     }
     this.otres = Math.max(0, this.otres - dt * 1.1)
     this.strely.snimek(cas); this.torpeda.snimek(cas); this.zablesky.snimek(cas); this.ulomky.snimek()
-    // čtyři nejsilnější záblesky svítí na lodě
+    // nejsilnější světla boje do uniformů
     for (let i = this.blesky.length - 1; i >= 0; i--) if (cas > this.blesky[i].t0 + this.blesky[i].trva) { this.blesky[i] = this.blesky[this.blesky.length - 1]; this.blesky.pop() }
-    const sila = (x: Blesk) => (cas < x.t0 ? 0 : x.sila * Math.pow(1 - (cas - x.t0) / x.trva, 1.7))
-    if (this.blesky.length > 1) this.blesky.sort((x, y) => sila(y) - sila(x))
-    for (let i = 0; i < POCET_BLESKU; i++) {
-      const x = this.blesky[i], v = this.sd.uBleskBarva.value[i]
-      if (!x) { v.set(0, 0, 0); continue }
-      const s = sila(x); this.sd.uBlesk.value[i].set(x.p.x, x.p.y, x.p.z, x.dosah); v.set(x.r * s, x.g * s, x.b * s)
+    const n = SVETEL[this.kvalita]
+    for (const x of this.blesky) {
+      const u = (cas - x.t0) / x.trva
+      x.ted = u < 0 ? 0 : x.sila * Math.min(1, u * 14 + 0.3) * Math.pow(1 - u, 1.8) * (0.88 + 0.12 * Math.sin(cas * 51 + x.t0 * 9))
     }
+    if (this.blesky.length > n) this.blesky.sort((x, y) => y.ted * y.dosah - x.ted * x.dosah)
+    for (let i = 0; i < MAX_SVETEL; i++) {
+      const x = i < n ? this.blesky[i] : undefined, v = this.sd.uSvB.value[i]
+      if (!x) { v.set(0, 0, 0); continue }
+      this.sd.uSv.value[i].set(x.p.x, x.p.y, x.p.z, x.dosah); v.set(x.r * x.ted, x.g * x.ted, x.b * x.ted)
+    }
+    for (let i = this.vlny.length - 1; i >= 0; i--) if (cas > this.vlny[i].t0 + this.vlny[i].trva) this.vlny.splice(i, 1)
   }
-  private blesk(p: T.Vector3, t0: number, trva: number, sila: number, dosah: number, r = 1, g_ = 0.62, b_ = 0.32) {
-    if (this.blesky.length < 24) this.blesky.push({ p: p.clone(), t0, trva, sila, dosah, r, g: g_, b: b_ })
+  /** Světlo: síla v násobcích slunce (to má asi 4), dosah = vzdálenost, kde klesne na osminu. */
+  private blesk(p: T.Vector3, t0: number, trva: number, sila: number, dosah: number, r = 1, g_ = 0.5, b_ = 0.19) {
+    if (this.blesky.length < 90) this.blesky.push({ p: p.clone(), t0, trva, sila, dosah, r, g: g_, b: b_, ted: 0 })
   }
   private za(t: number, f: () => void) { this.fronta.push({ t, f }) }
 
@@ -159,13 +167,14 @@ export class Boj {
         nahSmer(e).multiplyScalar(1.6); g.copy(a).add(e); e.multiplyScalar(0.7).add(b)
         this.strely.pridej(g, e, t0 + 0.05, trva, sirka * 0.6, q, 0.8, 0)
         this.zablesky.pridej(a.x, a.y, a.z, t0, 0.3 * zp, 1.5, 5, ZARE, q.r, q.g, q.b, 0.8)
+        this.blesk(a, t0, 0.5 * zp, 8, 15, q.r, q.g, q.b)
       }
       if (tref) {
         const r = velka ? 7 : 3.4
         this.zablesky.pridej(b.x, b.y, b.z, t0 + 0.05, 0.36 * zp, r * 0.5, r * 1.5, ZARE, 1, 0.66, 0.34, 0.85)
         if (velka || Math.random() < 0.3) this.jiskry(b, t0 + 0.05, velka ? 5 : 2, velka ? 26 : 14, 0.16)
-        if (loc >= 0) this.fl.zar[loc] = Math.min(1.5, Math.max(this.fl.zar[loc], velka ? 1.45 : 1.2))
-        if (velka && Math.random() < 0.35) this.blesk(b, t0, 0.3 * zp, 1.1, 55)
+        if (loc >= 0) this.fl.zasahni(loc, b, velka ? 1.5 : 1.0)
+        if (velka || Math.random() < 0.35) this.blesk(b, t0, (velka ? 0.6 : 0.4) * zp, velka ? 11 : 6, velka ? 17 : 9)
       }
     }
   }
@@ -192,7 +201,7 @@ export class Boj {
       this.zablesky.pridej(g.x, g.y, g.z, kdy, 0.3, r * 0.6, r * 2, ZARE, 1, 0.75, 0.42, 0.95)
       this.jiskry(g, kdy, 4, 30, 0.2)
       const p = g.clone()
-      this.za(kdy, () => { if (lod >= 0) this.fl.zar[lod] = 1.6; this.blesk(p, kdy, 0.45, 1.3, 50) })
+      this.za(kdy, () => { if (lod >= 0) this.fl.zasahni(lod, p, 1.6); this.blesk(p, kdy, 0.7, 12, 24) })
     }
   }
 
@@ -240,7 +249,7 @@ export class Boj {
     if (!maly) { c.copy(p); c.x += nah(L * 0.4); c.y += nah(L * 0.3); this.ohen(c, cas + 0.1, 0.9, L * 0.5, v) }
     this.jiskry(p, cas, maly ? 3 : 7, L * 3.2, 0.13)
     this.kusy(p, v, L, cas, j, maly ? 2 : 4)
-    if (!maly && Math.random() < 0.5) this.blesk(p, cas, 0.4, 1, 40)
+    this.blesk(p, cas, maly ? 0.45 : 0.8, maly ? 6 : 12, maly ? 10 : 20)
   }
 
   /** Hlavní výbuch: záblesk, ohnivé koule, vlna, jiskry, úlomky. */
@@ -253,7 +262,8 @@ export class Boj {
     for (let k = 0; k < n; k++) { nahSmer(d); c.copy(p).addScaledVector(d, L * 0.24); d.multiplyScalar(L * 0.35).add(v); this.ohen(c, t0 + k * 0.05, 1.3 + Math.random() * 0.9, L * (0.45 + Math.random() * 0.3) * (0.7 + m * 0.3), d, 1.1) }
     this.jiskry(p, t0, 12 * m, L * 2.6, L * 0.014)
     this.kusy(p, v, L, t0, lod, Math.round(6 * m))
-    this.blesk(p, t0, 0.7 * m, 2.2 * m, L * 4.5)
+    this.blesk(p, t0, 1.5 * m, L > 30 ? 24 * m : 14, L * (L > 30 ? 3.6 : 2.2))
+    this.vlny.push({ p: p.clone(), t0, trva: 0.9 + 0.5 * m, r: L * (L > 30 ? 6 : 3.5), sila: L > 30 ? 1 : 0.4 })
   }
 
   private kusy(p: T.Vector3, v: T.Vector3, L: number, t0: number, lod: number, n: number) {
@@ -282,7 +292,7 @@ export class Boj {
         this.zablesky.pridej(p.x, p.y, p.z, t0, 0.28, L * 0.08, L * 0.4, ZARE, 1, 0.74, 0.4, 1.0, v.x, v.y, v.z)
         this.jiskry(p, t0, 4, L * 1.2, L * 0.008)
         this.fl.zar[j] = 0.7 + 0.9 * (k / n)
-        this.blesk(p, t0, 0.35, 1.0, L * 2)
+        this.blesk(p, t0, 0.5, 13, L * 0.9)
       })
     }
     this.za(cas + delka, () => {
@@ -313,7 +323,7 @@ export class Boj {
       this.fl.poloha(j, a)
       this.zablesky.pridej(a.x, a.y, a.z, cas + Math.random() * 0.4, 0.55, s.delka * 0.3, s.delka * 1.7, HVEZDA, q.r, q.g, q.b, 1.1)
     }
-    this.blesk(s.poloha, cas, 0.9, 1.6, s.polomer * 1.5, q.r, q.g, q.b)
+    this.blesk(s.poloha, cas, 1.1, 9, s.polomer * 0.9, q.r, q.g, q.b)
   }
 
   private zanikSekce(id: string, cas: number) {

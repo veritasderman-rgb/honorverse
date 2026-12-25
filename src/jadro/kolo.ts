@@ -3,7 +3,7 @@
  * Vše se v kroku nejdřív spočítá a teprve pak zapíše, takže pořadí svazů nikoho nezvýhodňuje.
  */
 import {
-  BOJISTE, CENA_HLADINY, DALKA, DELKA_KOLA, FORMACE, HONBA, KROK, KRYT, MORALKA, POLE, PRULOM, ROZPRASENI, SKLON_CELA, STANICE, TEMPO, TORPEDO,
+  BOJISTE, CENA_HLADINY, DALKA, DELKA_KOLA, FORMACE, HONBA, KROK, KRYT, MORALKA, POLE, PRULOM, ROZPRASENI, SKLON_CELA, SOUSTREDIT, STANICE, TEMPO, UTOK, TORPEDO,
   TRIDY, UCINNOST, VELENI_ZA_KOLO, VYSKA_HLADINY, ZASAHY, type DataFormace, type DataTridy,
 } from './data'
 import { delka, letZaKolo, orizniKam, polomerSvazu, smerVOsach } from './geometrie'
@@ -143,9 +143,9 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
       palil[s.i] = 1
       const sw = smerVOsach(s.cx, s.cy, s.cz, dx, dy, dz)
       let sila = s.n * s.d.sila * s.d.interval * TEMPO * tabulka(s, 'palba', sw) * dalka(d, s.d.dosah)
-      sila *= s.r.postoj === 'utok' ? 1.25 : s.r.postoj === 'ustup' ? 0.35 : s.r.postoj === 'kryt' ? 0.85 : 1
+      sila *= s.r.postoj === 'utok' ? UTOK.palba : s.r.postoj === 'ustup' ? 0.35 : s.r.postoj === 'kryt' ? 0.85 : 1
       if (s.rozevrit) sila *= 0.5
-      if (s.soustredit && (!s.r.cil || s.cil?.v.id === s.r.cil || (s.sekce >= 0 && sekce[s.sekce].id === s.r.cil))) sila *= 1.6
+      if (s.soustredit && (!s.r.cil || s.cil?.v.id === s.r.cil || (s.sekce >= 0 && sekce[s.sekce].id === s.r.cil))) sila *= SOUSTREDIT
       if (!o.odhad) sila *= 0.88 + rnd() * 0.24
       if (torp) {
         const u: Torpeda['u'] = o.zaznam ? { typ: 'palba', t: tp, od: s.v.id, na: s.cil ? s.cil.v.id : sekce[s.sekce].id, zbran: 'torpedo', pocet: s.n, zasah: 0, smer: 'celo', let: Math.round(let_ * 100) / 100, sestreleno: 0 } : null
@@ -343,7 +343,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
   function obrana(c: S, smer: Smer): number {
     if (c.stav === 'utek') return UTEK_KRYT
     let m = tabulka(c, 'dostava', smer)
-    m *= c.r.postoj === 'utok' ? 1.25 : c.r.postoj === 'ustup' ? 0.6 : 1
+    m *= c.r.postoj === 'utok' ? UTOK.dostava : c.r.postoj === 'ustup' ? 0.6 : 1
     if (c.rozevrit) m *= 0.5
     if (c.pole) m *= POLE.zasah
     return m

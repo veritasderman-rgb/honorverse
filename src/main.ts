@@ -7,7 +7,7 @@ import { pripojUI } from './ui'
 const scena = vytvorScenu(document.getElementById('scena')!)
 const hra = vytvorHru(scena, vytvorZvuk())
 pripojUI(document.getElementById('ui')!, hra)
-scena.menu(true)
+scena.menu(true, hra.stav.nastaveni.misto)
 if (import.meta.env.PROD) inject()
 // uklidí offline cache staré hry (nový sw.js se sám odhlásí)
 void navigator.serviceWorker?.getRegistrations().then((r) => r.forEach((x) => void x.update())).catch(() => {})

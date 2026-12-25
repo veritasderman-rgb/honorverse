@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 export type Index = Record<string, { delka?: number; lod: string[] }>
 const ZAKLAD = (import.meta.env?.BASE_URL ?? '/') + 'modely/'
 
-/** Převede cokoliv z GLB na plovoucí čísla: position, normal, barva (vec4). */
+/** Převede cokoliv z GLB na plovoucí čísla: position, normal, barva (vec4), data (vec4: nátěr, AO, kov, tryska). */
 export function sjednot(z: T.BufferGeometry, m?: T.Matrix4, barvaMat?: T.Color, svit = 0): T.BufferGeometry {
   const g = new T.BufferGeometry(), poc = z.attributes.position.count
   const cti = (a: T.BufferAttribute | T.InterleavedBufferAttribute, k: number) => {
@@ -28,6 +28,10 @@ export function sjednot(z: T.BufferGeometry, m?: T.Matrix4, barvaMat?: T.Color, 
     b[i * 4 + 3] = c && c.itemSize > 3 ? c.getW(i) : svit
   }
   g.setAttribute('barva', new T.BufferAttribute(b, 4))
+  // COLOR_1: nátěr strany, AO, holý kov, tryska
+  const e = z.attributes.color_1 as T.BufferAttribute | undefined, d = new Float32Array(poc * 4)
+  for (let i = 0; i < poc; i++) { d[i * 4] = e ? e.getX(i) : 0; d[i * 4 + 1] = e ? e.getY(i) : 1; d[i * 4 + 2] = e ? e.getZ(i) : 0.35; d[i * 4 + 3] = e && e.itemSize > 3 ? e.getW(i) : 0 }
+  g.setAttribute('data', new T.BufferAttribute(d, 4))
   return g
 }
 

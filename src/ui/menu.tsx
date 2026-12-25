@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import type { Hra } from '../hra/hra'
-import { TRIDY, VELIKOSTI } from '../jadro/data'
-import type { Obtiznost, Trida, Velikost } from '../jadro/typy'
+import { MISTA, TRIDY, VELIKOSTI } from '../jadro/data'
+import type { Misto, Obtiznost, Trida, Velikost } from '../jadro/typy'
 import { IkonaTridy, Zvuk } from './ikony'
 import { lodi, lodiSestavy } from './pomoc'
 import { NastaveniZvuku, Okno } from './zaklad'
@@ -42,6 +42,11 @@ export function Menu({ hra }: { hra: Hra }) {
             <button class="volba" aria-pressed={n.obtiznost === o} data-popis={popis} onClick={() => hra.akce.nastavit({ obtiznost: o })}>{j}</button>
           ))}
         </div>
+        <div class="volby mista" role="group" aria-label="Místo bitvy">
+          {(Object.keys(MISTA) as Misto[]).map(m => (
+            <button class="volba" aria-pressed={n.misto === m} data-popis={MISTA[m].popis} onClick={() => hra.akce.nastavit({ misto: m })}>{MISTA[m].jmeno}</button>
+          ))}
+        </div>
         <button class="tl siroke" onClick={() => setOkno('sestava')}>
           <span>Sestava</span>
           <span class="ikonky">{sestava.map(t => <IkonaTridy t={t} />)}</span>
@@ -74,7 +79,7 @@ export function Menu({ hra }: { hra: Hra }) {
         <Okno nazev="Jak se hraje" zavrit={() => setOkno(null)}>
           <p>Velíš celým svazům. Obě strany plánují naráz a pak se přehraje dvacet sekund boje.</p>
           <ol class="kroky">{KROKY.map(k => <li>{k.text}</li>)}</ol>
-          <p>Vyhraješ, když padne nepřátelská vlajková loď nebo se jejich flotila rozprchne.</p>
+          <p>Vyhraješ, když padne nepřátelská vlajková loď nebo jim zbude méně než čtvrtina flotily a zbytek se rozprchne. Totéž platí pro tebe.</p>
           <button class="zlate" onClick={() => { hra.akce.napoveda(0); void hra.akce.zacit() }}>Zahrát s průvodcem</button>
         </Okno>
       )}

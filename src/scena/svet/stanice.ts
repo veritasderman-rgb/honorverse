@@ -4,13 +4,14 @@ import type { Sekce, StavBitvy, StranaPevnosti } from '../../jadro/typy'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { BARVA, type Sdilene } from '../sdilene'
-import { Davka, materialLodi } from '../lode/material'
+import { Davka, materialLodi, materialStinu } from '../lode/material'
+import type { Stiny } from './stiny'
 import { sjednot, zKusu, type Modely } from '../lode/modely'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import type { Cary } from '../boj/cary'
 import { OHEN, type Zablesky } from '../boj/zablesky'
 
-interface Dil { jmeno: string; davka: [Davka, Davka]; stred: T.Vector3; sekce: number }
+interface Dil { jmeno: string; davka: [Davka, Davka]; stin: Davka; stred: T.Vector3; sekce: number }
 /** Průměr modelu je 1; baterie mají v modelu poloměr 0,41 a v jádře 75. */
 const PRUMER = 182
 
@@ -21,13 +22,16 @@ export class Stanice3D {
   drzi: StranaPevnosti = null
   private sekce: (Sekce & { je: number; cil: number })[] = []
   private dily: Dil[] = []
-  private mat: T.ShaderMaterial
+  private mat!: T.ShaderMaterial; private matStin = materialStinu()
   private barva = new T.Color(BARVA.nikdo); private barvaCil = new T.Color(BARVA.nikdo)
   private hori = 0
   private v = new T.Vector3()
-  constructor(sd: Sdilene, sumTex: T.Texture, private modely: Modely) {
-    this.mat = materialLodi(sd, BARVA.nikdo, sumTex, { nadech: 0.16, okraj: 0.5, jas: 0.36, svetla: 0.3 })
-    this.mat.uniforms.uStrana.value = this.barva
+  constructor(private sd: Sdilene, private sumTex: T.Texture, private plechy: { value: T.Texture }, private modely: Modely, private stiny: Stiny, kvalita: number) { this.nastavKvalitu(kvalita) }
+  nastavKvalitu(kvalita: number) {
+    const m = materialLodi(this.sd, BARVA.nikdo, this.sumTex, this.plechy, { nadech: 0.25, okraj: 0.3, jas: 1.3, svetla: 0.22, detail: true, kvalita })
+    m.uniforms.uStrana.value = this.barva
+    for (const d of this.dily) for (const x of d.davka) x.sit.material = m
+    this.mat?.dispose(); this.mat = m
   }
   async nastav(st: StavBitvy) {
     this.stred.set(...st.stanice.poloha)
@@ -63,8 +67,8 @@ export class Stanice3D {
     const hrube = urovne[1] ?? urovne[0]
     for (const [jmeno, g] of urovne[0]) {
       g.computeBoundingBox()
-      const d: Dil = { jmeno, davka: [new Davka(g, this.mat, 1), new Davka(hrube.get(jmeno) ?? g, this.mat, 1)], stred: g.boundingBox!.getCenter(new T.Vector3()).multiplyScalar(PRUMER), sekce: -1 }
-      this.skupina.add(d.davka[0].sit, d.davka[1].sit); this.dily.push(d)
+      const d: Dil = { jmeno, davka: [new Davka(g, this.mat, 1), new Davka(hrube.get(jmeno) ?? g, this.mat, 1)], stin: new Davka(hrube.get(jmeno) ?? g, this.matStin, 1), stred: g.boundingBox!.getCenter(new T.Vector3()).multiplyScalar(PRUMER), sekce: -1 }
+      this.skupina.add(d.davka[0].sit, d.davka[1].sit); this.stiny.scena.add(d.stin.sit); this.dily.push(d)
     }
   }
   private nahradni() {
@@ -106,12 +110,14 @@ export class Stanice3D {
     const blizko = kam.position.distanceTo(this.stred) < 420 ? 0 : 1
     let vrak = this.sekce.length > 0
     for (const s of this.sekce) { s.je += (s.cil - s.je) * (1 - Math.exp(-dt * 0.8)); if (s.je > 0) vrak = false }
-    for (const d of this.dily) for (const u of [0, 1]) {
-      const b = d.davka[u]; b.zacni()
-      if (u === blizko) {
+    this.sd.uStanice.value.copy(this.stred); this.sd.uStinP.value.w = this.skupina.visible ? this.polomer : 0
+    for (const d of this.dily) for (const u of [0, 1, 2]) {
+      const b = u === 2 ? d.stin : d.davka[u]; b.zacni()
+      if (this.skupina.visible && (u === blizko || (u === 2 && this.stiny.zapnuto))) {
         const a = b.misto(), D = b.data, zd = d.sekce >= 0 ? this.sekce[d.sekce].je : vrak ? 0 : 1
-        D[a] = this.stred.x; D[a + 1] = this.stred.y; D[a + 2] = this.stred.z; D[a + 3] = PRUMER; D[a + 4] = 0; D[a + 5] = 0; D[a + 6] = 0; D[a + 7] = 1
-        D[a + 8] = zd <= 0.001 ? 1 : (1 - zd) * 0.85; D[a + 9] = zd <= 0.001 ? 0.75 : (1 - zd) * 0.5; D[a + 10] = 0; D[a + 11] = 0.37; D[a + 12] = 1; D[a + 13] = 0; D[a + 14] = 0; D[a + 15] = 0
+        D.fill(0, a, a + 20)
+        D[a] = this.stred.x; D[a + 1] = this.stred.y; D[a + 2] = this.stred.z; D[a + 3] = PRUMER; D[a + 7] = 1
+        D[a + 8] = zd <= 0.001 ? 1 : (1 - zd) * 0.85; D[a + 9] = zd <= 0.001 ? 0.75 : (1 - zd) * 0.5; D[a + 11] = 0.37; D[a + 12] = 1; D[a + 14] = 13; D[a + 15] = 1
       }
       b.hotovo()
     }
@@ -138,5 +144,5 @@ export class Stanice3D {
     }
   }
   viditelna(a: boolean) { this.skupina.visible = a }
-  znicit() { for (const d of this.dily) { d.davka[0].znicit(); d.davka[1].znicit() } this.mat.dispose() }
+  znicit() { for (const d of this.dily) { d.davka[0].znicit(); d.davka[1].znicit(); d.stin.znicit() } this.mat.dispose() }
 }

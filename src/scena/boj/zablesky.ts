@@ -1,6 +1,6 @@
 /** Výbuchy: záblesky, ohnivé koule, tlakové vlny, jiskry (vše čtverce ke kameře) a úlomky trupů. */
 import * as T from 'three'
-import { GLSL_BLESKY, GLSL_KONEC, GLSL_KVAT, GLSL_SVETLO, type Sdilene } from '../sdilene'
+import { GLSL_BOD, GLSL_KONEC, GLSL_KVAT, GLSL_SVETLO, SVETEL, type Sdilene } from '../sdilene'
 import { Zasoba } from './cary'
 
 export const ZARE = 0, OHEN = 1, VLNA = 2, JISKRA = 3, HVEZDA = 4, DISK = 5
@@ -17,7 +17,7 @@ export class Zablesky {
       transparent: true, depthWrite: false, side: T.DoubleSide,
       blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor,
       uniforms: { ...sd, uSum: { value: sum } },
-      vertexShader: /* glsl */ `attribute vec4 iA,iB,iC,iD; uniform float uCas,uPx; varying vec2 vU; varying vec4 vC; varying vec3 vD;
+      vertexShader: /* glsl */ `attribute vec4 iA,iB,iC,iD; uniform float uCas,uPx; uniform vec3 uSlunce; varying vec2 vU; varying vec4 vC; varying vec3 vD,vSl;
 void main(){
   float s=(uCas-iA.w)/max(iB.w,.01);
   if(s<0.||s>1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
@@ -35,18 +35,19 @@ void main(){
   }
   float w=max(r,uPx*-v.z*1.2); if(iD.z<.5) vC.a*=min(1.,r/w);
   float a=iD.w*6.28+(iD.z>.5&&iD.z<1.5?s*(iD.w-.5)*2.:0.); if(iD.z>3.5)a=0.;
-  vec2 q=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy; v.xy+=q*w; gl_Position=projectionMatrix*v;
+  vec2 q=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy; vec3 sl=(viewMatrix*vec4(uSlunce,0.)).xyz; vSl=vec3(cos(a)*sl.x+sin(a)*sl.y,-sin(a)*sl.x+cos(a)*sl.y,sl.z); v.xy+=q*w; gl_Position=projectionMatrix*v;
 }`,
-      fragmentShader: /* glsl */ `uniform sampler2D uSum; varying vec2 vU; varying vec4 vC; varying vec3 vD;
+      fragmentShader: /* glsl */ `uniform sampler2D uSum; uniform vec3 uSlunceBarva; varying vec2 vU; varying vec4 vC; varying vec3 vD,vSl;
 void main(){
   float s=vD.x, r=length(vU), a=0.; vec3 c=vec3(0.); if(r>1.) discard;
-  if(vD.y<.5){ float z=exp(-r*r*5.)*(1.-r*r); c=(vC.rgb*z+vec3(1.)*exp(-r*r*40.)*.6)*vC.a*.85*pow(1.-s,1.6); }
+  if(vD.y<.5){ float z=exp(-r*r*5.)*(1.-r*r); c=(vC.rgb*z+vec3(1.)*exp(-r*r*40.)*2.2)*vC.a*.9*pow(1.-s,1.6); }
   else if(vD.y<1.5){
     vec2 u=vU*.33+vD.z*vec2(7.1,3.7); float n=texture2D(uSum,u+s*.10).r*.6+texture2D(uSum,u*2.3-s*.16).g*.4;
     float te=1.-r*r-n*.95*(.35+s*1.15)+.18; te=smoothstep(.0,.55,te);
     float zar=clamp(te*1.5-s*1.55+n*.45,0.,1.4);
     vec3 o=mix(vec3(.035,.028,.026),vec3(1.,.20,.035),smoothstep(.02,.42,zar)); o=mix(o,vec3(1.,.62,.18),smoothstep(.36,.8,zar)); o=mix(o,vec3(1.,.93,.78),smoothstep(.95,1.4,zar));
-    a=te*(1.-smoothstep(.55,1.,s)); c=o*a*(.28+zar*zar*.5)*vC.a*mix(vec3(1.),vC.rgb,.35); a*=.8;
+    a=te*(1.-smoothstep(.55,1.,s)); c=o*a*(.28+zar*zar*1.5)*vC.a*mix(vec3(1.),vC.rgb,.35);
+    vec3 nk=normalize(vec3(vU+(n-.5)*1.2,.75)); c+=vec3(.115,.10,.092)*uSlunceBarva*max(dot(nk,vSl)*.7+.25,0.)*a*(1.-clamp(zar*1.6,0.,1.)); a*=.82;
   }
   else if(vD.y<2.5){ float k=exp(-pow((r-.86)*13.,2.))+.10*smoothstep(.2,.86,r)*step(r,.86); c=vC.rgb*k*vC.a*pow(1.-s,1.8); }
   else if(vD.y<3.5){ float k=1.-vU.x*vU.x; float y=1.-vU.y*vU.y; c=mix(vC.rgb,vec3(1.,.9,.7),y*.5)*k*k*y*vC.a*(1.-s); }
@@ -82,15 +83,15 @@ export class Ulomky {
     this.z = new Zasoba(g, kapacita, 16, ['iA', 'iB', 'iC', 'iD'])
     this.komu = new Int32Array(kapacita).fill(-1)
     this.sit = new T.Mesh(g, new T.ShaderMaterial({
-      uniforms: { ...sd },
+      defines: { SVETEL: SVETEL[1] }, uniforms: { ...sd },
       vertexShader: /* glsl */ `attribute vec4 iA,iB,iC,iD; uniform float uCas,uPx; varying vec3 vN,vW,vBl; varying vec4 vC;
-${GLSL_KVAT}${GLSL_BLESKY}
+${GLSL_KVAT}${GLSL_BOD}
 void main(){
   float t=uCas-iA.w; if(t<0.||iB.w<=0.){ gl_Position=vec4(2.,2.,2.,1.); return; }
   vec3 st=iA.xyz+iB.xyz*(1.-exp(-t*.22))/.22; float w=max(.001,-(viewMatrix*vec4(st,1.)).z);
   if(iB.w<uPx*w*.45){ gl_Position=vec4(2.,2.,2.,1.); return; }
   vec4 q=osa(iC.xyz,t*iC.w*(.35+.65*exp(-t*.05))+iC.w*9.);
-  vN=otoc(q,normal); vec3 p=st+otoc(q,position*vec3(1.,1.,.7+fract(iC.w*7.)*.9))*iB.w; vW=p; vBl=blesky(p,vN);
+  vN=otoc(q,normal); vec3 p=st+otoc(q,position*vec3(1.,1.,.7+fract(iC.w*7.)*.9))*iB.w; vW=p; vBl=bodova(p,normalize(vN));
   vC=vec4(iD.rgb,iD.a*exp(-t*.6)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`,
       fragmentShader: /* glsl */ `varying vec3 vN,vW,vBl; varying vec4 vC; ${GLSL_SVETLO}

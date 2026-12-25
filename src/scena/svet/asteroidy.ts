@@ -3,7 +3,10 @@ import * as T from 'three'
 import type { Pole } from '../../jadro/typy'
 import { sum } from '../lode/formace'
 import type { Modely } from '../lode/modely'
-import { GLSL_BLESKY, GLSL_KONEC, GLSL_KVAT, GLSL_SVETLO, type Sdilene } from '../sdilene'
+import { GLSL_BOD, GLSL_KONEC, GLSL_KVAT, GLSL_STIN, GLSL_SVETLO, SVETEL, type Sdilene } from '../sdilene'
+import type { Stiny } from './stiny'
+
+const POSAD = 'vec3 posad(out vec4 q){ q=osa(normalize(iB.xyz),uCas*iB.w+iA.w*7.); return iA.xyz+otoc(q,position)*iA.w; }'
 
 function nahradni(k: number): T.BufferGeometry {
   const g = new T.IcosahedronGeometry(0.5, 2), p = g.attributes.position
@@ -18,23 +21,46 @@ function nahradni(k: number): T.BufferGeometry {
 
 export class Asteroidy {
   readonly skupina = new T.Group()
-  private mat: T.ShaderMaterial; private prach: T.Mesh | null = null
-  private poradi = 0
-  constructor(private sd: Sdilene, private sumTex: T.Texture, private modely: Modely) {
+  private mat!: T.ShaderMaterial; private matStin: T.ShaderMaterial
+  private poradi = 0; private stinove: T.Mesh[] = []
+  private kamen: { value: T.Texture | null } = { value: null }; private kamenN: { value: T.Texture | null } = { value: null }
+  constructor(private sd: Sdilene, private sumTex: T.Texture, private modely: Modely, private stiny: Stiny, kvalita: number) {
+    this.matStin = new T.ShaderMaterial({ colorWrite: false, uniforms: { uCas: sd.uCas }, vertexShader: `attribute vec4 iA,iB; uniform float uCas; ${GLSL_KVAT} ${POSAD} void main(){ vec4 q; gl_Position=projectionMatrix*viewMatrix*vec4(posad(q),1.); }`, fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }' })
+    this.nastavKvalitu(kvalita)
+  }
+  /** Dlaždice kamene (barva a normála); bez nich se kreslí ze šumu. */
+  textury(barva: T.Texture, normala: T.Texture) { this.kamen.value = barva; this.kamenN.value = normala; this.nastavKvalitu(this.q) }
+  private q = 2
+  nastavKvalitu(q: number) {
+    this.q = q; this.mat?.dispose()
+    const defines: Record<string, number> = { SVETEL: SVETEL[q] }
+    if (this.kamen.value && q > 0) defines.KAMEN = 1
     this.mat = new T.ShaderMaterial({
-      uniforms: { ...sd, uSum: { value: sumTex } },
-      vertexShader: /* glsl */ `attribute vec4 iA,iB; uniform float uCas; varying vec3 vN,vW,vBl,vL; varying float vT; ${GLSL_KVAT}${GLSL_BLESKY}
-void main(){ vec4 q=osa(iB.xyz,uCas*iB.w+iA.w*7.); vec3 p=iA.xyz+otoc(q,position)*iA.w; vN=otoc(q,normal); vW=p; vL=position; vT=fract(iA.w*3.7); vBl=blesky(p,vN); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
-      fragmentShader: /* glsl */ `uniform sampler2D uSum; varying vec3 vN,vW,vBl,vL; varying float vT; ${GLSL_SVETLO}
-void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vW); float n=texture2D(uSum,vL.xy*1.3+vT).r*.5+texture2D(uSum,vL.zy*1.7+vT).g*.5;
- vec3 b=mix(vec3(.075,.068,.062),vec3(.20,.175,.15),smoothstep(.3,.7,n)); vec3 c=b*(svetlo(N)*(.6+.7*n)+vBl)+vec3(.10,.12,.15)*pow(1.-max(dot(N,V),0.),3.)*.5; gl_FragColor=vec4(c,1.); ${GLSL_KONEC}}`,
+      defines, uniforms: { ...this.sd, uSum: { value: this.sumTex }, uKamen: this.kamen, uKamenN: this.kamenN },
+      vertexShader: /* glsl */ `attribute vec4 iA,iB; uniform float uCas; varying vec3 vN,vW,vBl,vL,vNl; varying float vT; flat varying vec4 vQ; ${GLSL_KVAT}${GLSL_BOD}${POSAD}
+void main(){ vec4 q; vec3 p=posad(q); vN=otoc(q,normal); vNl=normal; vQ=q; vW=p; vL=position; vT=iA.w; vBl=bodova(p,normalize(vN)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
+      fragmentShader: /* glsl */ `uniform sampler2D uSum,uKamen,uKamenN; varying vec3 vN,vW,vBl,vL,vNl; varying float vT; flat varying vec4 vQ; ${GLSL_KVAT}${GLSL_SVETLO}${GLSL_STIN}
+void main(){
+  vec3 N=normalize(vN),V=normalize(cameraPosition-vW); vec3 b; float dut=1.;
+  #ifdef KAMEN
+  vec3 n=normalize(vNl), v=pow(abs(n),vec3(4.)); v/=v.x+v.y+v.z; vec3 p=vL*max(1.,vT*.07)+vT;
+  b=texture2D(uKamen,p.zy).rgb*v.x+texture2D(uKamen,p.xz).rgb*v.y+texture2D(uKamen,p.xy).rgb*v.z; b*=.75;
+  vec2 na=texture2D(uKamenN,p.zy).rg*2.-1., nb=texture2D(uKamenN,p.xz).rg*2.-1., nc=texture2D(uKamenN,p.xy).rg*2.-1.;
+  N=normalize(otoc(vQ,normalize(n+(vec3(0.,na.y,na.x)*v.x+vec3(nb.x,0.,nb.y)*v.y+vec3(nc.xy,0.)*v.z)*1.1)));
+  #else
+  float n=texture2D(uSum,vL.xy*1.3+vT).r*.5+texture2D(uSum,vL.zy*1.7+vT).g*.5; b=mix(vec3(.045,.041,.038),vec3(.17,.15,.13),smoothstep(.3,.7,n)); dut=.55+.7*n;
+  #endif
+  float nl=dot(N,uSlunce); float st=nl>0.?stin(vW,N):0.;
+  vec3 c=b*(uSlunceBarva*max(nl,0.)*st*dut+okoli(N)*dut+vBl); c+=uSlunceBarva*st*b*pow(1.-max(dot(N,V),0.),4.)*max(dot(-V,uSlunce),0.)*.8;
+  gl_FragColor=vec4(c,1.); ${GLSL_KONEC}}`,
     })
+    for (const o of this.skupina.children) (o as T.Mesh).material = this.mat
   }
   async nastav(pole: Pole[], kvalita: number) {
     const muj = ++this.poradi
     const geo = await Promise.all([0, 1, 2].map(async (k) => (await this.modely.lod('asteroid-' + k, 0)) ?? nahradni(k)))
     if (muj !== this.poradi) return
-    this.skupina.clear(); this.prach?.geometry.dispose(); this.prach = null
+    for (const o of this.skupina.children) (o as T.Mesh).geometry.dispose(); this.skupina.clear(); for (const o of this.stinove) o.removeFromParent(); this.stinove = []
     if (!pole.length) return
     const na = [46, 90, 150][kvalita]
     geo.forEach((g, k) => {
@@ -51,17 +77,8 @@ void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vW); float n=textur
       const ig = new T.InstancedBufferGeometry(); ig.setAttribute('position', g.attributes.position); ig.setAttribute('normal', g.attributes.normal); ig.setIndex(g.index)
       ig.setAttribute('iA', new T.InstancedBufferAttribute(A, 4)); ig.setAttribute('iB', new T.InstancedBufferAttribute(B, 4)); ig.instanceCount = n
       const o = new T.Mesh(ig, this.mat); o.frustumCulled = false; this.skupina.add(o)
+      const st = new T.Mesh(ig, this.matStin); st.frustumCulled = false; this.stiny.scena.add(st); this.stinove.push(st)
     })
-    // řídký prach, aby bylo pole vidět i z dálky
-    const kus = [5, 8, 12][kvalita], D = new Float32Array(pole.length * kus * 4)
-    pole.forEach((p, pi) => { for (let i = 0; i < kus; i++) { const s = i + pi * 77 + 5000, u = sum(s, 1) * 6.283, r = p.polomer * 0.65 * Math.sqrt(sum(s, 2)); D.set([p.poloha[0] + Math.cos(u) * r, p.poloha[1] + (sum(s, 3) - 0.5) * p.polomer * 0.5, p.poloha[2] + Math.sin(u) * r, p.polomer * (0.5 + sum(s, 4) * 0.45)], (pi * kus + i) * 4) } })
-    const pg = new T.InstancedBufferGeometry(), c = new T.PlaneGeometry(2, 2); pg.setAttribute('position', c.attributes.position); pg.setIndex(c.index); pg.setAttribute('iA', new T.InstancedBufferAttribute(D, 4)); pg.instanceCount = pole.length * kus
-    this.prach = new T.Mesh(pg, new T.ShaderMaterial({
-      transparent: true, depthWrite: false, uniforms: { ...this.sd, uSum: { value: this.sumTex } },
-      vertexShader: 'attribute vec4 iA; varying vec2 vU; varying float vS,vB; void main(){ vU=position.xy; vS=iA.w; vec4 v=viewMatrix*vec4(iA.xyz,1.); vB=smoothstep(iA.w*.5,iA.w*1.6,-v.z); v.xy+=position.xy*iA.w; gl_Position=projectionMatrix*v; }',
-      fragmentShader: `uniform sampler2D uSum; varying vec2 vU; varying float vS,vB; uniform vec3 uSlunceBarva; void main(){ float r=dot(vU,vU); if(r>1.)discard; float n=texture2D(uSum,vU*.4+vS).r; float a=(1.-r)*(1.-r)*smoothstep(.25,.8,n)*.10*vB; gl_FragColor=vec4(vec3(.13,.115,.10)*uSlunceBarva*.7,a); ${GLSL_KONEC}}`,
-    }))
-    this.prach.frustumCulled = false; this.prach.renderOrder = 3; this.skupina.add(this.prach)
   }
-  znicit() { this.poradi++; this.skupina.traverse((o) => (o as T.Mesh).geometry?.dispose()); this.mat.dispose() }
+  znicit() { this.poradi++; this.skupina.traverse((o) => (o as T.Mesh).geometry?.dispose()); this.mat.dispose(); this.matStin.dispose() }
 }

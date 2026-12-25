@@ -1,5 +1,5 @@
 import type * as T from 'three'
-import type { Rozkaz, StavBitvy, Udalost, Zamer, ZaznamKola, Odhad } from '../jadro/typy'
+import type { Misto, Rozkaz, StavBitvy, Udalost, Zamer, ZaznamKola, Odhad } from '../jadro/typy'
 
 /** Co hlavní smyčka chce po scéně. Implementuje src/scena/index.ts → vytvorScenu(). */
 export interface Scena {
@@ -16,7 +16,7 @@ export interface Scena {
   kamera: { naSvaz(id: string): void; prehled(): void; zboku(): void; shora(): void }
   on(f: (u: UdalostSceny) => void): () => void
   /** Pozadí do menu: hezký pomalý záběr na flotilu. */
-  menu(zapnout: boolean): void
+  menu(zapnout: boolean, misto?: Misto): void
   mereni(): { fps: number; volani: number; trojuhelniky: number; kvalita: string }
   znicit(): void
 }

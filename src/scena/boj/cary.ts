@@ -42,22 +42,26 @@ export class Cary {
     ;['iA', 'iB', 'iC'].forEach((k, i) => this.geo.setAttribute(k, new T.InterleavedBufferAttribute(this.buf, 4, i * 4)))
     this.sit = new T.Mesh(this.geo, new T.ShaderMaterial({
       ...SVITIVY, uniforms: { ...sd },
-      vertexShader: `attribute vec4 iA,iB,iC; varying vec4 vC; ${GLSL_CARA} void main(){ vC=iC; gl_Position=cara(iA.xyz,iB.xyz,iA.w,1.1); }`,
-      fragmentShader: /* glsl */ `varying vec4 vC; ${GLSL_KAPSLE}
+      vertexShader: `attribute vec4 iA,iB,iC; varying vec4 vC; varying float vSe; ${GLSL_CARA} void main(){ vC=iC; vSe=iB.w; gl_Position=cara(iA.xyz,iB.xyz,iA.w,1.1); }`,
+      fragmentShader: /* glsl */ `varying vec4 vC; varying float vSe; uniform float uCas; ${GLSL_KAPSLE}
 void main(){
   float r=kapsle(), pod=clamp(vXY.y/max(vL,.001),0.,1.);
-  float z=exp(-r*r*3.6)*(1.-r*r)*mix(1.,.0,pod*pod);
-  float j=exp(-r*r*20.)*(1.-pod);
-  vec3 c=vC.rgb*z*vC.a + mix(vC.rgb,vec3(1.),.6)*j*vC.a*.6;
+  // hořící kužel: zužuje se, chvěje a má uzlíky rázových vln
+  float chv=.86+.14*sin(uCas*43.+vSe*90.+vXY.y*1.7)*sin(uCas*29.+vSe*37.);
+  r*=1.+pod*1.3; r=min(r,1.);
+  float z=exp(-r*r*3.4)*(1.-r*r)*(1.-pod)*(1.-pod*.4)*chv;
+  float uzly=1.+.7*pow(.5+.5*sin(vXY.y*3.1-uCas*3.),4.)*(1.-pod);
+  float j=exp(-r*r*17.)*pow(1.-pod,1.6)*uzly*chv;
+  vec3 c=vC.rgb*z*vC.a*1.25 + mix(vC.rgb,vec3(1.),.45)*j*vC.a*2.1;
   gl_FragColor=vec4(c*vZes,1.); ${GLSL_KONEC}}`,
     }))
     this.sit.frustumCulled = false; this.sit.renderOrder = 5
   }
   zacni() { this.pocet = 0 }
-  pridej(ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, r: number, g: number, b: number, a: number) {
+  pridej(ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, r: number, g: number, b: number, a: number, seminko = 0) {
     if (this.pocet >= this.kapacita) return
     const k = this.pocet++ * 12, d = this.data
-    d[k] = ax; d[k + 1] = ay; d[k + 2] = az; d[k + 3] = w; d[k + 4] = bx; d[k + 5] = by; d[k + 6] = bz; d[k + 8] = r; d[k + 9] = g; d[k + 10] = b; d[k + 11] = a
+    d[k] = ax; d[k + 1] = ay; d[k + 2] = az; d[k + 3] = w; d[k + 4] = bx; d[k + 5] = by; d[k + 6] = bz; d[k + 7] = seminko; d[k + 8] = r; d[k + 9] = g; d[k + 10] = b; d[k + 11] = a
   }
   hotovo() {
     this.geo.instanceCount = this.pocet; this.sit.visible = this.pocet > 0
@@ -113,13 +117,13 @@ void main(){
   vec3 a=iA.xyz,b=iB.xyz; float w=iD.x, z=iC.a;
   if(iD.y<.5){ float o=smoothstep(0.,.12,s)*pow(1.-s,1.4); z*=o*(.85+.15*sin(uCas*70.+iD.z*50.)); w*=.45+.55*(1.-s); vJ=1.; }
   else { float L=length(b-a), d=min(1.,iD.w/L); a=mix(iA.xyz,iB.xyz,max(0.,s*(1.+d)-d)); b=mix(iA.xyz,iB.xyz,min(1.,s*(1.+d))); vJ=.8; }
-  vC=vec4(iC.rgb,z); gl_Position=cara(a,b,w,1.25);
+  vC=vec4(iC.rgb,z); gl_Position=cara(a,b,w,1.5);
 }`,
-      fragmentShader: /* glsl */ `varying vec4 vC; varying float vJ; ${GLSL_KAPSLE}
+      fragmentShader: /* glsl */ `varying vec4 vC; varying float vJ; uniform float uCas; ${GLSL_KAPSLE}
 void main(){
-  float r=kapsle(); if(r>1.) discard;
+  float r=kapsle(); if(r>1.) discard; float vl=1.-vZes*.14*(.5+.5*sin(vXY.y*.55-uCas*85.));
   float j=exp(-r*r*26.), h=exp(-r*r*5.)*(1.-r*r);
-  gl_FragColor=vec4((vC.rgb*(h*1.15+j*1.5)+vec3(1.)*j*j*vJ*.28)*vC.a*mix(1.,vZes,.62),1.); ${GLSL_KONEC}}`,
+  gl_FragColor=vec4((vC.rgb*(h*.8+j*3.4)*vl+vec3(1.)*j*j*vJ*1.1)*vC.a*mix(1.,vZes,.62),1.); ${GLSL_KONEC}}`,
     }))
     this.sit.frustumCulled = false; this.sit.renderOrder = 6
   }
