@@ -22,6 +22,8 @@ export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
   let dalsiKrok: () => void = () => {}
   let poZprave: null | (() => void) = null
   const t = () => p.stav().tazeni!
+  /** akce z obrazovek platí jen na nich: dvojité ťuknutí ani opožděný klik nesmí skočit jinam */
+  const ve = (...f: HraStav['faze'][]) => !!p.stav().tazeni && f.includes(p.stav().faze)
   const mise = (): MisePribehu | null => (p.stav().tazeni ? r.mise(t()) : null)
   const nastav = (s: StavTazeni, n: Partial<HraStav> = {}) => { p.uloz(s); p.zmen({ tazeni: s, ulozene: s, ...n }) }
 
@@ -66,7 +68,7 @@ export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
       p.zaber('uvod', mise()?.misto ?? 'saturn')
       vypravej('prolog', pribeh.prolog, undefined, mapa)
     },
-    pokracovat() { const u = p.stav().ulozene; if (u) { p.zmen({ tazeni: u, zprava: null }); dokonciPo() } },
+    pokracovat() { const u = p.stav().ulozene; if (u && p.stav().faze === 'menu') { p.zmen({ tazeni: u, zprava: null }); dokonciPo() } },
     dal() { if (p.stav().faze === 'rozhovor' && !p.stav().rozhovor?.rozhodnuti) { const f = dalsiKrok; dalsiKrok = () => {}; f() } },
     rozhodni(volba) {
       const x = p.stav().rozhovor, roz = x?.rozhodnuti
@@ -80,7 +82,7 @@ export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
     },
     naBrifink() {
       const m = mise()
-      if (!m) return
+      if (!m || !ve('mapa', 'brifink', 'lodenice')) return
       if (p.stav().faze === 'brifink' || p.stav().faze === 'lodenice') { p.zmen({ faze: 'brifink' }); return }
       p.zaber('rozhovor', m.misto)
       const brifink = () => { p.zmen({ faze: 'brifink', rozhovor: null, vybrane: vychoziVyber(t(), m) }); p.zvukFaze() }
@@ -88,8 +90,8 @@ export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
       if (m.pred && !m.pred.otazka.length) vypravej('uvod', m.uvod, m.pred, brifink)
       else vypravej('uvod', m.uvod, undefined, () => vypravej('pred', [], m.pred, brifink))
     },
-    naMapu: mapa,
-    doLodenice() { p.zmen({ faze: 'lodenice' }); p.zvukFaze() },
+    naMapu() { if (ve('brifink', 'lodenice')) mapa() },
+    doLodenice() { if (!ve('mapa', 'brifink')) return; p.zmen({ faze: 'lodenice' }); p.zvukFaze() },
     prepniSvaz(id) {
       const m = mise(), v = p.stav().vybrane, s = t().flotila.find((x) => x.id === id)
       if (!m || !s || s.lodi <= 0) return
@@ -99,7 +101,7 @@ export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
     },
     async zacitMisi() {
       const m = mise()
-      if (!m || !p.stav().vybrane.length) return
+      if (!m || !ve('brifink') || !p.stav().vybrane.length) return
       predMisi = t()
       p.klik('provest')
       await p.zahraj(r.zadani(t(), p.stav().vybrane))
@@ -107,7 +109,7 @@ export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
     oprav(svaz, lodi) { const n = r.oprav(t(), svaz, lodi); if (n) { p.efekt?.('nakup'); nastav(n) } else p.klik('chyba') },
     vylepsi(svaz, v) { const n = r.vylepsi(t(), svaz, v); if (n) { p.efekt?.('nakup'); nastav(n) } else p.klik('chyba') },
     znovuMisi() {
-      if (!predMisi) return
+      if (!predMisi || !ve('zprava')) return
       nastav(predMisi, { zprava: null })
       p.zmen({ faze: 'brifink', rozhovor: null, bitva: null }); p.zaber('mapa', mise()!.misto); p.zvukFaze()
     },

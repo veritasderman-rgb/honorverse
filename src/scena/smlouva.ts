@@ -42,6 +42,8 @@ export type UdalostSceny =
   | { typ: 'pohyb'; svaz: string; kam: Rozkaz['kam']; hotovo: boolean }
   | { typ: 'cil'; svaz: string; cil: string }
   | { typ: 'kryt'; svaz: string; kryje: string }
+  /** dvojklik na nepřítele: cíl, kurz a postoj útok najednou, jeden krok zpět */
+  | { typ: 'utok'; svaz: string; cil: string; kam: Rozkaz['kam'] }
 
 /** ---- uvnitř scény: jeviště vlastní část „lode“, plánovací vrstva se k němu připojí ---- */
 export interface Jeviste {

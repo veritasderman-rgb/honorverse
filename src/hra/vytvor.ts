@@ -1,19 +1,32 @@
 /** Hlavní smyčka: drží stav, spojuje jádro, soupeře, scénu a zvuk. */
 import { novaBitva, novaMise, provedKolo, odhad, vychoziRozkaz } from '../jadro'
-import { ZASAHY } from '../jadro/data'
+import { MISTA, VELIKOSTI, ZASAHY } from '../jadro/data'
 import type { Rozkaz, StavBitvy, Zvrat, Udalost, ZaznamKola } from '../jadro/typy'
 import { naplanujPoCastech, zamery, poradit } from '../souper'
 import type { Scena, UdalostSceny } from '../scena/smlouva'
 import type { Zvuk } from '../zvuk/smlouva'
 import { PRIBEH, rizeni } from './rizeni'
-import { nacti as nactiTazeni, uloz as ulozTazeni } from '../tazeni/uloziste'
+import { datumPraha, denniBitva, denniZadani } from './denni'
+import { KLIC as KLIC_TAZENI, nacti as nactiTazeni, uloz as ulozTazeni } from '../tazeni/uloziste'
 import { vytvorHlasky } from './hlasky'
 import { vytvorKampan } from './kampan'
 import type { Hra, HraAkce, HraStav } from './hra'
 
 const KLIC = 'velkoadmiral-1'
 interface Ulozeno { misto?: HraStav['nastaveni']['misto']; velikost?: HraStav['nastaveni']['velikost']; obtiznost?: HraStav['nastaveni']['obtiznost']; zvuk?: HraStav['zvuk']; film?: boolean; pruvodce?: boolean }
-const nacti = (): Ulozeno => { try { return JSON.parse(localStorage.getItem(KLIC) ?? '{}') as Ulozeno } catch { return {} } }
+const nacti = (): Ulozeno => { try { return zkontroluj(JSON.parse(localStorage.getItem(KLIC) ?? '{}')) } catch { return {} } }
+/** Neznámé nebo poškozené hodnoty se zahodí, ať starý zápis neshodí menu ani scénu. */
+function zkontroluj(x: unknown): Ulozeno {
+  const u = (typeof x === 'object' && x !== null ? x : {}) as Ulozeno, v: Ulozeno = {}
+  if (u.misto && Object.hasOwn(MISTA, u.misto)) v.misto = u.misto
+  if (u.velikost && Object.hasOwn(VELIKOSTI, u.velikost)) v.velikost = u.velikost
+  if (u.obtiznost === 'lehka' || u.obtiznost === 'stredni' || u.obtiznost === 'tezka') v.obtiznost = u.obtiznost
+  const mira = (n: unknown, jinak: number) => (typeof n === 'number' && n >= 0 && n <= 1 ? n : jinak)
+  if (typeof u.zvuk === 'object' && u.zvuk) v.zvuk = { hudba: mira(u.zvuk.hudba, 0.6), efekty: mira(u.zvuk.efekty, 0.8), ticho: u.zvuk.ticho === true }
+  if (typeof u.film === 'boolean') v.film = u.film
+  if (u.pruvodce === true) v.pruvodce = true
+  return v
+}
 const uloz = (u: Ulozeno) => { try { localStorage.setItem(KLIC, JSON.stringify({ ...nacti(), ...u })) } catch { /* soukromé okno */ } }
 
 export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
@@ -24,7 +37,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     bitva: null, vybrany: null, najety: null, rozkazy: {}, zamery: [], odhady: {}, veleniZbyva: 0, rezim: 'pohyb',
     zaznam: null, historie: [], cas: 0, rychlost: 1, film: u.film ?? true, hlasky: [], napoveda: null,
     zvuk: u.zvuk ?? { hudba: 0.6, efekty: 0.8, ticho: false },
-    tazeni: null, ulozene: nactiTazeni(), rozhovor: null, vybrane: [], zprava: null, vysilacka: [],
+    tazeni: null, denni: null, ulozene: nactiTazeni(), rozhovor: null, vybrane: [], zprava: null, vysilacka: [],
   }
   const odberatele = new Set<(s: HraStav) => void>()
   let soupereCekej: Promise<void> = Promise.resolve()
@@ -70,8 +83,9 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     const rozkazy: Record<string, Rozkaz> = {}
     for (const x of bitva.svazy) if (x.strana === 'hrac' && x.stav === 'boj' && x.prilet <= bitva.kolo) {
       const stary = s.rozkazy[x.id]
-      const cil = stary?.cil && bitva.svazy.some((y) => y.id === stary.cil && y.stav === 'boj') ? stary.cil : null
-      const kryje = stary?.postoj === 'kryt' && bitva.svazy.some((y) => y.id === stary.kryje && y.stav === 'boj') ? stary.kryje : null
+      // cíl platí dál, dokud je nepřítel v boji nebo sekce stojí; přeběhlík už cílem není
+      const cil = stary?.cil && (bitva.svazy.some((y) => y.id === stary.cil && y.strana === 'souper' && y.stav === 'boj') || (bitva.stanice.drzi !== 'hrac' && bitva.stanice.sekce.some((y) => y.id === stary.cil && y.trup > 0))) ? stary.cil : null
+      const kryje = stary?.postoj === 'kryt' && bitva.svazy.some((y) => y.id === stary.kryje && y.strana === 'hrac' && y.stav === 'boj') ? stary.kryje : null
       const v = vychoziRozkaz(bitva, x.id)
       // styl svazu se dědí z minulého kola, let a zásah se zadávají znovu
       rozkazy[x.id] = { ...v, formace: x.formace, cil, kryje, postoj: kryje ? 'kryt' : stary && stary.postoj !== 'kryt' ? stary.postoj : v.postoj }
@@ -81,7 +95,9 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     const muj = beh
     soupereCekej = naplanujPoCastech(bitva, 'souper').then((x) => {
       if (muj !== beh || s.bitva !== bitva) return
-      souperovy = x; zmen({ zamery: zamery(bitva, x) }); prepocti(s.rozkazy)
+      souperovy = x
+      const z = zamery(bitva, x), mlha = !!s.denni && !!denniZadani(s.denni.datum).pravidlo.skryto
+      zmen({ zamery: mlha ? z.map((y) => ({ ...y, znamy: false, rozkaz: null })) : z }); prepocti(s.rozkazy)
     })
     zmenene = new Set(); vracet = []; predTazenim = null
     zmen({ faze: 'planovani', bitva, zamery: [], cas: 0, hlasky: [], rezim: 'pohyb', vybrany: rozkazy[s.vybrany ?? ''] ? s.vybrany : null })
@@ -111,23 +127,24 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     })
     if (muj !== beh) return
     scena.ukazat(z.po)
-    const novaRec = reci(z.zvraty)
+    const novaRec = reci(z.zvraty, z.po)
     zmen({ faze: z.po.konec && !s.tazeni ? 'konec' : 'shrnuti', bitva: z.po, cas: z.delka, vysilacka: [...s.vysilacka, ...novaRec].slice(-6) })
     zvuk.faze(s.faze, z.po)
     if (novaRec.length) zvuk.vysilacka?.(novaRec[0]!.strana)
   }
 
   const hlasky = vytvorHlasky(PRIBEH.postavy)
-  const reci = (z: Zvrat[] | undefined) => (z ?? []).flatMap((x) => x.akce).flatMap((a) => (a.typ === 'rec' ? [{ klic: ++klic, kdo: a.kdo, text: a.text, strana: PRIBEH.postavy[a.kdo]?.strana === 'jejich' ? 'souper' as const : 'hrac' as const }] : []))
+  /** Kdo v bitvě velí svazu, mluví za jeho stranu (Krahe může letět s námi, Rook proti nám), ostatní podle příběhu. */
+  const reci = (z: Zvrat[] | undefined, b: StavBitvy) => (z ?? []).flatMap((x) => x.akce).flatMap((a) => (a.typ === 'rec' ? [{ klic: ++klic, kdo: a.kdo, text: a.text, strana: b.svazy.find((x) => x.velitel === a.kdo)?.strana ?? (PRIBEH.postavy[a.kdo]?.strana === 'jejich' ? 'souper' as const : 'hrac' as const) }] : []))
   const kampan = vytvorKampan(PRIBEH, rizeni, {
     stav: () => s, zmen, uloz: ulozTazeni, klik: (d) => zvuk.klik(d), efekt: (d) => zvuk.efekt?.(d), zvukFaze: () => zvuk.faze(s.faze, s.bitva),
     zaber: (d, misto, bitva) => { scena.plan(null); if (scena.zaber) scena.zaber(d, bitva, misto); else scena.menu(true, misto) },
     zahraj: (z) => spust(novaMise(z)),
   })
   /** společný začátek bitvy: skirmish i mise */
-  async function spust(bitva: StavBitvy) {
+  async function spust(bitva: StavBitvy, denni: HraStav['denni'] = null) {
     const muj = ++beh
-    zmen({ faze: 'nahravani', nahrano: 0, historie: [], rozkazy: {}, vybrany: null, zaznam: null, rozhovor: null, vysilacka: [], bitva: null })
+    zmen({ denni, faze: 'nahravani', nahrano: 0, historie: [], rozkazy: {}, vybrany: null, zaznam: null, rozhovor: null, vysilacka: [], bitva: null })
     scena.menu(false)
     await scena.zalozit(bitva, (p) => { if (muj === beh) zmen({ nahrano: p }) })
     if (muj !== beh) return
@@ -142,6 +159,10 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
       zmen({ tazeni: null })
       await spust(novaBitva(s.nastaveni))
       if (poprve && s.faze === 'planovani') { zmen({ napoveda: 0 }); uloz({ pruvodce: true }) }
+    },
+    async denni(datum = datumPraha()) {
+      zmen({ tazeni: null })
+      await spust(denniBitva(datum), { datum })
     },
     async zacitMisi() {
       const prvni = s.tazeni?.dalsi === 0
@@ -199,7 +220,14 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     film: (film) => { zmen({ film }); uloz({ film }) },
     kamera(k) { if (k === 'svaz') { if (s.vybrany) scena.kamera.naSvaz(s.vybrany) } else scena.kamera[k]() },
     vzdat() {
-      if (!s.bitva) return
+      if (!s.bitva || (s.faze !== 'planovani' && s.faze !== 'prehravani' && s.faze !== 'shrnuti')) return
+      // dohranou bitvu už vzdát nejde: platí její výsledek
+      if (s.bitva.konec) {
+        const bitva = s.bitva
+        beh++; scena.preskocit(); scena.plan(null)
+        if (s.tazeni) kampan.poBitve(bitva); else { zmen({ faze: 'konec' }); zvuk.faze('konec', bitva) }
+        return
+      }
       const celkem = { hrac: 0, souper: 0 }, ztraty = { hrac: 0, souper: 0 }
       for (const x of s.bitva.svazy) { celkem[x.strana] += x.lode.length; ztraty[x.strana] += x.lode.filter((l) => l <= 0).length }
       beh++; scena.preskocit(); scena.plan(null)
@@ -209,7 +237,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     },
     doMenu() {
       beh++; scena.preskocit(); scena.plan(null)
-      zmen({ faze: 'menu', bitva: null, vybrany: null, rozkazy: {}, zaznam: null, historie: [], hlasky: [], napoveda: null, tazeni: null, rozhovor: null, zprava: null, vysilacka: [], nastaveni: { ...s.nastaveni, seed: nahodnySeed() } })
+      zmen({ faze: 'menu', bitva: null, vybrany: null, rozkazy: {}, zaznam: null, historie: [], hlasky: [], napoveda: null, tazeni: null, denni: null, ulozene: nactiTazeni() ?? s.ulozene, rozhovor: null, zprava: null, vysilacka: [], nastaveni: { ...s.nastaveni, seed: nahodnySeed() } })
       scena.menu(true, s.nastaveni.misto); zvuk.faze('menu', null)
     },
     napoveda: (napoveda) => zmen({ napoveda }),
@@ -222,9 +250,12 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     if (s.faze !== 'planovani') return
     if (e.typ === 'vybrat') akce.vybrat(e.svaz)
     else if (e.typ === 'pohyb') { if (s.vybrany !== e.svaz) akce.vybrat(e.svaz); const r = s.rozkazy[e.svaz]; uprav(e.svaz, { kam: e.kam, ...(r?.postoj === 'kryt' ? { postoj: 'drzet' as const, kryje: null } : {}) }, e.hotovo) }
+    else if (e.typ === 'utok') { if (s.vybrany !== e.svaz) akce.vybrat(e.svaz); uprav(e.svaz, { cil: e.cil, kam: e.kam, postoj: 'utok', kryje: null }); zmen({ rezim: 'pohyb' }) }
     else if (e.typ === 'cil') akce.cil(e.svaz, e.cil)
     else akce.kryt(e.svaz, e.kryje)
   })
+  // druhé okno mezitím hrálo dál: menu nabídne novější tažení, ne to z doby načtení stránky
+  if (typeof window !== 'undefined') window.addEventListener?.('storage', (e) => { if (e.key === KLIC_TAZENI && s.faze === 'menu') zmen({ ulozene: nactiTazeni() }) })
   zvuk.hlasitost(s.zvuk)
   return { get stav() { return s }, akce, odber(f) { odberatele.add(f); return () => { odberatele.delete(f) } } }
 }

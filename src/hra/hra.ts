@@ -26,6 +26,8 @@ export interface HraStav {
   zvuk: { hudba: number; efekty: number; ticho: boolean }
   /** null = skirmish */
   tazeni: StavTazeni | null
+  /** hraje se denní bitva tohoto dne (datum v Praze), jinak null */
+  denni: { datum: string } | null
   ulozene: StavTazeni | null            // uložené tažení k pokračování (menu)
   /** co se právě vypráví: pořadí obrazovek řídí hra, UI jen kreslí */
   rozhovor: null | { klic: 'prolog' | 'uvod' | 'pred' | 'poVyhre' | 'poProhre' | 'po' | 'konec'; repliky: Replika[]; volby: Volba[]; rozhodnuti: Rozhodnuti | null }
@@ -53,6 +55,8 @@ export interface HraAkce {
   znovuMisi(): void
   nastavit(n: Partial<NastaveniBitvy>): void
   zacit(): Promise<void>
+  /** dnešní denní bitva; `datum` jen pro opakování téže */
+  denni(datum?: string): Promise<void>
   vybrat(id: string | null): void
   rezim(r: HraStav['rezim']): void
   formace(id: string, f: Formace): void
