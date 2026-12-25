@@ -29,7 +29,7 @@ export const MEDAILE: Medaile[] = [
   { id: 'strop', jmeno: 'Díra ve stropě', popis: 'V jedné bitvě zasáhni slabou stranu shora nebo zdola aspoň osmkrát.' },
   { id: 'destnik', jmeno: 'Deštník', popis: 'Sestřel celkem 300 torpéd mířících na tvé lodě.', cil: 300, z: 'torpeda' },
   { id: 'srot', jmeno: 'Sběrný dvůr', popis: 'Znič celkem 2 000 nepřátelských lodí.', cil: 2000, z: 'zniceno' },
-  { id: 'najem', jmeno: 'Trvalé bydliště', popis: 'Vyhraj bitvu, ve které jsi držel stanici na konci aspoň čtyř kol.' },
+  { id: 'najem', jmeno: 'Trvalé bydliště', popis: 'Vyhraj bitvu a na konci aspoň čtyř kol drž stanici.' },
   { id: 'kapsy', jmeno: 'Ruce v kapsách', popis: 'Vyhraj bez jediného zásahu velení.' },
   { id: 'obrat', jmeno: 'Z posledního', popis: 'Vyhraj bitvu, ve které tě na konci některého kola bylo o 15 procentních bodů míň.' },
   { id: 'staly', jmeno: 'Stálý host', popis: 'Dohraj 25 bitev.', cil: 25, z: 'bitvy' },

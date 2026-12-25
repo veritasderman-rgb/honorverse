@@ -128,6 +128,8 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     if (muj !== beh) return
     scena.ukazat(z.po)
     const novaRec = reci(z.zvraty, z.po)
+    const vitez = od === undefined && z.po.konec ? hlasky.vitez(z.po) : null
+    if (vitez) novaRec.push({ klic: ++klic, ...vitez })
     zmen({ faze: z.po.konec && !s.tazeni ? 'konec' : 'shrnuti', bitva: z.po, cas: z.delka, vysilacka: [...s.vysilacka, ...novaRec].slice(-6) })
     zvuk.faze(s.faze, z.po)
     if (novaRec.length) zvuk.vysilacka?.(novaRec[0]!.strana)

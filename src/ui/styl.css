@@ -228,6 +228,7 @@
 .vk .ikonky { display: flex; gap: 2px; color: var(--nasi); }
 .vk .ikonky .iko { width: 17px; height: 17px; }
 
+.vk .nahravani button { pointer-events: auto; }
 .vk .nahravani { position: absolute; left: 50%; bottom: 18%; translate: -50% 0; width: min(360px, 80%); display: flex; flex-direction: column; align-items: center; gap: 8px; text-shadow: 0 1px 6px #000; }
 .vk .nahravani .drazka { width: 100%; height: 6px; background: #243250; }
 .vk .nahravani i { display: block; height: 100%; background: var(--zlato); }

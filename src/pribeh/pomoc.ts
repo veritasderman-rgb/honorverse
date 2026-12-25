@@ -45,7 +45,8 @@ const OBTIZNOST: Record<Obtiznost, number> = { lehka: 0.8, stredni: 1, tezka: 1.
  */
 export function silaSoupere(s: StavTazeni, nasi: Lodstvo, ceka: number, pomer: number): number {
   const mam = Math.max(ceka * 0.45, Math.min(ceka * 1.7, sila(nasi)))
-  return (mam * 0.87 + ceka * 0.13) * pomer * OBTIZNOST[s.obtiznost]
+  // slabší flotila ztrácí na síle víc než na počtu, proto se jí ještě kousek uleví
+  return (mam * 0.87 + ceka * 0.13) * Math.min(1, mam / ceka) ** 0.3 * pomer * OBTIZNOST[s.obtiznost]
 }
 export interface Nepritel {
   id: string; jmeno: string; trida: Trida; /** podíl na celkové síle soupeře */ dil: number

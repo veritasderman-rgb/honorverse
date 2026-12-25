@@ -12,7 +12,7 @@ if (import.meta.env.PROD) inject()
 // uklidí offline cache staré hry (nový sw.js se sám odhlásí)
 void navigator.serviceWorker?.getRegistrations().then((r) => r.forEach((x) => void x.update())).catch(() => {})
 // pro zkoušky z konzole a Playwrightu
-Object.assign(window, { hra, scena })
+if (import.meta.env.BASE_URL === './' || ['localhost', '127.0.0.1'].includes(location.hostname)) Object.assign(window, { hra, scena })
 // jen v náhledu (sestavení s relativní cestou): výběr mise v menu
 if (import.meta.env.BASE_URL === './') void import('./hra/nahled').then(({ ukazVyberMise }) => {
   const v = ukazVyberMise()

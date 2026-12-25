@@ -25,7 +25,7 @@ function UI({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
   return (
     <>
       {s.faze === 'menu' && <Menu hra={hra} />}
-      {s.faze === 'nahravani' && <Nahravani podil={s.nahrano} />}
+      {s.faze === 'nahravani' && <Nahravani podil={s.nahrano} zpet={() => hra.akce.doMenu()} />}
       {s.faze === 'rozhovor' && s.rozhovor && <Rozhovor hra={hra} />}
       {s.faze === 'mapa' && s.tazeni && <Mapa hra={hra} />}
       {s.faze === 'brifink' && s.tazeni && <Brifink hra={hra} />}
@@ -36,14 +36,14 @@ function UI({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
       {vBitve && <Vysilacka hra={hra} />}
       {vBitve && <Pruh hra={hra} zive={zive} />}
       {vBitve && s.faze === 'planovani' && (
-        <footer class={'lista planovani' + (s.vybrany ? ' s-vyberem' : '')}>
+        <footer data-spodek class={'lista planovani' + (s.vybrany ? ' s-vyberem' : '')}>
           <Rozkazy hra={hra} />
           <Karty hra={hra} zive={null} />
           <Akce hra={hra} />
         </footer>
       )}
       {vBitve && s.faze === 'prehravani' && (
-        <footer class="lista prehravani">
+        <footer data-spodek class="lista prehravani">
           <Prehravac hra={hra} />
           <Karty hra={hra} zive={zive} />
         </footer>
@@ -90,7 +90,7 @@ function klavesy(hra: Hra, koren: HTMLElement) {
       if (e.repeat) return
       if (s.faze === 'planovani') void hra.akce.provest(); else hra.akce.preskocit()
     } else if (/^[1-9]$/.test(e.key) && (s.faze === 'planovani' || s.faze === 'prehravani')) {
-      const sv = s.bitva?.svazy.filter(x => x.strana === 'hrac')[+e.key - 1]
+      const sv = s.bitva?.svazy.filter(x => x.strana === 'hrac' && !x.odletel)[+e.key - 1]
       if (sv) hra.akce.vybrat(sv.id)
     } else if (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y') { if (s.faze === 'planovani') hra.akce.zpet() }
     else if (e.key.toLowerCase() === 'f' && (s.faze === 'planovani' || s.faze === 'prehravani')) hra.akce.film(!s.film)

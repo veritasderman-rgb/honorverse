@@ -16,6 +16,8 @@ export interface Propojeni {
 }
 type Klic = NonNullable<HraStav['rozhovor']>['klic']
 
+/** rozhovor po bitvě ještě nezazněl; po načtení stránky se dohraje */
+const CEKA = '_ceka-rozhovor'
 export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
   /** stav před misí, aby se prohra dala zkusit znovu */
   let predMisi: StavTazeni | null = null
@@ -43,9 +45,12 @@ export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
   /** stránka se zavřela mezi bitvou a rozhodnutím po ní: nejdřív ho dokončit */
   function dokonciPo() {
     const z = t().historie.at(-1), m = z && pribeh.mise.find((x) => x.id === z.id)
-    vypravej('po', [], m && (z.vyhra || m.prohraPokracuje) ? m.po : undefined, mapa)
+    const po = () => vypravej('po', [], m && (z.vyhra || m.prohraPokracuje) ? m.po : undefined, mapa)
+    if (m && t().priznaky[CEKA]) vypravej(z.vyhra ? 'poVyhre' : 'poProhre', z.vyhra ? m.poVyhre : m.poProhre, undefined, po)
+    else po()
   }
   function mapa() {
+    if (t().priznaky[CEKA]) { const { [CEKA]: _, ...priznaky } = t().priznaky; nastav({ ...t(), priznaky }) }
     const s = t()
     const k = s.konec ? r.konec(s) : null
     const m = mise()
@@ -123,10 +128,10 @@ export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
       const m = mise()!, vyhra = bitva.konec?.vitez === 'hrac'
       const { stav, zprava } = r.uzavri(t(), bitva, p.stav().vybrane, bitva.kolo)
       p.zaber(vyhra ? 'vyhra' : 'prohra', m.misto, bitva)
-      nastav(stav, { faze: 'zprava', zprava }); p.zvukFaze()
+      nastav({ ...stav, priznaky: { ...stav.priznaky, [CEKA]: true } }, { faze: 'zprava', zprava }); p.zvukFaze()
       if (zprava.zmeny.some((z) => z.povyseni)) p.efekt?.('povyseni')
       dalsiKrok = () => {}
-      poZprave = () => vypravej(vyhra ? 'poVyhre' : 'poProhre', vyhra ? m.poVyhre : m.poProhre, undefined, () => vypravej('po', [], vyhra || m.prohraPokracuje ? m.po : undefined, mapa))
+      poZprave = dokonciPo
     },
     pokracujPoZprave() { const f = poZprave; poZprave = null; if (f) f(); else mapa() },
     nadpis: () => mise()?.nazev ?? '',

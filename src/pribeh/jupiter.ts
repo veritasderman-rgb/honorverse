@@ -41,12 +41,12 @@ const tanker: MisePribehu = {
       },
     ],
   },
-  ukol: ['Získejte stanici uprostřed, než dojde 9 kol.', 'Stanice přejde k tomu, kdo má u ní víc lodí.'],
+  ukol: ['Získejte stanici uprostřed, než dojde 11 kol.', 'Stanice přejde k tomu, kdo má u ní víc lodí.'],
   rada: 'Nejdřív odstřelte svaz u stanice z dálky, pak k ní přisuňte křižníky.',
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 270])
     const okraden = ma(s, 'rookOkraden'), pritel = ma(s, 'rookPritel')
-    const celkem = silaSoupere(s, nasi, 3.6, 0.97 * poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.12 : 1))
+    const celkem = silaSoupere(s, nasi, 3.6, 1.13 * poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.12 : 1))
     const n: Nepritel[] = [
       { id: 'zastava', jmeno: 'Zástava', trida: 'krizniky', dil: 0.24, kde: [30, 0, -130], vlajkova: true },
       { id: 'urok', jmeno: 'Úrok', trida: 'fregaty', dil: 0.16, kde: [-170, 0, -180] },
@@ -128,11 +128,11 @@ const mracna: MisePribehu = {
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 240], 0.8)
     const pritel = ma(s, 'rookPritel'), okraden = ma(s, 'rookOkraden')
-    const celkem = silaSoupere(s, nasi, 3.9, 1.05 * poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.15 : 1))
+    const celkem = silaSoupere(s, nasi, 3.9, 1.15 * poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.15 : 1))
     // Rookovy plachty: kdo je prodal, ví i to, jak pod nimi svítí
     const skryty = pritel ? {} : { prilet: 2 }
     return bitva(s, {
-      id: 'mracna', nazev: 'V mračnech', misto: 'jupiter', maxKol: 10, zamer: 'lov', stanice: { rezim: 'zadna', drzi: null },
+      id: 'mracna', nazev: 'V mračnech', misto: 'jupiter', maxKol: 12, zamer: 'lov', stanice: { rezim: 'zadna', drzi: null },
       hrac: nasi,
       souper: [
         svaz('navnada', 'Opuštěný konvoj', 'transporty', 5, [60, 0, -230]),
@@ -222,7 +222,7 @@ const archiv: MisePribehu = {
   rada: 'Archiv drží, kdo stojí u něj. Koule nemá slabou stranu a tady přiletí ze všech.',
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 210], 0.8)
-    const celkem = silaSoupere(s, nasi, 4.1, 1.62 * poHodine(ma(s, 'hodinaPorusena')))
+    const celkem = silaSoupere(s, nasi, 4.1, 1.78 * poHodine(ma(s, 'hodinaPorusena')))
     const rady = Math.max(6, Math.round(celkem * 0.17 * 30))
     const nejvys = Math.ceil(pocet(nasi) * 0.35)
     return bitva(s, {
@@ -283,7 +283,7 @@ const archiv: MisePribehu = {
       {
         id: 'vzit', text: 'Naložit originály i s paní Mrázovou', naznak: 'Zaberou místo za 40 oceli.',
         nasledek: { priznaky: { archivarka: true }, ocel: -40 },
-        odpoved: scena(['mraz', 'Dobrá. Ale krabice se nestohují a u nich se nejí.'], ['rook', 'Smím se zeptat, co by stála jedna taková krabice?', je('rookSnami')], ['mraz', 'Ruku.', je('rookSnami')], ['varga', 'Podepsala jsem převzetí hrnku. Má inventární číslo.', neni('rookSnami')]),
+        odpoved: scena(['mraz', 'Dobrá. Ale krabice se nestohují a u nich se nejí.'], sHrdinou('rook', ['rook', 'Smím se zeptat, co by stála jedna taková krabice?', je('rookSnami')], ['mraz', 'Ruku.', je('rookSnami')]), ['varga', 'Podepsala jsem převzetí hrnku. Má inventární číslo.', neni('rookSnami')], bezHrdiny('rook', ['varga', 'Podepsala jsem převzetí hrnku. Má inventární číslo.'])),
       },
       {
         id: 'kopie', text: 'Stačí kopie. Nemáme místo ani čas', naznak: 'Papíry zůstanou na Io. A ona taky.',

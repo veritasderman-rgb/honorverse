@@ -19,6 +19,12 @@ export function Pruh({ hra, zive }: { hra: Hra; zive: Zive }) {
   const [ovladani, setOvladani] = useState(false)
   const [jisto, setJisto] = useState<'vzdat' | 'menu' | null>(null)
   useEffect(() => { setJisto(null) }, [menu])
+  // potvrzení až chvíli po prvním stisku, dvojklik nesmí vzdát bitvu
+  const ptamSeOd = useRef(0)
+  const potvrd = (co: 'vzdat' | 'menu', f: () => void) => {
+    if (jisto !== co) { ptamSeOd.current = performance.now(); setJisto(co) }
+    else if (performance.now() - ptamSeOd.current > 400) { setMenu(false); f() }
+  }
   const pevnost = b.stanice.rezim === 'pevnost'
   const sila = (str: 'hrac' | 'souper') => b.svazy.filter(x => x.strana === str && x.prilet <= b.kolo)
     .reduce((a, x) => a + (zive?.[x.id] ? zive[x.id].zivych : zivych(x)), 0)
@@ -55,8 +61,8 @@ export function Pruh({ hra, zive }: { hra: Hra; zive: Zive }) {
           <NastaveniZvuku hra={hra} />
           <div class="dvojice">
             <button class="tl" onClick={() => { setMenu(false); setOvladani(true) }}>Ovládání</button>
-            <button class={'tl' + (jisto === 'vzdat' ? ' potvrdit' : '')} onClick={() => { if (jisto !== 'vzdat') return setJisto('vzdat'); setMenu(false); hra.akce.vzdat() }}>{jisto === 'vzdat' ? 'Opravdu vzdát?' : 'Vzdát bitvu'}</button>
-            <button class={'tl' + (jisto === 'menu' ? ' potvrdit' : '')} onClick={() => { if (jisto !== 'menu') return setJisto('menu'); setMenu(false); hra.akce.doMenu() }}>{jisto === 'menu' ? 'Opustit bitvu?' : 'Do menu'}</button>
+            <button class={'tl' + (jisto === 'vzdat' ? ' potvrdit' : '')} onClick={() => potvrd('vzdat', hra.akce.vzdat)}>{jisto === 'vzdat' ? 'Opravdu vzdát?' : 'Vzdát bitvu'}</button>
+            <button class={'tl' + (jisto === 'menu' ? ' potvrdit' : '')} onClick={() => potvrd('menu', hra.akce.doMenu)}>{jisto === 'menu' ? 'Opustit bitvu?' : 'Do menu'}</button>
           </div>
         </Okno>
       )}

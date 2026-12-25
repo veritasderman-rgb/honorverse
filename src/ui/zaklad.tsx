@@ -26,10 +26,17 @@ export function NastaveniZvuku({ hra }: { hra: Hra }) {
 
 export function Okno({ nazev, zavrit, children }: { nazev: string; zavrit: () => void; children: ComponentChildren }) {
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => { ref.current?.focus() }, [])
+  // zaostření zůstane v okně a po zavření se vrátí, kde bylo
+  useEffect(() => { const pred = document.activeElement as HTMLElement | null; ref.current?.focus(); return () => { if (pred?.isConnected) pred.focus() } }, [])
+  const tab = (e: KeyboardEvent) => {
+    if (e.key !== 'Tab' || !ref.current) return
+    const l = [...ref.current.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select, [tabindex="0"]')]
+    const kraj = e.shiftKey ? l[0] : l.at(-1), jinam = e.shiftKey ? l.at(-1) : l[0]
+    if (document.activeElement === kraj || (e.shiftKey && document.activeElement === ref.current)) { e.preventDefault(); jinam?.focus() }
+  }
   return (
     <div class="zaves" onClick={e => { if (e.target === e.currentTarget) zavrit() }}>
-      <div class="okno" role="dialog" aria-modal="true" aria-label={nazev} tabIndex={-1} ref={ref}>
+      <div class="okno" role="dialog" aria-modal="true" aria-label={nazev} tabIndex={-1} ref={ref} onKeyDown={tab}>
         <div class="okno-hlava"><h2>{nazev}</h2><button class="tl" onClick={zavrit}>Zavřít</button></div>
         {children}
       </div>

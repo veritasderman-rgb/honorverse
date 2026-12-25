@@ -25,6 +25,14 @@ export function vytvorHlasky(postavy: Record<string, Postava>) {
       receno.add(text); posledni = u.t; naposled[kdo] = u.t
       return { kdo, text, strana: s.strana }
     },
+    /** po poslední salvě promluví jeden z vítězů */
+    vitez(b: StavBitvy): Veta | null {
+      const st = b.konec?.vitez
+      if (st !== 'hrac' && st !== 'souper') return null
+      const kdo = b.svazy.filter((x) => x.strana === st && x.stav === 'boj' && x.velitel && postavy[x.velitel]?.hlasky?.vitezstvi?.length).map((x) => x.velitel!)
+      const k = kdo[Math.floor(Math.random() * kdo.length)], vety = k ? postavy[k]!.hlasky!.vitezstvi! : []
+      return k ? { kdo: k, text: vety[Math.floor(Math.random() * vety.length)]!, strana: st } : null
+    },
   }
 }
 function koho(u: Udalost): [string, Druh, boolean] | null {

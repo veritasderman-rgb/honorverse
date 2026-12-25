@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
 import type { Hra } from '../hra/hra'
 import { MISTA, TRIDY, VELIKOSTI } from '../jadro/data'
 import type { Misto, Obtiznost, Trida, Velikost } from '../jadro/typy'
@@ -155,12 +155,16 @@ export function Menu({ hra }: { hra: Hra }) {
   )
 }
 
-export function Nahravani({ podil }: { podil: number }) {
+export function Nahravani({ podil, zpet }: { podil: number; zpet: () => void }) {
+  // cesta ven se ukáže, až když nahrávání vázne
+  const [dlouho, setDlouho] = useState(false)
+  useEffect(() => { setDlouho(false); const c = setTimeout(() => setDlouho(true), 6000); return () => clearTimeout(c) }, [podil])
   return (
-    <div class="nahravani" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(podil * 100)}>
-      <span>Flotila se řadí</span>
-      <div class="drazka"><i style={{ width: `${podil * 100}%` }} /></div>
+    <div class="nahravani">
+      <span>{dlouho ? 'Nahrávání vázne. Zkontroluj připojení.' : 'Flotila se řadí'}</span>
+      <div class="drazka" role="progressbar" aria-label="Nahrávání" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(podil * 100)}><i style={{ width: `${podil * 100}%` }} /></div>
       <b>{Math.round(podil * 100)} %</b>
+      {dlouho && <button class="tl" onClick={zpet}>Zpět do menu</button>}
     </div>
   )
 }

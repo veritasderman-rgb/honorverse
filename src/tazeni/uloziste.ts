@@ -43,9 +43,12 @@ function svaz(x: unknown): SvazTazeni | null {
 /** Zkontroluje a doplní zápis. null = nedá se použít. Neznámé mise řeší řízení tažení. */
 export function zkontroluj(x: unknown): StavTazeni | null {
   if (!obj(x) || x.verze !== 1) return null
-  const flotila = pole(x.flotila).map(svaz).filter((s): s is SvazTazeni => !!s)
+  const videne = new Set<string>()
+  // dva svazy se stejným id by shodily začátek mise
+  const flotila = pole(x.flotila).map(svaz).filter((s): s is SvazTazeni => !!s && !videne.has(s.id) && !!videne.add(s.id))
   if (!flotila.length && !text(x.konec)) return null
-  if (flotila.length && !flotila.some((s) => s.vlajkova)) flotila[0] = { ...flotila[0], vlajkova: true }
+  const vlajka = Math.max(0, flotila.findIndex((s) => s.vlajkova))
+  flotila.forEach((s, i) => { s.vlajkova = i === vlajka })
   const priznaky: StavTazeni['priznaky'] = {}
   if (obj(x.priznaky)) for (const [k, v] of Object.entries(x.priznaky)) if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) priznaky[k] = v
   return {

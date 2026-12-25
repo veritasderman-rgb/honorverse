@@ -474,7 +474,7 @@
 @media (min-width: 1500px) and (min-height: 700px) {
   .vk .ob-hlava, .vk .cesta, .vk .deska-mise, .vk .ob-telo, .vk .ob-pata, .vk .dok { width: min(2200px, 100%); }
   .vk .ob-telo { grid-template-columns: minmax(340px, 1fr) minmax(0, 1.05fr) minmax(0, 1.5fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'zadani planek svazy'; gap: 32px clamp(32px, 3vw, 72px); }
-  .vk .ob-telo > .planek { flex-direction: column; align-items: center; justify-content: center; }
+  .vk .ob-telo > .planek { flex-direction: column; align-items: center; justify-content: flex-start; }
   .vk .ob-telo > .planek svg { width: min(100%, 62vh); }
   .vk .ob-telo > .planek figcaption { flex-direction: row; justify-content: center; font-size: 14px; }
   .vk .zadani { font-size: 18px; }
@@ -517,4 +517,14 @@
   .vk .ob-telo > .planek svg { width: 100%; }
   .vk .ob-telo > .planek figcaption { flex-flow: row wrap; font-size: 11px; }
   .vk .r-drive > div { max-height: calc(100vh - 70px); }
+}
+@media (max-width: 599px) {
+  .vk .r-drive { top: 58px; right: 10px; }
+  .vk .r-drive > div { right: 0; }
+}
+/* velký široký monitor: texty a dlaždice o kus větší, ať nejsou ztracené uprostřed */
+@media (min-width: 2300px) and (min-height: 1000px) {
+  .vk .obrazovka, .vk .r-scena, .vk .r-drive { zoom: 1.2; }
+  .vk .ob-telo > .planek svg { width: min(100%, 54vh); }
+  .vk .r-drive { right: max(16px, calc(50vw / 1.2 - 490px - 392px)); }
 }

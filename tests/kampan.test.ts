@@ -50,7 +50,7 @@ describe('průběh tažení', () => {
     const h2 = hra(h.s.ulozene); h2.a.pokracovat(); h2.a.naBrifink(); h2.a.dal()
     expect(h2.s.faze).toBe('brifink'); expect(h2.s.tazeni!.ocel).toBe(5)
     await h2.a.zacitMisi(); h2.k.poBitve(vyhra)
-    const h3 = hra(h2.s.ulozene); h3.a.pokracovat(); expect(h3.s.rozhovor?.rozhodnuti?.id).toBe('r2')
+    const h3 = hra(h2.s.ulozene); h3.a.pokracovat(); expect(h3.s.rozhovor?.klic).toBe('poVyhre'); h3.a.dal(); expect(h3.s.rozhovor?.rozhodnuti?.id).toBe('r2')
   })
   it('zkusit znovu vrátí stav před misí', async () => {
     const h = hra()
