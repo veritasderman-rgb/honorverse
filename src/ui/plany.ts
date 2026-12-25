@@ -3,6 +3,7 @@
  * Čistý modul: z plánu udělá obyčejné rozkazy, které by hráč mohl naklikat sám.
  */
 import { SHIP_CLASSES } from '../data/defs'
+import { HRANA_UHEL } from '../sim/constants'
 import type { Order, ShipState, SimState, Vec2 } from '../sim/types'
 import { add, dist, norm, scale, sub, vec3, zOf } from '../sim/vec'
 import { nabizetVysku, naletKm } from './plot3d/vyska'
@@ -17,7 +18,7 @@ export const nabizetPlany = (s: SimState): boolean => nabizetVysku(s) && s.conta
 /** vzdálenost, ze které už rakety doletí a energetické zbraně ještě ne (km) */
 export const ODSTUP = 4_500_000
 
-/** na tuhle dálku přímý útok vypustí plošiny (km) */
+/** na tuhle dálku útok a kleště vypouštějí plošiny (km) */
 export const UDER = 6_500_000
 
 const poloha = (c: { pos: Vec2; vel: Vec2; age: number }): Vec2 => add(c.pos, scale(c.vel, c.age))
@@ -65,9 +66,16 @@ export function rozkazyPlanu(p: Plan, s: SimState, lode: readonly ShipState[], c
     if (p === 'utok' || p === 'kleste') {
       const dz = p === 'kleste' && i > 0 ? (i % 2 ? 1 : -1) * naletKm(l.pos, kde) : 0
       out.push(dz ? { kind: 'intercept', shipId: l.id, targetId: cil, dz } : { kind: 'intercept', shipId: l.id, targetId: cil })
-      tah(p === 'utok' && dist(l.pos, kde) < UDER ? 0.6 : 0.8)
+      const naDostrel = dist(l.pos, kde) < UDER
+      if (p === 'utok') {
+        // zblízka ubrat, ať bočním štítům zbude výkon, a nabídnout raketám nepřítele návnady
+        tah(naDostrel ? 0.4 : 0.8)
+        if (naDostrel) navnada(l)
+      } else tah(0.8)
       palba(l, 'auto')
-      if (p === 'utok' && l.pods > 0 && dist(l.pos, kde) < UDER) out.push({ kind: 'launchPods', shipId: l.id, targetId: cil })
+      // křídla kleští pouštějí plošiny, až když jejich salva obejde hranu štítu
+      const obejde = dz === 0 || Math.abs(zOf(l.pos) - zOf(kde)) > Math.tan(HRANA_UHEL) * Math.hypot(l.pos.x - kde.x, l.pos.y - kde.y)
+      if (l.pods > 0 && naDostrel && obejde) out.push({ kind: 'launchPods', shipId: l.id, targetId: cil })
       return
     }
     // směr od cíle; lodě vedle sebe, ať nepluje jedna druhé v zádi
@@ -108,7 +116,7 @@ export function dalsiCil(plan: BeziciPlan, s: SimState, lode: readonly ShipState
     if (plan.p === 'odstup') return s.t - plan.t > 240 ? plan.cil : null
     // plošiny čekaly na dostřel
     const vidime = s.contacts.player?.some(k => k.shipId === plan.cil && k.memory !== true)
-    return plan.p === 'utok' && vidime && lode.some(l => l.pods > 0 && dist(l.pos, c.pos) < UDER * 0.95) ? plan.cil : null
+    return (plan.p === 'utok' || plan.p === 'kleste') && vidime && lode.some(l => l.pods > 0 && dist(l.pos, c.pos) < UDER * 0.95) ? plan.cil : null
   }
   return cilPlanu(s, lode, null)
 }
