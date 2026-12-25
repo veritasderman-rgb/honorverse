@@ -308,6 +308,16 @@ export const CROSSING_POINTS_CAP = 400
 /** ---------- výška (docs/BITVA_3D.md) ---------- */
 /** půlúhel kužele nad a pod lodí, který kryje její klín (rad): útok strměji než 50° se o něj roztříští */
 export const ROOF_HALF_ANGLE = 0.7
+/**
+ * Hrana štítu: loď natáčí boční štít k tomu, na koho nalétává. Útok, který přijde
+ * o víc než tenhle úhel z jiné výšky, jde přes hranu a štít má jen HRANA_STITU síly.
+ */
+/** o kolik smí být soupeř mimo rovinu štítů, než se k němu loď nakloní */
+export const NAKLON_VULE = 6 * Math.PI / 180
+export const HRANA_UHEL = 14 * Math.PI / 180
+export const HRANA_STITU = 0.35
+/** nálet shora a zdola drží cíl pod tímhle úhlem, aby neskončil v jeho klínu */
+export const NALET_DRZENI = 28 * Math.PI / 180
 
 /** ---------- asteroidové pole (pravidlo asteroidCover) ---------- */
 /** násobiče dosahu detekce: cíl v poli / cíl za polem */

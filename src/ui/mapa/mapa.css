@@ -60,6 +60,66 @@
 @keyframes hm-puls { 50% { transform: scale(1.18); } }
 .hm-uzel.jinde .hm-terc { display: none; }
 
+/* --- trasy na výběr, flotila a sklady --- */
+.hm-trasa.nabidka { stroke: #9ed1ff; stroke-width: 2; stroke-dasharray: 7 6; }
+.hm-znacky { position: absolute; inset: 0; pointer-events: none; }
+.hm-znak { position: absolute; left: -11px; top: -11px; height: 22px; min-width: 22px; display: flex; align-items: center; justify-content: center; gap: 1px; font-size: 11px; line-height: 22px; border-radius: 4px; background: #040912d8; color: #ffe2a0; }
+.hm-znak .hm-ikona { width: 16px; height: 16px; }
+.hm-znak.flotila { color: #071018; background: #9ed1ff; border-radius: 50%; }
+.hm-znak.flotila .hm-ikona { fill: currentColor; stroke: none; }
+.hm-znak.sklad { border: 1px solid #ffd36b90; padding: 0 3px; }
+.hm.leti .hm-znak.flotila { transform-origin: center; box-shadow: 0 0 18px 6px #9ed1ff80; }
+.hm.leti .hm-popis { opacity: .35; }
+.hm button.hm-preskoc { position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%); min-height: 44px; padding: 0 18px; background: var(--pult); border: 1px solid #ffd36b80; border-radius: 3px; color: var(--zlata); z-index: 4; }
+.hm button.hm-preskoc[hidden] { display: none; }
+.hm-trasy { margin-top: 10px; }
+.hm-d-telo .hm-trasy h3 { color: var(--zlata); margin-top: 0; }
+.hm button.hm-volba { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; width: 100%; text-align: left; margin-top: 6px; padding: 7px 9px; min-height: 44px; border: 1px solid var(--linka); border-left: 3px solid #9ed1ff80; border-radius: 3px; font-size: 12px; }
+.hm button.hm-volba:hover { background: #7fa8d014; }
+.hm button.hm-volba.vybrana { border-color: #ffd36b90; border-left-color: var(--zlata); background: #ffd36b14; }
+.hm-volba b { font-size: 13px; color: #e6effa; }
+.hm-volba b i { font-style: normal; font-weight: 400; color: var(--tlum); margin-right: 7px; }
+.hm-volba.vybrana b { color: var(--zlata); }
+.hm-cena { color: #ffdf9a; white-space: nowrap; }
+.hm-v-popis, .hm-v-cisla, .hm-v-ne { grid-column: 1 / -1; color: #bccbd9; }
+.hm-v-cisla { color: #9ed1ff; }
+.hm-v-ne, .hm-v-cisla em { color: #ff9b7a; font-style: normal; }
+.hm-volba[aria-disabled] { opacity: .62; cursor: default; }
+.hm-d-telo p.hm-pozn, .hm-okno p.hm-pozn { margin: 6px 0 0; font-size: 12px; color: var(--tlum); }
+.hm button.hm-radek { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 10px; min-height: 44px; padding: 0 10px; border: 1px solid var(--linka); border-radius: 3px; color: #a9d3ff; text-align: left; }
+.hm button.hm-radek:hover { background: #7cbcff1f; }
+
+/* okno zásob */
+.hm-okno p.hm-varuj { color: #ff9b7a; margin: 6px 0 0; }
+.hm-stav-zasob { color: #ffdf9a; }
+.hm-sklad { margin: 10px 0 0; padding: 2px 14px 12px; border: 1px solid var(--linka); border-radius: 4px; min-width: 0; }
+.hm-sklad h3 { margin: 8px 0 4px; font-size: 14px; color: #e6effa; }
+.hm-sklad label { display: grid; gap: 3px; margin-top: 6px; color: var(--tlum); }
+.hm-sklad select { width: 100%; min-height: 44px; padding: 0 8px; font: inherit; font-size: 14px; color: #e6effa; background: #0b1524; border: 1px solid #7fa8d050; border-radius: 3px; }
+.hm-sklad select:focus-visible { outline: 2px solid var(--zlata); }
+.hm-dily { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.hm-dily span { flex: 1 1 130px; }
+.hm-dily button { min-height: 44px; padding: 0 12px; border: 1px solid #7fa8d050; border-radius: 3px; color: #a9d3ff; }
+.hm button[disabled] { opacity: .4; cursor: default; }
+
+/* --- prohlídka soustavy --- */
+.hm-prohlidka { position: absolute; inset: 0; z-index: 6; background: radial-gradient(circle at 40% 50%, #02040933, #020409d8 75%); opacity: 0; transition: opacity .32s; touch-action: none; cursor: grab; outline: none; }
+.hm-prohlidka:active { cursor: grabbing; }
+.hm-prohlidka[hidden] { display: none; }
+.hm-prohlidka.videt { opacity: 1; }
+/* než se pohled připraví (a bez WebGL natrvalo), je za panelem vidět hvězda na mapě */
+.hm > .hm-menu, .hm > .hm-horni, .hm > .hm-detail, .hm > .hm-zoom, .hm-uzly, .hm-znacky, .hm-oblasti { transition: opacity .3s; }
+.hm.prohlizi > .hm-menu, .hm.prohlizi > .hm-horni, .hm.prohlizi > .hm-detail, .hm.prohlizi > .hm-zoom, .hm.prohlizi .hm-uzly, .hm.prohlizi .hm-znacky, .hm.prohlizi .hm-oblasti { opacity: 0; }
+.hm-prohlidka canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .8s; }
+.hm-prohlidka.hotovo canvas { opacity: 1; }
+.hm button.hm-p-zpet { position: absolute; left: 18px; top: 14px; min-height: 44px; padding: 0 16px; background: var(--pult); border: 1px solid #ffd36b80; border-radius: 3px; color: var(--zlata); }
+.hm-p-stav { position: absolute; left: 18px; bottom: 12px; margin: 0; max-width: 46%; color: var(--tlum); text-shadow: 0 0 5px #000, 0 0 5px #000; pointer-events: none; }
+.hm-p-panel { position: absolute; right: 18px; top: 14px; width: 298px; max-height: calc(100% - 28px); overflow-y: auto; padding: 14px 16px 16px; background: var(--pult); border: 1px solid var(--linka); border-top: 2px solid var(--zlata); border-radius: 0 0 4px 4px; cursor: auto; touch-action: pan-y; }
+.hm-p-panel h2 { margin: 0; font-size: 18px; color: #fff; }
+.hm-p-panel h3 { margin: 12px 0 2px; font-size: 12px; font-weight: 400; color: var(--zlata); }
+.hm-p-panel p { margin: 0; }
+.hm-p-panel ul { margin: 0; padding: 0; list-style: none; }
+
 /* --- levý sloupec: menu --- */
 .hm-menu { position: absolute; left: 0; top: 0; bottom: 0; width: 216px; padding: 20px 0 14px 22px; display: flex; flex-direction: column; background: linear-gradient(90deg, #03070ef2 0%, #03070ed0 72%, #03070e00 100%); }
 .hm-znacka b { display: block; color: var(--zlata); font-size: 17px; letter-spacing: .12em; white-space: nowrap; }
@@ -165,6 +225,23 @@ body.phone .hm-d-telo h3 { margin-top: 8px; }
 body.phone .hm button.hm-vplout, body.phone .hm button.hm-vedlejsi { margin: 0 10px calc(10px + env(safe-area-inset-bottom)); }
 body.phone .hm-zoom { right: auto; left: calc(8px + env(safe-area-inset-left)); bottom: calc(8px + env(safe-area-inset-bottom)); }
 body.phone .hm-zoom #hm-plus, body.phone .hm-zoom #hm-minus { display: none; }
+body.phone .hm-volba:not(.vybrana) .hm-v-popis { display: none; }
+body.phone .hm button.hm-volba { grid-template-columns: 1fr; }
+body.phone .hm-p-panel { right: 0; top: 0; bottom: 0; width: calc(238px + env(safe-area-inset-right)); max-height: none; padding: 10px 12px; border-width: 2px 0 0 1px; border-radius: 0; }
+body.phone .hm button.hm-p-zpet { left: calc(8px + env(safe-area-inset-left)); top: 8px; }
+body.phone .hm-p-stav { left: calc(8px + env(safe-area-inset-left)); bottom: 8px; }
+@media (orientation: portrait) {
+  body.phone .hm-p-panel { left: 0; right: 0; top: auto; width: auto; max-height: 42%; }
+  body.phone .hm-p-stav { bottom: calc(42% + 8px); max-width: 90%; }
+  /* mapa se dá používat i na výšku: detail leží pod ní */
+  body.phone:has(#mapa) #rotate-hint { display: none !important; }
+  body.phone .hm-horni, body.phone .hm-menu { right: 0; }
+  body.phone .hm-detail { left: 0; top: auto; width: auto; height: 50%; padding-bottom: 0; border-width: 2px 0 0; }
+  body.phone .hm-zoom { bottom: calc(50% + 8px); }
+  body.phone .hm button.hm-preskoc { left: auto; right: 10px; transform: none; bottom: calc(50% + 8px); }
+  body.phone .hm-polozky { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.phone .hm-menu { bottom: 0; overflow-y: auto; }
+}
 body.phone .hm button.hm-uzel { font-size: 11px; }
 body.phone .hm-oblasti span { font-size: 12px; line-height: 18px; }
 

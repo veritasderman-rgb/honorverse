@@ -13,11 +13,11 @@ import {
   CONTROL_RANGE, DECOY_SEDUCE_BASE, DISPERSED_ECM_BONUS, G,
   LOCK_FLOOR, LOCK_FLOOR_BALLISTIC, LOCK_FLOOR_GUIDED,
   LOCK_LOST, PDLC_JAMMER_FACTOR, PDLC_MIN_READINESS, PDLC_PK,
-  PDLC_ROLLED_FACTOR, PDLC_SATURATION, PDLC_TRACK_TIME, ROOF_HALF_ANGLE,
+  PDLC_ROLLED_FACTOR, PDLC_SATURATION, PDLC_TRACK_TIME, HRANA_UHEL, NAKLON_VULE, ROOF_HALF_ANGLE,
   SATURATION_WINDOW, THROAT_HALF_ANGLE, WALL_CM_PK_FACTOR, WALL_TERMINAL_LOCK_MALUS,
 } from './constants'
 import { MISSILES, SHIP_CLASSES } from '../data/defs'
-import { angleDiff, angleOf, dist, dot, fromAngle, fromDir, len, norm, sub, within, zOf } from './vec'
+import { add, angleDiff, angleOf, dist, dot, fromAngle, fromDir, len, norm, scale, sub, within, zOf } from './vec'
 import { rand } from './rng'
 import { applyBeamDamage, type Aspect } from './damage'
 import { inDispersedFormation, wallDiscipline } from './formation'
@@ -93,8 +93,58 @@ export function pdlcReadiness(flightTime: number): number {
   return Math.min(1, Math.max(PDLC_MIN_READINESS, flightTime / PDLC_TRACK_TIME))
 }
 
-/** směr „nahoru" z paluby lodi: kolmice k přídi ve svislé rovině kurzu */
-const paluba = (s: ShipState): Vec2 => fromDir(s.heading, (s.pitch ?? 0) + Math.PI / 2)
+type Svet = Pick<SimState, 'ships'>
+
+/** na tenhle dosah se loď bez rozkazu natáčí k nejbližšímu soupeři, km */
+const CELEM_DOSAH = 10_000_000
+/**
+ * Komu loď čelí: na koho nalétává, jinak na koho míří její AUTO, jinak nejbližší
+ * soupeř v dosahu. Boční štít umí natočit jen k jednomu.
+ */
+function celiKomu(svet: Svet, ship: ShipState): ShipState | null {
+  const id = ship.nav?.kind === 'intercept' ? ship.nav.targetId : ship.fireControl?.targetId ?? null
+  const cil = id === null ? undefined : svet.ships.find(s => s.id === id && !s.destroyed)
+  if (cil) return cil
+  let best: ShipState | null = null, nej = CELEM_DOSAH
+  for (const s of svet.ships) {
+    if (s.destroyed || s.surrendered || s.doctrine === 'buoy' || s.side === 'neutral' || s.side === ship.side) continue
+    const d = dist(s.pos, ship.pos)
+    if (d < nej) { nej = d; best = s }
+  }
+  return best
+}
+
+/**
+ * Směr „nahoru" z paluby. Základ je kolmice k přídi ve svislé rovině kurzu; když by
+ * tak soupeř, kterému loď čelí, zůstal mimo rovinu štítů, nakloní se kolem své osy
+ * jen o tolik, aby na něj mířila bokem. V rovině je to vždy přesně svisle.
+ */
+export function paluba(svet: Svet, ship: ShipState): Vec2 {
+  const n0 = fromDir(ship.heading, (ship.pitch ?? 0) + Math.PI / 2)
+  const cil = celiKomu(svet, ship)
+  if (!cil || (zOf(cil.pos) === zOf(ship.pos) && !ship.pitch)) return n0
+  const f = fromDir(ship.heading, ship.pitch ?? 0), d = norm(sub(cil.pos, ship.pos))
+  const dp = sub(d, scale(f, dot(d, f)))
+  const s = len(dp), k = Math.sin(NAKLON_VULE)
+  if (s <= k) return n0
+  const e1 = scale(dp, 1 / s), c = dot(n0, e1)
+  if (Math.abs(c) <= k / s) return n0
+  const zbytek = sub(n0, scale(e1, c)), z = len(zbytek)
+  // kolmice k přídi i k soupeři, když n0 míří přímo na něj
+  const e2 = z > 1e-6 ? scale(zbytek, 1 / z)
+    : norm({ x: f.y * zOf(e1) - zOf(f) * e1.y, y: zOf(f) * e1.x - f.x * zOf(e1), z: f.x * e1.y - f.y * e1.x })
+  const c2 = Math.sign(c) * k / s
+  return add(scale(e1, c2), scale(e2, Math.sqrt(1 - c2 * c2)))
+}
+
+/** o kolik je bod mimo rovinu štítů (rad, bez znaménka); v rovinné bitvě nula */
+export function mimoStity(svet: Svet, ship: ShipState, p: Vec2): number {
+  if (!vProstoru(ship, p)) {
+    const cil = celiKomu(svet, ship)
+    if (!cil || zOf(cil.pos) === zOf(ship.pos)) return 0
+  }
+  return Math.asin(Math.min(1, Math.abs(dot(norm(sub(p, ship.pos)), paluba(svet, ship)))))
+}
 
 /** leží bod mimo rovinu lodi, nebo loď stoupá? jinak platí rovinný výpočet */
 const vProstoru = (s: ShipState, p: Vec2): boolean => zOf(s.pos) !== zOf(p) || (s.pitch ?? 0) !== 0
@@ -104,9 +154,19 @@ const vProstoru = (s: ShipState, p: Vec2): boolean => zOf(s.pos) !== zOf(p) || (
  * na palubu (ROOF_HALF_ANGLE)? Odvalená loď má klín natočený do strany, svrchu
  * a zespodu jí proto naopak zůstávají obnažené boky. V rovině vždy false.
  */
-export function roofBlocks(ship: ShipState, p: Vec2): boolean {
-  if (!vProstoru(ship, p) || ship.rolledTo !== null || !ship.wedgeOn || (ship.wedgeSpinUp ?? 0) > 0) return false
-  return Math.abs(dot(norm(sub(p, ship.pos)), paluba(ship))) > Math.cos(ROOF_HALF_ANGLE)
+export function roofBlocks(svet: Svet, ship: ShipState, p: Vec2): boolean {
+  if (ship.rolledTo !== null || !ship.wedgeOn || (ship.wedgeSpinUp ?? 0) > 0) return false
+  return mimoStity(svet, ship, p) > Math.PI / 2 - ROOF_HALF_ANGLE
+}
+
+/**
+ * Jde útok z bodu p přes hranu bočního štítu? Loď čelí jen jednomu soupeři; druhý
+ * útočník z jiné výšky štít obejde (kleště). V rovině vždy false.
+ */
+export function presHranu(svet: Svet, ship: ShipState, p: Vec2): boolean {
+  if (ship.rolledTo !== null || !ship.wedgeOn) return false
+  const u = mimoStity(svet, ship, p)
+  return u > HRANA_UHEL && u <= Math.PI / 2 - ROOF_HALF_ANGLE
 }
 
 /** kryje odvalenou loď klín proti útoku z bodu p? */
@@ -350,7 +410,7 @@ export function resolveTerminal(state: SimState, missile: MissileState, target: 
   }
 
   // --- vrstva 4: interponovaný klín ---
-  if (rollBlocks(target, missile.pos) || roofBlocks(target, missile.pos)) {
+  if (rollBlocks(target, missile.pos) || roofBlocks(state, target, missile.pos)) {
     if (rand(state.rng) < 0.7) {
       state.events.push({
         t: state.t, kind: 'missileKilled', shipId: target.id, side: missile.side,
@@ -367,7 +427,7 @@ export function resolveTerminal(state: SimState, missile: MissileState, target: 
   if (wallDiscipline(state, target)) {
     missile.lock = Math.max(0, missile.lock - WALL_TERMINAL_LOCK_MALUS)
   }
-  const aspect = attackAspect(target, missile.pos)
+  const aspect = attackAspect(target, missile.pos), hrana = presHranu(state, target, missile.pos)
   let hits = 0
   for (let i = 0; i < mDef.laserRods; i++) {
     if (rand(state.rng) < missile.lock) hits++
@@ -391,6 +451,6 @@ export function resolveTerminal(state: SimState, missile: MissileState, target: 
   // hláska taktického: pozorovaný zásah nepřítele (jednou na cíl)
   if (missile.side === 'player') voiceEnemyHit(state, target)
   for (let i = 0; i < hits; i++) {
-    applyBeamDamage(state, target, mDef.rodDamage, aspect)
+    applyBeamDamage(state, target, mDef.rodDamage, aspect, hrana)
   }
 }

@@ -41,6 +41,7 @@ const scenario: Scenario = {
     + 'je můžeš obletět. Stráží je tu dreadnought a dva křižníky. Vedle pevnosti stojí civilní '
     + 'doky a na ty se nestřílí.',
   seed: 42806230,
+  rules: { vyska: true }, // nepřítel útočí ve dvou výškách
   ambient: '#2b2009',
   hyperlimit: { kind: 'lineX', x: -32_000_000 },
   ships: [

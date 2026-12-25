@@ -92,6 +92,9 @@
     .obj.open { color: #d8b34f; } .obj.done { color: #9fd8a0; } .obj.failed { color: #e06c5a; }
     #log { max-height: 110px; overflow-y: auto; font-size: 10px; line-height: 1.4; color: #6fae74; }
     #log .ev-warn { color: #d8b34f; }
+    * { scrollbar-width: thin; scrollbar-color: #2c4460 transparent; }
+    /* lišta o měření zakrývala ovládání: ve hře počká, ukáže se zase v nabídce; bez odpovědi se neměří */
+    body:not(:has(#mapa, #cine, .overlay)) #cookie-consent, body:has(#boj, #vyprava, #pomezi) #cookie-consent { display: none !important; }
     .overlay { position: fixed; inset: 0; background: #05080aee; display: flex; align-items: center; justify-content: center; z-index: 30; font-size: 13px; }
     /* kinematické pozadí menu (flotila za soumraku) */
     /* stavba volné bitvy (skirmish) */

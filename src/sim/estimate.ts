@@ -129,7 +129,7 @@ export function estimatePenetration(
 
   // --- detonace: šance aspoň jednoho zásahu paprsku (zbytek = ECM/hlavice mimo) ---
   // strmě nad cílem nebo pod ním stojí v cestě klín (defense.ts, vrstva 4)
-  const roof = roofBlocks(target, shooter.pos)
+  const roof = roofBlocks(state, target, shooter.pos)
   const pHit = lockEnd < LOCK_LOST ? 0
     : 1 - Math.pow(1 - clamp01(roof ? lockEnd * 0.4 : lockEnd), mDef.laserRods)
   const through = afterPdlc * (roof ? 0.3 : 1) * pHit

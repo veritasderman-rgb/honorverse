@@ -34,12 +34,24 @@ nebo pod cíl). Nic dalšího UI nepotřebuje.
 - Mapa ukáže kužel klínu vybraného cíle a slovem, když je palba „do klínu".
 - Bez WebGL a s vypnutým 3D zůstane všechno ovladatelné na plátně.
 
-## Nepřítel ve výšce (`src/sim/ai.ts`, `velitele.ts`, mise)
+## Kleště: k čemu výška je (`src/sim/defense.ts`)
 
-- Výšku používají jen velitelé, kterým to povaha nebo mise dovolí. Mise 0–3 zůstanou
-  rovinné, výška se učí v misi 4 a naplno přijde od mise 5.
-- Nepřítel nesmí zůstat viset ve slepém kuželu: srovná výšku, aby mohl střílet.
-- Obtížnost každé mise zůstane v dnešním pásmu, měří se simulací před a po.
+- Loď čelí **jednomu** soupeři: na koho nalétává, jinak na koho míří AUTO, jinak nejbližšímu. K němu
+  se kolem své osy nakloní tak, aby na něj mířila bokem (`paluba`). Samotný souboj proto výška nerozhodne.
+- Útok z jiné roviny (14 až 50°) jde **přes hranu štítu**, štít zadrží jen 35 %. Nad 50° ho zastaví klín.
+- Nálet shora a zdola drží úhel 28°, ne pevnou výšku, aby neskončil v klínu cíle.
+- Salva do klínu je zakázaná oběma stranám stejně (dřív to platilo jen pro hráčovo AUTO).
+
+Měřeno 25. 12. 2026 (10 bitev, nepřítel ve dvou výškách, hráč všichni v rovině / kleště): CA a 2 DD proti
+2 CA 70 / 100 % výher, proti 3 CL 90 / 100 %. Před úpravou nálet shora prohrál i bitvy, které se v rovině
+vyhrávaly: 93 až 99 % času pálil do klínu.
+
+## Nepřítel ve výšce (`src/sim/ai.ts`)
+
+- Pravidlo mise `vyska`: jdou-li na stejný cíl aspoň dvě lodě, každá druhá nalétne shora nebo zdola.
+- Zapnuto ve volné a denní bitvě (tam nepřítel ve dvou výškách rovnou začíná) a v misích 7, 10, 11, 17, 20,
+  21, 23, 24 a 26. V misi 11 líný hráč ztratí 12,7 lodi místo 8,3, taktik stejně jako dřív. V ostatních
+  se výsledek pohnul nejvýš o pár procent trupu.
 
 ## Hvězdná mapa (`src/ui/mapa`, `src/ui/mezimise`, `src/data`)
 

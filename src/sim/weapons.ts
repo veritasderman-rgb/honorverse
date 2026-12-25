@@ -18,7 +18,7 @@ import {
 import { MISSILES, SHIP_CLASSES } from '../data/defs'
 import { add, angleOf, clampLen, dist, dot, len, norm, scale, sub, within } from './vec'
 import { applyBeamDamage, effectiveTubes } from './damage'
-import { attackAspect, erodeLock, resolveTerminal, roofBlocks, shipMap } from './defense'
+import { attackAspect, erodeLock, presHranu, resolveTerminal, roofBlocks, shipMap } from './defense'
 import { inVeeFormation } from './formation'
 import { coverFactors } from './teren'
 import { voiceIncomingSalvo } from './voice'
@@ -602,11 +602,11 @@ export function fireEnergy(state: SimState, shooter: ShipState, target: ShipStat
   }
 
   // vlastní klín cloní palubu i dno: na cíl strmě nad nebo pod lodí baterie nevidí
-  if (roofBlocks(shooter, target.pos)) {
+  if (roofBlocks(state, shooter, target.pos)) {
     crewSay(state, shooter, 'Cíl je moc strmě nad námi nebo pod námi, výhled kryje klín. Srovnejte výšku.')
     return
   }
-  const roof = roofBlocks(target, shooter.pos)
+  const roof = roofBlocks(state, target, shooter.pos)
 
   const def = SHIP_CLASSES[shooter.classId]
   const bestSide = Math.max(shooter.subsystems.energyPort, shooter.subsystems.energyStbd)
@@ -635,6 +635,6 @@ export function fireEnergy(state: SimState, shooter: ShipState, target: ShipStat
     text: `${shooter.name}: energetická salva na ${target.name} (${mounts}× mount, ${aspect})`,
   })
   for (let i = 0; i < mounts; i++) {
-    applyBeamDamage(state, target, def.energyDamage * falloff, aspect)
+    applyBeamDamage(state, target, def.energyDamage * falloff, aspect, presHranu(state, target, shooter.pos))
   }
 }

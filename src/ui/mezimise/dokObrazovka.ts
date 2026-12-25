@@ -11,9 +11,10 @@ import { CREW_IDS } from '../posadka/stav'
 import type { UiDeps } from '../posadka/rozhovor'
 import { nextMission } from '../posadka/stav'
 import {
-  cena, doSola, lzeVybrat, nactiDok, POSILA, potvrdDok, prepni, ulozDok, volbyProMisi, zbyva,
-  type Dok, type Volba,
+  cena, doSola, lzeVybrat, nactiDok, NIC, POSILA, potvrdDok, prepni, ulozDok, volbyProMisi, zbyva,
+  type Dok, type MimoDok, type Volba,
 } from './dok'
+import { cenik, mimoDok, nactiTazeni } from './tazeni'
 
 const e = (s: string): string =>
   s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
@@ -42,9 +43,20 @@ export function shrnutiDoku(d: Dok | null, mise: string | null = null): string {
 }
 
 /** stojí za to dok otevřít? (zbývá na něco) */
-export function dokNabizi(d: Dok | null, mise: string | null = null): boolean {
-  return !!d && volbyDoku(d, mise).some(v => lzeVybrat(d, v))
+export function dokNabizi(d: Dok | null, mise: string | null = null, m: MimoDok = d ? mimoDok(nactiTazeni(), d.po) : NIC): boolean {
+  return !!d && volbyDoku(d, mise).some(v => lzeVybrat(d, v, m))
 }
+
+/** co z přídělu vzala mapa a proč jsou díly levnější nebo dražší; '' = hráč na mapu nesáhl */
+function radekTazeni(d: Dok): string {
+  const tz = nactiTazeni(), m = mimoDok(tz, d.po), c = cenik(tz, d.po)
+  const r: string[] = []
+  if (m.dny || m.dily) r.push(tf('tazeni.dok.ubrano', { dny: m.dny, dily: m.dily }))
+  if (c.cenik && c.sklad) r.push(tf(c.cenik < 0 ? 'tazeni.dok.blizko' : 'tazeni.dok.daleko', { m: misto(c.sklad.kde!), n: c.skoku }))
+  for (const p of tz.prepady) r.push(tf('tazeni.prepad', { m: misto(p.kde), n: p.dily }))
+  return r.length ? `<div class="dok-tazeni">${r.map(x => `<div>${e(x)}</div>`).join('')}</div>` : ''
+}
+const misto = (id: string): string => missionTitle(id, SCENARIOS[id]?.title ?? id)
 
 /** nabídka doku; před sólovou misí bez posily a plošin (už vybrané jdou vrátit) */
 export function volbyDoku(d: Dok, mise: string | null): Volba[] {
@@ -67,19 +79,20 @@ export function ukazDok(ui: UiDeps, zavreno: () => void, mise: string | null = n
   const el = ui.overlay('')
   el.classList.add('dok')
   const box = el.querySelector<HTMLElement>('.box')!
+  const m = mimoDok(nactiTazeni(), d.po)
 
   const kresli = (): void => {
     const dok = d!
-    const z = zbyva(dok)
+    const z = zbyva(dok, m)
     const pristi = mise ?? nextMission(dok.po, [])
     const solo = !!pristi && SOLO.has(pristi)
     const radky = volbyDoku(dok, pristi).map(v => {
       const vzato = dok.vybrano.includes(v)
       const hotovo = dok.hotovo.includes(v)
-      const c = cena(v, dok.ztraty)
+      const c = cena(v, dok.ztraty, m.cenik)
       const lod = v.startsWith('oprava:') ? dok.poskozene.find(s => s.name === v.slice(7)) : null
       return `<button class="dok-volba${vzato ? ' active' : ''}" data-v="${e(v)}" aria-pressed="${vzato}"`
-        + `${hotovo || (!vzato && !lzeVybrat(dok, v)) ? ' disabled' : ''}>`
+        + `${hotovo || (!vzato && !lzeVybrat(dok, v, m)) ? ' disabled' : ''}>`
         + `<span class="dok-nazev">${vzato ? '■' : '□'} ${e(nazevVolby(v))}`
         + `${lod ? ` <span class="dim">(${tf('mezimise.dok.trup', { p: lod.trup })})</span>` : ''}</span>`
         + `<span class="dok-cena">${tf('mezimise.dok.cena', { dny: c.dny, dily: c.dily })}</span>`
@@ -92,6 +105,7 @@ export function ukazDok(ui: UiDeps, zavreno: () => void, mise: string | null = n
       + ` · ${t('mezimise.dok.dily')} <b>${z.dily}</b>/${dok.dily}`
       + (dok.ztraty ? ` <span class="amber">· ${t('mezimise.dok.ztraty')}</span>` : '')
       + `</div>`
+      + radekTazeni(dok)
       + (pristi && SCENARIOS[pristi]
         ? `<div class="dim">${tf('mezimise.dok.pristi', { m: e(missionTitle(pristi, SCENARIOS[pristi].title)) })}</div>` : '')
       + (solo ? `<div class="amber">${e(t('mezimise.dok.solo'))}</div>` : '')
@@ -109,7 +123,7 @@ export function ukazDok(ui: UiDeps, zavreno: () => void, mise: string | null = n
       return
     }
     const v = cil.dataset.v as Volba
-    d = prepni(d!, v)
+    d = prepni(d!, v, m)
     ulozDok(d)
     kresli()
     box.querySelector<HTMLElement>(`[data-v="${CSS.escape(v)}"]`)?.focus()

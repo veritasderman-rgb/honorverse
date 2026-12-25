@@ -40,6 +40,7 @@ const scenario: Scenario = {
     + 'dřív, než vypálí. Drž se u stanice, její protirakety kryjí i tebe. Ubraň Otavu a '
     + 'vlajkovou Hradbu.',
   seed: 42701213,
+  rules: { vyska: true }, // nepřítel útočí ve dvou výškách
   ambient: '#14202e',
   hyperlimit: { kind: 'circle', center: { x: 0, y: 0 }, radius: 40_000_000 },
   ships: [

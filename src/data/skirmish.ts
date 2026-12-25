@@ -82,6 +82,9 @@ export const fleetTotal = (counts: Record<string, number>): number =>
 export function buildSkirmish(cfg: SkirmishConfig): Scenario {
   const playerShips = fleet('player', cfg.player, -1, cfg.rangeKm)
   const enemyShips = fleet('enemy', cfg.enemy, 1, cfg.rangeKm)
+  // nepřítel přilétá ve dvou výškách: každá druhá loď je nad rovinou, nebo pod ní
+  const vyska = Math.min(2_500_000, cfg.rangeKm * 0.2)
+  enemyShips.forEach((s, i) => { if (i % 2 === 1) s.pos = { ...s.pos, z: (i + (cfg.seed >>> 0)) % 4 < 2 ? vyska : -vyska } })
   const enemyTotal = enemyShips.length
   const playerTotal = playerShips.length
   const en = getLang() === 'en'
@@ -96,7 +99,7 @@ export function buildSkirmish(cfg: SkirmishConfig): Scenario {
         + 'Slož flotilu, zvol vzdálenost a znič protivníka. Ovládáš vlastní lodě '
         + '(doktríny eskadry funguje jako v kampani); nepřítel útočí sám.',
     seed: cfg.seed >>> 0,
-    rules: { crossingT: true, asteroidCover: true },
+    rules: { crossingT: true, asteroidCover: true, vyska: true },
     // pole stranou osy střetu: kdo k němu uhne, může se schovat
     decor: [{
       kind: 'asteroids', radius: Math.max(900_000, cfg.rangeKm * 0.22), count: 60, seed: (cfg.seed >>> 0) % 997,

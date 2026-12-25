@@ -28,6 +28,8 @@ export const MISSION_TEXT_EN: Record<string, string> = {
     'Imperial ship has surrendered — the invasion is one wedge weaker.',
   'Imperiální loď kapitulovala — stěna se drolí.':
     'Imperial ship has surrendered — the wall is crumbling.',
+  'Imperiální stěna se otáčí na Claymore. Sám proti třem dlouho nevydrží.':
+    'The Imperial wall is turning on Claymore. Alone against three he will not last long.',
   'Imperiální stěna mění vektor — jdou po nás. Formace drží.':
     'The Imperial wall is changing vector — they are coming for us. The formation holds.',
   'Kontejnery odhozeny — raketová lůžka! Je to imperiální pomocný křižník!':
@@ -110,8 +112,8 @@ export const MISSION_TEXT_EN: Record<string, string> = {
     'Avalon Prime — throne world of the Kingdom. In the Admiralty simulation it stands for what the wall defends: the reason this battle is drilled.',
   'Gwynedd — zemědělský svět Království na vnitřní orbitě Křižovatky. Tři sta milionů lidí, sýpka sektoru; mýto vybírané nad jejich hlavami platí jejich školy i orbitální výtah.':
     'Gwynedd — the Kingdom\'s agricultural world on the Junction\'s inner orbit. Three hundred million people, the sector\'s granary; the toll collected above their heads pays for their schools and their orbital elevator.',
-  'Kurýrní loď v tísni. Bez klínu na obranu, jen rychlost. Doveď ji ke skokové bóji.':
-    'A courier ship in distress. No wedge to defend her, only speed. Get her to the jump buoy.',
+  'Kurýrní loď v tísni. Zadní prstenec má prostřelený, letí na půl výkonu a nájezdníci ji dohánějí. Doveď ji ke skokové bóji.':
+    'A courier ship in distress. Her aft ring is shot through, she is making half power and the raiders are gaining. Get her to the jump buoy.',
   'Meteorologická sonda Kontroly Brány: měří sluneční vítr a mikrometeority na tranzitních koridorech. Majetek správy terminálu — nesestřelovat, papírování je nekonečné.':
     'A Gate Control weather probe: it measures solar wind and micrometeorites on the transit corridors. Terminal authority property — do not shoot it down, the paperwork is endless.',
   'Navigační bod na hyperlimitu soustavy Cádiz. Za touto čarou může Aurora skočit do hyperprostoru — jediná cesta domů se záznamy.':

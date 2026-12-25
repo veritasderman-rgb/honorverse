@@ -7,6 +7,7 @@ import './mapa.css'
 import { missionTitle } from '../../data/briefings'
 import { BARVY_STRAN, BONUS_REWARD, CAMPAIGN_NODES, DEJSTVI, type CampaignNode } from '../../data/campaign'
 import { SCENARIOS } from '../../data/missions'
+import { trasyMise } from '../../data/trasy'
 import { campaignIntro, missionStory } from '../../data/story'
 import { jeTelefon, maGrafiku } from '../bojkamera/grafika'
 import { Kvalita, NEUNOSNE, STUPNE } from '../bojkamera/kvalita'
@@ -16,9 +17,11 @@ import { leaderTable } from '../leaderboardView'
 import { esc, fmtTime } from '../panels'
 import { sceneFor } from '../scenes'
 import {
-  dojed, omez, posunPohled, priblizK, promitni, ramuj, SKLON, type Platno, type Pohled,
+  dojed, omez, posunPohled, priblizK, promitni, ramuj, SKLON, type Bod, type Platno, type Pohled,
 } from './kamera'
-import { oblasti, postavModel, vlastnik, type ModelMapy, type Soustava } from './model'
+import { Logistika, krivkaTrasy } from './logistika'
+import { krivka, oblasti, postavModel, vlastnik, type ModelMapy, type NabidnutaTrasa, type Soustava } from './model'
+import { Prohlidka } from './prohlidka'
 import { rozmisti, type Umisteni, type Zadost } from './popisky'
 import type { Mapa3D } from './scena3d'
 import { nactiSkore } from './skore'
@@ -81,6 +84,12 @@ const btn = (id: string, trida: string, text: string, extra = ''): string =>
 const USNE = 14
 /** dojíždění kamery (1/s) */
 const RYCHLOST = 4.2
+/** jak dlouho flotila letí po trase (s) */
+const PRELET = 2.4
+/** kolikrát se musí přiblížit nad nejbližší pohled, aby se otevřela prohlídka soustavy */
+const VSTUP = 1.7
+/** přesun už hráč viděl (do konce návštěvy stránky): při návratu z přípravy se neopakuje */
+const preletly = new Set<string>()
 
 class Mapa {
   readonly el = document.createElement('div')
@@ -118,6 +127,15 @@ class Mapa {
   private zavreno = false
   private uklid: (() => void)[] = []
 
+  private log: Logistika
+  private prohlidka: Prohlidka
+  private nabidka: NabidnutaTrasa[] = []
+  /** flotila a sklady: značky nad obrazem */
+  private znacky: { el: HTMLElement; p: Bod; dx: number; dy: number; dejstvi: number }[] = []
+  private let: { body: Bod[]; t: number; hotovo: () => void } | null = null
+  /** přiblížení nad mez: kolik ho hráč nasbíral */
+  private tlak = 1
+
   constructor(private v: VolbyMenu) {
     const zkusebni = import.meta.env.DEV
       ? (window as unknown as { __wobMapaUzly?: CampaignNode[] }).__wobMapaUzly : undefined
@@ -140,6 +158,9 @@ class Mapa {
     this.plocha = this.el.querySelector('.hm-plocha')!
     this.detail = this.el.querySelector('.hm-detail')!
     this.plocha.prepend(this.svg.el)
+    this.log = new Logistika(v.splnene, () => this.poZmeneTazeni())
+    this.prohlidka = new Prohlidka(this.telefon, this.klid, () => this.zProhlidky())
+    this.el.append(this.prohlidka.el)
     this.tlacitka = this.m.soustavy.map(s => this.tlacitko(s))
     this.el.querySelector('.hm-uzly')!.append(...this.tlacitka)
     this.postavJmena()
@@ -161,7 +182,7 @@ class Mapa {
     const skupina = (nadpis: string, p: PolozkaMenu[]): string => p.length === 0 ? '' :
       `<section><h3>${t(nadpis)}</h3>${p.map(x => x.karta ? btn(x.id, 'hm-karta', `<i style="background-image:url('${esc(x.karta.obr)}')"></i><b>${esc(x.text)}</b><small>${esc(x.karta.popis)}</small>`) : btn(x.id, '', esc(x.text), x.tip ? `title="${esc(x.tip)}"` : '')).join('')}</section>`
     const vestavene = (id: string, klic: string): PolozkaMenu => ({ id, text: t(klic), akce: () => { /* napojí ovladani() */ } })
-    const zaznamy = [vestavene('btn-story-toggle', 'mapa.pribeh'), ...v.zaznamy, vestavene('btn-hall-toggle', 'mapa.slava')]
+    const zaznamy = [vestavene('btn-zasoby', 'tazeni.zasoby'), vestavene('btn-story-toggle', 'mapa.pribeh'), ...v.zaznamy, vestavene('btn-hall-toggle', 'mapa.slava')]
     const nastaveni = [...v.nastaveni]
     nastaveni.push(vestavene('btn-mapa3d', chce3D() ? 'mapa.3dAno' : 'mapa.3dNe'))
     const prepinac = m.dejstvi.length < 2 ? '' : m.dejstvi.map(i => {
@@ -170,7 +191,9 @@ class Mapa {
         + `<span>${t(`mapa.dejstvi.${DEJSTVI[i].id}`)}</span></button>`
     }).join('') + `<button type="button" data-dejstvi="vse"><b>${ikona('sektor')}</b><span>${t('mapa.sektor')}</span></button>`
     return `<div class="hm-plocha"><div class="hm-oblasti" aria-hidden="true"></div>`
+      + `<div class="hm-znacky" aria-hidden="true"></div>`
       + `<div class="hm-uzly" role="group" aria-label="${esc(t('map.aria'))}"></div></div>`
+      + `<button type="button" class="hm-preskoc" hidden>${esc(t('tazeni.preskocit'))}</button>`
       + `<nav class="hm-menu" id="hm-menu" aria-label="${esc(t('mapa.menuAria'))}">`
       + `<div class="hm-znacka"><b>WALL OF BATTLE</b><div class="hm-postup"><span>${tf('mapa.postup', { n: m.hotovo, c: m.celkem })}</span>`
       + `<i style="--k:${m.celkem ? m.hotovo / m.celkem : 0}"></i></div></div>`
@@ -184,6 +207,7 @@ class Mapa {
       + `<div class="hm-zoom">`
       + btn('hm-plus', '', ikona('plus'), `aria-label="${esc(t('mapa.priblizit'))}"`)
       + btn('hm-minus', '', ikona('minus'), `aria-label="${esc(t('mapa.oddalit'))}"`)
+      + btn('hm-zasoby', '', ikona('sklad'), `aria-label="${esc(t('tazeni.zasoby'))}" title="${esc(t('tazeni.zasoby'))}"`)
       + btn('hm-domu', '', ikona('cil'), `aria-label="${esc(t('mapa.naRadu'))}" title="${esc(t('mapa.naRadu'))}"`)
       + `</div>`
       + `<div class="hm-okno" hidden><div role="dialog" aria-modal="true" aria-labelledby="hm-okno-h"><header><h2 id="hm-okno-h"></h2>`
@@ -245,21 +269,139 @@ class Mapa {
       + `<p class="hm-d-stav ${s.stav}">${s.stav === 'hotovo' ? ikona('hvezda') : ''}${t(`mapa.stav.${s.stav}`)}`
       + (s.stav === 'hotovo' && skore !== undefined ? `<b>${esc(tf('mapa.skore', { n: fmtNum(skore) }))}</b>` : '') + `</p>`
       + (odmena ? `<p class="hm-d-odmena">${esc(tf('mapa.odmena', { o: odmena.ship?.name ?? `+${odmena.pods} ${t('map.pods')}` }))}</p>` : '')
+      + (s.stav === 'zamcene' ? '' : this.log.htmlTras(s.id))
       + (text ? `<h3>${t(s.stav === 'hotovo' ? 'mapa.coSeStalo' : 'mapa.ceka')}</h3><p class="hm-d-text">${esc(text)}</p>` : '')
       + (s.stav === 'zamcene' ? `<p class="hm-d-text">${esc(pozadavek ? tf('mapa.nejdriv', { m: this.nazev(pozadavek) }) : t('mapa.nedostupna'))}</p>` : '')
       + (!this.m.ted && s.stav === 'hotovo' ? `<p class="hm-d-text">${esc(t('mapa.vse'))}</p>` : '')
+      + this.log.htmlSoustavy(s.id)
+      + (s.stav === 'zamcene' ? '' : `<button type="button" class="hm-radek" id="hm-prohlidka">${ikona('oko')}${esc(t('tazeni.prohlidka'))}</button>`)
       + `</div>`
       + (s.stav === 'zamcene'
         ? (this.m.ted ? btn('hm-na-radu', 'hm-vedlejsi', esc(t('mapa.naRadu'))) : '')
         : btn('hm-vplout', `hm-vplout${s.stav === 'hotovo' && !pokracovat ? ' znovu' : ''}`, esc(pokracovat
           ? tf('mapa.pokracovat', { t: fmtTime(rozehrana!.t) }) : t(s.stav === 'hotovo' ? 'mapa.znovu' : 'mapa.vplout'))))
+    this.kresliTazeni()
   }
 
   private vplout(): void {
     const s = this.vybrana
-    if (s.stav === 'zamcene') return
-    this.zavri()
-    this.v.vplout(s.id)
+    if (s.stav === 'zamcene' || this.let) return
+    const dal = (): void => { this.zavri(); this.v.vplout(s.id) }
+    // rozehraná mise už na místě je; přesun se ukáže jednou a jde přeskočit
+    const body = this.nabidka.find(n => n.vybrana)?.body ?? this.obvyklaCesta(s)
+    const klic = `${this.log.flotila}|${s.id}|${this.log.trasa(s.id)?.id ?? ''}`
+    if (this.klid || !body || this.v.rozehrana?.missionId === s.id || preletly.has(klic)) { dal(); return }
+    preletly.add(klic)
+    this.let = { body, t: 0, hotovo: dal }
+    this.el.classList.add('leti')
+    this.el.querySelector<HTMLElement>('.hm-preskoc')!.hidden = false
+    this.dejstvi = this.dejstvi !== null && this.najdi(this.log.flotila)?.dejstvi !== s.dejstvi ? null : this.dejstvi
+    this.oznac()
+    this.rychlost = 2.2
+    this.jed(ramuj([body[0], body[13], body[body.length - 1]], this.p))
+  }
+
+  private preskoc(): void {
+    const l = this.let
+    if (!l) return
+    this.let = null
+    l.hotovo()
+  }
+
+  // ---------- trasy, flotila a sklady ----------
+
+  /** odkud se k soustavě letí: od flotily, a když už tam stojí, po trase mapy */
+  private odkud(s: Soustava): Soustava | undefined {
+    return this.najdi(this.log.flotila !== s.id ? this.log.flotila : s.requires ?? '')
+  }
+  private obvyklaCesta(s: Soustava): Bod[] | null {
+    const od = this.odkud(s)
+    return od ? krivka(od.p, s.p, 26) : null
+  }
+
+  /** překreslí trasy k vybrané soustavě a značky; volat po změně výběru i tažení */
+  private kresliTazeni(): void {
+    const s = this.vybrana
+    const od = this.odkud(s)
+    const ma = s.stav !== 'zamcene' && this.log.maVyber(s.id) && od
+    const vybrana = this.log.trasa(s.id)
+    this.nabidka = ma ? trasyMise(s.id).map((tr, i): NabidnutaTrasa => ({
+      id: tr.id, body: krivkaTrasy(od.p, s.p, tr, i), vybrana: tr === vybrana, dejstvi: s.dejstvi,
+    })).sort((a, b) => Number(a.vybrana) - Number(b.vybrana)) : []
+    this.svg.nastavNabidku(s.id, this.nabidka)
+    this.scena?.nastavNabidku(s.id, this.nabidka)
+    const kam = this.el.querySelector('.hm-znacky')!
+    kam.replaceChildren()
+    this.znacky = []
+    const znacka = (trida: string, ik: 'flotila' | 'sklad', x: Soustava | undefined, dx: number, dy: number, text: string): void => {
+      if (!x) return
+      const el = document.createElement('span')
+      el.className = `hm-znak ${trida}`
+      el.innerHTML = `${ikona(ik)}${text}`
+      kam.append(el)
+      this.znacky.push({ el, p: x.p, dx, dy, dejstvi: x.dejstvi })
+    }
+    this.log.tz.sklady.forEach((k, i) => { if (k.kde) znacka('sklad', 'sklad', this.najdi(k.kde), 18, -28, String(i + 1)) })
+    znacka('flotila', 'flotila', this.najdi(this.log.flotila), -16, -28, '')
+    this.probud()
+  }
+
+  private poZmeneTazeni(): void {
+    const f = document.activeElement as HTMLElement | null
+    const kde = f && this.detail.contains(f) ? f.dataset.trasa ?? null : null
+    const posun = this.detail.querySelector('.hm-d-telo')?.scrollTop ?? 0
+    this.kresliDetail()
+    this.detail.querySelector('.hm-d-telo')!.scrollTop = posun
+    if (kde) this.detail.querySelector<HTMLElement>(`[data-trasa="${this.log.trasa(this.vyber)?.id}"]`)?.focus({ preventScroll: true })
+  }
+
+  /** když jsou soustavy na obrazovce moc blízko, najede k nim, aby se trasy rozlišily */
+  private ukazTrasy(): void {
+    const [n] = this.nabidka
+    if (!n) return
+    const a = promitni(this.cil, this.p, n.body[0]), b = promitni(this.cil, this.p, n.body[n.body.length - 1])
+    if (Math.hypot(a.x - b.x, a.y - b.y) > 190) return
+    const v = ramuj(this.nabidka.flatMap(x => x.body), this.p)
+    this.jed({ ...v, d: Math.max(230, v.d * 0.72) })
+  }
+
+  private otevriZasoby(): void { this.log.napojZasoby(this.okno('tazeni.zasoby')) }
+
+  // ---------- prohlídka soustavy ----------
+
+  private prohlidni(s: Soustava): void {
+    if (s.stav === 'zamcene' || this.prohlidka.otevrena || this.let) return
+    this.tlak = 1
+    this.zavriMenu()
+    this.zvol(s.id, true)
+    // kamera vletí k hvězdě, pohled na soustavu se mezitím připraví
+    this.rychlost = 5
+    this.cil = { ...this.cil, x: s.p[0], y: s.p[1], z: s.p[2], d: 70 }
+    if (this.klid) this.ted = this.cil
+    this.probud()
+    for (const x of this.el.children) if (x !== this.prohlidka.el) x.toggleAttribute('inert', true)
+    this.el.classList.add('prohlizi')
+    this.prohlidka.otevri({ id: s.id, nazev: this.nazev(s), hotovo: s.stav === 'hotovo', chce3D: chce3D() })
+  }
+
+  private zProhlidky(): void {
+    if (this.zavreno) return
+    this.el.classList.remove('prohlizi')
+    for (const x of this.el.children) x.removeAttribute('inert')
+    this.cil = omez({ ...this.cil, d: this.telefon ? 420 : 500 })
+    this.probud()
+    this.detail.querySelector<HTMLElement>('#hm-prohlidka')?.focus({ preventScroll: true })
+  }
+
+  /** přibližování nad nejbližší pohled otevře soustavu pod prstem (nebo tu vybranou) */
+  private tlacDovnitr(k: number, x: number, y: number): void {
+    if (k <= 1 || this.cil.d > 192) { this.tlak = 1; return }
+    this.tlak *= k
+    if (this.tlak < VSTUP) return
+    this.tlak = 1
+    const q = promitni(this.ted, this.p, this.vybrana.p)
+    const s = this.podPrstem(x, y) ?? (Math.hypot(q.x - x, q.y - y) < 260 ? this.vybrana : null)
+    if (s) this.prohlidni(s)
   }
 
   /** `blizko` = najet kamerou k soustavě (jinak jen zajistit, že je vidět) */
@@ -390,10 +532,16 @@ class Mapa {
     $('#hm-plus')!.addEventListener('click', () => this.priblizStred(1.45))
     $('#hm-minus')!.addEventListener('click', () => this.priblizStred(1 / 1.45))
     $('#hm-domu')!.addEventListener('click', () => this.domu())
+    for (const id of ['#btn-zasoby', '#hm-zasoby']) $(id)!.addEventListener('click', () => this.otevriZasoby())
+    $('.hm-preskoc')!.addEventListener('click', () => this.preskoc())
+    this.detail.addEventListener('keydown', e => this.klavesaTras(e))
     this.detail.addEventListener('click', e => {
       const b = (e.target as Element).closest<HTMLElement>('button')
       if (!b) return
-      if (b.id === 'hm-vplout') this.vplout()
+      if (b.dataset.trasa) { if (this.log.zvolTrasu(this.vyber, b.dataset.trasa)) this.ukazTrasy() }
+      else if (b.dataset.sklad) this.log.presun(Number(b.dataset.sklad), this.vyber)
+      else if (b.id === 'hm-prohlidka') this.prohlidni(this.vybrana)
+      else if (b.id === 'hm-vplout') this.vplout()
       else if (b.id === 'hm-na-radu') this.domu()
       else if (b.dataset.krok) {
         this.krok(Number(b.dataset.krok))
@@ -435,15 +583,29 @@ class Mapa {
     this.zvol(this.m.soustavy[(i + o + n) % n].id, false)
   }
 
+  /** šipky uvnitř výběru trasy, jak se u přepínačů čeká */
+  private klavesaTras(e: KeyboardEvent): void {
+    const b = (e.target as Element).closest<HTMLElement>('[data-trasa]')
+    const o = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]
+    if (!b || !o) return
+    e.preventDefault()
+    const vse = [...this.detail.querySelectorAll<HTMLElement>('[data-trasa]:not([aria-disabled])')]
+    const n = vse[(vse.indexOf(b) + o + vse.length) % vse.length]
+    n.focus()
+    this.log.zvolTrasu(this.vyber, n.dataset.trasa!)
+  }
+
   private klavesa(e: KeyboardEvent): void {
     e.stopPropagation()
+    if (this.let) { if (e.key !== 'Tab') { e.preventDefault(); this.preskoc() } return }
+    if (this.prohlidka.otevrena) { this.prohlidka.klavesa(e); return }
     if (e.altKey || e.ctrlKey || e.metaKey) return
     const okno = this.el.querySelector<HTMLElement>('.hm-okno')!
     if (!okno.hidden) {
       if (e.key === 'Escape') this.zavriOkno()
       if (e.key === 'Tab') {
         // fokus zůstává v otevřeném okně
-        const f = [...okno.querySelectorAll<HTMLElement>('button, audio[controls], a[href]')]
+        const f = [...okno.querySelectorAll<HTMLElement>('button:not([disabled]), select:not([disabled]), audio[controls], a[href]')]
         const i = f.indexOf(document.activeElement as HTMLElement)
         e.preventDefault()
         f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length]?.focus()
@@ -455,6 +617,9 @@ class Mapa {
     if (e.key === 'Escape') { this.zavriMenu(); return }
     if (e.key === '+' || e.key === '=') { this.priblizStred(1.45); return }
     if (e.key === '-') { this.priblizStred(1 / 1.45); return }
+    // 1–3 vybírá trasu k vybrané misi
+    const tr = trasyMise(this.vyber)[Number(e.key) - 1]
+    if (tr && this.vybrana.stav !== 'zamcene') { if (this.log.zvolTrasu(this.vyber, tr.id)) this.ukazTrasy(); return }
     if (jinde) return
     const o = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]
     if (o) {
@@ -466,6 +631,8 @@ class Mapa {
 
   private priblizStred(k: number): void {
     const { p } = this
+    this.tlacDovnitr(k, (p.l + p.w - p.r) / 2, (p.t + p.h - p.b) / 2)
+    if (this.prohlidka.otevrena) return
     this.jed(priblizK(this.cil, p, k, (p.l + p.w - p.r) / 2, (p.t + p.h - p.b) / 2))
   }
 
@@ -500,7 +667,11 @@ class Mapa {
       if (ujel < 9) return
       const po = stred()
       let v = posunPohled(this.cil, this.p, po.x - pred.x, po.y - pred.y)
-      if (prsty.size > 1 && rozpeti > 0) { v = priblizK(v, this.p, po.r / rozpeti, po.x, po.y); rozpeti = po.r }
+      if (prsty.size > 1 && rozpeti > 0) {
+        this.tlacDovnitr(po.r / rozpeti, po.x, po.y)
+        if (this.prohlidka.otevrena) { prsty.clear(); return }
+        v = priblizK(v, this.p, po.r / rozpeti, po.x, po.y); rozpeti = po.r
+      }
       this.cil = this.ted = omez(v)
       this.probud()
     })
@@ -510,7 +681,9 @@ class Mapa {
       if (!byl || e.type !== 'pointerup' || ujel >= 9 || prsty.size > 0) return
       const s = this.podPrstem(e.clientX, e.clientY)
       klepnuto = performance.now()
-      if (s) this.zvol(s.id, true)
+      if (s) { this.zvol(s.id, true); return }
+      const tr = this.trasaPodPrstem(e.clientX, e.clientY, e.pointerType === 'mouse' ? 12 : 22)
+      if (tr && this.log.zvolTrasu(this.vyber, tr)) this.ukazTrasy()
     }
     plocha.addEventListener('pointerup', pust)
     plocha.addEventListener('pointercancel', pust)
@@ -519,7 +692,10 @@ class Mapa {
     })
     plocha.addEventListener('wheel', e => {
       e.preventDefault()
-      this.cil = omez(priblizK(this.cil, this.p, Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX, e.clientY))
+      const k = Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016))
+      this.tlacDovnitr(k, e.clientX, e.clientY)
+      if (this.prohlidka.otevrena) return
+      this.cil = omez(priblizK(this.cil, this.p, k, e.clientX, e.clientY))
       if (this.klid) this.ted = this.cil
       this.probud()
     }, { passive: false })
@@ -548,6 +724,22 @@ class Mapa {
         && x <= q.x + u.dx + (u.tvar === 'cely' ? w.w : w.kratke) + 4) d = Math.min(d, 0.5)
       if (d < kde) { kde = d; nej = s }
     })
+    return nej
+  }
+
+  /** nejbližší nabídnutá trasa; konce patří soustavám */
+  private trasaPodPrstem(x: number, y: number, dosah: number): string | null {
+    let nej: string | null = null
+    for (const n of this.nabidka) {
+      const b = n.body.slice(2, -2).map(q => promitni(this.pohled(), this.p, q))
+      for (let i = 1; i < b.length; i++) {
+        const [a, c] = [b[i - 1], b[i]]
+        const dx = c.x - a.x, dy = c.y - a.y
+        const u = Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)))
+        const d = Math.hypot(a.x + u * dx - x, a.y + u * dy - y)
+        if (d < dosah) { dosah = d; nej = n.id }
+      }
+    }
     return nej
   }
 
@@ -589,8 +781,11 @@ class Mapa {
     const menu = this.el.querySelector('.hm-menu')!.getBoundingClientRect()
     const horni = this.el.querySelector('.hm-horni')!.getBoundingClientRect()
     const male = getComputedStyle(this.el.querySelector('.hm-otevri')!).display !== 'none'
-    this.p = { w, h, l: male ? 0 : menu.right, r: w - prave.left, t: horni.bottom, b: 0 }
+    // na výšku leží detail pod mapou, jinak vedle ní
+    const dole = prave.width > w * 0.8
+    this.p = { w, h, l: male ? 0 : menu.right, r: dole ? 0 : w - prave.left, t: horni.bottom, b: dole ? h - prave.top : 0 }
     this.scena?.velikost(this.p, STUPNE[this.kvalita.stupen].rozliseni)
+    this.prohlidka.zmer()
     if (drzet) { this.cil = this.ted = this.zaber(this.dejstvi) }
     this.probud()
   }
@@ -652,6 +847,8 @@ class Mapa {
   private krokSmycky(ted: number): void {
     this.raf = 0
     if (this.zavreno || document.hidden) return
+    // pod otevřenou soustavou mapa nekreslí, jen dokončí nálet kamery
+    if (this.prohlidka.otevrena && (!this.spinave || ted - this.naposled > 4000)) return
     const ms = ted - this.minule
     const bezcinnost = (ted - this.naposled) / 1000
     const vPohybu = this.spinave
@@ -683,6 +880,11 @@ class Mapa {
       if (Math.abs(n - c) > 0.01) { meni = true; return n }
       return c
     })
+    if (this.let) {
+      this.let.t = Math.min(1, this.let.t + dt / PRELET)
+      meni = true
+      if (this.let.t >= 1) { this.preskoc(); return }
+    }
     if (meni) this.spinave = true
     const pohled = this.pohled()
     if (this.scena) this.scena.kresli(pohled, this.cas, this.jas, this.m.soustavy.findIndex(s => s.id === this.vyber))
@@ -697,6 +899,20 @@ class Mapa {
     for (const o of this.jmenaOblasti) {
       const q = promitni(v, p, o.p)
       o.el.style.transform = `translate(${(q.x - o.w / 2).toFixed(1)}px,${(q.y - 14).toFixed(1)}px)`
+    }
+    for (const z of this.znacky) {
+      let q = promitni(v, p, z.p), { dx, dy } = z
+      if (this.let && z.el.classList.contains('flotila')) {
+        // rozjezd a dojezd: smoothstep po křivce
+        const u = this.let.t * this.let.t * (3 - 2 * this.let.t) * (this.let.body.length - 1)
+        const i = Math.min(this.let.body.length - 2, Math.floor(u)), a = this.let.body[i], b = this.let.body[i + 1]
+        const k = (o: 0 | 1 | 2): number => a[o] + (b[o] - a[o]) * (u - i)
+        q = promitni(v, p, [k(0), k(1), k(2)])
+        dx = dy = 0
+      }
+      const videt = q.m > 0 && (this.dejstvi === null || z.dejstvi === this.dejstvi || this.let !== null)
+      z.el.style.transform = `translate(${(q.x + dx).toFixed(1)}px,${(q.y + dy).toFixed(1)}px)`
+      z.el.style.opacity = videt ? '1' : '0'
     }
     // popisky stačí přerovnat párkrát za vteřinu a pak naposledy v klidu
     const ted = performance.now()
@@ -724,8 +940,14 @@ class Mapa {
       // jméno oblasti ustoupí všemu ostatnímu; r = jak daleko od těžiště smí
       zadosti.push({ id: `~${i}`, x: q.x, y: q.y, r: this.dejstvi === null ? 8 : 30, w: o.w, kratke: 0, h: this.telefon ? 18 : 26, prednost: 0 })
     })
+    // popisky ustoupí i značkám flotily a skladů
+    this.znacky.forEach((z, i) => {
+      if (this.dejstvi !== null && z.dejstvi !== this.dejstvi) return
+      const q = promitni(v, p, z.p)
+      zadosti.push({ id: `z${i}`, x: q.x + z.dx, y: q.y + z.dy, r: 10, w: 0, kratke: 0, h: 0, prednost: 9 })
+    })
     // tlačítko vlevo dole na telefonu
-    if (this.telefon) zadosti.push({ id: '#', x: 30, y: p.h - 30, r: 28, w: 0, kratke: 0, h: 0, prednost: 9 })
+    if (this.telefon) zadosti.push({ id: '#', x: 30, y: p.h - p.b - 30, r: 28, w: 0, kratke: 0, h: 0, prednost: 9 })
     const meze = { l: p.l + 6, t: p.t + 4, r: p.w - p.r - 6, b: p.h - p.b - 4 }
     this.umisteni = rozmistiSJmeny(zadosti, meze, this.umisteni)
     this.m.soustavy.forEach((s, i) => {
@@ -766,6 +988,7 @@ class Mapa {
         const od = performance.now()
         kresli(); s.dokresli()
         if (performance.now() - od > NEUNOSNE && !maGrafiku.vynutit()) throw new Error('pomalá grafika')
+        s.nastavNabidku(this.vyber, this.nabidka)
       } catch (e) { s.zlikviduj(); platno.remove(); throw e }
       platno.addEventListener('webglcontextlost', () => { if (!this.zavreno) this.vypni3D() })
       this.scena = s
@@ -795,6 +1018,7 @@ class Mapa {
     this.v.zastavHlas()
     this.scena?.zlikviduj()
     this.scena = null
+    this.prohlidka.zlikviduj()
     this.el.remove()
   }
 }
@@ -832,11 +1056,13 @@ function zesvetli(b: string): string {
 }
 
 /** drobné čárové ikony, ať se menu nespoléhá na emoji písma v systému */
-function ikona(jm: 'menu' | 'krizek' | 'plus' | 'minus' | 'cil' | 'sektor' | 'zpet' | 'dal' | 'hotovo' | 'bocni' | 'hvezda'): string {
+function ikona(jm: 'menu' | 'krizek' | 'plus' | 'minus' | 'cil' | 'sektor' | 'zpet' | 'dal' | 'hotovo' | 'bocni' | 'hvezda' | 'sklad' | 'flotila' | 'oko'): string {
   const d = {
     menu: 'M3 5h14M3 10h14M3 15h14', krizek: 'M5 5l10 10M15 5L5 15', plus: 'M10 4v12M4 10h12', minus: 'M4 10h12',
     cil: 'M10 2v4M10 14v4M2 10h4M14 10h4M10 6.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7',
     sektor: 'M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4', zpet: 'M12.5 4l-6 6 6 6', dal: 'M7.5 4l6 6-6 6',
+    sklad: 'M3 7l7-4 7 4v7l-7 4-7-4zM3 7l7 4 7-4M10 11v7', flotila: 'M10 2.5l4 8-4-1.8-4 1.8zM4.5 11l2.3 5-2.3-1-2.3 1zM15.5 11l2.3 5-2.3-1-2.3 1z',
+    oko: 'M2 10c2-4 5-6 8-6s6 2 8 6c-2 4-5 6-8 6s-6-2-8-6zM10 7.2a2.8 2.8 0 100 5.6 2.8 2.8 0 000-5.6',
     hotovo: 'M4 10.5l4 4 8-9', bocni: 'M10 3l7 7-7 7-7-7z',
     hvezda: 'M10 2.5l2.3 4.9 5.3.7-3.9 3.7 1 5.3-4.7-2.6-4.7 2.6 1-5.3L2.4 8.1l5.3-.7z',
   }[jm]

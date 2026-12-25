@@ -14,7 +14,8 @@ import { esc, fmtKm } from './panels'
 import { t } from './i18n'
 import { SHIP_CLASSES } from '../data/defs'
 import { mobileContactChips, type MobileContactChip } from './mobileContacts'
-import { wheelActions, type WheelAction } from './mobileWheel'
+import { wheelActions, wheelVyska, type WheelAction } from './mobileWheel'
+import { nabizetVysku } from './plot3d/vyska'
 
 /** 12 subsystémů v pořadí kolem prstence (od horní osy po směru hodin) */
 const SUBS: { key: keyof Subsystems; label: string }[] = [
@@ -99,6 +100,9 @@ export class MobileHud implements HudView {
     }
     this.el.style.display = 'block'
     this.el.innerHTML = this.ring(ship)
+    // na výšku je lišta rozkazů přes celou šířku: prstenec stojí nad ní, ať nezakrývá tlačítka
+    const lista = innerHeight > innerWidth ? document.getElementById('hud-bottom') : null
+    this.el.style.bottom = lista ? `${lista.offsetHeight + 6}px` : ''
 
     const chips = mobileContactChips(state, ui)
     if (chips.length === 0) {
@@ -112,16 +116,18 @@ export class MobileHud implements HudView {
     // renderuje volně, akce míří na delegaci Panels, ne na listenery tlačítek)
     this.wheelEl.style.display = 'block'
     const acts = wheelActions(ship, ui.targetId != null, ui.courseMode)
-    this.wheelArc.innerHTML = acts.map((a, i) => this.wheelBtn(a, i, acts.length)).join('')
+    const vyska = nabizetVysku(state) ? wheelVyska(ship, ui.targetId != null) : []
+    const tablet = document.body.classList.contains('tablet')
+    this.wheelArc.innerHTML = acts.map((a, i) => this.wheelBtn(a, i, acts.length, tablet ? 190 : 168)).join('')
+      + vyska.map((a, i) => this.wheelBtn(a, i, vyska.length, tablet ? 122 : 108)).join('')
   }
 
   /** jedno tlačítko kola na svém místě v oblouku (vlevo-nahoru od FAB) */
-  private wheelBtn(a: WheelAction, i: number, n: number): string {
+  private wheelBtn(a: WheelAction, i: number, n: number, R: number): string {
     const deg = 180 + 90 * (n > 1 ? i / (n - 1) : 0) // 180° (vlevo) → 270° (nahoru)
     const rad = (deg * Math.PI) / 180
     // poloměr dost velký, aby se 6 tlačítek (46–50 px) v kvadrantu nepřekrývalo:
     // rozestup středů = 2·R·sin(9°) ≈ 0,31·R ≈ 53 px u R 168 (na tabletu širší)
-    const R = document.body.classList.contains('tablet') ? 190 : 168
     const tx = (R * Math.cos(rad)).toFixed(1)
     const ty = (R * Math.sin(rad)).toFixed(1)
     const label = t(a.labelKey) + (a.count != null ? ` ${a.count}` : '')

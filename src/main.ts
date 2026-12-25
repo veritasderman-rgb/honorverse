@@ -54,9 +54,13 @@ import { leaderTable } from './ui/leaderboardView'
 import type { Scenario, SimEvent, SimState } from './sim/types'
 import { VO_SILENT } from './data/voSilent'
 import { localizeEventText } from './data/localizeEvent'
-import { applyDok, dokZeStavu, nactiDok, ulozDok, zrusDok } from './ui/mezimise/dok'
+import { applyDok, nactiDok, zrusDok } from './ui/mezimise/dok'
+import { dokProMisi, uzavriMisi, vypluj, vyprav, zrusTazeni } from './ui/mezimise/tazeni'
+import { shrnutiTrasy } from './ui/mapa/logistika'
+import { zapisTrosky } from './ui/mapa/trosky'
 import { dokNabizi, shrnutiDoku, ukazDok } from './ui/mezimise/dokObrazovka'
 import { aplikujPostoj, POSTOJE, postojKlic, type Postoj } from './ui/mezimise/postoj'
+import { OvladaniPohledu } from './ui/plot3d/ovladani'
 import { PrevahaPruh } from './ui/mezimise/prevahaPruh'
 import { denniScenar, jeDenni, jeVolnaBitva } from './ui/mezimise/denniScenar'
 import { POSLEDNI_MISE, ukazZaver } from './ui/mezimise/zaver'
@@ -90,13 +94,14 @@ const tutorial = new TutorialView(plotContainer)
 // 3D záběr významné salvy; three.js si stáhne sama, až když je co ukázat
 const bojkamera = new BojovaKamera(plotContainer, f => controller.setCompression(f))
 const prevahaPruh = new PrevahaPruh(plotContainer)
+const ovladaniPohledu = new OvladaniPohledu(plotContainer, plot)
 const hud: HudView = {
   addEvents: e => {
     const evs = localizeEvents(e)
     panels.addEvents(evs); mobileHud.addEvents(evs); tutorial.addEvents(evs); voLinesOnEvents(evs)
     bojkamera.addEvents(evs)
   },
-  update: (s, ui, f) => { panels.update(s, ui, f); mobileHud.update(s, ui, f); tutorial.update(s, ui, f); bojkamera.update(s, ui); prevahaPruh.update(s) },
+  update: (s, ui, f) => { panels.update(s, ui, f); mobileHud.update(s, ui, f); tutorial.update(s, ui, f); bojkamera.update(s, ui); prevahaPruh.update(s); ovladaniPohledu.update(s) },
 }
 /** EN mutace textů eventů (viz data/localizeEvent) — aplikuje se centrálně
  *  před rozdáním do HUD, toastů, logů i tutorialu */
@@ -270,8 +275,9 @@ function startCampaignMission(id: string, preset?: LoadoutId): void {
   const clone = applyVeterancy(sc)         // klon s buffy veteránů
   applyLoadout(clone, preset ?? loadPreset()) // + zvolená výzbroj
   applyBonusRewards(clone, loadCleared())  // + kořist z bočních operací (plošiny + lodě)
-  const vstup = applyCrew(applyDok(clone, nactiDok()), loadCrew()) // dok, volby, zranění, zkušenost
-  bridge.startScenario(aplikujPostoj(vstup, postoj))
+  const dok = nactiDok(), tazeni = vypluj(id, loadCleared(), dok)
+  const vstup = applyCrew(applyDok(clone, dokProMisi(dok, tazeni)), loadCrew()) // dok, volby, zranění, zkušenost
+  bridge.startScenario(aplikujPostoj(vyprav(vstup, tazeni, loadCleared(), dok), postoj)) // + trasa a stráže skladů
   tutorial.start(id)                       // guided steps (má-li je mise a nebyl dokončen)
   track('mission_start', { loadout: preset ?? loadPreset() }, id)
 }
@@ -534,6 +540,7 @@ function showFleetHall(): void {
     resetFleet()
     resetCrew() // restart kariéry maže i posádku
     zrusDok()
+    zrusTazeni()
     el.remove()
     showFleetHall()
   })
@@ -991,6 +998,7 @@ function showMissionPrep(id: string): void {
     + `<div class="mz-radek"><span>${t('manevry.postoj.title')}:</span> ` + POSTOJE.map(p =>
       `<button class="${p === postoj ? 'active' : ''}" data-postoj="${p}">${t(postojKlic(p).nazev)}</button>`).join('') + `</div>`
     + `<div id="postoj-popis" class="dim">${t(postojKlic(postoj).popis)}</div>`
+    + `<div id="prep-trasa">${shrnutiTrasy(id, loadCleared())}</div>`
     + `<div id="prep-dok"></div>`
     // lišta drží u spodního okraje; rozehraná mise je první, „start" ji maže
     + `<div class="prep-akce">`
@@ -1389,7 +1397,10 @@ bridge.onSnapshot = (state, compression) => {
       ? afterMission(uiDeps, state, currentMissionId, loadCleared())
       : null
     // po vyhrané kampaňové misi nový přídel do doku (starý tím končí)
-    if (state.outcome === 'win' && SCENARIOS[currentMissionId]) ulozDok(dokZeStavu(state, currentMissionId))
+    if (state.outcome === 'win' && SCENARIOS[currentMissionId]) {
+      uzavriMisi(state, currentMissionId, loadCleared()) // + kořist z cesty a přepady skladů
+      zapisTrosky(state, currentMissionId)
+    }
     showOutcome(state, talk)
     bojkamera.nabidniOkamzik(document.querySelector('#btn-again')?.parentElement ?? null)
   }

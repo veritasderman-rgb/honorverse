@@ -4,7 +4,7 @@
  */
 import { L, subsysL } from './lang'
 import type { ShipState, SimState, Subsystems } from './types'
-import { REPAIR_CAP, REPAIR_RATE, SIDEWALL_POWER_CURVE, SIDEWALL_WEAR } from './constants'
+import { HRANA_STITU, REPAIR_CAP, REPAIR_RATE, SIDEWALL_POWER_CURVE, SIDEWALL_WEAR } from './constants'
 import { SHIP_CLASSES } from '../data/defs'
 import { rand } from './rng'
 import { voiceOwnHit } from './voice'
@@ -73,6 +73,8 @@ export function applyBeamDamage(
   target: ShipState,
   rawDamage: number,
   aspect: Aspect,
+  /** útok přes hranu štítu (jiná výška, než ke které je loď natočená) */
+  hrana = false,
 ): void {
   if (target.destroyed || rawDamage <= 0) return
   const def = SHIP_CLASSES[target.classId]
@@ -84,7 +86,7 @@ export function applyBeamDamage(
     // rozpočet reaktoru: rychlá loď (vysoký tah) má boční štíty podvyživené
     // studený klín: dokud nabíhá, boční štíty nejsou
     const cold = (target.wedgeSpinUp ?? 0) > 0
-    const threshold = cold ? 0 : def.sidewallStrength * wall * sidewallPowerFactor(target.throttle)
+    const threshold = cold ? 0 : def.sidewallStrength * wall * sidewallPowerFactor(target.throttle) * (hrana ? HRANA_STITU : 1)
     const through = (dmg * dmg) / (dmg + threshold)
     // opotřebení generátorů absorbovanou energií — boční štít se palbou mele
     if (threshold > 0) {

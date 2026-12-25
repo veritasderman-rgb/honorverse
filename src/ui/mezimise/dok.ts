@@ -48,31 +48,38 @@ export function pridel(v: { vsechnyCile: boolean; ztraty: number }): { dny: numb
   return { dny: 2 + (v.vsechnyCile ? 1 : 0), dily: 3 + (v.ztraty === 0 ? 1 : 0) }
 }
 
-export function cena(volba: Volba, ztraty: boolean): { dny: number; dily: number } {
-  if (volba.startsWith('oprava:')) return { dny: 1, dily: 1 }
+/** co z přídělu ubraly trasa a sklady (tazeni.ts) a jak vzdálenost skladu mění cenu dílů */
+export interface MimoDok { dny: number; dily: number; cenik: -1 | 0 | 1 }
+/** hráč, který na mapě nic nezařídil */
+export const NIC: Readonly<MimoDok> = { dny: 0, dily: 0, cenik: 0 }
+
+export function cena(volba: Volba, ztraty: boolean, cenik: MimoDok['cenik'] = 0): { dny: number; dily: number } {
   if (volba.startsWith('volno:')) return { dny: 2, dily: 0 }
-  if (volba === 'posila') return { dny: 2, dily: ztraty ? 1 : 2 }
-  return { dny: 1, dily: volba === 'obrana' ? 1 : 2 }
+  // blízký sklad jeden díl ušetří, daleký přidá; zadarmo práce není nikdy
+  const dily = (n: number): number => Math.max(1, n + cenik)
+  if (volba.startsWith('oprava:')) return { dny: 1, dily: dily(1) }
+  if (volba === 'posila') return { dny: 2, dily: dily(ztraty ? 1 : 2) }
+  return { dny: 1, dily: dily(volba === 'obrana' ? 1 : 2) }
 }
 
-export function zbyva(d: Dok): { dny: number; dily: number } {
+export function zbyva(d: Dok, m: MimoDok = NIC): { dny: number; dily: number } {
   return d.vybrano.reduce((z, v) => {
-    const c = cena(v, d.ztraty)
+    const c = cena(v, d.ztraty, m.cenik)
     return { dny: z.dny - c.dny, dily: z.dily - c.dily }
-  }, { dny: d.dny, dily: d.dily })
+  }, { dny: d.dny - m.dny, dily: d.dily - m.dily })
 }
 
-export function lzeVybrat(d: Dok, v: Volba): boolean {
-  const z = zbyva(d)
-  const c = cena(v, d.ztraty)
+export function lzeVybrat(d: Dok, v: Volba, m: MimoDok = NIC): boolean {
+  const z = zbyva(d, m)
+  const c = cena(v, d.ztraty, m.cenik)
   return !d.vybrano.includes(v) && c.dny <= z.dny && c.dily <= z.dily
 }
 
 /** přidá nebo (nehotovou) odebere volbu */
-export function prepni(d: Dok, v: Volba): Dok {
+export function prepni(d: Dok, v: Volba, m: MimoDok = NIC): Dok {
   if (d.hotovo.includes(v)) return d
   if (d.vybrano.includes(v)) return { ...d, vybrano: d.vybrano.filter(x => x !== v) }
-  return lzeVybrat(d, v) ? { ...d, vybrano: [...d.vybrano, v] } : d
+  return lzeVybrat(d, v, m) ? { ...d, vybrano: [...d.vybrano, v] } : d
 }
 
 /** nový dok z konce vyhrané mise */

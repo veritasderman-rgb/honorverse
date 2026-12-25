@@ -30,6 +30,14 @@ export interface Trasa {
   stav: Stav
 }
 
+/** trasa, kterou si hráč k misi může vybrat */
+export interface NabidnutaTrasa {
+  id: string
+  body: Bod[]
+  vybrana: boolean
+  dejstvi: number
+}
+
 export interface ModelMapy {
   soustavy: Soustava[]
   trasy: Trasa[]
