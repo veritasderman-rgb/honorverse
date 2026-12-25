@@ -80,7 +80,7 @@ export function chciRychlost(u: Pohyb, r: RozkazPlavby | null, a: number, o: Oko
   const podle = (id: string) => o.telesa.find((t) => t.id === id)
   switch (r.typ) {
     case 'let': return naMisto(u, a, vMapy(r.kam), o, Math.max(0.3, Math.min(RYCHLOST.max, r.rychlost ?? RYCHLOST.let)))
-    case 'majak': { const t = podle(r.teleso); return t ? naMisto(u, a, t.poloha, o, Math.max(RYCHLOST.let, Math.min(RYCHLOST.max, (r as { rychlost?: number }).rychlost ?? delka(u.rychlost))), t.drzi === undefined || t.drzi === null || t.drzi === 'hrac' ? RYCHLOST.majak * 0.95 : 0) : null }
+    case 'majak': { const t = podle(r.teleso); return t ? naMisto(u, a, t.poloha, o, Math.max(RYCHLOST.let, Math.min(RYCHLOST.max, r.rychlost ?? delka(u.rychlost))), t.drzi === undefined || t.drzi === null || t.drzi === 'hrac' ? RYCHLOST.majak * 0.95 : 0) : null }
     case 'doplnit': { const t = podle(r.teleso); return t ? naMisto(u, a, uTelesa(t, u.poloha), o, RYCHLOST.let) : null }
     // miny se sypou za letu
     case 'miny': return null

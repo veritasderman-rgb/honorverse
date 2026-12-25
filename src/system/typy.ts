@@ -19,7 +19,7 @@ export type RozkazPlavby =
   | { typ: 'tise' }
   | { typ: 'doplnit'; teleso: string }
   | { typ: 'miny' }
-  | { typ: 'majak'; teleso: string }
+  | { typ: 'majak'; teleso: string; /** kolik nejvýš letět; bez ní jako dosud */ rychlost?: number }
 export interface Uskupeni {
   id: string; strana: Strana; jmeno: string
   svazy: SvazTazeni[]

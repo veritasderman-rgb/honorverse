@@ -436,6 +436,7 @@ export class Rezie {
   // ---- po kole: pomalý odjezd na celek obou flotil ----
   private odj = 1; private odjAz = 0.4
   /** skok = hráč přehrávání přeskočil: neletět z posledního záběru, rovnou ukázat celek */
+  /** střed a poloměr planety ve scéně, pro závěr bez lodí */ planeta: T.Vector4 | null = null
   zacniOdjezd(kam: T.PerspectiveCamera, skok = false) {
     this.odPol.copy(kam.position); kam.getWorldDirection(D); this.odPoh.copy(kam.position).addScaledVector(D, 600); this.odj = skok ? 0.7 : 0; this.hloubka = 0
     // vždy ze strany hráče, a radši odtamtud, odkud svítí slunce, ať celek nekončí ve tmě
@@ -450,6 +451,12 @@ export class Rezie {
     let d = 260
     for (const s of zive) { Q.copy(s.poloha).sub(L); const z = Q.dot(D); d = Math.max(d, z + (Math.abs(Q.dot(S)) + s.polomer) / tx, z + (Math.abs(Q.dot(O)) + s.polomer) / ty) }
     P.copy(L).addScaledVector(D, Math.min(d, 2600))
+    // po průletu už na místě nikdo není: závěr patří okraji planety, ne prázdné tmě
+    const pl = this.planeta
+    if (!zive.length && pl && pl.y > -9e5) {
+      Q.set(pl.x, pl.y, pl.z); const dal = Q.length() || 1; Q.divideScalar(dal); P.copy(Q).multiplyScalar(-220)
+      L.copy(Q).multiplyScalar(1000); L.y += 1000 * Math.tan(Math.asin(Math.min(0.8, pl.w / dal))) * 0.75
+    }
     const e = hladce(this.odj, 0, 1); P.lerpVectors(this.odPol, Q.copy(P), e); L.lerpVectors(this.odPoh, Q.copy(L), e)
     kam.position.copy(P); kam.up.set(0, 1, 0); kam.lookAt(L); kam.updateMatrixWorld()
   }

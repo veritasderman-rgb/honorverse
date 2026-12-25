@@ -87,3 +87,11 @@ Každý průchod: jiná část hry, hrané na RTX 5070 v Chromu (pokud není uve
 - Nabídka v bitvě se otevírala uvnitř horní lišty a byl z ní vidět jen proužek.
 - Čtvrtý záběr k rozhovorům mířil od planety do černa: teď zespodu od zádi, planeta svítí před přídí.
 - Cíl „místo setkání“ se na mapě jmenoval Průchod.
+
+## 10. Průlom, druhá soustava Vrchní Konec, střední – průlet se svazem Srážka, 0 : 38
+**Funguje:** karta kontaktu nabízí Průlet × Souboj s oběma drahami, časem, palivem a tím, kam nás to vynese; dvě uskupení nás opravdu vzala do kleští; svatba po rádiu; měsíc Sírka s krátery i v bitvě.
+**Opraveno**
+- Po průletu mířil závěrečný záběr do prázdna, protože už tam nikdo nebyl: teď končí na okraji planety.
+**Předáno**
+- Osvětlený povrch cizího měsíce přebíjel v plánování lodě; tamní hvězda barvila naše lodě dohněda.
+- Průlet 62 : 42 bez jediné ztráty je moc snadný, jde do vyvážení.

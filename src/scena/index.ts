@@ -1,5 +1,4 @@
 /** Scéna: lodě, boj, svět, přehrávání záznamu a filmová kamera. Plánovací vrstva se připojuje přes Jeviste. */
-import { TELEFON } from '../telefon'
 import type { MapaSystemu } from './system/smlouva'
 import * as T from 'three'
 import type { Misto, StavBitvy, Udalost, ZaznamKola } from '../jadro/typy'
@@ -32,6 +31,7 @@ import { Stanice3D } from './svet/stanice'
 import { Prach } from './svet/prach'
 import { Pruchod } from './svet/zona'
 import { POSUN, Zabery, type DruhZaberu } from './zabery'
+import { bodyNizke, kvalitaGrafiky } from './kvalita'
 
 type Kval = 0 | 1 | 2
 const NAZVY = ['nízká', 'střední', 'vysoká']
@@ -46,8 +46,17 @@ function odhadKvality(): Kval {
   if (q === '0' || q === '1' || q === '2') return +q as Kval
   const mobil = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900
   const pamet = (navigator as { deviceMemory?: number }).deviceMemory ?? (mobil ? 4 : 8), jader = navigator.hardwareConcurrency || 4
-  if (mobil) return pamet <= 4 || jader < 6 ? 0 : 1
-  return jader < 4 || pamet < 4 ? 1 : 2
+  const cip = kvalitaGrafiky(jmenoCipu())
+  if (mobil) return cip === 0 || pamet <= 4 || jader < 6 ? 0 : 1
+  return cip ?? (jader < 4 || pamet < 4 ? 1 : 2)
+}
+function jmenoCipu(): string {
+  const gl = document.createElement('canvas').getContext('webgl2')
+  if (!gl) return ''
+  const ext = gl.getExtension('WEBGL_debug_renderer_info')
+  const jmeno = String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+  gl.getExtension('WEBGL_lose_context')?.loseContext()
+  return jmeno
 }
 
 interface Prehravani { z: ZaznamKola; t: number; i: number; film: boolean; onUdalost?: (u: Udalost) => void; onCas?: (t: number) => void; hotovo: () => void; /** kdy (v čase kola) opravdu skončit: po posledním kole se nechá doznít výbuch nebo přílet */ konec: number; dohra: boolean }
@@ -98,7 +107,8 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
   let mapaS: MapaSystemu | null = null
   function velikost() {
     const w = Math.max(1, kontejner.clientWidth), h = Math.max(1, kontejner.clientHeight)
-    px = Math.max(0.6, zakladPx() * meritko)
+    const zaklad = kvalita === 0 ? bodyNizke(w, h, window.devicePixelRatio) : zakladPx()
+    px = Math.max(0.55, zaklad * meritko)
     renderer.setPixelRatio(px); renderer.setSize(w, h, false)
     kamera.aspect = w / h
     // na výšku zůstane bojiště vidět do šířky
@@ -142,13 +152,15 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     fps = oknoSnimku / okno; okno = 0; oknoSnimku = 0
     if (pevna || strop30 || document.hidden) return
     if (rozjezd > 0) { rozjezd--; return }
-    if (fps < 40) { spatne++; dobre = 0 } else if (fps > 56) { dobre++; spatne = 0 } else { spatne = 0; dobre = 0 }
+    // pod 25 snímků se nečeká na potvrzení druhým oknem
+    if (fps < 40) { spatne += fps < 25 ? 2 : 1; dobre = 0 } else if (fps > 56) { dobre++; spatne = 0 } else { spatne = 0; dobre = 0 }
     if (spatne >= 2) {
       spatne = 0; rozjezd = 1
       // úsporný režim telefonu drží 30 snímků: ubírání nepomáhá, vrať ostrost a nech to být
       if (predUbranim && fps < predUbranim * 1.1 && Math.abs(fps - 30) < 2.5) { strop30 = true; meritko = 1; velikost(); return }
       predUbranim = fps
-      if (meritko > 0.72) { meritko *= 0.84; velikost() } else if (kvalita > 0) { meritko = 1; nastavKvalitu((kvalita - 1) as Kval) }
+      // nejnižší kvalita už nemá kam klesnout, smí proto víc ubrat na ostrosti
+      if (meritko > (kvalita === 0 ? 0.62 : 0.72)) { meritko *= 0.84; velikost() } else if (kvalita > 0) { meritko = 1; nastavKvalitu((kvalita - 1) as Kval) }
     } else if (dobre >= 8 && !pridano && meritko < 1) { pridano = true; dobre = 0; meritko = Math.min(1, meritko / 0.84); velikost() }
   }
 
@@ -166,7 +178,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     if (preskok) { boj.smaz(false); fl.srovnej(p.z.po, true, cas); stanice.srovnej(p.z.po, true); p.onCas?.(p.z.delka) }
     fl.zvetseni = 2.5; plan.sleduj?.(null)
     // po kole kamera pomalu odjede na celek obou flotil a čeká, než začne další plánování
-    plan.ovladani(false); doznivani = true; rezie.zacniOdjezd(kamera, preskok)
+    plan.ovladani(false); doznivani = true; rezie.planeta = obloha.stin.uStinStred.value; rezie.zacniOdjezd(kamera, preskok)
     p.hotovo()
   }
   /** Tiše připraví kolo do času `od`: lodě doletí na místo, padlé už jsou vraky, sekce mrtvé. Vrací index první nepřehrané události. */
@@ -261,13 +273,16 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     if (stitkyL && kresli) { if (fl.jmenovite && !menuBezi && !zaberBezi) stitkyL.snimek(kamera, kontejner.clientWidth, kontejner.clientHeight, kontejner.clientWidth < 700 ? 240 : 170, pr?.film ? rezie.hrdinaZaberu() : null, cas); else stitkyL.skryj() }
     sd.uPx.value = (2 * Math.tan((kamera.fov * Math.PI) / 360)) / vyska
     osvetli()
-    boj.oko.copy(kamera.position); fyzika.krok(cas, dts); boj.krok(cas, dts); pruchod.snimek(kamera, dts, cas); obloha.snimek(kamera, cas, px); obloha.planeta.vybuchy(kamera, boj.nejsilnejsi()); prach.snimek(kamera, vyska, !(zaberBezi && zabery.druh === 'mapa')); stanice.snimek(kamera, dts, cas, boj.zablesky)
+    boj.oko.copy(kamera.position); fyzika.krok(cas, dts); boj.krok(cas, dts); pruchod.snimek(kamera, dts, cas)
+    // plánovací pohled (i odjezd k němu a přehrávání bez filmu): cizí planeta ustoupí lodím a mřížce
+    { const film = !!pr?.film || zaberBezi || menuBezi; obloha.klid(film || doznivani ? 0 : pr ? 0.5 : 1, film ? 0 : 1, dt, film) }
+    obloha.snimek(kamera, cas, px); obloha.planeta.vybuchy(kamera, boj.nejsilnejsi()); prach.snimek(kamera, vyska, !(zaberBezi && zabery.druh === 'mapa')); stanice.snimek(kamera, dts, cas, boj.zablesky)
     if (stiny.zapnuto && kresli) { const d = ohnisko(); stiny.zamer(bod.copy(kamera.position).addScaledVector(smerK, d * 0.92), Math.min(860, Math.max(100, d * 0.62))) }
     jmena?.obnov(); fl.vykresli(kamera, vyska, cas, kvalita)
     if (ztraceno || !kresli) return void (pr && pr.t >= pr.konec - 1e-6 && dohraj(false))
     renderer.info.reset(); snimku++
     opar.sit.visible = opar.jsou && !(kvalita === 2 && EFEKTY.objem); objem.zapnuto = !(zaberBezi && zabery.druh === 'mapa')
-    if (kvalita === 2) sonda.snimek(); else sd.uSondaS.value = 0
+    if (kvalita === 2) obloha.planeta.bezTlumu(() => sonda.snimek()); else sd.uSondaS.value = 0
     stiny.vykresli(); nastavOptiku()
     if (primo) { renderer.setRenderTarget(null); renderer.render(scena, kamera) } else post.vykresli(scena, kamera, snimku, dt)
     // až po vykreslení, aby konec kola neviděl nedokreslený stav
@@ -379,7 +394,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
 
   zadost = requestAnimationFrame(smycka)
   // textury povrchů dojedou na pozadí
-  const povrch = (j: string) => new T.TextureLoader().loadAsync((import.meta.env?.BASE_URL ?? '/') + 'povrch/' + (TELEFON ? j.replace('.jpg', '-m.jpg') : j)).then((t) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t }, () => null)
+  const povrch = (j: string) => new T.TextureLoader().loadAsync((import.meta.env?.BASE_URL ?? '/') + 'povrch/' + j).then((t) => { t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; return t }, () => null)
   for (const [s, j] of [['hrac', 'panel-a.jpg'], ['souper', 'panel-b.jpg']] as const) void povrch(j).then((t) => { if (t && zije) { plechy[s].value.dispose(); plechy[s].value = t } })
   void Promise.all([povrch('kamen.jpg'), povrch('kamen-n.jpg')]).then(([b, n]) => { if (b && n && zije) { b.colorSpace = T.SRGBColorSpace; asteroidy.textury(b, n) } })
 

@@ -28,7 +28,7 @@ export function vychodiska(s: StavSystemu, uskupeni: string): Vychodisko[] {
   const ven: Vychodisko[] = [], r = u.rozkaz, vstup = (s as StavPlavby).vnitrek.vstup
   const cil = r?.typ === 'majak' ? r.teleso : s.telesa.filter((t) => t.druh === 'majak' && t.vede && t.id !== vstup).sort((a, b) => vzdal(a.poloha, u.poloha) - vzdal(b.poloha, u.poloha))[0]?.id
   const pridej = (id: Vychodisko['id'], rozkaz: RozkazPlavby, vyjde: (p: Predpoved) => boolean, teleso?: string) => { const p = predpoved(s, uskupeni, rozkaz); ven.push({ id, rozkaz, predpoved: p, vyjde: vyjde(p), ...(teleso ? { teleso } : {}) }) }
-  if (cil) pridej('pridat', { typ: 'majak', teleso: cil, rychlost: RYCHLOST.max * 0.97 } as RozkazPlavby, (p) => p.prilet !== null && p.dostihnou === null)
+  if (cil) pridej('pridat', { typ: 'majak', teleso: cil, rychlost: RYCHLOST.max * 0.97 }, (p) => p.prilet !== null && p.dostihnou === null)
   const kryt = s.telesa.filter((t) => t.druh === 'planeta').sort((a, b) => vzdal(a.poloha, u.poloha) - vzdal(b.poloha, u.poloha))[0]
   if (kryt) pridej('schovat', { typ: 'zakryt', teleso: kryt.id }, (p) => p.dostihnou === null, kryt.id)
   if (s.kontakty[u.strana].some((k) => k.id === h.id)) pridej('bit', { typ: 'stret', cil: h.id }, (p) => p.setkani !== null)
