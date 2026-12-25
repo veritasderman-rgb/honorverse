@@ -3,7 +3,7 @@ import * as T from 'three'
 import { lodId } from '../../bitva/pravidla'
 import type { Bitva, BLod } from '../../bitva/typy'
 import { hash } from '../pomezi/geometrie'
-import { svet } from './prostor'
+import { BRANA_X, svet } from './prostor'
 import type { Prehravka } from './scena'
 
 const V = (b: readonly [number, number, number]): T.Vector3 => new T.Vector3(...b)
@@ -26,6 +26,11 @@ function volnyUhel(s: Bitva, m: T.Vector3, a0: number): number {
 export function filmovyZaber(p: Prehravka, t: number, seed: number): { oko: T.Vector3; cil: T.Vector3; zpomal: number } {
   const c = p.c, lode = zive(p.s0), h = (k: string): number => hash(`${seed}${p.s0.kolo}${k}`)
   const v = c.vrchol
+  if (v?.brana && t > v.t - 1.2) {
+    // za zádí archy, před ní se otevírá hrdlo
+    const m = V(svet(lodId(p.s1, v.lod)!)), u = Math.min(1, Math.max(0, (t - v.t + 1.2) / 4.8))
+    return { oko: m.clone().add(new T.Vector3(-74 + u * 46, 26 - u * 14, 46 - u * 30)), cil: m.lerp(new T.Vector3(BRANA_X, 18, 0), 0.25 + 0.75 * u), zpomal: 0.8 }
+  }
   if (v && t > v.t - 1.0 && t < v.t + 1.7) {
     // detail na zasaženou loď, kamera pomalu couvá
     const l = lodId(p.s1, v.lod)!, m = V(svet(l)), a = volnyUhel(p.s0, m, h('v') * 6.283), u = (t - v.t + 1) / 2.7

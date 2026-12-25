@@ -34,7 +34,7 @@ export const OPERACE: Operace[] = [
     id: 'vlny', mluvci: 'tactical', styl: STYL.bezny, vzhled: { hvezda: '#ffd9a0', planeta: '#8f5f43', plyn: false, zivot: 1, seed: 9 }, zarOni: 'imperium', doKol: 7, rad: 2,
     bitva: {
       seed: 23, utocnik: 'my', kol: 9, my: [{ id: 1, trida: 'cl-sokol', jmeno: 'Rorýs' }, { id: 2, trida: 'dd-vichr', jmeno: 'Kormorán' }, { id: 3, trida: 'dd-vichr', jmeno: 'Ledňáček' }],
-      oni: [{ id: 50, trida: 'ca-burgos', jmeno: 'Toledo', povaha: 'palebna', o: { po: 6, stit: 3, odvaly: 1 } }, { id: 51, trida: 'dd-cadiz', jmeno: 'Hyena', povaha: 'utocna' }], teren: [mesic(-1, 3), ...kameni([2, -4], [3, -4], [2, -3])], stred: { q: 0, r: 0 },
+      oni: [{ id: 50, trida: 'ca-burgos', jmeno: 'Toledo', povaha: 'palebna', o: { po: 6, stit: 3, odvaly: 1 } }, { id: 51, trida: 'dd-cadiz', jmeno: 'León', povaha: 'utocna' }], teren: [mesic(-1, 3), ...kameni([2, -4], [3, -4], [2, -3])], stred: { q: 0, r: 0 },
     },
   },
   {

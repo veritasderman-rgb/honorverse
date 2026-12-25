@@ -38,11 +38,21 @@ export function naplanuj(s: Bitva, k: Str, styl: Styl, znamy: Tahy | null = null
   const nasi = zive(w, k).sort((a, b) => Number(!!a.civil) - Number(!!b.civil) || b.trupMax - a.trupMax)
   const oni = zive(w).filter(l => l.strana !== k)
   const plan: Tahy = {}
-  if (!oni.length) return plan
+  if (!oni.length) {
+    // nikdo před námi, ale posily jsou na cestě: archa využije klid
+    const a = s.ukol.druh === 'prulom' && k === 'my' && s.ukol.lod !== undefined ? nasi.find(l => 'lod' in s.ukol && l.id === s.ukol.lod) : undefined
+    if (a) {
+      const kr = [...dosah(w, a).values()].sort((x, y) => (y.b.q + y.b.r / 2) - (x.b.q + x.b.r / 2) || Math.abs(x.b.r) - Math.abs(y.b.r))[0]
+      plan[a.id] = { kam: kr.b, smer: kr.smer, akce: lzeAkce(s, a, { kam: kr.b, smer: kr.smer, akce: { a: 'odlet' } }) === null ? { a: 'odlet' } : { a: 'nic' } }
+    }
+    return plan
+  }
   // společný cíl: na koho dosáhne nejvíc raket s nejmenším odporem
   const naCil = (c: BLod): number => nasi.filter(l => !l.civil && daleko(l, c) <= DOLET + 1).reduce((n, l) => n + l.salva, 0)
   const bojovi = oni.filter(c => !c.civil)
-  const hlidana = s.ukol.druh === 'ochrana' ? lodId(w, s.ukol.lod) : undefined
+  const hlidana = 'lod' in s.ukol && s.ukol.lod !== undefined && s.ukol.druh !== 'zajeti' ? lodId(w, s.ukol.lod) : undefined
+  /** jen tahle loď má projít, ostatní ji kryjí */
+  const jedina = s.ukol.druh === 'prulom' ? s.ukol.lod : undefined
   const cile = [...(bojovi.length ? bojovi : oni)].sort((a, b) => hodnotaCile(b) - hodnotaCile(a))
   function hodnotaCile(c: BLod): number {
     const u = Math.max(0, naCil(c) - c.po - c.stit) / c.trup
@@ -50,6 +60,11 @@ export function naplanuj(s: Bitva, k: Str, styl: Styl, znamy: Tahy | null = null
   }
   const hlavni = hlidana && hlidana.strana !== k ? hlidana : cile[0]
   const zbyvaKol = s.kol - s.kolo
+  /** kolik polí za kolo musí archa ujet, aby to stihla; čím méně zbývá, tím méně kličkuje */
+  const spech = jedina !== undefined && hlidana ? ((5.5 - hlidana.q - hlidana.r / 2) / Math.max(1, zbyvaKol) > 1 ? 9 : 3) : 0
+  const naArchu = hlidana && hlidana.strana === k ? s.salvy.filter(v => v.cil === hlidana.id && v.strana !== k && v.zbyva === 1).reduce((n, v) => n + v.n, 0) : 0
+  /** po arše jdou všichni kromě lstivých, ti berou doprovod */
+  const lov = (l: BLod, c: BLod): number => (c === hlidana && c.strana !== k && !c.civil && l.povaha !== 'lstiva' ? 2.4 : 1)
   /** rakety, které na cíl dopadnou v daném kole (letící i právě plánované) */
   const vlna = new Map<string, number>()
   const vk = (id: number, kolo: number): string => `${id}:${kolo}`
@@ -86,7 +101,7 @@ export function naplanuj(s: Bitva, k: Str, styl: Styl, znamy: Tahy | null = null
       }
       if (k === s.utocnik && zbyvaKol < 5) h -= vzdal(b, p) * 0.3
       if (l.civil || utika) h += vzdal(b, { q: 0, r: 0 }) * 0.5 * (k === 'my' ? (b.q + b.r / 2 < 0 ? 1 : 0) : (b.q + b.r / 2 > 0 ? 1 : 0))
-      if (s.ukol.druh === 'prulom' && k === 'my') h += (b.q + b.r / 2) * 0.8
+      if (s.ukol.druh === 'prulom' && k === 'my') h += jedina === undefined ? (b.q + b.r / 2) * 0.8 : jedina === l.id ? Math.min(5, b.q + b.r / 2) * spech : -Math.max(0, vzdal(b, plan[jedina]?.kam ?? hlidana ?? b) - 2) * 0.6
       if (k === 'my' && s.bedny.some(a => a.q === b.q && a.r === b.r && a.l === b.l)) h += 1
       // vlastní výška proti cíli: tvrdší velitel hledá kleště
       if (styl.um > 0.7 && !l.civil) { const jini = nasi.filter(a => a !== l && plan[a.id]).map(a => plan[a.id].kam.l); if (jini.length && !jini.includes(b.l)) h += 0.35 }
@@ -124,7 +139,7 @@ export function naplanuj(s: Bitva, k: Str, styl: Styl, znamy: Tahy | null = null
         zkus({ a: 'nic' }, 0)
         if (utika && naOkraji(s, kr.b)) zkus({ a: 'odlet' }, 4)
         if (l.civil) { if (s.ukol.druh === 'prulom' && kr.b.q + kr.b.r / 2 > 0 && naOkraji(s, kr.b)) zkus({ a: 'odlet' }, 20); continue }
-        if (s.ukol.druh === 'prulom' && k === 'my' && kr.b.q + kr.b.r / 2 > 0 && naOkraji(s, kr.b)) zkus({ a: 'odlet' }, 9)
+        if (s.ukol.druh === 'prulom' && k === 'my' && (jedina === undefined || jedina === l.id) && kr.b.q + kr.b.r / 2 > 0 && naOkraji(s, kr.b)) zkus({ a: 'odlet' }, jedina === undefined ? 9 : 40)
         if (styl.um >= 0.4) {
           const ohrozeni = d1 + e
           if (ohrozeni > 0 && !l.stanice && l.odvaly > 0) {
@@ -133,6 +148,8 @@ export function naplanuj(s: Bitva, k: Str, styl: Styl, znamy: Tahy | null = null
             for (const c of oni) if (znamy?.[c.id]?.akce.a === 'energie' || (!znamy && daleko(c, t) <= 2)) z2 += klin(od, c) === 'kryje' ? 0 : ranaEnergie(w, c, od).n * 0.7
             zkus({ a: 'odval' }, styl.um * (cenaRany(d1) - cenaRany(z1) + e - z2 - cenaRany(d2) * 0.4) - (l.odvaly > 1 ? 1 : 1.6))
           }
+          // stít se vedle archy a přidat jí svou obranu
+          if (naArchu > 0 && hlidana && l !== hlidana && daleko(plan[hlidana.id]?.kam ?? hlidana, kr.b) <= 1) zkus({ a: 'clona' }, styl.um * (Math.min(naArchu, l.po * 1.5) * 1.1 + cenaRany(d1) - cenaRany(skody(t, ted, true))))
           if (d1 > 0) {
             const sousede = nasi.filter(a => a !== l && plan[a.id] && daleko(plan[a.id].kam, kr.b) <= 1).length
             zkus({ a: 'clona' }, styl.um * (cenaRany(d1) - cenaRany(skody(t, ted, true))) + sousede * 0.3)
@@ -160,7 +177,7 @@ export function naplanuj(s: Bitva, k: Str, styl: Styl, znamy: Tahy | null = null
             const celkem = (je + cizi + n) * u, projde = Math.max(0, celkem - c.po - (krat > 1 ? 0 : c.stit))
             const podil = projde / Math.max(1, celkem)
             const bezKlinu = kol === 1 && (c.odvaly < 1) ? 1.35 : 1
-            const h = bezKlinu * tlak * n * u * (0.12 + podil * krat) * (0.7 + cena(c) * 0.35) * (c === hlavni ? 1.25 : 1) * (kol === 2 ? 0.8 : 1) * (l.munice <= 2 ? 0.8 : 1)
+            const h = bezKlinu * tlak * n * u * (0.12 + podil * krat) * (0.7 + cena(c) * 0.35) * (c === hlavni ? 1.25 : 1) * (kol === 2 ? 0.8 : 1) * (l.munice <= 2 ? 0.8 : 1) * (lov(l, c))
             zkus({ a: 'salva', cil: c.id }, h, [vk(c.id, kol), n])
             if (l.plosiny > 0 && je + n + l.salva > c.po) zkus({ a: 'plosiny', cil: c.id }, h * 1.6 - 0.5, [vk(c.id, kol), n + l.salva])
           }

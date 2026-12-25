@@ -106,7 +106,7 @@ class Vyprava {
 
   private vzhled(): VzhledMista {
     const u = V.uzel(this.s)
-    return { hvezda: barvaHvezdy(u.seed, u.id), planeta: u.plyn ? '#b98a55' : ['#7d7468', '#8f5f43', '#4b7a78', '#2f6f9f'][u.zivot], plyn: u.plyn, zivot: u.zivot, seed: u.seed, zarOni: V.uzel(this.s).sloupec > 4 ? 'imperium' : 'civil' }
+    return { hvezda: barvaHvezdy(u.seed, u.id), planeta: u.plyn ? '#b98a55' : ['#7d7468', '#8f5f43', '#4b7a78', '#2f6f9f'][u.zivot], plyn: u.plyn, zivot: u.zivot, seed: u.seed, zarOni: V.uzel(this.s).sloupec > 4 ? 'imperium' : 'civil', ...(u.druh === 'brana' ? { brana: 'otevrena' as const } : u.sloupec === 0 ? { brana: 'zavrena' as const } : {}) }
   }
   private sestav(): Bitva {
     const u = V.uzel(this.s), poz: Record<number, { q: number; r: number; l: number; smer: number }> = { [V.ID_ARCHY]: { q: 0, r: 0, l: 0, smer: 0 } }

@@ -163,7 +163,7 @@ export function vzdaSe(s: Bitva, a: BLod, c: BLod): boolean {
 }
 
 /** loď, která se má dostat ven, musí na druhou stranu desky; couvnout domů není průlom */
-export const zaNepritelem = (b: { q: number; r: number }): boolean => b.q + b.r / 2 > 1
+export const zaNepritelem = (s: Bitva, b: { q: number; r: number }): boolean => b.q + b.r / 2 > (s.ukol.druh === 'prulom' && s.ukol.lod !== undefined ? 4 : 1)
 export const jenZaNepritele = (s: Bitva, l: BLod): boolean => l.strana === 'my' && (s.ukol.druh === 'prulom' || (s.ukol.druh === 'ochrana' && s.ukol.lod === l.id))
 /** může loď akci zadat z místa, kam doletí? null = ano, jinak důvod */
 export function lzeAkce(s: Bitva, l: BLod, t: Tah): string | null {
@@ -171,7 +171,7 @@ export function lzeAkce(s: Bitva, l: BLod, t: Tah): string | null {
   if (a.a === 'nic') return null
   if (l.civil && a.a !== 'odlet') return 'civil'
   if (l.stanice && (a.a === 'odval' || a.a === 'odlet')) return 'stanice'
-  if (a.a === 'odlet') return !naOkraji(s, t.kam) ? 'okraj' : jenZaNepritele(s, l) && !zaNepritelem(t.kam) ? 'okraj2' : null
+  if (a.a === 'odlet') return !naOkraji(s, t.kam) ? 'okraj' : jenZaNepritele(s, l) && !zaNepritelem(s, t.kam) ? 'okraj2' : null
   if (a.a === 'odval') return l.odvaly < 1 ? 'odval' : null
   if (a.a === 'navnada') return l.navnady > 0 ? null : 'navnady'
   if (a.a === 'oprava') return l.opravy > 0 && (l.trup < l.trupMax || l.poruchy.length) ? null : 'oprava'
@@ -310,7 +310,7 @@ export function proved(s0: Bitva, tahy: Tahy, navic: Navic = {}): { s: Bitva; u:
       const n = Math.min(l.trupMax - l.trup, Math.ceil(l.trupMax * 0.2))
       l.trup += n
       u.push({ e: 'postoj', lod: l.id, co: 'oprava', n })
-    } else if (a.a === 'odlet' && naOkraji(s, l) && !l.stanice && (!jenZaNepritele(s, l) || zaNepritelem(l))) {
+    } else if (a.a === 'odlet' && naOkraji(s, l) && !l.stanice && (!jenZaNepritele(s, l) || zaNepritelem(s, l))) {
       l.stav = 'odletela'
       u.push({ e: 'konec', lod: l.id, jak: 'odletela' })
     } else if ((a.a === 'salva' || a.a === 'plosiny') && !l.odvalena) {
@@ -385,6 +385,14 @@ function rozhodni(s: Bitva): Bitva['vysledek'] {
     if (st === 'znicena' || st === 'odletela') return { vitez: 'oni', jak: 'ukol' }
   }
   if (s.ukol.druh === 'prulom') {
+    if (s.ukol.lod !== undefined) {
+      const st = lodId(s, s.ukol.lod)?.stav
+      if (st === 'odletela') return { vitez: 'my', jak: 'ukol' }
+      if (st !== 'boj') return { vitez: 'oni', jak: 'ukol' }
+      // cesta volná: nikdo nezbyl a nikdo už nepřiletí
+      if (!boj('oni').length && !s.zaloha.some(l => l.strana === 'oni') && !s.posily.some(p => p.lode.some(l => l.strana === 'oni'))) return { vitez: 'my', jak: 'zniceni' }
+      return s.kolo > s.kol ? { vitez: 'oni', jak: 'cas' } : null
+    }
     const u = s.ukol, pryc = s.lode.filter(l => l.strana === 'my' && l.stav === 'odletela').length
     if (pryc >= u.kolik) return { vitez: 'my', jak: 'ukol' }
     if (pryc + boj('my').length + s.zaloha.filter(l => l.strana === 'my').length < u.kolik) return { vitez: 'oni', jak: 'ukol' }

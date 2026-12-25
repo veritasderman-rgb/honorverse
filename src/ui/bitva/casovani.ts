@@ -14,10 +14,10 @@ export interface Casy {
   konce: Map<number, { t: number; jak: 'znicena' | 'zajata' | 'odletela' }>
   posila: number
   /** nejdůležitější okamžik pro kameru: kdy a u koho */
-  vrchol: { t: number; lod: number; od: number | null; vaha: number } | null
+  vrchol: { t: number; lod: number; od: number | null; vaha: number; brana?: true } | null
 }
 
-export function casovani(u: readonly Udalost[]): Casy {
+export function casovani(u: readonly Udalost[], brana?: number): Casy {
   const c: Casy = {
     delka: 0, pohyb: [0, 0.2], odval: new Set(), energie: [], salvy: new Map(), dopady: [0, 0], postoje: [], odpaly: [], konce: new Map(), posila: 0, vrchol: null,
   }
@@ -40,22 +40,25 @@ export function casovani(u: readonly Udalost[]): Casy {
   })
   if (dop.length) t += (dop.length - 1) * 0.32 + 1.1 + 0.9
   // konec lodi patří k poslední ráně, kterou dostala
-  let poDopadech = false
+  let poDopadech = false, odlet: number | null = null
   for (const e of u) {
     if (e.e === 'dopad') poDopadech = true
     if (e.e === 'konec') {
       const d = [...c.salvy.values()].filter(a => a.e.cil === e.lod && a.e.poskozeni).pop(), g = c.energie.filter(a => a.e.e === 'energie' && a.e.cil === e.lod && a.e.n).pop()
       const kdy = e.jak !== 'znicena' ? t : poDopadech && d ? d.t1 + 0.35 : g ? g.t + 0.6 : konecEnergie
-      c.konce.set(e.lod, { t: kdy, jak: e.jak })
+      c.konce.set(e.lod, { t: e.jak === 'odletela' ? odlet = odlet ?? kdy : kdy, jak: e.jak })
       if (e.jak === 'znicena') { vrchol(kdy - 0.4, e.lod, null, 30); t = Math.max(t, kdy + 1.8) }
     }
     if (e.e === 'postoj' && e.co === 'oprava') c.postoje.push({ e, t })
   }
+  if (odlet !== null) t = Math.max(t, odlet + 1.6)
   const od = u.filter(e => e.e === 'odpal')
   od.forEach((e, i) => c.odpaly.push({ e, t: t + i * 0.16 }))
   if (od.length) t += od.length * 0.16 + 1.2
   c.posila = t
   if (u.some(e => e.e === 'posila')) t += 1.3
+  // průlet bránou je poslední obraz celé výpravy, dostane svůj čas
+  if (brana !== undefined && odlet !== null && c.konce.get(brana)?.jak === 'odletela') { c.vrchol = { t: odlet, lod: brana, od: null, vaha: 99, brana: true }; t = Math.max(t, odlet + 4) }
   c.delka = Math.max(0.6, t)
   return c
 }

@@ -56,5 +56,5 @@ export interface StavVypravy {
   padli: string[]
   denik: Zapis[]
   statistika: { bitev: number; vyher: number; velel: number; zajato: number; zachranenych: number }
-  konec: { vyhra: boolean; jak: 'domov' | 'archa' | 'sami' } | null
+  konec: { vyhra: boolean; jak: 'domov' | 'archa' | 'sami' | 'zavreno' } | null
 }

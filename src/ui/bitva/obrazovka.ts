@@ -194,7 +194,7 @@ class Boj {
       if (ter === 'planeta') continue
       const lze = d?.has(klic(b)) && !obs.has(klic(b))
       if (v !== this.patro) { if (lze) pole.push({ b, barva: MY, jas: 0.07 }); continue }
-      const orb = s.ukol.druh === 'boj' && naOrbite(s, b), ven = !!l && jenZaNepritele(s, l) && naOkraji(s, b) && zaNepritelem(b)
+      const orb = s.ukol.druh === 'boj' && naOrbite(s, b), ven = !!l && jenZaNepritele(s, l) && naOkraji(s, b) && zaNepritelem(s, b)
       if (ven) { pole.push({ b, barva: ZELENA, jas: 0.6, plne: 0.6 }); continue }
       if (lze) pole.push({ b, barva: ter ? 0xc08a5a : orb ? ZLATA : MY, jas: 0.55, plne: 0.32 })
       else pole.push({ b, barva: orb ? ZLATA : SEDA, jas: orb ? 0.2 : 0.1, plne: orb ? 0.25 : 0 })
@@ -317,7 +317,7 @@ class Boj {
     s0.velitele.xo -= this.navic.druha ? 1 : 0
     s0.velitele.engineer -= this.navic.tah?.length ?? 0
     s0.velitele.comms -= this.navic.ticho?.length ? 1 : 0
-    const { s, u } = proved(s0, { ...s0.plan, ...this.plan }, this.navic), p: Prehravka = { s0, s1: s, u, c: casovani(u) }
+    const { s, u } = proved(s0, { ...s0.plan, ...this.plan }, this.navic), p: Prehravka = { s0, s1: s, u, c: casovani(u, s0.ukol.druh === 'prulom' ? s0.ukol.lod : undefined) }
     this.zaznam.push(p)
     this.miri = null
     this.el.classList.add('bezi')
@@ -360,7 +360,7 @@ class Boj {
     } else if (h) {
       const v = h.p.c.vrchol
       // střih na rozhodující zásah; při klidném kole kamera zůstává nad deskou
-      if (this.scena && v && v.vaha >= 5 && !klid() && h.t > v.t - 0.8 && h.t < v.t + 1.6) zaber = filmovyZaber(h.p, h.t, this.s.seed)
+      if (this.scena && v && v.vaha >= 5 && !klid() && h.t > v.t - 0.8 && h.t < v.t + (v.brana ? 9 : 1.6)) zaber = filmovyZaber(h.p, h.t, this.s.seed)
       const od = h.t
       h.t += dt * (zaber?.zpomal ?? 1)
       this.zvuk.useku(h.p.c, od, h.t)

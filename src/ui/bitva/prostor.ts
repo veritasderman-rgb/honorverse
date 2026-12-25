@@ -6,6 +6,8 @@ import type { Bod } from '../mapa/kamera'
 export const ROZTEC = 27
 /** výška jedné hladiny */
 export const PATRO = 17
+/** kde za pravým okrajem stojí otevřená brána */
+export const BRANA_X = ROZTEC * 6 + 95
 export const svet = (b: Pole): Bod => { const p = plocha(b); return [p.x * ROZTEC, b.l * PATRO, p.y * ROZTEC] }
 /** natočení modelu (příď +X) do směru pole */
 export const SMER_Y = (s: number): number => -s * Math.PI / 3

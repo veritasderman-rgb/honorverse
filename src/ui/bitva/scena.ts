@@ -21,10 +21,10 @@ import { FOV, oko, posun, type Platno, type Pohled } from '../mapa/kamera'
 import { hmotaHvezdy, postavOblohu, zareTextura } from '../pomezi/telesa'
 import { kamen, mesic, PlanetaPod } from './planeta'
 import { hash } from '../pomezi/geometrie'
-import { ROZTEC, SMER_Y, svet } from './prostor'
+import { BRANA_X, ROZTEC, SMER_Y, svet } from './prostor'
 import { casovani, type Casy } from './casovani'
 
-export interface VzhledMista { hvezda: string; planeta: string; plyn: boolean; zivot: number; seed: number; zarOni: Zar; /** flotila jen letí, klíny jsou stažené */ klid?: boolean }
+export interface VzhledMista { hvezda: string; planeta: string; plyn: boolean; zivot: number; seed: number; zarOni: Zar; /** flotila jen letí, klíny jsou stažené */ klid?: boolean; /** brána za pravým okrajem: otevřená domů, nebo zhaslá za námi */ brana?: 'otevrena' | 'zavrena' }
 
 const VEL = 0.72
 const MODEL: Record<string, string> = { ...MODELY, kolebka: 'kolebka' }
@@ -33,6 +33,8 @@ const B = {
   my: new T.Color(0x7fd0ff), oni: new T.Color(0xff5a4a), bila: new T.Color(0xffffff), tepla: new T.Color(0xffc27a), stit: new T.Color(0x66b8ff),
   klin: new T.Color(0x8fb8ff), zelena: new T.Color(0x7dffb0), zlata: new T.Color(0xffd070),
 }
+/** jak dlouho letí loď z okraje desky do hrdla brány */
+export const PRULET = 2.4
 const V = (x = 0, y = 0, z = 0): T.Vector3 => new T.Vector3(x, y, z)
 const v3 = (b: Bod): T.Vector3 => { const [x, y, z] = svet(b); return V(x, y, z) }
 const hlad = (u: number): number => { const x = Math.min(1, Math.max(0, u)); return x * x * (3 - 2 * x) }
@@ -62,6 +64,16 @@ void main(){float d=acos(clamp(dot(P,smer),-1.,1.));float vlna=exp(-pow((d-t*2.6
 float m=smoothstep(.16,.02,hexa(vec2(atan(P.z,P.x)*7.,P.y*6.5)));float f=pow(1.-abs(dot(normalize(N),normalize(V))),1.6);
 float k=(vlna*.75+skvrna*1.5)*(.22+m*.95)+f*.35*exp(-t*2.4);gl_FragColor=vec4(barva*k*sila*(1.-smoothstep(.75,1.,t)),1.);}`
 
+const JICEN = `varying vec2 P;uniform float cas;uniform vec3 barva;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+float m(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
+void main(){float r=length(P);if(r>1.)discard;float tah=2.2/(r+.18)-cas*.5;vec2 d=P/max(r,.001);
+vec2 q=vec2(d.x*cos(tah)-d.y*sin(tah),d.x*sin(tah)+d.y*cos(tah));
+float v=m(q*2.4+vec2(-log(r+.05)*2.2-cas*.22,cas*.05)),w=m(q*6.+vec2(-log(r+.05)*4.-cas*.5,3.));
+float vlakna=smoothstep(.42,.8,v)*.9+pow(w,3.)*1.5,stred=exp(-r*r*16.)*1.6,okraj=smoothstep(1.,.72,r)*smoothstep(.0,.25,r+.25),lem=exp(-pow((r-.93)*20.,2.))*.7;
+vec3 c=mix(mix(barva*vec3(.35,.3,.9),barva,smoothstep(.1,.7,vlakna)),vec3(.86,.95,1.),clamp(vlakna*vlakna*.22+stred*.8,0.,1.));gl_FragColor=vec4(c*(vlakna*okraj*.55+.05*okraj+stred*.55+lem*.6),clamp((vlakna+.35)*okraj+stred+lem,0.,1.));}`
+
 interface Kus { l: Lod3D; odval: number; zhasla: number; otres: number }
 export interface Prehravka { s0: Bitva; s1: Bitva; u: Udalost[]; c: Casy }
 
@@ -76,6 +88,7 @@ export class Bojiste3D {
   private nebe: T.Group
   private pod: PlanetaPod
   private planetaM: T.Object3D[] = []
+  private brana: { zebra: T.Group; jicen: T.ShaderMaterial | null; d: Lod3D } | null = null
   private bedny = new Map<string, T.Mesh>()
   private sablony = new Map<string, Sablona | null>()
   private lode = new Map<number, Kus>()
@@ -191,7 +204,37 @@ export class Bojiste3D {
         this.sablony.set(m, x)
       } catch { this.sablony.set(m, null) }
     }))
+    if (this.v.brana) await this.postavBranu(this.v.brana)
     if (!this.konec) this.stav(this.s)
+  }
+
+  /** tři žebra za okrajem desky; otevřená má v hrdle vír, zavřená jen stojí tmavá za námi */
+  private async postavBranu(jaka: 'otevrena' | 'zavrena'): Promise<void> {
+    try {
+      const [s] = await Promise.all([nactiSablonu('brana', import.meta.env.BASE_URL, this.telefon), this.povrchy.priprav(vzhledModelu('brana').styl)])
+      if (this.konec) return
+      const zebra = new T.Group(), d = postavLod(s, 'civil', this.povrchy, this.telefon), znam = jaka === 'otevrena' ? 1 : -1
+      // zhaslá brána: zářiče nesvítí, zbylo pár oken strážnice
+      if (jaka === 'zavrena') d.uniformy.okna.value = 0.15
+      d.trup.traverse(o => { if (o instanceof T.Mesh && o.material instanceof T.MeshBasicMaterial) o.material.color.multiplyScalar(jaka === 'zavrena' ? 0.03 : 0.62) })
+      zebra.add(d.skupina)
+      zebra.scale.setScalar(5.2)
+      zebra.position.set(znam > 0 ? BRANA_X : -ROZTEC * 6 - 190, znam > 0 ? 18 : 40, znam > 0 ? 0 : -150)
+      this.scena.add(zebra)
+      let jicen: T.ShaderMaterial | null = null
+      if (jaka === 'otevrena') {
+        const g = new T.CircleGeometry(1, 72).rotateY(-Math.PI / 2)
+        jicen = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { cas: klinCas, barva: { value: new T.Color(0x3f8dff) } }, vertexShader: 'varying vec2 P;void main(){P=position.zy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: JICEN })
+        const m = new T.Mesh(g, jicen)
+        m.scale.setScalar(68)
+        m.position.copy(zebra.position)
+        const sv = new T.PointLight(0x6fb0ff, 5000, 420)
+        sv.position.copy(zebra.position).x -= 26
+        this.scena.add(m, sv)
+        this.zahodit.push(g, jicen)
+      }
+      this.brana = { zebra, jicen, d }
+    } catch { this.brana = null }
   }
 
   private kus(l: BLod): Kus | null {
@@ -309,6 +352,13 @@ export class Bojiste3D {
 
   /** poloha lodi v čase přehrávky; mimo ni stojí na svém poli */
   private pozice(l: BLod, p: Prehravka | null, t: number): { b: T.Vector3; y: number; tah: number } {
+    const k = this.drahou(l, p, t), konec = p?.c.konce.get(l.id), a = konec?.jak === 'odletela' ? t - konec.t : 0
+    if (a <= 0) return k
+    // odlet: rozjede se po přídi pryč, u otevřené brány rovnou do hrdla
+    if (this.brana?.jicen) { const u = mezi01(a / PRULET), c = this.brana.zebra.position; return { b: k.b.lerp(c, u * u), y: k.y * (1 - hlad(u * 2)), tah: 1 } }
+    return { b: k.b.add(V(Math.cos(k.y), 0, -Math.sin(k.y)).multiplyScalar(a * a * 80)), y: k.y, tah: 1 }
+  }
+  private drahou(l: BLod, p: Prehravka | null, t: number): { b: T.Vector3; y: number; tah: number } {
     const e = p?.u.find(a => a.e === 'pohyb' && a.lod === l.id)
     if (!p || !e || e.e !== 'pohyb') { const z = p ? lodId(p.s0, l.id) ?? l : l; return { b: v3(z), y: SMER_Y(z.smer), tah: 0 } }
     const u = hlad((t - p.c.pohyb[0]) / (p.c.pohyb[1] - p.c.pohyb[0])), z = lodId(p.s0, l.id)!
@@ -409,6 +459,7 @@ export class Bojiste3D {
     this.mriz.visible = this.mrizZa.visible = !p
     if (p) for (const h of this.hola.values()) h.g.visible = false
     for (const m of this.planetaM) m.rotation.y += dt * 0.01
+    if (this.brana?.jicen) this.brana.zebra.rotation.x += dt * 0.06
     for (const o of this.bedny.values()) { o.rotation.x += dt * 0.3; o.rotation.y += dt * 0.4; if (o.visible) this.zare.pridej(o.position, 9, B.zlata, 0.35 + 0.25 * Math.sin(this.cas * 4)) }
 
     for (const l of s.lode) {
@@ -418,7 +469,7 @@ export class Bojiste3D {
       const pred = p ? lodId(p.s0, l.id) : l
       const posila = p && !pred ? p.c.posila : null
       const konec = p ? p.c.konce.get(l.id) : undefined
-      const zije = p ? (pred ? pred.stav === 'boj' || pred.stav === 'zajata' : t >= (posila ?? 0)) && !(konec && t > konec.t + (konec.jak === 'znicena' ? 0.35 : konec.jak === 'odletela' ? 0.8 : 1e9)) : l.stav === 'boj' || l.stav === 'zajata'
+      const zije = p ? (pred ? pred.stav === 'boj' || pred.stav === 'zajata' : t >= (posila ?? 0)) && !(konec && t > konec.t + (konec.jak === 'znicena' ? 0.35 : konec.jak === 'odletela' ? (this.brana?.jicen ? PRULET : 0.8) : 1e9)) : l.stav === 'boj' || l.stav === 'zajata'
       g.visible = zije
       poloha.set(l.id, q.b)
       if (!zije) continue
@@ -572,6 +623,7 @@ export class Bojiste3D {
       if (!l || a < 0) continue
       const m = kde(id), q = this.lode.get(id)?.l.meritko ?? 0.7
       if (k.jak === 'znicena') { this.vybuch(m, a, q, id); this.otres = Math.max(this.otres, Math.max(0, 1 - a) * 4 * q) }
+      else if (k.jak === 'odletela' && this.brana?.jicen) { const w = a - PRULET + 0.25; if (w > 0 && w < 1.6) { this.zare.pridej(this.brana.zebra.position, 190 * (1 - w / 1.6), B.my, 1.3 * (1 - w / 1.6), HVEZDA); this.zare.pridej(this.brana.zebra.position, 40 + 130 * w, B.bila, (1 - w / 1.6) ** 2, PRSTENEC) } }
       else if (k.jak === 'odletela' && a < 1.6) { this.zare.pridej(m, 70 * (1 - a / 1.6), B.my, 2 * (1 - a / 1.6), HVEZDA); this.zare.pridej(m, 60 * a, B.my, (1 - a / 1.6) ** 2, PRSTENEC) }
       else if (k.jak === 'zajata' && a < 1.4) this.zare.pridej(m, 26 * a + 6, B.zlata, 1 - a / 1.4, PRSTENEC)
     }

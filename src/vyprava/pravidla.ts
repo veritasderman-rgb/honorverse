@@ -173,10 +173,12 @@ const CENA_NEPR: [string, number][] = [['bc-aragon', 4.6], ['ca-burgos', 3.1], [
 const JO = ['Toledo', 'Granada', 'León', 'Murcia', 'Navarra', 'Huelva', 'Jaén', 'Almería', 'Zaragoza'], POVAHY: Povaha[] = ['palebna', 'utocna', 'lstiva', 'opatrna']
 const seedBitvy = (s: StavVypravy): number => (s.seed ^ (uzel(s).id * 7919) ^ (s.bitva?.druh === 'stihaci' ? s.den * 104729 : 0)) >>> 0
 
+/** o kolik je blokáda u brány silnější než běžná hlídka */
+const SILA_BRANY = 1.35
 /** nepřátelská flotila podle vzdálenosti od startu; stejná pokaždé, když se na ni podíváš */
 export function nepritel(s: StavVypravy): Zadani[] {
   const r = { rng: seedBitvy(s) }, c = uzel(s).sloupec, d = s.bitva!.druh, dorada = d === 'stihaci' || d === 'brana' || d === 'blokada' || c > 4
-  let b = (1.5 + c * 0.72) * [0.82, 1.12, 1.38][s.obt] * (d === 'stihaci' ? 1.2 : d === 'brana' ? 1.55 : d === 'obrana' ? 0.95 : 1)
+  let b = (1.5 + c * 0.72) * [0.82, 1.12, 1.38][s.obt] * (d === 'stihaci' ? 1.2 : d === 'brana' ? SILA_BRANY : d === 'obrana' ? 0.95 : 1)
   if (d === 'brana' && s.stopy.includes('klic')) b *= 0.78
   const out: Zadani[] = []
   while (b >= 0.65 && out.length < 8) {
@@ -199,12 +201,14 @@ export const stylVypravy = (s: StavVypravy): Styl => [STYL.snadny, STYL.bezny, S
 export function bitvaVypravy(s: StavVypravy): Bitva {
   const d = s.bitva!.druh, u = uzel(s), my: Zadani[] = [...s.lode].sort((a, b) => HODNOTY[b.trida].trupMax - HODNOTY[a.trida].trupMax).map(l => ({ id: l.id, trida: l.trida, jmeno: l.jmeno, o: doBoje(l) }))
   const sArchou = d === 'obrana' || d === 'brana'
-  if (sArchou) my.unshift({ id: ID_ARCHY, trida: 'kolebka', jmeno: 'Kolébka', o: { trup: s.archa } })
+  if (sArchou) my.unshift({ id: ID_ARCHY, trida: 'kolebka', jmeno: 'Kolébka', o: { trup: s.archa, ...(d === 'brana' ? { pohyb: 2 } : {}) } })
+  const vsichni = nepritel(s), vlna = d === 'brana' ? vsichni.filter((_, i) => i > 1 && i % 3 === 2) : []
   const v: VolbyBitvy = {
-    seed: seedBitvy(s), my, oni: nepritel(s), utocnik: d === 'boj' ? 'my' : 'oni', asteroidy: u.druh === 'tezba' || u.seed % 3 === 0, bedny: d === 'boj' ? 2 : 1, kol: d === 'brana' ? 10 : 8,
-    ...(sArchou ? { ukol: { druh: 'ochrana' as const, lod: ID_ARCHY, kol: d === 'brana' ? 8 : 6 }, pozice: { [ID_ARCHY]: { q: -5, r: 0, l: 0, smer: 0 } } } : d === 'blokada' ? { ukol: { druh: 'prulom' as const, kolik: Math.max(1, Math.ceil(s.lode.length * 0.6)) } } : {}),
+    seed: seedBitvy(s), my, oni: vsichni.filter(l => !vlna.includes(l)), utocnik: d === 'boj' ? 'my' : 'oni', asteroidy: u.druh === 'tezba' || u.seed % 3 === 0, bedny: d === 'boj' ? 2 : 1, kol: d === 'brana' ? 10 : 8,
+    ...(sArchou ? { ukol: d === 'brana' ? { druh: 'prulom' as const, kolik: 1, lod: ID_ARCHY } : { druh: 'ochrana' as const, lod: ID_ARCHY, kol: 6 }, pozice: { [ID_ARCHY]: { q: -5, r: 0, l: 0, smer: 0 } } } : d === 'blokada' ? { ukol: { druh: 'prulom' as const, kolik: Math.max(1, Math.ceil(s.lode.length * 0.6)) } } : {}),
   }
-  if (d === 'brana' && s.stopy.includes('spojenci')) v.posily = [{ kolo: 2, strana: 'my', lode: [{ id: 900, trida: 'cl-korzar', jmeno: 'Vděčná' }, { id: 901, trida: 'dd-korzar', jmeno: 'Drobná' }] }]
+  if (vlna.length) v.posily = [{ kolo: 4, strana: 'oni', lode: vlna }]
+  if (d === 'brana' && s.stopy.includes('spojenci')) v.posily = [...(v.posily ?? []), { kolo: 2, strana: 'my', lode: [{ id: 900, trida: 'cl-korzar', jmeno: 'Vděčná' }, { id: 901, trida: 'dd-korzar', jmeno: 'Drobná' }] }]
   return postavBitvu(v)
 }
 export const bezVelitele = (s: StavVypravy): Bitva => dohraj(bitvaVypravy(s), STYL.kapitani, stylVypravy(s))
@@ -267,11 +271,11 @@ export function poBitve(s: StavVypravy, t: Bitva, velel: boolean): { vyhra: bool
   else { uzel(s).hotovo = true; if (!vyhra) s.naskok = Math.max(1, s.naskok - 1) }
   if (archa && (archa.stav === 'znicena' || archa.stav === 'zajata')) konec(s, false, 'archa')
   else if (d === 'brana' && vyhra) konec(s, true, 'domov')
-  else if (d === 'brana') konec(s, false, 'archa')
+  else if (d === 'brana') konec(s, false, 'zavreno')
   else if (!s.lode.length && !s.korist.length && !(s.ruda >= LODE['dd-vichr'].ruda && s.lide >= LODE['dd-vichr'].lide)) konec(s, false, 'sami')
   return { vyhra, ruda, ztraceno, zajato }
 }
-function konec(s: StavVypravy, vyhra: boolean, jak: 'domov' | 'archa' | 'sami'): void { s.konec = { vyhra, jak }; zapis(s, `konec.${jak}`, { n: s.lode.length, l: s.padli.length }, vyhra ? 'dobre' : 'zle') }
+function konec(s: StavVypravy, vyhra: boolean, jak: 'domov' | 'archa' | 'sami' | 'zavreno'): void { s.konec = { vyhra, jak }; zapis(s, `konec.${jak}`, { n: s.lode.length, l: s.padli.length }, vyhra ? 'dobre' : 'zle') }
 
 export function korist(s: StavVypravy, id: number, co: 'posadka' | 'srot'): string | null {
   const l = s.korist.find(a => a.id === id)

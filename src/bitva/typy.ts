@@ -83,8 +83,8 @@ export type Ukol =
   | { druh: 'boj' }
   /** hlídaná loď strany `kdo` musí přežít `kol` kol */
   | { druh: 'ochrana'; lod: number; kol: number }
-  /** strana my musí dostat aspoň `kolik` lodí na okraj za nepřítele */
-  | { druh: 'prulom'; kolik: number }
+  /** strana my musí dostat aspoň `kolik` lodí na okraj za nepřítele; s `lod` počítá jen ta jedna */
+  | { druh: 'prulom'; kolik: number; lod?: number }
   /** loď `lod` musí být zajatá; když vybuchne nebo uteče, je po všem */
   | { druh: 'zajeti'; lod: number }
 

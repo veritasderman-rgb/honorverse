@@ -161,3 +161,29 @@ def kolebka(s):
     for i in range(6): a = i * math.pi / 3; tryska(s, -28.4, math.cos(a) * 4.0, math.sin(a) * 4.0, 1.75, SEDT, 2.6)
     tryska(s, -28.4, 0, 0, 1.75, SEDT, 2.6)
     s.stozar((8, 0, 3.6), 9, 0, KOV, 3, .16); s.stozar((-3, 0, 3.6), 6, 0, KOV, 3, .14)
+
+
+def brana(s):
+    """Brána domů: tři obloukovitá žebra kolem prázdného středu, každé s řadou zářičů, protizávažím a strážní věží."""
+    SV, TM, MOS = 0xAEB9C2, 0x2F3A44, 0xA9792F
+    R, N = 30, 15
+    for z in range(3):
+        a0 = z * 2 * math.pi / 3 + math.pi / 2; roz = math.radians(98)
+        for i in range(N):
+            u = (i + .5) / N; a = a0 + (u - .5) * roz; tl = 1 - abs(u - .5) * 1.25; Rz = R + (1 - tl) * 1.6
+            r = Vector((0, math.cos(a), math.sin(a))); t = Vector((0, -math.sin(a), math.cos(a))); b = Matrix((Vector((1, 0, 0)), t, r)).transposed(); d = R * roz / N * 1.08; c = r * Rz
+            s.kvadr(c, (3.4 + 5 * tl, d, 2.2 + 3.4 * tl), TRUP, SV if i % 3 else TM, .3, b)
+            s.kvadr(c + r * (1.6 + 2.2 * tl), (2.2 + 3 * tl, d * .8, 1.2), TRUP, TM, .2, b)
+            for k in (-1, 1): s.kvadr(c + Vector((k * (1.9 + 2.6 * tl), 0, 0)), (.7, d * .78, 1.1 + 1.6 * tl), TRUP, MOS if i % 3 == 1 else SEDT, .12, b)
+            # zářiče míří do středu
+            s.kvadr(c - r * (1.5 + 1.7 * tl), (2.2 + 2.4 * tl, d * .5, .7), SVETLA, 0x9FE4FF, 0, b)
+            if i % 2 == 0: s.valec(c - r * (1.2 + 1.6 * tl), c - r * (3.6 + 2.4 * tl), .42, TRUP, KOV, 10, .16)
+            for k in (-1, 1): s.okna(c + Vector((k * (1.75 + 2.5 * tl), 0, 0)) - t * d * .36 + r * (1.0 + 1.1 * tl), c + Vector((k * (1.75 + 2.5 * tl), 0, 0)) + t * d * .36 + r * (1.0 + 1.1 * tl), .34, .6, (k, 0, 0), .3)
+        # špičky žeber: usměrňovače
+        for k in (-1, 1):
+            a = a0 + k * roz * .5; r = Vector((0, math.cos(a), math.sin(a))); t = Vector((0, -math.sin(a), math.cos(a))) * k; c = r * (R + 1.2)
+            s.valec(c, c + t * 6 - r * 2.2, 1.3, TRUP, TM, 14, .35, .15); s.kvadr(c + t * 6.2 - r * 2.3, (.8, .8, .8), SVETLA, 0xFFB84A)
+        # protizávaží a věž na vnější straně
+        r = Vector((0, math.cos(a0), math.sin(a0))); s.valec(r * (R + 4), r * (R + 13), 1.3, TRUP, SV, 16); s.valec(r * (R + 12.5), r * (R + 17.5), 3.1, TRUP, TM, 20, 2.3, .3); s.valec(r * (R + 14), r * (R + 14.8), 3.5, TRUP, MOS, 20)
+        s.kvadr(r * (R + 18), (.6, .6, .6), SVETLA, 0xFF4A30)
+        for k in (-1, 1): s.valec(r * (R + 11), r * (R + 5) + Vector((k * 5, 0, 0)), .3, TRUP, KOV, 8)

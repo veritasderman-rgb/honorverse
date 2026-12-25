@@ -6,6 +6,7 @@ import { STYL } from '../src/bitva/souper'
 import { LODE } from '../src/pomezi/data'
 import { TEXTY } from '../src/ui/texty/vyprava'
 import { platna, textZapisu } from '../src/ui/vyprava/obrazovka'
+import { lzeAkce } from '../src/bitva/pravidla'
 import * as V from '../src/vyprava/pravidla'
 import type { StavVypravy } from '../src/vyprava/typy'
 import { lzeVolba, ROZHODNUTI, rozhodnuti, zvol } from '../src/vyprava/udalosti'
@@ -88,7 +89,22 @@ describe('Výprava: mapa a pravidla', () => {
     const bez = sila()
     s.stopy = ['klic', 'spojenci']
     expect(sila()).toBeLessThan(bez)
-    expect(V.bitvaVypravy(s).posily[0].lode.length).toBe(2)
+    expect(V.bitvaVypravy(s).posily.find(p => p.lode[0].strana === 'my')!.lode.length).toBe(2)
+  })
+  it('u brány rozhoduje, jestli projde Kolébka, ne kdo má víc lodí', () => {
+    const s = V.novaVyprava(21, 1)
+    s.kde = s.uzly.find(u => u.druh === 'brana')!.id
+    s.bitva = { druh: 'brana' }
+    const b = V.bitvaVypravy(s), a = b.lode.find(l => l.id === V.ID_ARCHY)!, tah = (q: number, r: number): string | null => lzeAkce(b, a, { kam: { q, r, l: 0 }, smer: 0, akce: { a: 'odlet' } })
+    expect(b.ukol).toEqual({ druh: 'prulom', kolik: 1, lod: V.ID_ARCHY })
+    expect(tah(6, 0)).toBeNull()
+    // couvnout levým okrajem ani proklouznout rohem se nepočítá
+    expect(tah(-6, 0)).toBe('okraj2')
+    expect(tah(0, 6)).toBe('okraj2')
+    a.stav = 'odletela'
+    b.vysledek = { vitez: 'my', jak: 'ukol' }
+    V.poBitve(s, b, true)
+    expect(s.konec).toEqual({ vyhra: true, jak: 'domov' })
   })
 })
 
