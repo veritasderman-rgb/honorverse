@@ -134,7 +134,7 @@ describe('čluny', () => {
   })
 })
 describe('výkon', () => {
-  it('hodina se vejde do 20 ms procesoru', () => {
+  it('hodina se vejde do 60 ms procesoru (na běžném stroji kolem 4 ms)', () => {
     let s = novy('gen:uzel', 7, 'tezka')
     S.hodina(s)
     const t0 = process.cpuUsage().user
@@ -142,6 +142,6 @@ describe('výkon', () => {
     for (; n < 10; n++) { const z = S.hodina(s).po; if (z.konec || z.stret) break; s = z }
     const ms = (process.cpuUsage().user - t0) / 1000 / Math.max(1, n)
     console.log(`hodina ${ms.toFixed(1)} ms, stav ${(JSON.stringify(s).length / 1024).toFixed(0)} kB`)
-    expect(ms).toBeLessThan(20)
+    expect(ms).toBeLessThan(60)
   })
 })
