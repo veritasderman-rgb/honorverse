@@ -4,6 +4,7 @@
  * Domluva s příběhem (platí pro příznaky):
  * - číselné příznaky z voleb a odměn se přičítají, ano/ne se nastavují
  * - tažení samo nastavuje `vyhra_<mise>`, `prohra_<mise>`, `padl_<velitel>`, `odesel_<velitel>` (přeběhl), `hotovo_<rozhodnutí>`
+ * - `ztracen_<svaz>` = svaz byl zničen celý, i když velitel mohl přežít
  * - postava s `padl_<id>` už nemluví
  * - morálku z voleb (`moralka`) přidává zadani() tady, příběh ji sám nepřičítá
  */
@@ -247,7 +248,7 @@ export function vytvorTazeni(pribeh: Pribeh): RizeniTazeni {
       if (lodi <= 0 && t.vlajkova) lodi = Math.min(t.maxLodi, Math.max(3, Math.ceil(t.maxLodi * ZBYTEK_VLAJKOVEHO)))
       if (lodi <= 0) {
         zmeny.push({ svaz: t.jmeno, pred: t.lodi, po: 0, povyseni: false })
-        ztraceno.push(t.jmeno)
+        ztraceno.push(t.jmeno); priznaky[`ztracen_${t.id}`] = true
         let zemrel: IdPostavy | null = null
         if (t.velitel) {
           const smrtelny = !NESMRTELNI.has(t.velitel) || !!priznaky[`smrtelny_${t.velitel}`]

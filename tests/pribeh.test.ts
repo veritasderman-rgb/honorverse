@@ -101,6 +101,7 @@ describe('příznaky', () => {
     const nastavene = new Set([...volby.flatMap((v) => Object.keys(v.nasledek.priznaky ?? {})), ...PRIBEH.mise.flatMap((m) => [...Object.keys(m.odmena.priznaky ?? {}), ...Object.values(m.odmena.zaCil ?? {}).flatMap((c) => Object.keys(c.priznaky ?? {})), `vyhra_${m.id}`, `prohra_${m.id}`])])
     for (const p of Object.keys(PRIBEH.postavy)) nastavene.add(`padl_${p}`)
     for (const p of ['sip', 'haas', 'roth', 'reyes', 'rook', 'dorn']) nastavene.add(`odesel_${p}`)
+    for (const x of ['basta', 'jezci', 'krtci', 'jestrabi']) nastavene.add(`ztracen_${x}`)
     for (const k of podminky) for (const p of [...(k.je ?? []), ...(k.neni ?? []), ...Object.keys(k.aspon ?? {})]) expect(nastavene.has(p), p).toBe(true)
   })
   it('odměny za cíle patří cílům, které v misi opravdu jsou', () => {

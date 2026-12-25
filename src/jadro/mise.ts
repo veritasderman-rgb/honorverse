@@ -174,7 +174,11 @@ export function uzavriMisi(p: StavBitvy, k: OKole): Zvrat[] {
     }
     if (!nyni.length) break
     for (const z of nyni) {
-      m.hotove.push(z.id); nastaly.push(z)
+      m.hotove.push(z.id)
+      // kdo už je zničený, nepřeběhne, a nikdo o tom ani nemluví
+      const kdo = 'kolo' in z.kdy ? z.akce.flatMap((a) => (a.typ === 'prebeh' ? [p.svazy.find((s) => s.id === a.svaz)] : [])) : []
+      if (kdo.length && kdo.every((s) => !s || s.stav === 'pryc')) continue
+      nastaly.push(z)
       for (const a of z.akce) vitez = proved(p, a, k) ?? vitez
     }
   }

@@ -8,7 +8,7 @@ const e = (kdo: string, text: string, k?: KonecPribehu['kdyz']): Epilog[number] 
 /** Mrtví mají ve všech koncích stejný řádek. */
 const PADLI: Epilog = [
   e('sip', 'Adam Šíp dlužil osmdesáti šesti lidem. Všechny jeho dluhy někdo potichu zaplatil. Písmo na obálkách bylo rovné a úsporné, psané tužkou.', je('padl_sip')),
-  e('haas', 'Bašta dostala nového mechanika. Tři týdny mu nechtěla nastartovat. Pak mu někdo poradil, ať na ni mluví.', je('padl_haas')),
+  e('haas', 'Po Brunu Haasovi a Baště zbyla bedna nářadí. Na Lávce si z ní půjčují. Všechno se vrací na stejné místo.', je('padl_haas')),
   e('roth', 'Na pomníku Kiliána Rotha jsou dvě slova, přesně podle jeho přání: Ptejte se.', je('padl_roth')),
   e('rook', 'Po Jasperu Rookovi zbylo dvojí účetnictví. V tom druhém bylo 2 129 jmen lidí, které převezl. U každého stálo: zaplaceno.', je('padl_rook')),
 ]
@@ -39,8 +39,10 @@ export const KONCE: KonecPribehu[] = [
     epilog: [
       e('varga', 'Lin Varga přečetla na Saturnu dvacet tři tisíc sto čtrnáct jmen. Trvalo jí to dva dny. Ke konci jí nosili čaj lidé, které neznala.'),
       e('sip', 'Bratři Šípovi se o dvacku přou dodnes. Rozsoudit je chodí každý pátek půlka kantýny. Zatím bez výsledku.', neni('padl_sip')),
-      e('haas', 'Bruno Haas přestavěl Baštu na teplárnu. Říká, že je na sebe pyšná. Jitka dojela další lodí, po směně.', kdyz(['posledniSmena'], ['padl_haas'])),
-      e('haas', 'Bruno Haas přestavěl Baštu na teplárnu. První ubikaci, kterou vytopila, pojmenoval Lávka.', neni('padl_haas', 'posledniSmena')),
+      e('haas', 'Bruno Haas přestavěl Baštu na teplárnu. Říká, že je na sebe pyšná. Jitka dojela další lodí, po směně.', kdyz(['posledniSmena'], ['padl_haas', 'ztracen_basta'])),
+      e('haas', 'Bruno Haas přestavěl Baštu na teplárnu. První ubikaci, kterou vytopila, pojmenoval Lávka.', neni('padl_haas', 'posledniSmena', 'ztracen_basta')),
+      e('haas', 'Z Bašty zbyl jeden kotel. Bruno Haas ho přivezl na Saturn a topí s ním čtyřem ubikacím. Jitka dojela další lodí, po směně.', kdyz(['posledniSmena', 'ztracen_basta'], ['padl_haas'])),
+      e('haas', 'Z Bašty zbyl jeden kotel. Bruno Haas ho přivezl na Saturn. První ubikaci, kterou vytopil, pojmenoval Lávka.', kdyz(['ztracen_basta'], ['padl_haas', 'posledniSmena'])),
       e('roth', 'Kilián Roth našel dveře Tove Sahl a zaklepal. Byl uvnitř tři hodiny. Co řekl, neví nikdo, ale ptala se ho ona.', neni('padl_roth')),
       e('reyes', 'Inés Reyes chodí vysílat každý večer v osm. Hlásí teplotu v ubikacích. Jednadvacet stupňů, dvaadvacet, jednadvacet.'),
       e('rook', 'Jasper Rook otevřel na Saturnu obchod. Má otevřeno, prodává boty, dává účtenky. Tvrdí, že je to jeho nejhorší převlek.', kdyz(['rookSplaceno'], ['padl_rook'])),
@@ -101,7 +103,8 @@ export const KONCE: KonecPribehu[] = [
     epilog: [
       e('varga', 'Lin Varga přečetla jména na náměstí. Naše i jejich, podle abecedy. Rada ji požádala, ať je příště čte odděleně.'),
       e('sip', 'Adam Šíp si o Vánocích půjčil stíhačku. Nevrátil ji. Z Majáku Saturn pak přišla zpráva o jednom slově: dvacka.', neni('padl_sip')),
-      e('haas', 'Haasovi mají na Lávce garsonku. Bruno si od medaile odlomil špendlík, hodil se na jedno relé v Baště.', kdyz(['posledniSmena'], ['padl_haas'])),
+      e('haas', 'Haasovi mají na Lávce garsonku. Bruno si od medaile odlomil špendlík, hodil se na jedno relé v Baště.', kdyz(['posledniSmena'], ['padl_haas', 'ztracen_basta'])),
+      e('haas', 'Haasovi mají na Lávce garsonku. Na poličce leží šroub, jediný kus, který se z Bašty našel. Medaile je pod ním, aby se neviklal.', kdyz(['posledniSmena', 'ztracen_basta'], ['padl_haas'])),
       e('haas', 'Bruno Haas odmítl medaili a chtěl místo ní vrata z Lávky. Má je v dílně. Jsou zavřená zvenku.', neni('padl_haas', 'posledniSmena')),
       e('roth', 'Kilián Roth dal medaili ke spisu Lucerna, příloha D. V archivu se ptali proč. Řekl jim to celé.', neni('padl_roth')),
       e('reyes', 'Inés Reyes pořád poslouchá vlnu Prstence. Hlásí teploty. Každý den o stupeň míň. Nemá to komu říct.'),
@@ -130,8 +133,10 @@ export const KONCE: KonecPribehu[] = [
     epilog: [
       e('varga', 'Lin Varga vede dva sešity. V jednom jsou mrtví. V druhém ti, o kterých se to už nikdy nedozví.'),
       e('sip', 'Adam Šíp dává každý měsíc stranou dvacku. Má jich plnou krabici od bot a nikomu nesmí půjčit.', neni('padl_sip')),
-      e('haas', 'Bruno a Jitka Haasovi předělávají Baštu na dlouhou cestu. Devět let tam. Jitka si už napsala směny.', kdyz(['posledniSmena'], ['padl_haas'])),
-      e('haas', 'Bruno Haas předělává Baštu na dlouhou cestu. Devět let tam. Říká jí, že to zvládne. Neříká, kdo z nich.', neni('padl_haas', 'posledniSmena')),
+      e('haas', 'Bruno a Jitka Haasovi předělávají Baštu na dlouhou cestu. Devět let tam. Jitka si už napsala směny.', kdyz(['posledniSmena'], ['padl_haas', 'ztracen_basta'])),
+      e('haas', 'Bruno a Jitka Haasovi stavějí loď na dlouhou cestu. Devět let tam. Jméno dostane po Baště. Jitka si už napsala směny.', kdyz(['posledniSmena', 'ztracen_basta'], ['padl_haas'])),
+      e('haas', 'Bruno Haas předělává Baštu na dlouhou cestu. Devět let tam. Říká jí, že to zvládne. Neříká, kdo z nich.', neni('padl_haas', 'posledniSmena', 'ztracen_basta')),
+      e('haas', 'Bruno Haas staví loď na dlouhou cestu. Devět let tam. Jméno dostane po Baště. Mluví na ni už teď, i když zatím nemá stěny.', kdyz(['ztracen_basta'], ['padl_haas', 'posledniSmena'])),
       e('roth', 'Kilián Roth napsal domů k Sahlovým dopis. Doručit se dá za devět let. Přihlásil se, že ho odveze.', neni('padl_roth')),
       e('rook', 'Jasper Rook prodává mapy zadních východů. U Majáků žádný zadní východ není. Lidé je kupují stejně.', neni('padl_rook')),
       e('krahe', 'Osvald Krahe topí v ubytovně na okraji Brna. Lidé tam říkají, že nikde není v zimě tak teplo.', neni('kraheMrtev', 'zhasnuto')),
