@@ -127,6 +127,7 @@ export function Shrnuti({ hra }: { hra: Hra }) {
         {z.kolo === 1 && nase + jejich === 0 ? <p class="tlum">Přiblížení, nestřílelo se.</p> : <p>Zničili jsme <b class="nasi">{jejich}</b>, ztratili <b class="jejich">{nase}</b>{!konecMise && zbyva > 0 && <span class="tlum"> · zbývá {sklonuj(zbyva, 'kolo', 'kola', 'kol')}</span>}</p>}
       </header>
       {cile.map(c => <p class={'cil-zmena ' + (c.stav === 'splnen' ? 'nasi' : 'jejich')}>{c.stav === 'splnen' ? 'Splněno' : 'Nesplněno'}: {osloveni(c.text, s.tazeni)}</p>)}
+      {z.udalosti.filter((u): u is U<'posily'> => u.typ === 'posily').map(u => { const x = z.po.svazy.find(y => y.id === u.svaz)!; return <p class={'cil-zmena ' + (x.strana === 'hrac' ? 'nasi' : 'jejich')}>{x.strana === 'hrac' ? 'Dorazily nám posily' : 'Dorazily jim posily'}: {TRIDY[x.trida].jmeno.toLowerCase()}, {lodi(x.lode.filter(l => l > 0).length)}.</p> })}
       {chvile.length ? (
         <ol class="chvile">
           {chvile.map(x => (

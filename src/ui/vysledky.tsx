@@ -2,6 +2,7 @@
 import { cesky, denniZadani } from '../hra/denni'
 import type { Hra } from '../hra/hra'
 import type { StavBitvy } from '../jadro/typy'
+import { okamziky } from './kolo'
 import { shrnuti, souhrnBitvy, zajimavosti } from './pomoc'
 import { Body, Kopirovat, NoveMedaile, Prubeh } from './zaznamy'
 import { hlaseni, nacti } from './zaznamy.uloziste'
@@ -53,6 +54,10 @@ export function Konec({ hra }: { hra: Hra }) {
   const k = b.konec
   const s = souhrnBitvy(b, hra.stav.historie)
   const x = zajimavosti(b, hra.stav.historie)
+  // proč to tak dopadlo: nejtěžší chvíle rozhodujícího kola i s důvodem
+  const kolo = Number(/^Kolo (\d+)/.exec(s.okamzik ?? '')?.[1])
+  const z = hra.stav.historie.find(h => h.kolo === kolo), jejich = k?.vitez === 'souper'
+  const proc = z ? okamziky(z).filter(o => o.druh === (jejich ? 'jejich' : 'nasi')).sort((p, q) => q.vaha - p.vaha)[0] : undefined
   const vitez = k?.vitez ?? 'nikdo'
   const denni = hra.stav.denni
   const zapsano = denni && hlaseni.vysledek?.oficialni ? nacti().denni[denni.datum] : undefined
@@ -74,7 +79,7 @@ export function Konec({ hra }: { hra: Hra }) {
             <div class="jejich"><b>{k.ztraty.souper}</b><span>jejich ztráty z {k.celkem.souper}</span></div>
           </div>
         )}
-        {s.okamzik && <p><span class="popisek">Rozhodující okamžik.</span> {s.okamzik}</p>}
+        {s.okamzik && <p><span class="popisek">Rozhodující okamžik.</span> {s.okamzik}{proc && !s.okamzik.includes('vlajková') && ` ${proc.text}`}{proc?.proc && ` ${proc.proc}`}</p>}
         <dl class="cisla">
           <div><dt>Nejdelší série kol s převahou</dt><dd>{x.serie}</dd></div>
           {x.kousek && <div><dt>Nejlepší kousek</dt><dd>{x.kousek}</dd></div>}

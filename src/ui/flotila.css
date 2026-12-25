@@ -8,7 +8,7 @@
 .vk .zf-dalsi { color: var(--tlum); font-size: 14px; }
 
 .vk .zf-zpravy { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); margin: 0; padding: 0; list-style: none; }
-.vk .zf-zpravy button { display: flex; gap: 12px; align-items: center; width: 100%; height: 100%; padding: 8px 10px; text-align: left; white-space: normal; }
+.vk .zf-zpravy button { display: flex; gap: 12px; align-items: center; justify-content: flex-start; width: 100%; height: 100%; padding: 8px 10px; text-align: left; white-space: normal; }
 .vk .zf-zpravy .zf-mala { width: 96px; height: 60px; flex: none; }
 .vk .zf-zpravy button > span { display: block; min-width: 0; }
 .vk .zf-zpravy b { display: block; font-size: 18px; }
@@ -36,6 +36,7 @@
 .vk .zf-jizvy { margin: 0; padding-left: 20px; font-size: 14px; }
 
 .vk .zf-padli ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.vk .zf-padli li { display: block; }
 .vk .zf-padli li b { margin-right: 8px; }
 .vk .zf-padli li span { color: var(--tlum); }
 .vk .zf-padli li q { display: block; }

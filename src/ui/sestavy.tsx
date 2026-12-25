@@ -34,13 +34,13 @@ export function VyberSestavy({ vybrana, svazy, onVyber, ulozit }: {
   const [, obnov] = useState(0)
   const { vlastni } = nactiSestavy()
   const karta = (d: DataSestavy) => (
-    <button type="button" class="sestava" aria-pressed={vybrana === d.id} onClick={() => onVyber(d.id)}>
+    <button type="button" class="sestava" aria-pressed={vybrana === d.id} data-popis={d.vlastni ? undefined : `Slabina: ${d.slabina}`} onClick={() => onVyber(d.id)}>
       <b>{d.jmeno}</b>
       <Schema sestava={d} svazy={svazy} />
       <span class="vyhoda">{d.vlastni ? d.kCemu : d.vyhoda}</span>
-      {!d.vlastni && <><span>{d.kCemu}</span><span>Slabina: {d.slabina}</span></>}
+      {!d.vlastni && <span>{d.kCemu}</span>}
       {/* sklon změřený v bitvách, ne jistota */}
-      {!!(d.porazi.length || d.prohrava.length) && <span class="sklon">{[d.porazi.length && `Obvykle porazí: ${jmena(d.porazi)}`, d.prohrava.length && `Prohrává s: ${jmena(d.prohrava)}`].filter(Boolean).join(' · ')}</span>}
+      {!!(d.porazi.length || d.prohrava.length) && <span class="sklon">{[d.porazi.length && `Porazí: ${jmena(d.porazi)}`, d.prohrava.length && `Prohrává s: ${jmena(d.prohrava)}`].filter(Boolean).join(' · ')}</span>}
     </button>
   )
   return (

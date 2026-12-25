@@ -291,10 +291,11 @@ function Cesta({ plavba, akce, otevrit }: Vlastnosti) {
 }
 
 function Udalost({ plavba, akce }: Vlastnosti) {
-  const v = plavba.v!, x = plavba.udalost!, u = udalostVypravy(v, x.id, x.lod)!, po = x.vysledek
+  const v = plavba.v!, x = plavba.udalost!, u = udalostVypravy(v, x.id, x.lod), po = x.vysledek
   const lod = x.lod ? plavba.lode?.find(l => l.id === x.lod) : undefined
   // dvojklep na předchozí obrazovce nesmí rovnou rozhodnout
   const od = useRef(performance.now())
+  if (!u) return <Kostra nadpis="Cesta" menu={akce.doMenu}><p>Zápis o události je poškozený.</p></Kostra>
   const r = po ? po.repliky : repliky(v, u.text)
   return (
     <Kostra nadpis={u.nazev} menu={akce.doMenu} cls={po ? 'po' : ''} mluvi={r} lod={lod}
