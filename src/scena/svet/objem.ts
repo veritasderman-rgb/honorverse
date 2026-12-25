@@ -7,6 +7,7 @@
 import * as T from 'three'
 import type { Misto, Pole } from '../../jadro/typy'
 import { GLSL_BOD, GLSL_TLAK, type Sdilene } from '../sdilene'
+import type { PrachBitvy } from './nebe'
 import { GLSL_STIN_PLANETY } from './obloha'
 
 const N = 64, X = 96, Y = 48, MAX_POLI = 10
@@ -96,7 +97,7 @@ export class Objem {
   private cile: T.WebGLRenderTarget[] = []; private pul = PUL.clone()
   private s = new T.Scene(); private k = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1); private q: T.Mesh
   private mSum: T.ShaderMaterial; private mHust: T.ShaderMaterial; private mSvet: T.ShaderMaterial; private mKrok: T.ShaderMaterial; private mCas: T.ShaderMaterial
-  private zdroj: { pole: Pole[]; misto: Misto } | null = null; private vrstva = 0; private ceka = 0; private slunceTed = new T.Vector3(0, 0, 0)
+  private zdroj: { pole: Pole[]; misto: Misto; navic?: PrachBitvy } | null = null; private vrstva = 0; private ceka = 0; private slunceTed = new T.Vector3(0, 0, 0)
   private nyni = new T.Matrix4(); private min = new T.Matrix4(); private minP = new T.Vector3(1e9, 0, 0); private minS = new T.Vector3(); private v = new T.Vector3(); private snimek = 0
   zapnuto = true
   /** hustota: v boji 1, při plánování zlomek, ať je vesmír černý a svazy čitelné; přechod je plynulý */
@@ -113,8 +114,9 @@ export class Objem {
     this.mCas = mat(FS_CAS, { uM: { value: null }, uMin: { value: null }, uH: { value: null }, uZpet: { value: new T.Matrix4() }, uP: { value: new T.Vector2() }, uNF: { value: new T.Vector2() }, uVaha: { value: 0 } })
     this.q = new T.Mesh(new T.BufferGeometry().setAttribute('position', new T.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), this.mKrok); this.q.frustumCulled = false; this.s.add(this.q)
   }
-  nastav(pole: Pole[], misto: Misto) {
-    this.zdroj = { pole, misto }; this.minP.set(1e9, 0, 0)
+  /** `navic` = prach generovaného systému místo prachu místa */
+  nastav(pole: Pole[], misto: Misto, navic?: PrachBitvy) {
+    this.zdroj = { pole, misto, navic }; this.minP.set(1e9, 0, 0)
     // krychle se natáhne tak, aby v ní bylo i nejvzdálenější pole
     this.pul.copy(PUL); for (const p of pole) { this.pul.x = Math.max(this.pul.x, Math.abs(p.poloha[0]) + p.polomer * 1.8); this.pul.z = Math.max(this.pul.z, Math.abs(p.poloha[2]) + p.polomer * 1.8); this.pul.y = Math.max(this.pul.y, Math.abs(p.poloha[1]) + p.polomer * 1.5) }
     this.ceka = -1
@@ -135,7 +137,7 @@ export class Objem {
     }
     const s = this.sd.uSlunce.value, nova_ = this.ceka < 0
     if (nova_) {
-      const { pole, misto } = this.zdroj!, D = DRUH[misto], u = this.mHust.uniforms
+      const { pole, misto, navic } = this.zdroj!, D = navic ? { ...navic, led: 0, drob: undefined } : DRUH[misto], u = this.mHust.uniforms
       ;(u.uPole.value as T.Vector4[]).forEach((v, i) => { const p = pole[i]; if (p) v.set(p.poloha[0], p.poloha[1], p.poloha[2], p.polomer); else v.w = 0 })
       u.uCary.value = D.cary; u.uLed.value = D.led; u.uKPlan.value.copy(this.sd.uPlanSmer.value).addScaledVector(this.rovina, -this.rovina.dot(this.sd.uPlanSmer.value)).normalize(); (this.mKrok.uniforms.uBarva.value as T.Vector3).fromArray(D.barva); this.mKrok.uniforms.uDrob.value = D.drob ?? 0.62; this.hust0 = D.hust
       for (let i = 0; i < X; i++) { u.uZ.value = (i + 0.5) / X; this.kresliDo(r, this.mHust, this.hust!, i) }

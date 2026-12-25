@@ -8,6 +8,7 @@ import type { MisePribehu, StavTazeni, SvazTazeni } from '../tazeni/typy'
 import { cileMise, osloveni, postava, PRIBEH, rizeni, zadaniMise } from './data'
 import { IkonaTridy, Velitelska } from './ikony'
 import { Portret } from './lide'
+import { okamziky } from './kolo'
 import { lodi, sklonuj } from './pomoc'
 import { Okno } from './zaklad'
 import { Drive, minuleVolby } from './volby'
@@ -328,13 +329,21 @@ export function Lodenice({ hra }: { hra: Hra }) {
   )
 }
 
+/** Proč mise nevyšla: nejtěžší chvíle celé bitvy, transporty mají přednost, protože na nich úkol stál. */
+function procNevysla(hra: Hra) {
+  const v = hra.stav.historie.flatMap(k => okamziky(k).filter(o => o.druh === 'jejich').map(o => {
+    const transport = k.pred.svazy.find(x => x.id === o.svaz)?.trida === 'transporty'
+    return { ...o, kolo: k.kolo, transport, vaha: o.vaha * (transport ? 6 : 1) }
+  })).sort((a, b) => b.vaha - a.vaha)[0]
+  return v ? <p class="proc-nevysla"><b>{v.kolo}. kolo.</b> {v.text} {v.proc}{v.transport && ' Příště u transportů nech křídlo, které je kryje.'}</p> : null
+}
+
 export function Zprava({ hra }: { hra: Hra }) {
   const s = hra.stav, t = s.tazeni!, z = s.zprava!
   const svaz = (jmeno: string) => t.flotila.find(x => x.jmeno === jmeno)
   const posledni = t.historie.at(-1)
   // prohra, po které se mise hraje znovu: flotila zůstala, jak byla
   const opakuje = !z.vyhra && !!posledni && rizeni.mise(t)?.id === posledni.id
-  const ztraty = z.zmeny.reduce((a, x) => a + Math.max(0, x.pred - x.po), 0)
   // posila přijde jako zvláštní řádek „Jméno: nováčci“, v tabulce patří k řádku svazu
   const radky = z.zmeny.filter(x => !x.svaz.endsWith(': nováčci')).map(x => ({ ...x, novacci: 0 }))
   for (const n of z.zmeny.filter(x => x.svaz.endsWith(': nováčci'))) {
@@ -343,6 +352,9 @@ export function Zprava({ hra }: { hra: Hra }) {
     else radky.push({ ...n, svaz: jmeno, novacci: n.po - n.pred })
   }
   const padli = t.padli.filter(p => p.mise === posledni?.id && z.ztraceno.includes(p.jmeno))
+  // vzbouřený svaz nepadl, jen odletěl: patří jinam než mezi mrtvé
+  const odesli = z.ztraceno.filter(x => !padli.some(p => p.jmeno === x))
+  const ztraty = z.zmeny.reduce((a, x) => a + (odesli.includes(x.svaz) ? 0 : Math.max(0, x.pred - x.po)), 0)
   return (
     <div class="obrazovka zprava">
       <div class="list">
@@ -350,9 +362,10 @@ export function Zprava({ hra }: { hra: Hra }) {
         <ul class="cile-vysledek">
           {z.cile.map(c => <li class={c.splnen ? 'splnen' : 'nesplnen'}><i aria-hidden="true" /><span>{osloveni(c.text, t)}<small>{c.hlavni ? '' : 'navíc, '}{c.splnen ? 'splněno' : 'nesplněno'}</small></span></li>)}
         </ul>
+        {!z.vyhra && procNevysla(hra)}
         {opakuje ? <p>Mise se opakuje, ztráty se nepočítají.</p> : <>
         <div class="soucty">
-          <p><b class="jejich">{ztraty}</b>ztracených lodí</p>
+          <p><b class="jejich">{ztraty}</b>naše ztráty</p>
           <p><b>+{z.ocel}</b>oceli do skladu</p>
         </div>
         <table class="ztraty-svazu">
@@ -370,14 +383,16 @@ export function Zprava({ hra }: { hra: Hra }) {
             })}
           </tbody>
         </table>
-        {z.ztraceno.length > 0 && (
+        {padli.length > 0 && (
           <section class="kdo-padl">
             <h2>Padli</h2>
-            <ul>
-              {padli.length
-                ? padli.map(p => <li><b>{p.velitel ? postava(p.velitel).jmeno : `Posádky svazu ${p.jmeno}`}</b>{p.velitel ? `, svaz ${p.jmeno}` : ''}</li>)
-                : z.ztraceno.map(x => <li><b>Svaz {x}</b></li>)}
-            </ul>
+            <ul>{padli.map(p => <li><b>{p.velitel ? postava(p.velitel).jmeno : `Posádky svazu ${p.jmeno}`}</b>{p.velitel ? `, svaz ${p.jmeno}` : ''}</li>)}</ul>
+          </section>
+        )}
+        {odesli.length > 0 && (
+          <section class="kdo-padl">
+            <h2>Odletěli od nás</h2>
+            <ul>{odesli.map(x => <li><b>Svaz {x}</b></li>)}</ul>
           </section>
         )}
         </>}

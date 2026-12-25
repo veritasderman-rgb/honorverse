@@ -25,6 +25,19 @@ describe('štáb v misi', () => {
     const k = hraj(s, 7, oba).at(-1)!.po
     expect(k.konec!.vitez).toBe('hrac'); expect(po(k, 'nasi').odletel).toBe(true)
   })
+  test('do vzbouřených vlastních lidí nestřílí: za deset kol nepřijdou naší palbou o jedinou loď', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const s = mise({ seed, maxKol: 10, zamer: 'obrana', hrac: [sv('nasi', 'krizniky', 26, 0, 280, { vlajkova: true }), sv('krtci', 'torpedovci', 20, 180, 370), sv('jezci', 'fregaty', 24, -180, 330), sv('letka', 'stihaci', 45, 320, 300)],
+        souper: [sv('vzboureni', 'krizniky', 24, 40, -90, { vlastni: true, moralka: 65 }), sv('smena', 'fregaty', 20, 250, -150, { vlastni: true, moralka: 60 }), sv('dohled', 'bitevni', 6, 0, -470, { hladina: 1, vlajkova: true }), sv('eskorta', 'fregaty', 18, -120, -420, { hladina: 1 })],
+        cile: [{ id: 'c', text: '', hlavni: true, cil: { druh: 'prezit', kol: 10 } }, { id: 'd', text: '', hlavni: false, cil: { druh: 'znicit', svazy: ['dohled'] } }] })
+      for (const z of hraj(s, 10, oba)) {
+        const vlastni = new Set(z.pred.svazy.filter((x) => x.vlastni && x.strana === 'souper').map((x) => x.id))
+        expect(z.rozkazy.filter((r) => z.pred.svazy.find((x) => x.id === r.svaz)!.strana === 'hrac' && r.cil && vlastni.has(r.cil))).toEqual([])
+        expect(z.udalosti.filter((u) => u.typ === 'palba' && vlastni.has(u.na) && z.pred.svazy.find((x) => x.id === u.od)?.strana === 'hrac')).toEqual([])
+        for (const id of vlastni) expect(z.bilance[id]?.ztratil ?? 0, `${id} seed ${seed} kolo ${z.kolo}`).toBe(0)
+      }
+    }
+  }, 60_000)
   test('v pevnosti míří na sekce, které jsou na řadě', () => {
     const s = mise({ maxKol: 12, zamer: 'obrana', hrac: [sv('nasi', 'krizniky', 30, 0, 330, { vlajkova: true }), sv('krtci', 'torpedovci', 30, 150, 330)], souper: [], stanice: { rezim: 'pevnost', drzi: 'souper' },
       cile: [{ id: 'c', text: '', hlavni: true, cil: { druh: 'sekce', sekce: ['reaktor-1', 'reaktor-2'] } }] })

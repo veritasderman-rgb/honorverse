@@ -3,6 +3,7 @@ import { TRIDY, UCINKY } from '../jadro/data'
 import type { Vec3 } from '../jadro/typy'
 import type { SvazTazeni } from '../tazeni/typy'
 import { DT, MEZ, MEZ_VYSKY, PALIVO, RYCHLOST, ZRYCHLENI } from './cisla'
+import { vZakrytu } from './svetlo'
 import type { RozkazPlavby, Teleso, Uskupeni } from './typy'
 import { delka, krat, minus, nejbliz, nejvys, odUsecky, plus, skal, smer, vzdal } from './vektor'
 
@@ -57,13 +58,29 @@ export const uTelesa = (t: Teleso, odkud: Vec3): Vec3 => (t.druh === 'majak' || 
 export const jeUTelesa = (u: Pick<Uskupeni, 'poloha' | 'rychlost'>, t: Teleso) =>
   vzdal(u.poloha, t.poloha) <= (t.druh === 'pas' ? t.polomer : t.polomer + 0.7) && delka(u.rychlost) <= RYCHLOST.stoji
 
+/**
+ * Průlet: nejkratší doba, za kterou se dá cíl trefit jedním zážehem a zbytkem cesty setrvačností, aniž padnou víc než tři čtvrtiny paliva nebo se překročí
+ * nejvyšší rychlost. Míří se napřed a boční rychlost se ruší tím samým zážehem, takže se dráha trefí napoprvé.
+ */
+function doPruletu(u: Pohyb, a: number, c: Domnenka): Vec3 {
+  const k = minus(c.poloha, u.poloha), v = minus(u.rychlost, c.rychlost), zasoba = (u.palivo / PALIVO.zaRychlost) * 0.75, tah = a * 0.95
+  for (let T = 0.04; T < 40; T *= 1.05) {
+    // chybějící cesta D = Δv·T − Δv²/2a: část času se ještě zrychluje
+    const chybi = minus(k, krat(v, T)), D = delka(chybi), dis = T * T - (2 * D) / tah
+    if (dis < 0) continue
+    const chci = plus(u.rychlost, smer(chybi), tah * (T - Math.sqrt(dis)))
+    if (tah * (T - Math.sqrt(dis)) <= zasoba && delka(chci) <= RYCHLOST.max) return chci
+  }
+  // nedá se to stihnout: aspoň srovnat dráhu k němu
+  return nejvys(plus(c.rychlost, smer(k), Math.max(2, delka(v))), RYCHLOST.max)
+}
 /** Jakou rychlost rozkaz v tuhle chvíli chce. null = motory mlčí. */
 export function chciRychlost(u: Pohyb, r: RozkazPlavby | null, a: number, o: Okoli): Vec3 | null {
   if (!r || r.typ === 'tise') return null
   const podle = (id: string) => o.telesa.find((t) => t.id === id)
   switch (r.typ) {
     case 'let': return naMisto(u, a, vMapy(r.kam), o, Math.max(0.3, Math.min(RYCHLOST.max, r.rychlost ?? RYCHLOST.let)))
-    case 'majak': { const t = podle(r.teleso); return t ? naMisto(u, a, t.poloha, o, Math.max(RYCHLOST.let, Math.min(RYCHLOST.max, delka(u.rychlost))), t.drzi === undefined || t.drzi === null || t.drzi === 'hrac' ? RYCHLOST.majak * 0.95 : 0) : null }
+    case 'majak': { const t = podle(r.teleso); return t ? naMisto(u, a, t.poloha, o, Math.max(RYCHLOST.let, Math.min(RYCHLOST.max, (r as { rychlost?: number }).rychlost ?? delka(u.rychlost))), t.drzi === undefined || t.drzi === null || t.drzi === 'hrac' ? RYCHLOST.majak * 0.95 : 0) : null }
     case 'doplnit': { const t = podle(r.teleso); return t ? naMisto(u, a, uTelesa(t, u.poloha), o, RYCHLOST.let) : null }
     // miny se sypou za letu
     case 'miny': return null
@@ -72,11 +89,14 @@ export function chciRychlost(u: Pohyb, r: RozkazPlavby | null, a: number, o: Oko
       if (!t) return null
       const h = o.hrozby().sort((p, q) => vzdal(p.poloha, u.poloha) - vzdal(q.poloha, u.poloha))[0]
       if (t.druh === 'pas') return naMisto(u, a, uTelesa(t, u.poloha), o, RYCHLOST.let)
+// dokud nás těleso kryje, jen zastavit; za stínem se nehoní, to by stálo víc paliva než celý let
+      if (h && vZakrytu(h.poloha, u.poloha, [t]) && vzdal(u.poloha, t.poloha) < t.polomer + 2.5) return delka(u.rychlost) > 0.1 ? [0, 0, 0] : null
       return naMisto(u, a, plus(t.poloha, smer(minus(t.poloha, h ? h.poloha : [0, 0, 0])), t.polomer + 0.3), o, RYCHLOST.let)
     }
     case 'stret': {
       const c = o.cil(r.cil)
       if (!c) return null
+      if (r.prulet) return doPruletu(u, a, c)
       const k = minus(c.poloha, u.poloha), d = delka(k)
       // ostrý stíhač brzdit nehodlá, trpělivý srovná rychlost, aby se bojovalo naplno
       const naskok = o.ostre ? RYCHLOST.max : Math.max(1.2, Math.min(RYCHLOST.max, brzdna(d, a * 0.75, 1)))

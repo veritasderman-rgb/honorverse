@@ -6,7 +6,7 @@ import { vytvorSystem } from '../src/system'
 import type { StavSystemu, Stret } from '../src/system/typy'
 import type { SvazTazeni } from '../src/tazeni/typy'
 import { vytvorOvladacSystemu } from '../src/ui/system.ovladac'
-import { hlaseni, popisStretu, vetaSetkani, zaHodin } from '../src/ui/system.texty'
+import { hlaseni, popisStretu, pozde, vetaSetkani, zaHodin } from '../src/ui/system.texty'
 
 const svaz = (id: string, trida: SvazTazeni['trida'], lodi: number, vlajkova = false): SvazTazeni => ({ id, jmeno: id, trida, lodi, maxLodi: lodi, velitel: null, zkusenost: 1, praxe: 0, vylepseni: [], vlajkova })
 const FLOTILA = [svaz('Hradba', 'bitevni', 8, true), svaz('Vrata', 'krizniky', 14), svaz('Clona', 'fregaty', 18), svaz('Sršni', 'torpedovci', 16)]
@@ -79,6 +79,38 @@ describe('ovladač plavby', () => {
     }
     expect(stretu).toBe(1)
   }, 20000)
+})
+
+describe('let', () => {
+  it('řekne předem, že setrvačnost cíl přestřelí a kde se brzdí', async () => {
+    const { o, x } = await hra('gen:prazdny', 5), s = o.stav.system!
+    const rychla = { ...s, uskupeni: s.uskupeni.map(q => (q.id === 'h1' ? { ...q, poloha: [0, 0, 0] as [number, number, number], rychlost: [6, 0, 0] as [number, number, number], palivo: 90 } : q)) }
+    o.nastav(rychla); x.posli({ typ: 'kam', uskupeni: 'h1', kam: [2, 0, 0], hotovo: true })
+    expect(x.posledni!.let!.otocka![0]).toBeGreaterThan(3)
+    x.posli({ typ: 'kam', uskupeni: 'h1', kam: [24, 0, 0], hotovo: true })
+    const l = x.posledni!.let!; expect(l.otocka).toBeNull(); expect(l.brzdeni.length).toBeGreaterThan(5); expect(l.brzdaZa).toBeGreaterThan(1); expect(Math.abs(l.brzdeni.at(-1)![0] - 24)).toBeLessThan(0.6)
+  })
+  it('pozdní přílet se pozná a kontakt nabídne průlet i souboj', async () => {
+    const { o, x } = await hra(), m = Object.keys(o.stav.prilety)[0]
+    o.nastav({ ...o.stav.system!, lhuta: 4 }); o.akce.teleso(m); expect(o.stav.nabidka[0].pozde).toMatch(/^(nestihneme|jen těsně), hlavní síly za 4 h$/); expect(x.posledni!.pozde![m]).toBeTruthy()
+    const k = o.stav.system!.kontakty.hrac[0]; if (k) { o.akce.kontakt(k.id); expect(o.stav.nabidka.filter(n => n.rozkaz.typ === 'stret').length).toBe(2) }
+    expect(pozde(5, { zbyva: 4, dostihnou: null }, 'majak')).toBe('jen těsně, hlavní síly za 4 h')
+    expect(pozde(5, { zbyva: 0, dostihnou: 3 }, 'majak')).toBe('nestihneme, dostihnou nás asi za 3 h'); expect(pozde(5, { zbyva: 9, dostihnou: null }, 'majak')).toBe('')
+  })
+})
+
+describe('varování', () => {
+  it('miny v cestě řekne i s odhadem ztrát, který pravidla potvrdí', async () => {
+    const { o, rizeni } = await hra('gen:prazdny', 5), s0 = o.stav.system!, u = s0.uskupeni.find(q => q.id === 'h1')!, kam = [u.poloha[0] + 6, u.poloha[1], u.poloha[2]] as [number, number, number]
+    const s = { ...s0, miny: [{ id: 'm99', strana: 'souper' as const, poloha: [u.poloha[0] + 1.5, u.poloha[1], u.poloha[2]] as [number, number, number], polomer: 0.9, sila: 1, odhalene: true }], uskupeni: s0.uskupeni.map(q => (q.id === 'h1' ? { ...q, rychlost: [3, 0, 0] as [number, number, number], rozkaz: { typ: 'let' as const, kam } } : q)) }
+    o.nastav(s); const m = o.stav.miny!; expect(m.pole).toEqual(['m99']); expect(m.ztraty[0]).toBeLessThanOrEqual(m.ztraty[1])
+    const po = rizeni.hodina(o.stav.system!), ztraty = po.udalosti.filter(e => e.typ === 'miny').reduce((a, e) => a + (e.typ === 'miny' ? e.ztraty : 0), 0)
+    expect(ztraty).toBeGreaterThanOrEqual(m.ztraty[0]); expect(ztraty).toBeLessThanOrEqual(m.ztraty[1])
+  })
+  it('skoro prázdné nádrže ohlásí už u rozkazu', async () => {
+    const { o, x } = await hra('gen:prazdny', 5), s = o.stav.system!; o.nastav({ ...s, uskupeni: s.uskupeni.map(q => (q.id === 'h1' ? { ...q, palivo: 14 } : q)) })
+    expect(o.stav.dojde).toBeNull(); x.posli({ typ: 'kam', uskupeni: 'h1', kam: [0, 0, 20], hotovo: true }); expect(o.stav.dojde).not.toBeNull(); expect(o.stav.dojde!).toBeLessThan(10)
+  })
 })
 
 describe('věty', () => {

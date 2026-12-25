@@ -16,6 +16,8 @@ export interface Stitek {
   drz?: boolean
   /** drobný popisek přímo na bodu; když se nevejde, zmizí */
   drobny?: boolean
+  /** štítek křídla: smí dál od bodu, vyhne se i lodím a k bodu vede čárka */
+  daleko?: boolean
   /** kterou volbu místa zkusit první (index do VOLBY) */
   prvni?: number
 }
@@ -52,6 +54,8 @@ const STYL = `
 .vp-plocha{font-size:14px;font-weight:700;letter-spacing:.01em;text-align:center;text-shadow:0 0 6px #02060c,0 0 3px #02060c,0 1px 2px #02060c}
 .vp-plocha small{display:block;font-size:12px;font-weight:500;color:#d5e1ec}
 .vp-zelena{color:#7ff0a8}.vp-modra{color:#8ccaff}.vp-zlata{color:#ffd787}.vp-cerv{color:#ff9f8c}
+.vp-vlastni{--b:#ffc857}.vp-sv svg.zn{fill:#49b0ff}.vp-sv .ns{color:#ffc857;font-weight:700}
+.vp-kr{font-size:14px;font-weight:800;gap:7px;padding:5px 10px 5px 8px;border-left-width:4px;background:rgba(5,14,28,.9)}.vp-kr span+span{color:#b9d8f5;font-weight:600}.vp-kr.vyb{box-shadow:0 0 0 2px #ffc857}
 .vp-patro{padding:3px 9px;border-left:3px solid #3f5a84;background:rgba(5,11,20,.78);font-size:12.5px;font-weight:500;color:#c6d5e4}.vp-patro b{font-weight:800;margin-right:6px;color:#eaf4ff}
 .vp-patro small{display:block;max-width:230px;white-space:normal;font-size:12px;line-height:1.3}
 .vp-patro.vyb{border-left-color:#ffc857;background:rgba(38,27,4,.9)}.vp-patro.vyb b{color:#ffd787}
@@ -85,6 +89,9 @@ export class Stitky {
     this.lis.className = 'vp-listek'
     this.koren.append(svg, this.lis); rodic.append(this.koren)
   }
+  /** svazy, přes které se štítky křídel nelepí */
+  lode: { bod: T.Vector3; polomer: number }[] = []
+  private lodeNaObraze: { x: number; y: number; r: number }[] = []
   nastav(seznam: Stitek[]) {
     const jsou = new Set<string>(), merit: Zivy[] = []
     for (const s of seznam) {
@@ -138,6 +145,10 @@ export class Stitky {
     const d = ['', '']
     this.zmerPrekazky()
     if (this.spodek < v.y1) v = { ...v, y1: Math.max(v.y0 + 40, this.spodek) }
+    this.lodeNaObraze = this.lode.flatMap((l) => {
+      B.copy(l.bod).applyMatrix4(kamera.matrixWorldInverse); const hl = -B.z; if (hl < 5) return []
+      return [{ x: w / 2 + B.x * mer / hl, y: h / 2 - B.y * mer / hl, r: Math.min(90, l.polomer * mer / hl) + 6 }]
+    })
     for (const z of this.poradi) {
       B.copy(z.s.bod).applyMatrix4(kamera.matrixWorldInverse)
       const hloubka = -B.z
@@ -159,7 +170,7 @@ export class Stitky {
       if (videt) {
         const r = mimo ? 4 : Math.min((z.s.polomer * mer) / hloubka, 150) + 5
         // nejdřív plný štítek, když se tísní, tak zkrácený, a když ani ten ne, schová se (lodě jsou vidět dál)
-        z.w = z.plna; let cena = this.umisti(z, r, v, hotove), zkratit = false
+        z.w = z.plna; let cena = z.s.daleko ? this.umistiDaleko(z, r, v, hotove) : this.umisti(z, r, v, hotove), zkratit = false
         if (z.kr && cena >= (z.zkracen ? 150 : 200)) { z.w = z.uzka; cena = this.umisti(z, r, v, hotove); zkratit = true }
         if (zkratit !== z.zkracen) { z.zkracen = zkratit; z.el.innerHTML = zkratit ? z.kr : z.html }
         // vedlejší štítek radši zmizí, než aby kryl jiný; lodě jsou vidět dál a jméno ukáže najetí
@@ -174,7 +185,7 @@ export class Stitky {
       if (!z.ma) { z.x = ox; z.y = oy; z.ma = true } else { z.x += (ox - z.x) * q; z.y += (oy - z.y) * q }
       const x = z.ax + z.x, y = z.ay + z.y
       z.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`
-      if (z.s.svaz && !z.s.drobny && !mimo && !z.trida.includes('tlum')) {
+      if ((z.s.svaz || z.s.daleko) && !z.s.drobny && !mimo && !z.trida.includes('tlum')) {
         const bx = T.MathUtils.clamp(z.ax, x, x + z.w), by = T.MathUtils.clamp(z.ay, y, y + z.h)
         if (Math.hypot(bx - z.ax, by - z.ay) > 7) d[z.trida.includes('souper') ? 1 : 0] += `M${bx.toFixed(1)} ${by.toFixed(1)}L${z.ax.toFixed(1)} ${z.ay.toFixed(1)}`
       }
@@ -204,9 +215,24 @@ export class Stitky {
     if (nej >= 0) z.volba = nej
     return nejCena
   }
+  /** Štítek křídla: nejbližší místo kolem, kde nekryje lodě, jiný štítek ani lištu. Místo drží, dokud není jiné znatelně lepší. */
+  private umistiDaleko(z: Zivy, r: number, v: Vyrez, hotove: Zivy[]): number {
+    let nej = 0, nejCena = Infinity
+    for (let k = -1; k < SMERU * DALKY.length; k++) {
+      const i = k < 0 ? Math.min(z.volba, SMERU * DALKY.length - 1) : k, u = (i % SMERU) / SMERU * Math.PI * 2, d = DALKY[Math.floor(i / SMERU)], sx = Math.sin(u), sy = -Math.cos(u)
+      const x = z.ax + sx * (r + d + z.w / 2) - z.w / 2, y = z.ay + sy * (r + d + z.h / 2) - z.h / 2
+      const cx = T.MathUtils.clamp(x, v.x0, Math.max(v.x0, v.x1 - z.w)), cy = T.MathUtils.clamp(y, v.y0, Math.max(v.y0, v.y1 - z.h))
+      let cena = d * 0.7 + (Math.abs(cx - x) + Math.abs(cy - y)) * 2 - (k < 0 && z.ma ? 25 : 0) + (i % SMERU) * 0.1
+      for (const s of [this.prekazky, hotove]) for (const o of s) if (Math.min(cx + z.w + G, o.tx + o.w) > Math.max(cx - G, o.tx) && Math.min(cy + z.h + G, o.ty + o.h) > Math.max(cy - G, o.ty)) cena += 400
+      for (const l of this.lodeNaObraze) { const dx = l.x - T.MathUtils.clamp(l.x, cx, cx + z.w), dy = l.y - T.MathUtils.clamp(l.y, cy, cy + z.h), p = l.r - Math.hypot(dx, dy); if (p > 0) cena += 40 + p * 2 }
+      if (cena < nejCena) { nejCena = cena; nej = i; z.tx = cx; z.ty = cy }
+    }
+    z.volba = nej
+    return 0
+  }
   /** Štítek svazu pod bodem obrazu. */
-  podBodem(x: number, y: number, vule: number): string | null {
-    for (const z of this.poradi) if (z.videt && z.s.svaz && !z.s.drobny && x > z.ax + z.x - vule && x < z.ax + z.x + z.w + vule && y > z.ay + z.y - vule && y < z.ay + z.y + z.h + vule) return z.s.svaz
+  podBodem(x: number, y: number, vule: number, ber?: (svaz: string) => boolean): string | null {
+    for (const z of this.poradi) if (z.videt && (!ber || ber(z.s.svaz ?? '')) && z.s.svaz && !z.s.drobny && x > z.ax + z.x - vule && x < z.ax + z.x + z.w + vule && y > z.ay + z.y - vule && y < z.ay + z.y + z.h + vule) return z.s.svaz
     return null
   }
   ukaz(ano: boolean) { this.koren.style.display = ano ? '' : 'none' }
@@ -216,6 +242,7 @@ const B = new T.Vector3()
 /** nejmenší mezera mezi štítky v px */
 const G = 6
 /** směr x, y, kolikáté patro a o kolik šířek dál do strany */
+const SMERU = 16, DALKY = [4, 30, 60, 95, 135, 180, 230]
 const VOLBY: [number, number, number, number?][] = [
   [0, -1, 0], [0, 1, 0], [1, -0.4, 0], [-1, -0.4, 0], [0.7, -1, 0], [-0.7, -1, 0], [0.7, 1, 0], [-0.7, 1, 0],
   [0, -1, 1], [0, 1, 1], [1, -1, 1], [-1, -1, 1], [1, 1, 1], [-1, 1, 1], [0, -1, 2], [0, 1, 2], [1, -1, 2], [-1, -1, 2], [0, -1, 3], [0, -1, 4], [1, -1, 3], [-1, -1, 3],

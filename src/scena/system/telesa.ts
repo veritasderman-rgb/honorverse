@@ -43,7 +43,7 @@ const meritko = (r: T.WebGLRenderer, k: T.PerspectiveCamera) => (r.getDrawingBuf
 
 /* ───────────────────────── šum v grafice (pečení map) ───────────────────────── */
 
-const SUM = `
+export const SUM = `
 float h1(uvec3 p){ p=p*uvec3(1597334673u,3812015801u,2798796415u); uint q=(p.x^p.y^p.z)*1597334673u; return float(q>>8u)*(1./16777215.); }
 vec3 h3(vec3 p){ uvec3 q=uvec3(ivec3(floor(p))+1000); return vec3(h1(q),h1(q+uvec3(71u,13u,5u)),h1(q+uvec3(3u,97u,31u))); }
 float n3(vec3 p){ vec3 i=floor(p),f=p-i; f=f*f*(3.-2.*f); uvec3 q=uvec3(ivec3(i)+1000);
@@ -57,7 +57,7 @@ vec2 krat(vec3 n,float f,float hust,float z){ vec3 p=n*f,i=floor(p); vec2 s=vec2
 `
 
 /** Spočítá equirektangulární mapu jednou v grafice; bod na kouli = n. */
-function upec(r: T.WebGLRenderer, sirka: number, telo: string, uniformy: Record<string, T.IUniform>): T.WebGLRenderTarget {
+export function upec(r: T.WebGLRenderer, sirka: number, telo: string, uniformy: Record<string, T.IUniform>): T.WebGLRenderTarget {
   const c = new T.WebGLRenderTarget(sirka, sirka / 2, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, depthBuffer: false })
   c.texture.wrapS = T.RepeatWrapping; c.texture.anisotropy = Math.min(4, r.capabilities.getMaxAnisotropy())
   const m = new T.ShaderMaterial({
@@ -224,7 +224,7 @@ function obal(uSl: T.IUniform, barva: number, vyska: number, sila: number): T.Me
 
 /* ───────────────────────── vymyšlené světy ───────────────────────── */
 
-type Svet = 'plynny' | 'ledovy' | 'poustni' | 'oceansky' | 'lavovy' | 'mrtvy' | 'deimos'
+export type Svet = 'plynny' | 'ledovy' | 'poustni' | 'oceansky' | 'lavovy' | 'mrtvy' | 'deimos'
 type Trojice = [number, number, number]
 /** palety: tma, střed, světlo, doplněk (sRGB) */
 const PALETY: Record<Svet, number[][]> = {
@@ -237,7 +237,7 @@ const PALETY: Record<Svet, number[][]> = {
   deimos: [[0x6c6054, 0x82766a, 0x968a7c, 0x6a5448]],
 }
 const PALETA_U = 'uniform vec3 uA,uB,uC,uD; uniform float uZ;'
-const PECENI: Record<Svet, string> = {
+export const PECENI: Record<Svet, string> = {
   plynny: `${PALETA_U} uniform vec4 uVir[5];
 vec4 mapa(vec3 n){
  vec3 p=n;
@@ -372,12 +372,17 @@ void main(){
 const TYP: Record<Svet, number> = { plynny: 0, ledovy: 1, poustni: 2, oceansky: 3, lavovy: 4, mrtvy: 1, deimos: 1 }
 const OVZ: Record<Svet, [number, number, number]> = { plynny: [0, 1.04, 0.45], ledovy: [0x9fc8ff, 1.035, 0.35], poustni: [0xd8925a, 1.045, 0.45], oceansky: [0x4a90ff, 1.06, 0.9], lavovy: [0xff5a14, 1.05, 0.3], mrtvy: [0, 0, 0], deimos: [0, 0, 0] }
 
-function vymysleny(r: T.WebGLRenderer, druh: Svet, id: string, polomer: number, kv: Kvalita): Teleso3D {
-  const s = cislo(druh + ':' + id), n = nahoda(s), pal = PALETY[druh][s % PALETY[druh].length]
+/** Vzhled vymyšleného světa ze semínka: paleta, semínko šumu, víry. Tatáž čísla bere pozadí bitvy (svet/cizi.ts), `n` je další náhoda téhož světa. */
+export function recept(druh: Svet, id: string) {
+  const s = cislo(druh + ':' + id), n = nahoda(s), paleta = s % PALETY[druh].length, pal = PALETY[druh][paleta]
   const barvy = pal.map((h) => { const c = new T.Color().setHex(h); return new T.Vector3(c.r, c.g, c.b) })
-  const objekt = new T.Group(), telo = new T.Group(); objekt.add(telo); telo.scale.setScalar(polomer)
   const un: Record<string, T.IUniform> = { uA: { value: barvy[0] }, uB: { value: barvy[1] }, uC: { value: barvy[2] }, uD: { value: barvy[3] }, uZ: { value: n() * 90 }, uPruchod: { value: 0 } }
   if (druh === 'plynny') un.uVir = { value: Array.from({ length: 5 }, (_, i) => { const k = smer((n() - 0.5) * 100, n() * 360); return new T.Vector4(k.x, k.y, k.z, i === 0 ? 0.17 + n() * 0.12 : n() < 0.6 ? 0.05 + n() * 0.07 : 0) }) }
+  return { pal, paleta, barvy, un, n }
+}
+function vymysleny(r: T.WebGLRenderer, druh: Svet, id: string, polomer: number, kv: Kvalita): Teleso3D {
+  const { pal, un, n } = recept(druh, id)
+  const objekt = new T.Group(), telo = new T.Group(); objekt.add(telo); telo.scale.setScalar(polomer)
   const sirka = druh === 'deimos' ? 512 : kv ? 1024 : 512
   const mapa = upec(r, sirka, PECENI[druh], un); let mraky: T.WebGLRenderTarget | null = null
   if (druh === 'oceansky') { un.uPruchod.value = 1; mraky = upec(r, sirka, PECENI[druh], un) }
@@ -605,7 +610,7 @@ void main(){ vec4 w=modelMatrix*vec4(position,1.), mv=viewMatrix*w; gl_Position=
 
 /* ───────────────────────── mlhovina ───────────────────────── */
 
-const PECENI_MLHOVINA = `uniform float uZ; uniform vec3 uA,uB,uC,uK;
+export const PECENI_MLHOVINA = `uniform float uZ; uniform vec3 uA,uB,uC,uK;
 vec4 mapa(vec3 n){
  vec3 w=vec3(fbm(n*2.+uZ,5),fbm(n*2.+uZ+9.,5),fbm(n*2.+uZ+21.,5))-.5;
  vec3 w2=vec3(fbm(n*5.+w*3.+uZ,5),fbm(n*5.+w*3.+uZ+4.,5),fbm(n*5.+w*3.+uZ+8.,5))-.5;
@@ -617,16 +622,20 @@ vec4 mapa(vec3 n){
  float prach=smoothstep(.50,.66,fbm(n*4.5+w*3.+w2*1.5+uZ+120.,7)); c*=1.-prach*.85;
  c*=kde;
  return vec4(sqrt(clamp(c*.30,0.,1.)),1.); }`
-function mlhovina(r: T.WebGLRenderer, id: string, kv: Kvalita): Teleso3D {
+/** Barvy a tvar mlhoviny ze semínka systému; stejné na mapě i v bitvě. */
+export function receptMlhoviny(id: string) {
   const n = nahoda(cislo('mlha:' + id))
   const sady: Trojice[] = [[0x8a2440, 0x1f5a78, 0xe89a6a], [0x243a8a, 0x6a2a7a, 0x8ad0e0], [0x1a6a5a, 0x7a4a20, 0xe8d89a], [0x7a3018, 0x3a2a6a, 0xf0b070]]
   const sada = sady[cislo(id) % sady.length], v = (h: number) => { const c = new T.Color(h); return new T.Vector3(c.r, c.g, c.b) }
-  const mapa = upec(r, kv === 2 ? 2048 : 1024, PECENI_MLHOVINA, { uZ: { value: n() * 90 }, uA: { value: v(sada[0]) }, uB: { value: v(sada[1]) }, uC: { value: v(sada[2]) }, uK: { value: smer((n() - 0.5) * 70, n() * 360) } })
+  return { sada, un: { uZ: { value: n() * 90 }, uA: { value: v(sada[0]) }, uB: { value: v(sada[1]) }, uC: { value: v(sada[2]) }, uK: { value: smer((n() - 0.5) * 70, n() * 360) } } }
+}
+function mlhovina(r: T.WebGLRenderer, id: string, kv: Kvalita): Teleso3D {
+  const { sada, un } = receptMlhoviny(id), mapa = upec(r, kv === 2 ? 2048 : 1024, PECENI_MLHOVINA, un)
   const u = { uM: { value: mapa.texture }, uInvP: { value: new T.Matrix4() } }
   const m = new T.Mesh(troj(), new T.ShaderMaterial({
     transparent: true, blending: T.AdditiveBlending, depthWrite: false, uniforms: u,
     vertexShader: 'uniform mat4 uInvP; varying vec3 vR; void main(){ vec4 v=uInvP*vec4(position.xy,1.,1.); vR=transpose(mat3(viewMatrix))*(v.xyz/v.w); gl_Position=vec4(position.xy,1.,1.); }',
-    fragmentShader: `uniform sampler2D uM; varying vec3 vR; void main(){ vec3 d=normalize(vR); vec3 c=textureLod(uM,vec2(atan(d.x,d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989),0.).rgb; c=c*c*2.2;
+    fragmentShader: `uniform sampler2D uM; varying vec3 vR; void main(){ vec3 d=normalize(vR); vec3 c=textureLod(uM,vec2(atan(d.x,d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989),0.).rgb; c=c*c*.8;
  c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.0007; gl_FragColor=vec4(max(c,0.),1.); ${GLSL_KONEC}}`,
   }))
   m.frustumCulled = false; m.renderOrder = -9.5

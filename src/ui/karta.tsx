@@ -227,7 +227,7 @@ function Znamy({ hra, b, sv }: { hra: Hra; b: StavBitvy; sv: Svaz }) {
       )}
       <section class="ks-dostrel">
         <h3>Kam dostřelí</h3>
-        {vp && <p class="ks-proti-komu"><i class={vp.strana === 'hrac' ? 'nasi' : 'jejich'}>{vpZnamy && <IkonaTridy t={vp.trida} />}{jmenoPro(b, vp)}</i> {cislo(vzd)} daleko</p>}
+        {vp && <p class="ks-proti-komu"><i class={vp.strana === 'hrac' ? 'nasi' : 'jejich'}>{vpZnamy && <IkonaTridy t={vp.trida} />}{jmenoPro(b, vp)}</i>, vzdálenost {cislo(vzd)}</p>}
         <Pravitko znacka={vp ? vzd : null} radky={[
           ...zbrane(sv).map(z => mzda(z, sv, vp?.hladina ?? 0)),
           { klic: 'let', jmeno: 'Doletí', hodnota: dosahLetu(sv, formace, r?.zasah ?? null, r?.kam?.hladina ?? sv.hladina), druh: 'let' as const, popis: 'Kam svaz doletí v tomto kole. K dostřelu se přičítá.' },

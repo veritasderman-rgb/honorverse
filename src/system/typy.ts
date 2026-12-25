@@ -67,7 +67,7 @@ export interface ZaznamHodiny {
   kontakty: Kontakt[][]
   udalosti: UdalostPlavby[]
 }
-export interface PredpovedPlavby { draha: Vec3[]; /** kam se ještě dá za hodinu dostat: střed a poloměr */ dosah: { stred: Vec3; polomer: number }; palivo: number; prilet: number | null; /** kdy a kde se potká s cílem, podle toho, co víme */ setkani: { hodin: number; poloha: Vec3; rychlost: number; druh: Stret['druh'] } | null }
+export interface PredpovedPlavby { draha: Vec3[]; /** kam se ještě dá za hodinu dostat: střed a poloměr */ dosah: { stred: Vec3; polomer: number }; palivo: number; prilet: number | null; /** kdy a kde se potká s cílem, podle toho, co víme */ setkani: { hodin: number; poloha: Vec3; rychlost: number; druh: Stret['druh'] } | null; /** jen u skutečné předpovědi z jádra: */ poLhute?: boolean; dostihnou?: number | null; palivoZa?: number[]; sberace?: number; vynese?: Vec3 | null }
 
 /** Implementuje src/system/index.ts */
 export interface RizeniSystemu {

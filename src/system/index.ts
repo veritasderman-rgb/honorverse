@@ -6,23 +6,25 @@
  */
 import { nahoda, smichej } from '../jadro/nahoda'
 import type { Strana, Vec3 } from '../jadro/typy'
-import { DT, KROKU, MINY, NABOJE, NAHOZENI, ODRIZNUTI, PALIVO, RYCHLOST, SOUPER, STRET } from './cisla'
+import { DT, KROKU, MINY, NABOJE, NAHOZENI, HONIC_PRELETEL, HONIC_SLEPY, HONIC_UHNUL, ODRIZNUTI, PALIVO, RYCHLOST, SOUPER, STRET } from './cisla'
 import { noveUskupeni, SESTAVA_PRO, sila, svazySoupere } from './flotily'
 import { chciRychlost, jeUTelesa, krok, zrychleni, type Okoli } from './pohyb'
 import { predpoved } from './predpoved'
 import { najdiSablonu } from './sablony'
 import { komentar, premyslej, zalozMysl } from './souper'
-import { konec, popisStretu, uklid, vyhnoutStretu, vysledekStretu, zadaniStretu } from './stret'
+import { dalkaStretu, konec, popisStretu, uklid, vyhnoutStretu, vysledekStretu, zadaniStretu } from './stret'
 import { odhadPolohy, prectiSvetlo, zapisStopu } from './svetlo'
 import type { Kontakt, RizeniSystemu, RozkazPlavby, StavSystemu, Teleso, UdalostPlavby, Uskupeni, ZaznamHodiny } from './typy'
 import { delka, minus, nejbliz, odUsecky, plus, vzdal } from './vektor'
-import { klicKlidu, kopie, type StavPlavby } from './vnitrek'
+import { HLAVNI_SILY, klicKlidu, kopie, type StavPlavby } from './vnitrek'
 
 export * from './cisla'
 export { nejpomalejsi, zrychleni } from './pohyb'
 export { dalkaVideni, kdyMeUvidi, odhadPolohy, pocetLodi } from './svetlo'
 export { RUCNI, TYPY, najdiSablonu, vygeneruj, type Sablona, type TypSystemu } from './sablony'
-export { PREDPOVED_HODIN } from './predpoved'
+export { PREDPOVED_HODIN, predpoved, type Predpoved } from './predpoved'
+export { dostizeni, vychodiska, zacaliNasDohanet, type Vychodisko } from './vychodiska'
+export { bezBoje, PREVAHA, prevaha, reakceSlabeho } from './stret'
 export type { StavPlavby } from './vnitrek'
 
 export const MAX_USKUPENI = 4
@@ -133,12 +135,34 @@ function soupertah(s0: StavPlavby): StavPlavby {
     // odštěpek poslouchá rozkaz původního uskupení, dokud nedostane vlastní
     const r = Object.hasOwn(p.rozkazy, u.id) ? p.rozkazy[u.id] : u.rozkaz
     u.rozkaz = r && platny(s, u, r) ? r : null
+    if (s.vnitrek.honic?.id === u.id) u.rozkaz = honi(s, u, s.vnitrek.honic)
     u.tise = u.rozkaz?.typ === 'tise'
   }
   return s
 }
 // vektory se nikdy nepřepisují na místě, takže stačí mělká kopie
 const opis = (k: Kontakt[]): Kontakt[] => k.map((x) => ({ ...x }))
+/** Pronásledovatel to vzdal: přestane hořet i střílet a letí pryč. */
+function pustNas(s: StavPlavby) {
+  const h = s.vnitrek.honic, u = s.uskupeni.find((x) => x.id === h?.id), p = h && s.vnitrek.mysl.poslani[h.id]
+  if (h) h.vzdal = true
+  if (u) u.rozkaz = null
+  if (p) p.ukol = 'ustup'
+}
+/** Pronásledovatel z přeletu nespekuluje: koho vidí, za tím letí naplno; kdo mu za planetou zatočí, zmizí na dvě hodiny nebo kolem koho prosviští, toho nechá být. */
+function honi(s: StavPlavby, u: Uskupeni, h: NonNullable<StavPlavby['vnitrek']['honic']>): RozkazPlavby | null {
+  if (s.hodina < h.od) return { typ: 'tise' }
+  const vidi = s.kontakty.souper.find((k) => !k.ztraceny), ven = vychody(s).at(-1)
+  h.slepy = vidi ? 0 : (h.slepy ?? 0) + 1
+  // vlastní oči: jak daleko od nás podle posledního světla je
+  const d = vidi ? vzdal(odhadPolohy(vidi), u.poloha) : Infinity, preletel = !!h.blizko && d > HONIC_PRELETEL.pryc
+  if (d < HONIC_PRELETEL.blizko) h.blizko = true
+  if (h.slepy >= HONIC_SLEPY || preletel) pustNas(s)
+  if (h.vzdal || u.palivo <= 5) return null
+  // koho nevidí, za tím letí dál, jako by se nic nestalo
+  const kde = vidi ?? s.kontakty.souper[0]
+  return kde ? { typ: 'stret', cil: kde.id } : ven ? { typ: 'let', kam: ven.poloha, rychlost: 6 } : null
+}
 const chceBoj = (s: StavPlavby, u: Uskupeni) => {
   if (!ozbrojene(u)) return false
   if (u.rozkaz?.typ === 'stret') return true
@@ -155,6 +179,7 @@ function hodina(stav: StavSystemu): ZaznamHodiny {
   let s = kopie(stav)
   if (s.konec || s.stret) return { pred, po: s, drahy: Object.fromEntries(s.uskupeni.map((u) => [u.id, [u.poloha]])), kontakty: [s.kontakty.hrac], udalosti: [] }
   const h0 = s.hodina, udalosti: UdalostPlavby[] = []
+  const honil = !s.vnitrek.honic?.vzdal
   s = soupertah(s)
   const vn = s.vnitrek, r = nahoda(smichej(s.seed, h0 * 7919 + 3))
   const drahy: Record<string, Vec3[]> = Object.fromEntries(s.uskupeni.map((u) => [u.id, [u.poloha]])), kontakty: Kontakt[][] = [opis(s.kontakty.hrac)]
@@ -182,7 +207,9 @@ function hodina(stav: StavSystemu): ZaznamHodiny {
       }
     }
     for (const z of prectiSvetlo(s, 'hrac', t)) udalosti.push(z.co === 'ztracen' ? { typ: 'ztracen', t, id: z.id } : { typ: 'kontakt', t, id: z.id, novy: z.co === 'novy' })
+    const cekal = vn.honic && !vn.honic.vzdal && h0 >= vn.honic.od ? s.kontakty.souper.map((k) => ({ id: k.id, kde: plus(odhadPolohy(k), k.rychlost, DT) })) : []
     prectiSvetlo(s, 'souper', t)
+    for (const c of cekal) { const k = s.kontakty.souper.find((x) => x.id === c.id); if (k && vzdal(odhadPolohy(k), c.kde) > HONIC_UHNUL) pustNas(s) }
     miny(s, odkud, vPoli, r, t, udalosti)
     stretni(s, odkud, vBoji, t, udalosti)
     // Majáky
@@ -216,15 +243,18 @@ function hodina(stav: StavSystemu): ZaznamHodiny {
     if (n) udalosti.push({ typ: 'zprava', t: s.hodina, kdo: 'haas', text: `Čluny máme uvnitř. K tomu ${n} ${n === 1 ? 'loď' : n < 5 ? 'lodě' : 'lodí'}, které ještě poletí.` })
   }
   vn.cluny = (vn.cluny ?? []).filter((c) => c.do > h0 || c.do === s.hodina)
+  if (honil && vn.honic?.vzdal) udalosti.push({ typ: 'zprava', t: s.hodina, kdo: 'reyes', text: 'Ztratili nás a otáčejí to. K Majáku je volno.' })
   poHodine(s, stal, uMola, udalosti)
   return { pred, po: s, drahy, kontakty, udalosti }
 }
 
 function stretni(s: StavPlavby, odkud: Map<string, Vec3>, vBoji: Set<string>, t: number, udalosti: UdalostPlavby[]) {
   for (const h of s.uskupeni) if (h.strana === 'hrac' && !vBoji.has(h.id)) for (const c of s.uskupeni) {
-    if (c.strana !== 'souper' || vBoji.has(c.id) || vBoji.has(h.id) || (s.vnitrek.klid[klicKlidu(h.id, c.id)] ?? -1) > s.hodina) continue
+    if (c.strana !== 'souper' || vBoji.has(c.id) || vBoji.has(h.id)) continue
+    // po střetu se dvojice chvíli míjí; když ale hráč výslovně chce znovu a svazy má srovnané, má po čem střílet
+    if ((s.vnitrek.klid[klicKlidu(h.id, c.id)] ?? -1) > s.hodina && !(h.rozkaz?.typ === 'stret' && h.rozkaz.cil === c.id && h.rozhazene === 0)) continue
     const p = minus(odkud.get(h.id)!, odkud.get(c.id)!), v = minus(h.rychlost, c.rychlost), n = nejbliz(p, v, DT)
-    if (n.d > STRET.dalka || (!chceBoj(s, h) && !chceBoj(s, c))) continue
+    if (n.d > dalkaStretu(delka(v)) || (!chceBoj(s, h) && !chceBoj(s, c))) continue
     const st = popisStretu(s, h, c, plus(plus(odkud.get(c.id)!, c.rychlost, n.t), plus(p, v, n.t), 0.5), t)
     vBoji.add(h.id); vBoji.add(c.id)
     if (s.stret) s.vnitrek.fronta.push(st)
@@ -281,7 +311,7 @@ function poHodine(s: StavPlavby, stal: Map<string, string[]>, uMola: Record<stri
 }
 /** Po lhůtě přiletí za hráčem to, čemu se nedá utéct silou. */
 function hlavniSily(s: StavPlavby, zprava: (kdo: string, text: string) => void) {
-  const v = s.vnitrek, brana = s.telesa.find((t) => t.id === v.vstup) ?? s.telesa[0], id = 's-hlavni'
+  const v = s.vnitrek, brana = s.telesa.find((t) => t.id === v.vstup) ?? s.telesa[0], id = HLAVNI_SILY
   const nasi = s.uskupeni.filter((u) => u.strana === 'hrac').flatMap((u) => u.svazy), obsazena = new Set(s.uskupeni.flatMap((u) => u.svazy.map((x) => x.jmeno)))
   v.hlavniSily = true
   s.uskupeni.push(noveUskupeni({ id, strana: 'souper', jmeno: 'Hlavní síly', svazy: svazySoupere(id, 'linie', 1.7 * Math.max(1, sila(nasi)) * SOUPER[s.obtiznost].sila, 'prstenec', 2, obsazena, nahoda(smichej(s.seed, 77))), poloha: brana.poloha, sestava: SESTAVA_PRO.linie }))

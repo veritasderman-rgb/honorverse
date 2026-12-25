@@ -40,3 +40,4 @@
 .vk .zf-padli li b { margin-right: 8px; }
 .vk .zf-padli li span { color: var(--tlum); }
 .vk .zf-padli li q { display: block; }
+.vk li > button > span > .veta { text-align: left; min-height: 0; margin: 0; text-wrap: pretty; }

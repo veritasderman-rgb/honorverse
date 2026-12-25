@@ -8,7 +8,7 @@ import { replikyPribehu, sinPrulomu, zasoby, type AkcePlavby, type PlavbaStav } 
 import { sestavaPodleId } from '../hra/rozestaveni'
 import { HODNOSTI, TRIDY, VYLEPSENI } from '../jadro/data'
 import type { Obtiznost } from '../jadro/typy'
-import { vytvorSystem } from '../system'
+import { PREVAHA, prevaha, reakceSlabeho, vytvorSystem } from '../system'
 import { CENA_LODI, skore, SYSTEMU, type StavVypravy, type VolbyVypravy } from '../system/pruloma'
 import { postavaCesty, repliky, volbyUdalosti, type ZnalostMapy } from '../system/udalosti'
 import { udalostVypravy } from '../system/udalosti-lodi'
@@ -19,6 +19,7 @@ import { JmenovaneLode, KartaLodiOkno, SinPadlych, ZpravyLodi, type Otevrit } fr
 import { IkonaTridy, Velitelska } from './ikony'
 import { ObrazLode } from './karta'
 import { Portret } from './lide'
+import { podobizna } from './podobizny'
 import { lodi, sklonuj } from './pomoc'
 import { VyberSestavy } from './sestavy'
 import { popisStretu, sila } from './system.texty'
@@ -28,19 +29,21 @@ import './prulom.css'
 interface Vlastnosti { plavba: PlavbaStav; akce: AkcePlavby; otevrit: Otevrit }
 const R = vytvorSystem()
 const OBTIZNOSTI: [Obtiznost, string][] = [['lehka', 'Lehká'], ['stredni', 'Střední'], ['tezka', 'Těžká']]
-const KDO_HONI = { krahe: 'Honí vás Krahe', ragna: 'Honí vás Ragna', rada: 'Honí vás Rada' }
+const KDO_HONI = { krahe: 'Honí tě Krahe', ragna: 'Honí tě Ragna', rada: 'Honí tě Rada' }
 const VYSLEDEK = { doma: 'doma', zniceni: 'zničeni', odrizli: 'odříznuti' }
 const ZNAME: Record<ZnalostMapy, string> = { majak: 'kde je příští Maják', hlidky: 'příští hlídky', zasoby: 'kde nabrat zásoby', miny: 'příští miny' }
 const JAK_SE_HRAJE: Record<IdVypravy, string> = {
-  zadnivoj: 'Obrněná: bitevní lodě dávají největší rány, ale na mapě je nejpomalejší a paliva má málo.',
-  konvoj: 'Konvoj: nejvíc lodí a hejno stíhačů, zato tři svazy neozbrojených transportů, které je potřeba krýt.',
-  kamna: 'Bez bitevních lodí: fregaty, zkušená vlajka, nejvíc oceli na opravy a jeden transport, na kterém záleží.',
+  zadnivoj: 'Bitevní lodě dávají největší rány. Na mapě se vlečou a paliva je málo.',
+  konvoj: 'Nejvíc lodí a hejno stíhačů. Tři svazy transportů se neubrání, musíš je krýt.',
+  kamna: 'Žádné bitevní lodě, zato zkušený vlajkový svaz a nejvíc oceli. A jeden transport, na kterém záleží.',
 }
 const SLIBY: [string, string | null, string][] = [
   ['sekyra', 'futraVyrizena', 'Jsme napsaní na futrech u Kvapilů.'],
   ['lekarka', null, 'Slíbili jsme doktorce Říhové loď.'],
 ]
 const hodin = (n: number) => sklonuj(n, 'hodina', 'hodiny', 'hodin')
+/** 4. pád: „o 1 hodinu blíž“ */
+const hodinu = (n: number) => sklonuj(n, 'hodinu', 'hodiny', 'hodin')
 const pocet = (f: { lodi: number }[]) => f.reduce((a, x) => a + x.lodi, 0)
 const nazev = (id: string) => VYPRAVY.find(x => x.id === id)?.nazev ?? ''
 
@@ -49,7 +52,7 @@ const mluvciKdo = (kdo: string, lod?: Lod) => (kdo === 'vypravec' ? null : kdo =
 
 /** Na široké obrazovce velký portrét vedle textu: kdo v něm mluví první. */
 function Mluvci({ r, lod }: { r: Replika[]; lod?: Lod }) {
-  const p = r.map(x => mluvciKdo(x.kdo, lod)).find(x => x?.portret)
+  const p = r.map(x => mluvciKdo(x.kdo, lod)).find(x => x && (x.portret ?? podobizna(x)))
   return p ? <figure class={'pl-mluvci s-' + p.strana} aria-hidden="true"><Portret p={p} /><figcaption>{p.jmeno}</figcaption></figure> : null
 }
 
@@ -127,7 +130,7 @@ function Vyber({ plavba, akce, otevrit }: Vlastnosti) {
   const vyplout = (id: IdVypravy) => akce.nova(id, obtiznost, { ...volby, veteran: !!veteran && volby.veteran })
   return (
     <Kostra nadpis="Průlom" menu={akce.doMenu} cls="vyber">
-      <p class="pl-uvod">Tři hvězdné systémy, jedna flotila a domácí Maják na konci. Co ztratíš cestou, to už nemáš.</p>
+      <p class="pl-uvod">Tři hvězdné systémy, jedna flotila a domácí Maják na konci. Co cestou ztratíš, to se nevrátí.</p>
       {u && (
         <button class="zlate velke pl-pokracovat" data-dal onClick={() => akce.pokracovat()}>
           Pokračovat<small>{u.nazev}, {u.system}. systém ze {SYSTEMU}</small>
@@ -191,8 +194,8 @@ function Zasoby({ v, uskupeni }: { v: StavVypravy; uskupeni?: string | null }) {
 }
 function Dluhy({ v }: { v: StavVypravy }) {
   const r = SLIBY.filter(([a, b]) => v.priznaky[a] && !(b && v.priznaky[b])).map(x => x[2])
-  if (v.zdrzeni > 0) r.push(`Zdrželi jsme se. Hlavní síly budou o ${hodin(v.zdrzeni)} blíž.`)
-  if (v.zdrzeni < 0) r.push(`Získali jsme ${hodin(-v.zdrzeni)} náskoku.`)
+  if (v.zdrzeni > 0) r.push(`Zdrželi jsme se. Hlavní síly budou o ${hodinu(v.zdrzeni)} blíž.`)
+  if (v.zdrzeni < 0) r.push(`Získali jsme ${hodinu(-v.zdrzeni)} náskoku.`)
   if (v.mapa.length) r.push(`Víme: ${v.mapa.map(x => ZNAME[x]).join(', ')}.`)
   return r.length ? <ul class="pl-dluhy">{r.map(x => <li>{x}</li>)}</ul> : null
 }
@@ -327,15 +330,20 @@ function Porada({ plavba, akce, otevrit }: Vlastnosti) {
   const prekvapeni = st.prekvapeny === 'hrac'
   const sestava = sestavaPodleId(u.sestava)
   const uhnout = !!R.vyhnoutStretu(m, st)
+  const slaby = reakceSlabeho(m, st), naStab = prevaha(m, st) >= PREVAHA
   return (
     <Kostra nadpis={p.nadpis} menu={akce.doMenu} cls="porada"
       pata={<>
         <p>{sklonuj(z.maxKol, 'kolo', 'kola', 'kol')}</p>
-        {uhnout && <button class="velke" onClick={() => akce.vyhnout()} data-popis="Rozhodit kurz a minout je. Stojí to palivo.">Vyhnout se</button>}
-        {!prekvapeni && <button class="velke" disabled={jdeme} onClick={() => { setJdeme(true); akce.boj(true) }} data-popis="Před prvním kolem si svazy postavíš sám.">Rozestavit</button>}
-        <button class="zlate velke" data-dal disabled={jdeme} onClick={() => { setJdeme(true); akce.boj() }}>Do boje</button>
+        {uhnout && <button class="velke" onClick={() => akce.vyhnout()} data-popis="Uhnout z kurzu a minout je. Stojí to palivo.">Vyhnout se</button>}
+        {naStab && slaby !== 'vzda' && <button class={slaby === 'prchne' ? 'velke' : 'zlate velke'} disabled={jdeme} onClick={() => { setJdeme(true); void akce.nechatNaStabu() }} data-popis="Převaha je drtivá. Bitvu povede štáb a hned uvidíš výsledek.">Nechat na štábu</button>}
+        {!prekvapeni && slaby !== 'vzda' && <button class="velke" disabled={jdeme} onClick={() => { setJdeme(true); akce.boj(true) }} data-popis="Před prvním kolem si svazy postavíš sám.">Rozestavit</button>}
+        {slaby !== 'vzda' && <button class={naStab ? 'velke' : 'zlate velke'} {...(naStab ? {} : { 'data-dal': true })} disabled={jdeme} onClick={() => { setJdeme(true); akce.boj() }}>{slaby === 'prchne' ? 'Dohnat je' : 'Do boje'}</button>}
+        {(slaby === 'vzda' || slaby === 'prchne') && <button class="zlate velke" data-dal disabled={jdeme} onClick={() => akce.bezBoje()}>{slaby === 'vzda' ? 'Přijmout kapitulaci' : 'Nechat je běžet'}</button>}
       </>}>
-      <p class="pl-proti"><b class="nasi">{u.jmeno}, {lodi(pocet(u.svazy))}</b> proti <b class="jejich">{c?.jmeno ?? 'neznámým'}{k ? `, ${sila(k).toLowerCase()}` : ''}</b></p>
+      <p class="pl-proti"><b class="nasi">{u.jmeno}, {lodi(pocet(u.svazy))}</b> proti <b class="jejich">{c ? `uskupení ${c.jmeno}` : 'neznámému uskupení'}{k ? `, ${sila(k).toLowerCase()}` : ''}</b></p>
+      {slaby === 'vzda' && <p class="pl-korist"><b>Vzdávají se.</b> Motory mají vypnuté a na všech vlnách posílají totéž: nestřílet. Zásoby nám nechají.</p>}
+      {slaby === 'prchne' && <p class="pl-korist"><b>Berou nohy na ramena.</b> Když je necháme, chvíli od nich bude klid. Kořist z toho ale žádná není.</p>}
       <ul class="pl-proc">{p.vety.map(x => <li>{x}</li>)}</ul>
       {(u.naboje < 20 || u.rozhazene > 0) && <ul class="pl-dluhy">
         {u.naboje < 20 && <li class="jejich">Náboje docházejí, posádky to vědí.</li>}
@@ -356,16 +364,16 @@ function Hlaseni({ plavba, akce, otevrit }: Vlastnosti) {
   const zachranit = (h.zachranitelne ?? []).map(id => plavba.lode?.find(x => x.id === id)?.jmeno).filter(Boolean).join(', ')
   const ko = h.korist
   const ztraty = h.svazy.reduce((a, x) => a + x.pred - x.po, 0), c = h.cluny
-  const nadpis = h.prulet ? 'Proletěli jsme' : h.vitez === 'hrac' ? 'Pole je naše' : h.vitez === 'souper' ? 'Dostali jsme' : 'Nerozhodně'
+  const nadpis = h.bezBoje === 'vzda' ? 'Vzdali se' : h.bezBoje ? 'Utekli' : h.prulet ? 'Proletěli jsme' : h.vitez === 'hrac' ? 'Vyhráli jsme' : h.vitez === 'souper' ? 'Prohráli jsme' : 'Nerozhodně'
   return (
     <Kostra nadpis={nadpis} menu={akce.doMenu} cls="hlaseni"
-      pata={<><p>{sklonuj(h.kol, 'kolo', 'kola', 'kol')}</p><button class="zlate velke" data-dal disabled={!!c && !c.volba} onClick={() => akce.dal()}>Pokračovat</button></>}>
+      pata={<><p>{h.bezBoje ? 'Bez výstřelu' : <>{sklonuj(h.kol, 'kolo', 'kola', 'kol')}{h.stab && ', velel štáb'}</>}</p><button class="zlate velke" data-dal disabled={!!c && !c.volba} onClick={() => akce.dal()}>Pokračovat</button></>}>
       {h.zpravy && plavba.lode && <ZpravyLodi zpravy={h.zpravy} lode={plavba.lode} otevrit={otevrit} />}
       {c && (
         <section class="pl-cluny">
-          <h2>Čluny v prostoru</h2>
+          <h2>Záchranné čluny</h2>
           {!c.volba ? <>
-            <p>Posádky ve člunech vysílají. Sebrat je zabere hodinu a vrátí {lodi(c.lodi)}.</p>
+            <p>Posádky ve člunech volají o pomoc. Potrvá to hodinu a do služby se vrátí {lodi(c.lodi)}.</p>
             {zachranit && <p class="pl-jmena">Mezi nimi: <b>{zachranit}</b></p>}
             <div class="dvojice">
               <button class="tl" data-volba="1" onClick={() => akce.cluny(false)}>Nechat je být</button>
@@ -376,9 +384,9 @@ function Hlaseni({ plavba, akce, otevrit }: Vlastnosti) {
       )}
       {ko && <p class="pl-korist"><b>Kořist: {ko.kdo}</b> palivo +{ko.palivo}, náboje +{ko.naboje}, ocel +{ko.ocel}{ko.hodin > 0 ? `, ke lhůtě +${hodin(ko.hodin)}` : ''}</p>}
       <div class="soucty">
-        <p><b class="jejich">{ztraty}</b>ztracených lodí</p>
-        <p><b>{h.znicili}</b>zničených jejich</p>
-        <p><b>{Math.round(h.naboje)}</b>spotřebovaných nábojů</p>
+        <p><b class="jejich">{ztraty}</b>naše ztráty</p>
+        <p><b>{h.znicili}</b>jejich ztráty</p>
+        <p><b>{Math.round(h.naboje)}</b>spotřeba nábojů</p>
       </div>
       <table class="ztraty-svazu">
         <thead><tr><th>Svaz</th><th>Před</th><th>Po</th></tr></thead>

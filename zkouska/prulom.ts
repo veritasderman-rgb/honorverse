@@ -5,7 +5,8 @@ import type { StavBitvy } from '../src/jadro/typy'
 import { vychody, vytvorSystem } from '../src/system'
 import { stavCesty } from '../src/system/pruloma'
 import type { StavSystemu } from '../src/system/typy'
-import { udalost, volbyUdalosti } from '../src/system/udalosti'
+import { volbyUdalosti } from '../src/system/udalosti'
+import { udalostVypravy } from '../src/system/udalosti-lodi'
 import type { VstupOvladace } from '../src/ui/system.ovladac'
 import '../src/ui/styl.css'
 import '../src/ui/tazeni.css'
@@ -36,7 +37,7 @@ function dal() {
   else if (o === 'pribeh' || o === 'hlaseni') { if (s.hlaseni?.cluny && !s.hlaseni.cluny.volba) p.akce.cluny(true); p.akce.dal() }
   else if (o === 'cesta') p.akce.zvol(s.v!.nabidka[0].id)
   else if (o === 'plavba') hodina()
-  else if (o === 'udalost') { if (s.udalost!.vysledek) p.akce.dal(); else p.akce.volba(volbyUdalosti(stavCesty(s.v!), udalost(s.udalost!.id)!).find((v) => v.jde)!.id) }
+  else if (o === 'udalost') { if (s.udalost!.vysledek) p.akce.dal(); else p.akce.volba(volbyUdalosti(stavCesty(s.v!), udalostVypravy(s.v!, s.udalost!.id, s.udalost!.lod)!).find((v) => v.jde)!.id) }
 }
 function jdi(kam: Obrazovka) {
   if (kam === 'porada' || kam === 'hlaseni') {

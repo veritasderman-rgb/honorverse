@@ -219,14 +219,14 @@ export function zapisSine(lod: Lod): string {
 
 /* ---- Trvalý postup ---- */
 export const ODMENY_TEXTY: Record<string, { jmeno: string; zaCo: string; popis: string }> = {
-  lehka: { jmeno: 'Lehká flotila', zaCo: 'Návrat s nejvýš dvěma střety.', popis: 'Žádné bitevní lodě, víc stíhačů a fregat. Kdo vás nedožene, ten vás netrefí.' },
-  tezka: { jmeno: 'Těžká flotila', zaCo: 'Tři poražená uskupení v jedné výpravě.', popis: 'Bitevní lodě místo lehkých. Létá to pomalu a nikdo před tím neuhýbá dobrovolně podruhé.' },
-  minova: { jmeno: 'Minová flotila', zaCo: 'Návrat na střední obtížnost.', popis: 'Víc torpédovců a fregat. Co po sobě necháte ležet, to za vás bojuje dál.' },
+  lehka: { jmeno: 'Lehká flotila', zaCo: 'Návrat s nejvýš dvěma střety.', popis: 'Žádné bitevní lodě, víc stíhačů a fregat. Kdo tě nedožene, ten tě netrefí.' },
+  tezka: { jmeno: 'Těžká flotila', zaCo: 'Tři poražená uskupení v jedné výpravě.', popis: 'Bitevní lodě místo lehkých. Letí pomalu. Kdo jim jednou neuhnul, podruhé uhne.' },
+  minova: { jmeno: 'Minová flotila', zaCo: 'Návrat na střední obtížnost.', popis: 'Víc torpédovců a fregat. Co po sobě necháš ležet, to za tebe bojuje dál.' },
   tove: { jmeno: 'Tove Sahl', zaCo: 'Čtyři průlety v jedné výpravě.', popis: 'Velí stíhačům. Mapy má v hlavě a světla rozsvícená.' },
   dorn: { jmeno: 'Aleš Dorn', zaCo: 'Návrat, při kterém nepadla žádná pojmenovaná loď.', popis: 'Velí fregatám. Bitvu bere jako parkování a zatím nikoho neodřel.' },
   veteran: { jmeno: 'Veterán', zaCo: 'První návrat domů.', popis: 'Jedna loď z minulé výpravy letí znovu, i s jizvami. Přihlásila se sama.' },
   hlasy: { jmeno: 'Hlasy na vlně', zaCo: 'Tři odehrané výpravy.', popis: 'Nové události. Na Lokálce vysílá víc lidí, než se zdálo.' },
-  dluhy: { jmeno: 'Staré dluhy', zaCo: 'Návrat na těžkou obtížnost.', popis: 'Nové události. Někdo našel seznam a vy na něm jste.' },
+  dluhy: { jmeno: 'Staré dluhy', zaCo: 'Návrat na těžkou obtížnost.', popis: 'Nové události. Někdo našel seznam a ty na něm jsi.' },
 }
 
 /* ---- Události kolem jedné lodi ---- */
@@ -251,7 +251,7 @@ export const UDALOSTI_LODI: UdalostLodi[] = [
     ),
     volby: [
       { id: 'nechat', text: 'Nechat jim ji a zpevnit okolí', naznak: 'Pět oceli za poličku.', nasledek: { ocel: -5, moralka: 5 },
-        odpoved: scena(['varga', 'Polička má rám, nosnost a inventární číslo. Dál o ní nechci slyšet.']) },
+        odpoved: scena(['varga', 'Unese dvacet kilo. Zkusila jsem to loktem. Dál o té poličce nechci slyšet.']) },
       { id: 'zavarit', text: 'Zavařit to', naznak: 'Trup bude celý. Nálada ne.', nasledek: { moralka: -3 }, naLodi: { zhojit: true },
         odpoved: scena(['kapitan', 'Rozumím. Ten kus železa si nechám v kapse.']) },
     ],
@@ -283,7 +283,7 @@ export const UDALOSTI_LODI: UdalostLodi[] = [
       { id: 'pozvat', text: 'Poslat k nim nováčky na večeři', naznak: 'Nebudou tam sami. Něco se tím skončí.', nasledek: { cas: 1, moralka: 7 }, naLodi: { ztratiRys: 'sama' },
         odpoved: scena(['kapitan', 'Snědli všechno. Kuchař se ptá, kolik jich přijde zítra.']) },
       { id: 'nechat', text: 'Nechat je večeřet po svém', naznak: 'Vydrželi už horší věci.', nasledek: { cas: -1, moralka: -2 },
-        odpoved: scena(['varga', 'Přidala jsem jim do výkazu porce. Na celý svaz.']) },
+        odpoved: scena(['varga', 'Porce jim posílám pro celý svaz. Kuchař se neptal a já taky ne.']) },
     ],
   },
   {
@@ -311,7 +311,7 @@ export const UDALOSTI_LODI: UdalostLodi[] = [
     ),
     volby: [
       { id: 'opravit', text: 'Opravit to v papírech', naznak: 'Dvě hodiny formulářů.', nasledek: { cas: 2, moralka: 5 },
-        odpoved: scena(['varga', 'Na vzkříšení je formulář. Do kolonky důvod jsem napsala: nestihli to.']) },
+        odpoved: scena(['varga', 'Rada uznala, že žijí. Strom doma nechají růst. Prý co kdyby.']) },
       { id: 'mrtvi', text: 'Nechat je mrtvé', naznak: 'Kdo není, tomu se nepočítá palivo.', nasledek: { palivo: 12, moralka: -3 },
         odpoved: scena(['kapitan', 'Tankujeme a nikdo to nikam nepíše. Zvykáme si na to. Až moc rychle.']) },
       { id: 'pohrebne', text: 'Vybrat pohřebné', naznak: 'Rada zaplatí dvakrát. Za dva pohřby.', nasledek: { ocel: 18, moralka: -5 },
@@ -408,7 +408,7 @@ export const UDALOSTI_LODI: UdalostLodi[] = [
     ),
     volby: [
       { id: 'poradnik', text: 'Zavést na to pořadník', naznak: 'Hodina a jeden další seznam.', nasledek: { cas: 1, moralka: 6 },
-        odpoved: scena(['varga', 'Dvě stě jmen. Já jsem sto čtrnáctá. Čistě kvůli evidenci.']) },
+        odpoved: scena(['varga', 'Dvě stě jmen. Já jsem sto čtrnáctá. Někdo na to musí dohlédnout.']) },
       { id: 'skrabnout', text: 'Schválně ji škrábnout', naznak: 'Přestanou věřit na štěstí a začnou uhýbat.', nasledek: { cas: -1, moralka: 1 }, naLodi: { ztratiRys: 'nedotknutelna' },
         odpoved: scena(['kapitan', 'Udělal{|a} jsem to lžící. Posádka u toho stála v pozoru.']) },
     ],

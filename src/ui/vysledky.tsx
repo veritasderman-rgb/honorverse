@@ -5,6 +5,7 @@ import type { StavBitvy } from '../jadro/typy'
 import { okamziky } from './kolo'
 import { shrnuti, souhrnBitvy, zajimavosti } from './pomoc'
 import { Body, Kopirovat, NoveMedaile, Prubeh } from './zaznamy'
+import { DUVODY_SOUBOJE, KonecSouboje, Vety } from './souboj'
 import { hlaseni, nacti } from './zaznamy.uloziste'
 
 export function Shrnuti({ hra }: { hra: Hra }) {
@@ -59,7 +60,7 @@ export function Konec({ hra }: { hra: Hra }) {
   const z = hra.stav.historie.find(h => h.kolo === kolo), jejich = k?.vitez === 'souper'
   const proc = z ? okamziky(z).filter(o => o.druh === (jejich ? 'jejich' : 'nasi')).sort((p, q) => q.vaha - p.vaha)[0] : undefined
   const vitez = k?.vitez ?? 'nikdo'
-  const denni = hra.stav.denni
+  const denni = hra.stav.denni, souboj = hra.stav.dalka.souboj, v = souboj?.vysledek
   const zapsano = denni && hlaseni.vysledek?.oficialni ? nacti().denni[denni.datum] : undefined
   const odveta = () => { hra.akce.nastavit({ seed: (Math.random() * 2 ** 31) | 0 }); void hra.akce.zacit() }
   return (
@@ -69,7 +70,9 @@ export function Konec({ hra }: { hra: Hra }) {
         <h2 class={'vysledek ' + (vitez === 'hrac' ? 'vyhra' : vitez === 'souper' ? 'prohra' : '')}>
           {vitez === 'hrac' ? 'Vítězství' : vitez === 'souper' ? 'Porážka' : 'Nerozhodně'}
         </h2>
-        {k && <p>{DUVODY[k.duvod][vitez]}</p>}
+        {souboj && <p class="nadpisek">Souboj na dálku, {souboj.souper}</p>}
+        {souboj && <Vety hra={hra} d={souboj} />}
+        {k && <p>{(v && DUVODY_SOUBOJE[v.duvod]?.[v.vitez]) || DUVODY[k.duvod][vitez]}</p>}
         {k && <Body hra={hra} />}
         {zapsano && <Prubeh p={zapsano.prubeh} />}
         <NoveMedaile ids={hlaseni.medaile} />
@@ -90,7 +93,7 @@ export function Konec({ hra }: { hra: Hra }) {
           </ul>
         )}
         {s.sily.length > 1 && <Graf sily={s.sily} />}
-        <div class="dvojice tlacitka">
+        {souboj ? <KonecSouboje hra={hra} /> : <div class="dvojice tlacitka">
           <button class="tl" onClick={() => hra.akce.doMenu()}>Do menu</button>
           {denni ? (
             <>
@@ -103,7 +106,7 @@ export function Konec({ hra }: { hra: Hra }) {
               <button class="zlate velke" data-dal data-popis="Stejné nastavení, nové rozestavení a velitelé." onClick={odveta}>Odveta</button>
             </>
           )}
-        </div>
+        </div>}
       </section>
     </div>
   )

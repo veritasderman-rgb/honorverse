@@ -61,12 +61,28 @@
 .vk .sy-karta h2 { font-size: 21px; font-weight: 800; line-height: 1.15; }
 .vk .sy-karta .ikonove { border: 0; background: none; font-size: 22px; color: var(--tlum); }
 .vk .sy-stari svg { width: 15px; height: 15px; margin-right: 6px; vertical-align: -2px; color: var(--jejich); }
-.vk .sy-setkani { padding-top: 8px; border-top: 1px solid var(--hrana); }
-.vk .sy-setkani b { font-weight: 800; }
+
+
 .vk .sy-nabidka { display: flex; flex-direction: column; gap: 6px; }
 .vk .sy-nabidka button { justify-content: space-between; min-height: 46px; text-align: left; }
 .vk .sy-nabidka b { font-weight: 800; }
 .vk .sy-nabidka small { font-size: 13px; font-weight: 400; }
+.vk .sy-strety { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-top: 10px; border-top: 1px solid var(--hrana); }
+.vk .sy-strety button { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 1px; padding: 8px 10px 9px; text-align: left; line-height: 1.25; border-color: rgba(236, 186, 79, .6); }
+.vk .sy-strety button:hover, .vk .sy-strety button:focus-visible { border-color: var(--zlato); background: #1b2742; }
+.vk .sy-strety button[aria-pressed='true'] { color: var(--text); background: #2a2614; border-color: var(--zlato); }
+.vk .sy-strety b { font-size: 15px; font-weight: 800; color: var(--zlato); }
+.vk .sy-strety strong { font-size: 19px; font-weight: 800; }
+.vk .sy-strety span { font-size: 13.5px; }
+.vk .sy-strety small { font-size: 12.5px; color: var(--tlum); }
+.vk .sy-strety small span { font-size: inherit; }
+.vk .sy-karta .pozor { color: var(--jejich); }
+.vk .sy-strety small.pozor { color: var(--jejich); }
+.vk button.pozde { border-color: var(--jejich); }
+.vk button.pozde small, .vk .sy-nabidka em { color: var(--jejich); }
+.vk .sy-nabidka em, .vk .k-vychodu small { display: block; font-size: 12px; line-height: 1.2; font-weight: 600; }
+.vk .sy-prehled .pozde b { color: var(--jejich); }
+.vk .zasoba .plus { font-style: normal; color: var(--nasi); margin-right: 1px; }
 .vk .sy-zasoby { display: flex; gap: 22px; margin: 0; }
 .vk .sy-zasoby dt { font-size: 12px; color: var(--tlum); }
 .vk .sy-zasoby dd { margin: 0; font-size: 19px; font-weight: 800; line-height: 1.1; }
@@ -95,6 +111,9 @@
   .vk .sy-lista.vedle .sy-rozkaz { order: 2; }
   .vk .sy-lista.vedle .sy-letet { order: 3; align-self: stretch; }
 }
+
+/* vpravo dole bývá plovoucí tlačítko prohlížeče nebo chatu */
+@media (min-width: 701px) and (min-height: 481px) { .vk .sy-letet, .vk .sy-prehravac, .vk .sy-stret .dvojice { margin-right: 70px; } }
 
 /* telefon */
 @media (max-width: 700px) {

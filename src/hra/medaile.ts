@@ -24,14 +24,14 @@ export const MEDAILE: Medaile[] = [
   { id: 'armagedon', jmeno: 'Sčítání lidu', popis: 'Vyhraj Armagedon.' },
   { id: 'doma', jmeno: 'Všichni k večeři', popis: 'Vyhraj a ztrať nejvýš 15 % lodí.' },
   { id: 'trupy', jmeno: 'Ani škrábanec', popis: 'Vyhraj s bitevními loděmi a žádnou z nich neztrať.' },
-  { id: 'rana', jmeno: 'Jednou a dost', popis: 'Zlom svaz, který měl ještě aspoň 20 morálky, do dvou vteřin po podélné palbě.' },
+  { id: 'rana', jmeno: 'Jednou a dost', popis: 'Zásahem do slabé strany zlom svaz, který měl ještě aspoň 20 morálky.' },
   { id: 'david', jmeno: 'Málo nás a stačilo', popis: 'Vyhraj s flotilou aspoň o desetinu slabší, než je jejich.' },
   { id: 'strop', jmeno: 'Díra ve stropě', popis: 'V jedné bitvě zasáhni slabou stranu shora nebo zdola aspoň osmkrát.' },
   { id: 'destnik', jmeno: 'Deštník', popis: 'Sestřel celkem 300 torpéd mířících na tvé lodě.', cil: 300, z: 'torpeda' },
   { id: 'srot', jmeno: 'Sběrný dvůr', popis: 'Znič celkem 2 000 nepřátelských lodí.', cil: 2000, z: 'zniceno' },
   { id: 'najem', jmeno: 'Trvalé bydliště', popis: 'Vyhraj bitvu a na konci aspoň čtyř kol drž stanici.' },
   { id: 'kapsy', jmeno: 'Ruce v kapsách', popis: 'Vyhraj bez jediného zásahu velení.' },
-  { id: 'obrat', jmeno: 'Z posledního', popis: 'Vyhraj bitvu, ve které tě na konci některého kola bylo o 15 procentních bodů míň.' },
+  { id: 'obrat', jmeno: 'Z posledního', popis: 'Vyhraj bitvu, ve které už soupeř vedl o 15 procentních bodů.' },
   { id: 'staly', jmeno: 'Stálý host', popis: 'Dohraj 25 bitev.', cil: 25, z: 'bitvy' },
   { id: 'tyden', jmeno: 'Sedm dní služby', popis: 'Dohraj denní bitvu sedm dní po sobě.', cil: 7, z: 'serie' },
   { id: 'kalendar', jmeno: 'Trhací kalendář', popis: 'Vyhraj deset denních bitev započteným pokusem.', cil: 10, z: 'denniVyhry' },
@@ -39,7 +39,7 @@ export const MEDAILE: Medaile[] = [
   { id: 'cely', jmeno: 'Úplný seznam posádky', popis: 'Dokonči tažení bez jediného padlého velitele.' },
   { id: 'jediny', jmeno: 'Kdo zhasne', popis: 'Vyhraj, když ti v boji zbývá jediný svaz.', tajna: true },
   { id: 'obedpauza', jmeno: 'Strategický oběd', popis: 'Vzdej bitvu dřív, než odehraješ první kolo.', tajna: true },
-  { id: 'remiza', jmeno: 'Dělená zásluha', popis: 'Dohraj bitvu nerozhodně.', tajna: true },
+  { id: 'remiza', jmeno: 'Dělená zásluha', popis: 'Dohraj bitvu na remízu.', tajna: true },
 ]
 
 export interface OBitve { bitva: StavBitvy; historie: ZaznamKola[] }

@@ -129,7 +129,7 @@ const mracna: MisePribehu = {
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 240], 0.8)
     const pritel = ma(s, 'rookPritel'), okraden = ma(s, 'rookOkraden')
-    const celkem = silaSoupere(s, nasi, 3.9, 1.03 * poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.15 : 1))
+    const celkem = silaSoupere(s, nasi, 3.9, 1 * poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.15 : 1))
     // Rookovy plachty: kdo je prodal, ví i to, jak pod nimi svítí
     const skryty = pritel ? {} : { prilet: 2 }
     return bitva(s, {
@@ -225,7 +225,7 @@ const archiv: MisePribehu = {
   rada: 'Archiv drží, kdo stojí u něj. Koule nemá slabou stranu a tady přiletí ze všech.',
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 210], 0.8)
-    const celkem = silaSoupere(s, nasi, 4.1, 1.78 * poHodine(ma(s, 'hodinaPorusena')))
+    const celkem = silaSoupere(s, nasi, 4.1, 1.87 * poHodine(ma(s, 'hodinaPorusena')))
     const rady = Math.max(6, Math.round(celkem * 0.17 * 30))
     const nejvys = Math.ceil(pocet(nasi) * 0.35)
     return bitva(s, {

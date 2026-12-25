@@ -120,14 +120,14 @@ describe('rozestavení a začátek', () => {
     const m = novaMise(zadani()), q = rozestav(m, [{ svaz: 'nasi', x: 100, z: 700, hladina: 1, vyzbroj: 'smisena' }]); expect(svaz(q, 'nasi').poloha).toEqual(svaz(m, 'nasi').poloha); expect(svaz(q, 'nasi').vyzbroj).toBe('smisena')
     expect(stabRozestavi(s, 'souper').length).toBe(7); expect(rozestav({ ...s, kolo: 2 }, stabRozestavi(s, 'hrac')).svazy).toEqual(s.svazy)
   })
-  test('když obě strany letí vpřed, ve 2. kole pálí jen děla, torpéda, stíhači a flak na ně', () => {
+  test('1. kolo je bez palby, ve 2. kole padne méně než 12 % lodí, i když obě strany letí rovnou vpřed', () => {
     for (const velikost of Object.keys(VELIKOSTI) as Velikost[]) for (let seed = 1; seed <= 3; seed++) {
       let s = novaBitva({ velikost, obtiznost: 'stredni', seed }); s = rozestav(s, [...stabRozestavi(s, 'hrac'), ...stabRozestavi(s, 'souper')])
       const jed = (b: StavBitvy) => b.svazy.map((v) => rozkaz(b, v.id, { kam: { x: v.poloha[0], z: 0, hladina: v.hladina } }))
-      const a = provedKolo(s, jed(s)), b = provedKolo(a.po, jed(a.po)), pred = (z: typeof a) => { let m = 1e9; for (const x of z.po.svazy) for (const y of z.po.svazy) if (x.strana === 'hrac' && y.strana === 'souper' && x.trida !== 'stihaci' && y.trida !== 'stihaci') m = Math.min(m, Math.hypot(...x.poloha.map((q, i) => q - y.poloha[i]))); return m }
-      expect(a.udalosti.some((u) => u.typ === 'palba')).toBe(false); expect(pred(a)).toBeGreaterThan(600)
-      const linie = new Set<Zbran>(b.udalosti.flatMap((u) => (u.typ === 'palba' && u.t < 10 && !u.od.startsWith('st-') && !['stihaci'].includes(svaz(s, u.na)?.trida) ? [u.zbran] : [])))
-      linie.delete('tezke'); linie.delete('torpedo'); linie.delete('delo'); expect([...linie], `${velikost} ${seed}`).toEqual([])
+      const a = provedKolo(s, jed(s)), b = provedKolo(a.po, jed(a.po))
+      expect(a.udalosti.some((u) => u.typ === 'palba')).toBe(false)
+      const lodi = a.po.svazy.reduce((n, v) => n + v.lode.filter((l) => l > 0).length, 0), padlo = Object.values(b.bilance).reduce((n, x) => n + x.ztratil, 0)
+      expect(padlo / lodi, `${velikost} ${seed}`).toBeLessThan(0.12)
     }
   })
   test('strany jsou rovné i v Armagedonu: otočená bitva dopadne v průměru stejně', () => {

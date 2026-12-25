@@ -2,6 +2,7 @@
 import { render } from 'preact'
 import { useEffect, useReducer } from 'preact/hooks'
 import type { Hra } from '../hra/hra'
+import { svazySkupiny, type IdSkupiny } from '../hra/veleni'
 import './styl.css'
 import { Menu, Nahravani } from './menu'
 import { Cile, Vysilacka, Hlasky, Karty, Planovani, Prehravac, Pruh } from './bitva'
@@ -15,6 +16,7 @@ import { zeZaznamu } from './pomoc'
 import { Rozhovor } from './rozhovor'
 import { Brifink, Epilog, Lodenice, Mapa, Zprava } from './tazeni'
 import { Prulom, System } from './lina'
+import { Souboj, Stitek } from './souboj'
 import './tazeni.css'
 
 function UI({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
@@ -26,6 +28,8 @@ function UI({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
   return (
     <>
       {s.faze === 'menu' && <Menu hra={hra} />}
+      {s.faze === 'dalka' && <Souboj hra={hra} />}
+      {(s.faze === 'planovani' || s.faze === 'rozestaveni') && s.dalka.souboj && <Stitek hra={hra} />}
       {s.faze === 'vyprava' && s.plavba && <Prulom plavba={s.plavba} akce={hra.akce.plavba} />}
       {s.faze === 'plavba' && (s.preletMapa ?? s.plavba?.ovladac) && <System o={(s.preletMapa ?? s.plavba!.ovladac)!} />}
       {s.faze === 'nahravani' && <Nahravani podil={s.nahrano} zpet={() => hra.akce.doMenu()} />}
@@ -68,7 +72,7 @@ function klavesy(hra: Hra, koren: HTMLElement) {
       if (okno) { okno.click(); return }
       if (s.faze === 'rozestaveni' && (s.vybrany || s.zkoumany)) { hra.akce.vybrat(null); hra.akce.zkoumat(null); return }
       if (!boj) { koren.querySelector<HTMLElement>('[data-zpet]')?.click(); return }
-      if (s.faze === 'planovani') { if (s.rezim !== 'pohyb') hra.akce.rezim('pohyb'); else hra.akce.vybrat(null) }
+      if (s.faze === 'planovani') { if (s.rezim !== 'pohyb') hra.akce.rezim('pohyb'); else if (s.vybrany || s.zkoumany) { hra.akce.vybrat(null); hra.akce.zkoumat(null) } else if (!s.podrobne && s.veleni.vybrane) hra.akce.prepniKridlo(null) }
       return
     }
     const vPoli = (e.target as Element).closest?.('input, textarea, select')
@@ -81,15 +85,28 @@ function klavesy(hra: Hra, koren: HTMLElement) {
     } else if (/^[1-4]$/.test(e.key) && s.faze === 'rozhovor') {
       koren.querySelector<HTMLElement>(`[data-volba="${e.key}"]`)?.click()
     } else if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && s.faze === 'planovani') {
+      if (!s.podrobne && !s.veleni.otevrene) {
+        const k = s.veleni.kridla, i = k.findIndex(x => x.id === s.veleni.vybrane), d = e.key === 'ArrowRight' ? 1 : -1
+        if (k.length > 1 || i < 0) hra.akce.prepniKridlo(k[i < 0 ? 0 : (i + d + k.length) % k.length]?.id ?? null)
+        return
+      }
       const moje = s.bitva?.svazy.filter(x => x.strana === 'hrac' && x.stav === 'boj' && x.prilet <= s.bitva!.kolo) ?? []
       if (!moje.length) return
       const i = moje.findIndex(x => x.id === s.vybrany), d = e.key === 'ArrowRight' ? 1 : -1
       hra.akce.vybrat(moje[i < 0 ? 0 : (i + d + moje.length) % moje.length].id)
+    } else if (e.key === 'Tab' && s.faze === 'planovani') {
+      // Tab jde po křídlech, v otevřeném křídle a v podrobném režimu po svazech
+      const v = s.veleni, d = e.shiftKey ? -1 : 1, ids = !s.podrobne && !v.otevrene ? [...v.kridla.map(k => k.id), ...(v.transporty ? ['transporty' as const] : [])] : (s.podrobne ? s.bitva!.svazy.map(x => x.id) : svazySkupiny(v, v.vybrane)).filter(x => s.rozkazy[x])
+      if (!ids.length) return
+      e.preventDefault()
+      const i = (ids as string[]).indexOf((!s.podrobne && !v.otevrene ? v.vybrane : s.vybrany) ?? ''), n = ids[i < 0 ? (d > 0 ? 0 : ids.length - 1) : (i + d + ids.length) % ids.length]
+      if (s.podrobne || v.otevrene) hra.akce.vybrat(n); else if (n !== v.vybrane) hra.akce.prepniKridlo(n as IdSkupiny)
     } else if (e.code === 'Space') {
       e.preventDefault()
       if (e.repeat) return
       if (s.faze === 'planovani') void hra.akce.provest(); else hra.akce.preskocit()
     } else if (/^[1-9]$/.test(e.key) && (s.faze === 'planovani' || s.faze === 'prehravani')) {
+      if (s.faze === 'planovani' && !s.podrobne && !s.veleni.otevrene) { const k = s.veleni.kridla[+e.key - 1]; if (k) hra.akce.prepniKridlo(k.id); return }
       const sv = s.bitva?.svazy.filter(x => x.strana === 'hrac' && !x.odletel)[+e.key - 1]
       if (sv) hra.akce.vybrat(sv.id)
     } else if (e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'y') { if (s.faze === 'planovani') hra.akce.zpet() }

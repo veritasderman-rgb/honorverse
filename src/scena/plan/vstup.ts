@@ -14,7 +14,8 @@ export interface Gesta {
   posun(dx: number, dy: number): void
   natoc(uhel: number): void
   pribliz(krat: number, x: number, y: number): void
-  hladina(o: 1 | -1): void
+  /** true = změnila tažené křídlo, klávesa je tím vyřízená */
+  hladina(o: 1 | -1): boolean | void
   /** Kolečko tady mění hladinu místo přiblížení. */
   nadVybranym(x: number, y: number): boolean
 }
@@ -99,10 +100,11 @@ export function pripojVstup(el: HTMLElement, g: Gesta, smi: () => boolean): () =
   const pryc = () => { if (!prsty.size) g.odjeti() }
   const klavesa = (e: KeyboardEvent) => {
     if (!smi() || e.ctrlKey || e.metaKey || e.altKey) return
+    // Esc pustí rozdělané tažení a nic nezadá; zavření výběru si nechá na příště
+    if (e.key === 'Escape' && rezim === 'tah') { rezim = 'hotovo'; g.tahKonec(true); e.stopImmediatePropagation(); return }
     const t = e.target as HTMLElement | null
     if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return
-    if (e.code === 'KeyE') g.hladina(1)
-    else if (e.code === 'KeyQ') g.hladina(-1)
+    if ((e.code === 'KeyE' && g.hladina(1)) || (e.code === 'KeyQ' && g.hladina(-1))) e.stopImmediatePropagation()
   }
   const nabidka = (e: Event) => e.preventDefault()
   const puvodni = el.style.touchAction
@@ -110,12 +112,12 @@ export function pripojVstup(el: HTMLElement, g: Gesta, smi: () => boolean): () =
   el.addEventListener('pointerdown', dolu); el.addEventListener('pointermove', pohyb)
   el.addEventListener('pointerup', nahoru); el.addEventListener('pointercancel', nahoru)
   el.addEventListener('pointerleave', pryc); el.addEventListener('wheel', kolecko, { passive: false })
-  el.addEventListener('contextmenu', nabidka); window.addEventListener('keydown', klavesa)
+  el.addEventListener('contextmenu', nabidka); window.addEventListener('keydown', klavesa, true)
   return () => {
     el.style.touchAction = puvodni
     el.removeEventListener('pointerdown', dolu); el.removeEventListener('pointermove', pohyb)
     el.removeEventListener('pointerup', nahoru); el.removeEventListener('pointercancel', nahoru)
     el.removeEventListener('pointerleave', pryc); el.removeEventListener('wheel', kolecko)
-    el.removeEventListener('contextmenu', nabidka); window.removeEventListener('keydown', klavesa)
+    el.removeEventListener('contextmenu', nabidka); window.removeEventListener('keydown', klavesa, true)
   }
 }

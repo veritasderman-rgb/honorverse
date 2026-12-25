@@ -40,18 +40,18 @@ export const BOTI: Record<string, Bot> = {
     if (u.palivo < 22) return doplnit(s, u, 14) ?? { typ: 'majak', teleso: m.id }
     return let_
   },
-  /** nechá se dohonit lovci, na které stačí, rozbije je po jednom a pak projde slabším Majákem; silné stráži se nevnucuje */
+  /** nechá se dohonit lovci, na které stačí, rozbije je po jednom a pak projde slabším Majákem (ví, že bližší hlídá silná stráž); silné stráži se nevnucuje */
   bojovny(s, u, p) {
     const nase = sila(u.svazy), blizko = znami(s).filter((x) => !x.k.ztraceny)
       // z dálky je vidět jen počet lodí; na svaz jich připadá kolem 33
       .map((x) => ({ ...x, odhad: x.k.lodi ? (x.k.lodi[0] + x.k.lodi[1]) / 66 : 99, d: vzdal(x.p, u.poloha), stoji: Math.hypot(...x.k.rychlost) < 0.6 }))
-    const kdo = blizko.filter((x) => x.odhad < nase * 0.75 && x.d < (x.stoji ? 5 : 9)).sort((a, b) => a.d - b.d)[0]
+    const kdo = blizko.filter((x) => x.odhad < nase * 0.6 && x.d < (x.stoji ? 5 : 9)).sort((a, b) => a.d - b.d)[0]
     // kdo se nenechá dohnat do tří hodin, nestojí za palivo
     const honba = (p.honba ??= {})
     if (kdo && u.palivo > 15 && u.naboje > 15 && s.hodina < s.lhuta - 2 && (honba[kdo.k.id] ?? 0) < 3) { honba[kdo.k.id] = (honba[kdo.k.id] ?? 0) + 1; return { typ: 'stret', cil: kdo.k.id } }
     if (u.palivo < 18 || u.naboje < 20) { const t = doplnit(s, u, 9); if (t) return t }
     const straz = (m: Vec3) => blizko.filter((x) => x.stoji && vzdal(x.p, m) < 3).reduce((a, x) => a + (x.odhad > 50 ? 1.5 : x.odhad), 0)
-    const cena = (t: { id: string; poloha: Vec3 }) => vzdal(t.poloha, u.poloha) + straz(t.poloha) * 14 - (t.id === p.cil ? 8 : 0)
+    const cena = (t: { id: string; poloha: Vec3 }) => vzdal(t.poloha, u.poloha) + straz(t.poloha) * 14 + (t.id === 'majak-1' ? 14 : 0) - (t.id === p.cil ? 8 : 0)
     p.cil = vychody(s).sort((a, b) => cena(a) - cena(b))[0].id
     return { typ: 'majak', teleso: p.cil }
   },

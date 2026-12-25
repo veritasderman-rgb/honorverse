@@ -1,5 +1,5 @@
 /** Směry, dosahy a poloměry. Čisté funkce, volá je i plánovací vrstva a UI. */
-import { BOJISTE, CENA_HLADINY, FORMACE, HLADINY_DATA, PEVNOST, TRANSPORTY_TAH, TRIDY, UCINKY, VAHA_VYSKY, VYSKA_HLADINY, VYZBROJ } from './data'
+import { BOJISTE, CENA_HLADINY, FORMACE, HLADINY_DATA, KRYT, PEVNOST, TRANSPORTY_TAH, TRIDY, UCINKY, VAHA_VYSKY, VYSKA_HLADINY, VYZBROJ } from './data'
 import type { Formace, Hladina, Rozkaz, Sekce, Smer, Svaz, Trida, Vec3, Zasah } from './typy'
 
 /** Math.hypot je v horkých smyčkách pomalý. */
@@ -56,6 +56,9 @@ export function orizniKam(svaz: Pick<Svaz, 'trida' | 'poloha' | 'vylepseni'> & P
 export function polomerSvazu(trida: Trida, pocet: number): number {
   return 12 + TRIDY[trida].rozestup * Math.sqrt(Math.max(1, pocet)) * 0.5
 }
+
+/** Jak daleko od krytého svazu stojí ochránce, měřeno od středu ke středu: co nejblíž, ale aby se vedle něj vešel. */
+export const odstupKryti = (polomerA: number, polomerB: number) => Math.max(Math.min(KRYT.dosah * 0.8, (polomerA + polomerB) * 0.85), (polomerA + polomerB) * 0.87)
 
 /**
  * Pevnost: jakou část rány z místa `odkud` sekce dostane. Každá sekce ven kouká jednou stranou:

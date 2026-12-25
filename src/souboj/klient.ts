@@ -23,6 +23,7 @@ export interface StavKlienta {
   pozvanka: Pozvanka | null
   souboj: PohledSouboje | null
   /** spočítané kolo, které hráč ještě neviděl: nejdřív ho přehrát a zavolat prehrano(), pak teprve plánovat nad souboj.bitva */ kPrehrani: ZaznamKola | null
+  /** kolik spočítaných kol hráč ještě neviděl (kPrehrani je první z nich, jakmile se stáhne) */ nevidel: number
   /** o kolik ms jde server napřed proti hodinám prohlížeče: zbývá = termin − (Date.now() + posun) */ posun: number
   ulozene: UlozenySouboj[]
 }
@@ -37,6 +38,8 @@ export interface Prostredi {
   /** začátek webu bez lomítka, např. https://hra.cz */ web: string
 }
 function prohlizec(): Prostredi {
+  // testy a měření bez prohlížeče: klient jen říká, že to nejde
+  if (typeof document === 'undefined') return { fetch: () => Promise.reject(new Error('bez prohlížeče')), uloziste: null, viditelne: () => false, naViditelnost: () => () => {}, nahodne: (n) => new Uint8Array(n), ted: () => Date.now(), casovac: () => () => {}, web: '' }
   let uloziste: Prostredi['uloziste'] = null
   try { uloziste = localStorage } catch { /* zakázané úložiště */ }
   return {
@@ -73,7 +76,7 @@ const cistyPresun = (p: Rozestaveni): Rozestaveni => ({ svaz: p.svaz, x: p.x, z:
 type Vysledek<T> = { ok: true; data: T } | { ok: false; druh: 'nejde' | 'vypadek' | 'server'; stav: number; kod: string; text: string }
 
 export function vytvorKlienta(castecne: Partial<Prostredi> = {}) {
-  const p: Prostredi = { ...(typeof document === 'undefined' ? {} as Prostredi : prohlizec()), ...castecne }
+  const p: Prostredi = { ...prohlizec(), ...castecne }
   const nacti = (): UlozenySouboj[] => {
     try {
       const x: unknown = JSON.parse(p.uloziste?.getItem(ULOZISTE) ?? '[]')
@@ -83,7 +86,7 @@ export function vytvorKlienta(castecne: Partial<Prostredi> = {}) {
   let pamet: UlozenySouboj[] = []
   pamet = nacti()
   const seznam = () => (p.uloziste ? nacti() : pamet)
-  let s: StavKlienta = { rezim: 'nic', pracuje: false, hlaska: null, pozvanka: null, souboj: null, kPrehrani: null, posun: 0, ulozene: pamet }
+  let s: StavKlienta = { rezim: 'nic', pracuje: false, hlaska: null, pozvanka: null, souboj: null, kPrehrani: null, nevidel: 0, posun: 0, ulozene: pamet }
   let muj: UlozenySouboj | null = null
   /** roste s každým otevřením nebo zavřením souboje, opožděné odpovědi se podle něj zahodí */ let beh = 0
   let zrusCekani: (() => void) | null = null, zmenaV = 0, skrytoOd = p.ted(), vypadku = 0, dotazBezi = false, odmitnuto = false
@@ -124,10 +127,10 @@ export function vytvorKlienta(castecne: Partial<Prostredi> = {}) {
     // opožděná starší odpověď nesmí vrátit hru zpátky
     if (s.souboj && (d.odehrano < s.souboj.odehrano || (s.souboj.faze === 'konec' && d.faze !== 'konec'))) return
     if (d.rev !== s.souboj?.rev) zmenaV = p.ted()
-    const videl = Math.min(muj.videl, d.odehrano), naTahu = (d.faze === 'rozkazy' || d.faze === 'rozestaveni') && !d.odevzdano
-    muj = { ...muj, jmeno: d.jmeno, souper: d.souper, faze: d.faze, kolo: d.kolo, videl, naTahu, kdy: p.ted() }
+    const videl = Math.min(muj.videl, d.odehrano)
+    muj = { ...poznamenej(muj, d), videl }
     uloz(muj)
-    zmen({ rezim: 'hra', souboj: d, pozvanka: null, posun: d.ted - p.ted(), hlaska: d.verze !== verzePravidel() && d.faze !== 'konec' ? STARA : null })
+    zmen({ rezim: 'hra', souboj: d, pozvanka: null, nevidel: d.odehrano - videl, posun: d.ted - p.ted(), hlaska: d.verze !== verzePravidel() && d.faze !== 'konec' ? STARA : null })
     if (videl < d.odehrano && !s.kPrehrani) await stahniKolo(videl + 1, b)
   }
   async function stahniKolo(k: number, b: number) {
@@ -146,7 +149,7 @@ export function vytvorKlienta(castecne: Partial<Prostredi> = {}) {
   function prehrano(k: number) {
     if (!muj || !s.souboj) return
     if (k > muj.videl) { muj = { ...muj, videl: k }; uloz(muj) }
-    zmen({ kPrehrani: null })
+    zmen({ kPrehrani: null, nevidel: s.souboj.odehrano - muj.videl })
     if (muj.videl < s.souboj.odehrano) void stahniKolo(muj.videl + 1, beh)
   }
 
@@ -203,8 +206,10 @@ export function vytvorKlienta(castecne: Partial<Prostredi> = {}) {
   }
   function otevri(u: UlozenySouboj | null) {
     beh++; zrusCekani?.(); zrusCekani = null; muj = u; vypadku = 0; zmenaV = p.ted()
-    zmen({ rezim: 'nic', souboj: null, pozvanka: null, kPrehrani: null, hlaska: null, pracuje: false })
+    zmen({ rezim: 'nic', souboj: null, pozvanka: null, kPrehrani: null, nevidel: 0, hlaska: null, pracuje: false })
   }
+  /** stav uloženého souboje podle odpovědi serveru */
+  const poznamenej = (u: UlozenySouboj, d: PohledSouboje): UlozenySouboj => ({ ...u, jmeno: d.jmeno, souper: d.souper, faze: d.faze, kolo: d.kolo, naTahu: (d.faze === 'rozkazy' || d.faze === 'rozestaveni') && !d.odevzdano, kdy: p.ted() })
   const novyKlic = () => base64url(p.nahodne(32))
   const novy = (id: string, klic: string, jmeno: string): UlozenySouboj => ({ id, klic, jmeno, souper: null, faze: 'ceka', kolo: 0, videl: 0, naTahu: false, kdy: p.ted() })
   const odevzdej = (o: Odevzdane) => (muj && s.souboj ? akce<PohledSouboje>('rozkazy', { id: muj.id, kolo: s.souboj.kolo, ...o }, muj.klic, prijmi) : Promise.resolve(false))
@@ -256,6 +261,16 @@ export function vytvorKlienta(castecne: Partial<Prostredi> = {}) {
     prehrano: (z: Pick<ZaznamKola, 'kolo'>) => prehrano(z.kolo),
     /** starší kolo pro opakování; null, když se nestáhlo */
     async kolo(k: number): Promise<ZaznamKola | null> { if (!muj) return null; const v = await volej<PohledKola>(`kolo?id=${muj.id}&kolo=${k}`, { klic: muj.klic }); return v.ok ? v.data.zaznam : null },
+    /** jedna z VETY; posílá se jen číslo */
+    veta: (veta: number) => (muj ? akce<PohledSouboje>('veta', { id: muj.id, veta }, muj.klic, prijmi) : Promise.resolve(false)),
+    /** projde rozehrané souboje v seznamu a zjistí, kde je hráč na tahu */
+    async obnov(): Promise<void> {
+      for (const u of seznam().filter((x) => x.faze !== 'konec').slice(0, 8)) {
+        if (u.id === muj?.id) continue
+        const v = await volej<PohledSouboje>(`stav?id=${u.id}`, { klic: u.klic })
+        if (v.ok) { if (u.id !== muj?.id) uloz(poznamenej(u, v.data)) } else if (v.stav === 404 || v.stav === 401) zapomen(u.id); else if (v.druh !== 'server') return
+      }
+    },
     vzdat: () => (muj ? akce<PohledSouboje>('vzdat', { id: muj.id }, muj.klic, prijmi) : Promise.resolve(false)),
     /** založí odvetu, nebo se přidá k té, kterou už založil soupeř */
     async odveta(): Promise<boolean> {

@@ -9,7 +9,7 @@ export const VS_PAPRSEK = /* glsl */ `
 uniform mat4 uInvP; uniform mat3 uOsy; varying vec3 vR;
 void main(){ vec4 v=uInvP*vec4(position.xy,1.,1.); vR=uOsy*(transpose(mat3(viewMatrix))*(v.xyz/v.w)); gl_Position=vec4(position.xy,1.,1.); }`
 
-const SPOLECNE = /* glsl */ `
+export const SPOLECNE = /* glsl */ `
 #define PI 3.14159265
 uniform vec3 uKam, uSl, uSvit; uniform float uCas, uPol; uniform sampler2D uMapa, uSum;
 varying vec3 vR;
@@ -28,7 +28,7 @@ float boure(vec2 u, float hust, vec2 dx, vec2 dy){ vec2 b=floor(u), f=fract(u)-.
   if(h<hust) return 0.; vec2 c=vec2(hash1(b+k),hash1(b-k))-.5; float r=length(f-c*.55); float n=texture2D(uSum,u*.9).r; return exp(-r*r*150.)*(.35+1.3*n)*exp(-z*9.)*(step(.12,fract(z*7.3))*.7+.5); }
 `
 
-const VZDUCH = /* glsl */ `
+export const VZDUCH = /* glsl */ `
 uniform sampler2D uProp, uNas, uObl; uniform vec3 uMol,uPra,uPoh; uniform vec4 uVys; uniform float uStrop,uG; uniform vec2 uProm;
 vec3 slunceV(float h, float mu){ return texture2D(uProp,vec2((mu-uProm.x)/(uProm.y-uProm.x),sqrt(clamp(h/uStrop,0.,1.)))).rgb; }
 /** opakovaný rozptyl a osvětlení oblohou (řádek .25 země, .75 mraky); slunce mimo ovzduší = 1 */
@@ -220,7 +220,7 @@ void main(){
 }`
 
 /** Plynní obři jsou zploštělí: počítá se v ose y natažené tak, aby z elipsoidu byla koule. */
-const ELIPSOID = /* glsl */ `
+export const ELIPSOID = /* glsl */ `
 uniform float uZpl;
 /** vrací t průsečíku (−1 mimo), q = bod na jednotkové kouli, N = skutečná normála, blizko = nejmenší vzdálenost od středu */
 float elipsoid(vec3 ro, vec3 rd, out vec3 q, out vec3 N, out float blizko){

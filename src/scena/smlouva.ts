@@ -1,7 +1,11 @@
 import type * as T from 'three'
 import type { MapaSystemu } from './system/smlouva'
+import type { IdKridla, Kridlo, Zamysl, ZamyslTransportu, Zamysly } from '../veleni/typy'
+import type { IdSkupiny } from '../hra/veleni'
 import type { Misto, Rozkaz, StavBitvy, Udalost, Zamer, ZaznamKola, Odhad } from '../jadro/typy'
 
+/** tažení křídla z karty; při 'stisk' se zastaví kamera, 'zrusit' ho ukončí beze změny */
+export type FazeTahu = 'stisk' | 'tah' | 'zpet' | 'konec' | 'zrusit'
 /** Co hlavní smyčka chce po scéně. Implementuje src/scena/index.ts → vytvorScenu(). */
 export interface Scena {
   /** Nová bitva: postaví svět, lodě, stanici. Hotovo = modely nahrané. */
@@ -14,6 +18,8 @@ export interface Scena {
   preskocit(): void
   /** Plánovací vrstva; null ji schová (při přehrávání). */
   plan(p: PlanZobrazeni | null): void
+  /** tažení křídla začaté mimo plátno (z karty); souřadnice okna, `nad` = prst je na kartě této skupiny */
+  tahKridla?(id: IdKridla, x: number, y: number, faze: FazeTahu, nad?: IdSkupiny): void
   kamera: { naSvaz(id: string): void; prehled(): void; zboku(): void; shora(): void }
   on(f: (u: UdalostSceny) => void): () => void
   /** Pozadí do menu: hezký pomalý záběr na flotilu. */
@@ -43,6 +49,8 @@ export interface PlanZobrazeni {
   rezim: 'pohyb' | 'cil' | 'kryt'
   /** fáze rozestavení: pásmo hráče a tažení svazů, bez letu a odhadů */
   rozestaveni?: boolean
+  /** velení záměrem: místo svazů tři křídla a jejich šipky; null = podrobný režim */
+  kridla?: { kridla: Kridlo[]; zamysly: Zamysly; vybrane: IdSkupiny | null; otevrene: boolean; transporty: { svazy: string[]; zamysl?: ZamyslTransportu } | null } | null
 }
 export type UdalostSceny =
   | { typ: 'vybrat'; svaz: string | null }
@@ -55,6 +63,10 @@ export type UdalostSceny =
   | { typ: 'kryt'; svaz: string; kryje: string }
   /** dvojklik na nepřítele: cíl, kurz a postoj útok najednou, jeden krok zpět */
   | { typ: 'utok'; svaz: string; cil: string; kam: Rozkaz['kam'] }
+  /** ťuknutí na křídlo */
+  | { typ: 'kridlo'; kridlo: IdSkupiny | null }
+  /** záměr křídla; hotovo=false během tažení, null = náhled zrušen, `kde` = místo puštění v souřadnicích okna (nabídka směru nebo hladiny) */
+  | { typ: 'zamysl'; kridlo: IdKridla; zamysl: Zamysl | null; hotovo: boolean; kde?: { x: number; y: number; /** střed křídla na obrazovce: nabídka nezakryje jeho cestu */ od?: { x: number; y: number } } }
 
 /** ---- uvnitř scény: jeviště vlastní část „lode“, plánovací vrstva se k němu připojí ---- */
 export interface Jeviste {
@@ -76,6 +88,7 @@ export interface Jeviste {
 /** Implementuje src/scena/plan/index.ts → vytvorPlan(jeviste). Vlastní i ovládání kamery při plánování. */
 export interface PlanVrstva {
   ukazat(p: PlanZobrazeni | null): void
+  tahKridla: NonNullable<Scena['tahKridla']>
   on(f: (u: UdalostSceny) => void): () => void
   kamera: Scena['kamera']
   /** přehrávání bez filmu: drž v záběru tohle, dokud hráč kamerou sám nepohne; null = konec */

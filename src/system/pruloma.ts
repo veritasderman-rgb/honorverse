@@ -18,6 +18,7 @@ import { NABOJE, PALIVO } from './cisla'
 import { sebranaOcel, sMoralkou, vychody, vytvorSystem } from './index'
 import { sila } from './flotily'
 import { TYPY, type TypSystemu } from './sablony'
+import { ROZBITE } from './stret'
 import type { StavSystemu, Stret } from './typy'
 import type { StavCesty } from './udalosti'
 import { kopie, type StavPlavby } from './vnitrek'
@@ -39,6 +40,7 @@ export interface StavVypravy extends StavCesty {
   useky: UsekVypravy[]
   /** jmenovité lodě i s padlými (docs/FLOTILA.md); starší uložení je doplní zkontrolujVypravu */ lode?: Lod[]
   /** kolik uskupení soupeře flotila rozbila a kolikrát skrz ně jen proletěla */ porazeno?: number; pruletu?: number
+  /** kolik lodí do systému vletělo a kolik se jich v něm přidalo, pro součet ztrát */ vletelo?: number; pridalo?: number
   /** co přinesl poslední střet, pro hlášení */ posledniStret?: PosledniStret
   vysledek: null | 'doma' | 'zniceni' | 'odrizli'
 }
@@ -92,7 +94,7 @@ function srovnat(s: StavVypravy, svazy: SvazTazeni[], odesle: boolean): StavVypr
 }
 
 /** Jak silný je soupeř v prvním, druhém a třetím systému: flotila cestou slábne a hráč se učí. */
-export const TLAK = [0.45, 0.55, 0.65]
+export const TLAK = [0.58, 0.75, 1]
 const doBitvy = (moralka: number) => Math.round(Math.max(-12, Math.min(8, (moralka - STRED_MORALKY) / 4)))
 
 /** Vletí do vybraného systému a založí jeho mapu. */
@@ -108,7 +110,7 @@ export function zvolCestu(s: StavVypravy, id: string): StavVypravy {
     const n = u.svazy.reduce((a, x) => a + x.lodi, 0)
     m.kontakty.hrac.push({ id: u.id, videno: u.poloha, rychlost: u.rychlost, stari: 1.5, lodi: [Math.round(n * 0.7), Math.round(n * 1.3)], nejistota: 2.5, ztraceny: true })
   }
-  return rysyNaMapu({ ...s, faze: 'system', typ: c.typ, nabidka: [], stavSystemu: m, zdrzeni: 0, mapa: [], ...(s.lode ? { lode: doplnLode(srovnejLode(s.lode, s.flotila, kdeJe(s)).lode, s.flotila, smichej(s.seed, s.system)) } : {}) })
+  return rysyNaMapu({ ...s, faze: 'system', typ: c.typ, nabidka: [], stavSystemu: m, vletelo: pocet(s.flotila), pridalo: 0, zdrzeni: 0, mapa: [], ...(s.lode ? { lode: doplnLode(srovnejLode(s.lode, s.flotila, kdeJe(s)).lode, s.flotila, smichej(s.seed, s.system)) } : {}) })
 }
 
 const vsechnyLode = (m: StavPlavby) => [...(m.vnitrek.prosle ?? []), ...m.uskupeni.filter((u) => u.strana === 'hrac')]
@@ -138,34 +140,39 @@ export function zmenVSystemu(s: StavVypravy, kdo: string, zmen: (s: StavVypravy)
   cil.svazy.push(...[...nove.values()].filter((x) => x.lodi > 0))
   m.uskupeni = m.uskupeni.filter((u) => u.strana !== 'hrac' || u.svazy.length > 0)
   m.vnitrek.moralka = doBitvy(po.moralka)
-  return srovnat({ ...po, zdrzeni: s.zdrzeni, stavSystemu: m }, vsechnyLode(m).flatMap((u) => u.svazy), true)
+  // posily z události nesmějí zakrýt lodě, které padly
+  const bylo = new Map(pred.flotila.map((x) => [x.id, x.lodi])), posily = po.flotila.reduce((a, x) => a + Math.max(0, x.lodi - (bylo.get(x.id) ?? 0)), 0)
+  return srovnat({ ...po, zdrzeni: s.zdrzeni, stavSystemu: m, vletelo: s.vletelo ?? pocet(s.flotila), pridalo: (s.pridalo ?? 0) + posily }, vsechnyLode(m).flatMap((u) => u.svazy), true)
 }
-/** Podíl původní síly, pod kterým je uskupení soupeře rozbité. */
-const ROZBITE = 0.4
-export const KORIST = { palivo: 15, naboje: 12, /** díl hodnoty zničených lodí */ ocel: 0.15, hodin: 2, /** za lovce, který šel přímo po nás */ hodinLovec: 3 }
+export const KORIST = { palivo: 15, naboje: 25, /** díl hodnoty zničených lodí */ ocel: 0.3, hodin: 2, moralka: 4, /** za lovce, který šel přímo po nás */ hodinLovec: 3 }
 /** Co přinese střet, po kterém se soupeřovo uskupení rozpadlo; podruhé za totéž uskupení už nic. */
-function korist(pred: StavPlavby, po: StavPlavby, st: Stret): Korist | null {
+function korist(pred: StavPlavby, po: StavPlavby, st: Stret, vzdaliSe: boolean): Korist | null {
   const a = pred.uskupeni.find((u) => u.id === st.souper), b = po.uskupeni.find((u) => u.id === st.souper), plna = pred.vnitrek.zaklad[st.souper] ?? 0
-  if (!a || !plna || sila(a.svazy) < plna * ROZBITE || (b && sila(b.svazy) >= plna * ROZBITE)) return null
+  if (!a || !plna) return null
+  // zbytek už jednou rozbitého uskupení, který složí zbraně, odevzdá aspoň to, co veze
+  const zbytek = sila(a.svazy) < plna * ROZBITE
+  if (zbytek ? !(vzdaliSe && !b) : b && sila(b.svazy) >= plna * ROZBITE) return null
   const zbylo = new Map((b?.svazy ?? []).map((x) => [x.id, x.lodi])), ocel = a.svazy.reduce((n, x) => n + (x.lodi - (zbylo.get(x.id) ?? 0)) * CENA_LODI[x.trida], 0) * KORIST.ocel
   const lovec = pred.vnitrek.mysl.poslani[st.souper]?.povaha === 'ragna' || pred.vnitrek.mysl.poslani[st.souper]?.ukol === 'lovi'
+  if (zbytek) return { kdo: a.jmeno, palivo: Math.round(KORIST.palivo / 2), naboje: Math.round(KORIST.naboje / 3), ocel: Math.round(ocel), hodin: 0 }
   return { kdo: a.jmeno, palivo: KORIST.palivo, naboje: KORIST.naboje, ocel: Math.round(ocel), hodin: lovec ? KORIST.hodinLovec : KORIST.hodin }
 }
 /**
  * Po vysledekStretu(): uloží nový stav mapy, připočte zničené lodě a kořist a zapíše bitvu do pamětí lodí.
  * Bez záznamů kol (starší volání) se lodě jen srovnají podle počtů.
  */
-export function poStretu(s: StavVypravy, po: StavSystemu, zniceno: number, o: { zaznamy?: ZaznamKola[]; stret?: Stret } = {}): StavVypravy {
-  const pred = s.stavSystemu as StavPlavby | null, m = kopie(po), st = o.stret, zisk = pred && st && !m.konec ? korist(pred, m, st) : null
+export function poStretu(s: StavVypravy, po: StavSystemu, zniceno: number, o: { zaznamy?: ZaznamKola[]; stret?: Stret; /** soupeř se vzdal nebo prchl, nestřílelo se */ bezBoje?: boolean } = {}): StavVypravy {
+  const pred = s.stavSystemu as StavPlavby | null, m = kopie(po), st = o.stret, zisk = pred && st && !m.konec ? korist(pred, m, st, !!o.bezBoje) : null
   if (zisk) {
     const u = m.uskupeni.find((x) => x.id === st!.hrac)
     if (u) { u.palivo = Math.min(u.maxPalivo, u.palivo + zisk.palivo); u.naboje = Math.min(u.maxNaboje, u.naboje + zisk.naboje) }
     m.vnitrek.ocel += zisk.ocel
     if (!m.vnitrek.hlavniSily) m.lhuta += zisk.hodin
   }
-  let n: StavVypravy = { ...s, stavSystemu: m, zniceno: s.zniceno + zniceno, stretu: s.stretu + 1, porazeno: (s.porazeno ?? 0) + Number(!!zisk), pruletu: (s.pruletu ?? 0) + Number(st?.druh === 'prulet') }
+  if (zisk?.hodin) m.vnitrek.moralka = doBitvy(Math.min(100, s.moralka + KORIST.moralka))
+  let n: StavVypravy = { ...s, stavSystemu: m, moralka: Math.min(100, s.moralka + (zisk?.hodin ? KORIST.moralka : 0)), zniceno: s.zniceno + zniceno, stretu: s.stretu + Number(!o.bezBoje), porazeno: (s.porazeno ?? 0) + Number(!!zisk?.hodin), pruletu: (s.pruletu ?? 0) + Number(!o.bezBoje && st?.druh === 'prulet') }
   const zpravy: ZpravaLodi[] = [], zachranitelne: string[] = []
-  if (s.lode) {
+  if (s.lode && !o.bezBoje) {
     const kde = kdeJe(s), b = o.zaznamy?.length ? poBitve(s.lode, o.zaznamy, kde) : { lode: s.lode, zpravy: [] }, svazy = vsechnyLode(m).flatMap((u) => u.svazy), c = srovnejLode(b.lode, svazy, kde, false)
     zpravy.push(...b.zpravy, ...c.zpravy)
     // z každého svazu, na který čekají čluny, jde zachránit nejzasloužilejší z těch, co dnes padly
@@ -189,14 +196,15 @@ export function poSystemu(s: StavVypravy): StavVypravy {
   const prosli = m.vnitrek.prosle ?? [], proslo = prosli.flatMap((u) => u.svazy), vychod = vychody(m).find((t) => t.id === m.vnitrek.vychod)
   // bez vlajkové lodi se dál neletí: flotilu nemá kdo vést
   const doslo = m.konec.vysledek === 'prosli' && proslo.some((x) => x.vlajkova)
-  const ztraty = Math.max(0, pocet(s.flotila) - pocet(proslo)), trup = (z: SvazTazeni[]) => z.reduce((a, x) => a + x.lodi * TRIDY[x.trida].trup, 0), vse = trup(proslo) || 1
+  // miny, boje i události dohromady; koho vylovily čluny, ten Majákem prošel. s.flotila nestačí, událost v ní nechá už jen živé.
+  const vletelo = s.vletelo ?? pocet(s.flotila), ztraty = Math.max(0, vletelo + (s.pridalo ?? 0) - pocet(proslo)), trup = (z: SvazTazeni[]) => z.reduce((a, x) => a + x.lodi * TRIDY[x.trida].trup, 0), vse = trup(proslo) || 1
   const prumer = (co: 'palivo' | 'naboje') => prosli.reduce((a, u) => a + (u[co] * trup(u.svazy)) / vse, 0)
   const n: StavVypravy = {
     ...s, stavSystemu: null, flotila: proslo,
     useky: [...s.useky, { typ: s.typ, jmeno: m.jmeno, hodin: m.hodina, lhuta: m.lhuta, ztraty, vychod: doslo ? vychod?.id ?? null : null }],
     // mezi systémy se flotila přečerpá, ať další mapa nezačíná na suchu
     palivo: Math.round(Math.min(PALIVO.max, Math.max(prumer('palivo') + 25, 65))), naboje: Math.round(Math.min(NABOJE.max, Math.max(prumer('naboje') + 15, 40))),
-    ocel: s.ocel + (doslo ? sebranaOcel(m) : 0), moralka: Math.max(0, Math.min(100, s.moralka + (ztraty > pocet(s.flotila) * 0.25 ? -8 : 4))),
+    ocel: s.ocel + (doslo ? sebranaOcel(m) : 0), moralka: Math.max(0, Math.min(100, s.moralka + (ztraty > vletelo * 0.25 ? -8 : 4))),
   }
   // kdo Majákem neprošel, zůstal tam i se jménem
   if (s.lode) n.lode = srovnejLode(s.lode, proslo, kdeJe(s), false).lode

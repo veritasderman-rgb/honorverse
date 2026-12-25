@@ -30,6 +30,7 @@ export interface Vnitrek {
   /** kde hráč vletěl */ vstup: string
   padli: string[]
   hlavniSily: boolean
+  /** pronásledovatel v přeletu tažení: do hodiny `od` se plíží potichu, pak jde po každém, koho vidí. Kdo mu zatočí z očí nebo koho přeletí, toho nechá být. Předpověď počítá, kdy nás dožene. */ honic?: { id: string; od: number; /** kolik hodin nás nevidí; HONIC_SLEPY a vzdá to */ slepy?: number; blizko?: boolean; vzdal?: boolean }
   /** svaz hráče → účinky rysů jeho lodí (id pro jádro) */ rysy?: Record<string, string[]>
   /** jak dlouho kdo nahazuje zavřený Maják */ nahazuje?: Record<string, number>
   /** po střetu čekají čluny: kdo tu hodinu zůstane bez motorů, sebere je */ cluny?: { uskupeni: string; do: number; svazy: Record<string, number> }[]
@@ -38,6 +39,8 @@ export interface Vnitrek {
   misto: Misto
 }
 export type StavPlavby = StavSystemu & { vnitrek: Vnitrek }
+/** id uskupení, které přiletí po lhůtě */
+export const HLAVNI_SILY = 's-hlavni'
 export const klicKlidu = (h: string, s: string) => `${h}|${s}`
 export const druha: Record<Strana, Strana> = { hrac: 'souper', souper: 'hrac' }
 export type Rozhodnuto = Record<string, RozkazPlavby | null>

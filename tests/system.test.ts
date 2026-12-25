@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { provedKolo, novaMise, zkontrolujZadani } from '../src/jadro'
 import { POCATECNI } from '../src/pribeh/postavy'
-import { cekajiCluny, vytvorSystem, TYPY, RUCNI, vychody, kdyMeUvidi, SVETLO } from '../src/system'
+import { cekajiCluny, predpoved, vytvorSystem, TYPY, RUCNI, vychody, kdyMeUvidi, SVETLO } from '../src/system'
 import { kdeBylo, svetloZ, vZakrytu, zapisStopu } from '../src/system/svetlo'
 import { delka, vzdal } from '../src/system/vektor'
 import type { StavPlavby, Stopa } from '../src/system/vnitrek'
@@ -119,6 +119,52 @@ describe('střety', () => {
       expect(u.naboje).toBeLessThan(pred.naboje)
     }
     expect(delka(po.uskupeni[0].rychlost)).toBeLessThan(8)
+  })
+})
+describe('průlet na přání a předpověď', () => {
+  const s0 = () => { let s = novy('gen:obr', 3); for (let i = 0; i < 4; i++) s = S.hodina(s).po; return s }
+  it('nebrzdí: přílet dřív, rychleji a jako průlet; předpověď se shoduje s tím, co se stane', () => {
+    const s = s0()
+    let shod = 0
+    for (const k of s.kontakty.hrac.filter((x) => !x.ztraceny)) {
+      const klid = predpoved(s, 'h1', { typ: 'stret', cil: k.id }), rychle = predpoved(s, 'h1', { typ: 'stret', cil: k.id, prulet: true })
+      if (!klid.setkani || !rychle.setkani) continue
+      expect(rychle.setkani.hodin).toBeLessThanOrEqual(klid.setkani.hodin); expect(rychle.setkani.rychlost).toBeGreaterThan(klid.setkani.rychlost)
+      expect(rychle.setkani.druh).toBe('prulet'); expect(rychle.vynese).not.toBeNull(); expect(klid.vynese).toBeNull()
+      shod++
+    }
+    expect(shod).toBeGreaterThan(0)
+  })
+  it('průlet je vždycky dřív než souboj: trefí se napoprvé a nevrací se', () => {
+    let kolik = 0
+    for (const sablona of ['gen:obr', 'gen:prazdny', 'gen:dvojhvezda']) for (let seed = 1; seed <= 5; seed++) {
+      const s = novy(sablona, seed)
+      for (const k of s.kontakty.hrac) {
+        const a = predpoved(s, 'h1', { typ: 'stret', cil: k.id }).setkani, b = predpoved(s, 'h1', { typ: 'stret', cil: k.id, prulet: true }).setkani
+        if (a) { kolik++; expect(b!.hodin).toBeLessThanOrEqual(a.hodin + 0.05) }
+      }
+    }
+    expect(kolik).toBeGreaterThan(8)
+  })
+  it('ví o lhůtě, o hlavních silách a o sběračích', () => {
+    const s = s0(), m = vychody(s)[0], r = { typ: 'majak' as const, teleso: m.id }
+    expect(predpoved(s, 'h1', r).poLhute).toBe(false)
+    expect(predpoved({ ...s, lhuta: s.hodina + 2 }, 'h1', r).poLhute).toBe(true)
+    const stoji = { ...s, lhuta: s.hodina + 1, uskupeni: s.uskupeni.map((u) => (u.strana === 'hrac' ? { ...u, palivo: 5, rychlost: [0, 0, 0] as [number, number, number] } : u)) }, p = predpoved(stoji, 'h1', null)
+    expect(p.dostihnou).toBeGreaterThan(1); expect(p.palivoZa).toEqual([9, 13, 17]); expect(p.sberace).toBe(12)
+    expect(predpoved(s, 'h1', r).dostihnou).toBeNull()
+  })
+  it('kdo se na strážce rozletí, nikdy ho nemine beze slova, ani podruhé', () => {
+    for (let seed = 1; seed <= 4; seed++) for (const prulet of [true, false]) {
+      let s = novy('gen:dvojhvezda', seed)
+      const c = s.uskupeni.find((u) => u.strana === 'souper')!, h = s.uskupeni[0]
+      s = { ...s, miny: [], uskupeni: [{ ...h, poloha: [c.poloha[0] - 9, c.poloha[1], c.poloha[2]], rychlost: [6, 0, 0.3], palivo: 100 }, { ...c, rychlost: [0, 0, 0] }], kontakty: { hrac: [], souper: [] } }
+      const v = (s as StavPlavby).vnitrek
+      ;(s as StavPlavby).vnitrek = { ...v, stopy: {}, klid: seed > 2 ? { [`h1|${c.id}`]: 99 } : {} }
+      let bylo = false
+      for (let i = 0; i < 6 && !bylo; i++) { s = S.rozkaz(s, 'h1', s.kontakty.hrac.length ? { typ: 'stret', cil: c.id, prulet } : { typ: 'let', kam: c.poloha, rychlost: 6 }); s = S.hodina(s).po; bylo = !!s.stret; if (bylo && prulet) expect(s.stret!.druh).toBe('prulet') }
+      expect(bylo).toBe(true)
+    }
   })
 })
 describe('čluny', () => {

@@ -212,6 +212,18 @@ describe('průběh', () => {
     expect((await posli('vzdat', { klic: h.a, telo: { id: z.id } })).data.vysledek).toEqual({ vitez: 'nikdo', duvod: 'zruseno' })
     expect((await posli('pripojit', { klic: h.b, telo: { id: z.id, jmeno: 'Eva' } })).stav).toBe(409)
   })
+  it('pevné věty: posílá se jen číslo, soupeř se o nové i zopakované dozví', async () => {
+    const h = await dvojice(), veta = (k: 'a' | 'b', x: unknown) => posli('veta', { klic: h[k], telo: { id: h.id, veta: x } })
+    for (const x of [-1, 5, 1.5, '1', null, 'Ahoj']) expect((await veta('a', x)).stav).toBe(400)
+    expect((await posli('veta', { klic: novyKlic(), telo: { id: h.id, veta: 1 } })).stav).toBe(401)
+    const pred = await stav(h, 'b')
+    expect((await veta('a', 1)).data.vety).toEqual({ ja: { veta: 1, kolo: 0 }, souper: null })
+    const po = await stav(h, 'b')
+    expect(po.vety).toEqual({ ja: null, souper: { veta: 1, kolo: 0 } }); expect(po.rev).not.toBe(pred.rev)
+    await veta('a', 1); expect((await stav(h, 'b')).rev).not.toBe(po.rev)
+    // ostatní nastavení zůstalo
+    expect((await stav(h, 'a')).nastaveni).toEqual(NASTAVENI)
+  })
   it('beze změny odpoví jen značkou', async () => {
     const h = await dvojice(), s = await stav(h, 'a'), v = await posli(`stav?id=${h.id}&znam=${s.rev}`, { klic: h.a })
     expect(v.data.bezeZmeny).toBe(true); expect(v.text.length).toBeLessThan(120); expect(v.hlavicky.get('cache-control')).toBe('no-store')

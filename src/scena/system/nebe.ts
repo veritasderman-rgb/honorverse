@@ -14,7 +14,11 @@ export class Nebe {
     const nebe = new T.Mesh(g, new T.ShaderMaterial({
       transparent: true, blending: T.NoBlending, depthWrite: false, uniforms: this.uN,
       vertexShader: 'uniform mat4 uInvP; uniform mat3 uOsy; varying vec3 vR; void main(){ vec4 v=uInvP*vec4(position.xy,1.,1.); vR=uOsy*(transpose(mat3(viewMatrix))*(v.xyz/v.w)); gl_Position=vec4(position.xy,1.,1.); }',
-      fragmentShader: `uniform sampler2D uM; varying vec3 vR; void main(){ vec3 d=normalize(vR); vec3 c=textureLod(uM,vec2(atan(d.x,-d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989),0.).rgb; c=c*c*.5; float j=max(c.r,max(c.g,c.b)); c*=smoothstep(.02,.2,j)*.20;
+      fragmentShader: `uniform sampler2D uM; varying vec3 vR; void main(){ vec3 d=normalize(vR); vec3 c=textureLod(uM,vec2(atan(d.x,-d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989),0.).rgb; c=c*c*.5; vec2 u=vec2(atan(d.x,-d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989);
+ // široký rozmazaný obraz pás zesílí a obarví; slabý šum mimo něj zmizí
+ vec3 s=textureLod(uM,u,6.5).rgb; s=s*s*.5; float j=max(c.r,max(c.g,c.b)), pas=smoothstep(.012,.05,max(s.r,max(s.g,s.b)));
+ // Magellanova mračna by na prázdném nebi vypadala jako skvrna na monitoru
+ pas*=(1.-smoothstep(.965,.99,dot(d,vec3(-0.351,-0.935,-0.057))))*(1.-smoothstep(.985,.996,dot(d,vec3(-0.072,-0.954,-0.292)))); c*=smoothstep(.02,.2,j)*.24*pas; c+=s*pas*mix(vec3(.30,.16,.34),vec3(.40,.27,.16),smoothstep(.03,.10,s.r))*.9;
  c+=vec3(.0012,.0019,.0036)+(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.0008; gl_FragColor=vec4(max(c,0.),1.); ${GLSL_KONEC}}`,
     }))
     nebe.renderOrder = -10

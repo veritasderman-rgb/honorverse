@@ -1,0 +1,93 @@
+/* velení záměrem: tři velké karty, jeden odhad, jedna řada pro vybrané křídlo */
+.vk .kridla-rozkazy { margin-bottom: 8px; }
+.vk .kr-souhrn { display: flex; justify-content: center; align-items: baseline; gap: 4px 28px; font-size: 16px; line-height: 26px; color: var(--tlum); margin-bottom: 4px; }
+.vk .kr-souhrn b { font-size: 22px; font-weight: 800; margin-left: 4px; }
+.vk .kr-rada { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 48px; }
+.vk .kr-rada button.prik { width: auto; min-width: 86px; padding-inline: 8px; }
+.vk .kr-rada .prik small { font-size: 12px; line-height: 14px; }
+.vk .kr-rada .kr-zasah { margin-left: 14px; }
+.vk p.kr-hint { color: var(--text); font-size: 15px; text-align: center; text-wrap: balance; }
+.vk .karty-kridel { grid-area: karty; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 380px)); justify-content: center; gap: 8px; min-width: 0; }
+/* transporty nejsou křídlo: užší karta bez tažení */
+.vk .karty-kridel.s-transporty { grid-template-columns: repeat(var(--n), minmax(0, 340px)) minmax(0, 190px); }
+.vk button.karta-kridla {
+  height: 96px; min-width: 0; padding: 6px 12px 5px; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr); gap: 3px 12px; align-items: center; text-align: left;
+  border-radius: 0; border-top: 4px solid var(--nasi); touch-action: none; cursor: grab;
+  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+}
+
+.vk button.karta-transportu { cursor: pointer; border-top-color: #9fd0f5; background: #0f1828; touch-action: manipulation; }
+.vk .karta-transportu .kk-hlava { grid-column: 1 / -1; }
+.vk .karta-transportu .kk-hlava b { font-size: 16px; font-weight: 600; }
+.vk button.karta-kridla:active { cursor: grabbing; }
+.vk button.karta-kridla[aria-pressed='true'] { color: var(--text); background: #1d3357; border-color: var(--zlato); box-shadow: inset 0 0 0 2px var(--zlato); }
+.vk button.karta-kridla:focus-visible { outline-offset: -4px; }
+.vk .kk-hlava { display: flex; align-items: center; gap: 6px; line-height: 24px; min-width: 0; }
+.vk .kk-hlava b { font-size: 18px; font-weight: 800; }
+.vk .kk-hlava strong { font-size: 18px; font-weight: 600; color: var(--nasi); }
+.vk .kk-hlava .iko { width: 16px; height: 16px; color: var(--zlato); }
+.vk .kk-hlava .kosoctverec { font-size: 14px; font-style: normal; }
+.vk .kk-tridy { display: flex; gap: 3px; color: var(--nasi); justify-content: flex-end; }
+.vk .kk-tridy .iko { width: 17px; height: 17px; }
+.vk .karta-kridla .k-trup { grid-column: 1 / -1; }
+.vk .kk-zamer { font-size: 14px; line-height: 17px; font-weight: 600; max-height: 34px; overflow: hidden; }
+.vk .kk-zamer.tlum { color: var(--tlum); font-weight: 400; }
+.vk button.karta-kridla.zastarala { border-top-color: var(--zlato); background: #2b210c; }
+.vk .zastarala .kk-zamer { color: var(--zlato); }
+.vk .kk-odhad { display: flex; gap: 8px; font-size: 16px; font-weight: 800; white-space: nowrap; }
+.vk .kk-odhad small { font-size: 12px; font-weight: 400; color: var(--tlum); align-self: center; }
+.vk .zamek { color: var(--zlato); }
+.vk .k-hlava .zamek { width: 13px; height: 13px; color: var(--zlato); }
+.vk button[aria-busy='true'] { color: var(--zlato); }
+
+.vk .nabidka.kr-zasahy { display: grid; grid-template-columns: 1fr 1fr; width: min(560px, 100%); max-height: min(340px, 52vh); }
+.vk .kr-zasahy > span { grid-column: 1 / -1; width: auto; }
+.vk .kr-zasahy .tl { justify-content: flex-start; text-align: left; padding: 6px 10px; gap: 10px; }
+.vk .kr-zasahy .tl .iko { color: var(--zlato); }
+.vk .kr-zasahy .tl span { font-weight: 600; line-height: 1.25; }
+.vk .kr-zasahy .tl small { display: block; font-weight: 400; font-size: 12px; color: var(--tlum); }
+
+.vk .volba-smeru { position: absolute; z-index: 3; display: flex; gap: 4px; padding: 5px; background: var(--stul); border: 1px solid var(--zlato); border-radius: 6px; pointer-events: auto; }
+.vk .volba-smeru:has(.nasi-lide) { border-color: var(--jejich); flex-wrap: wrap; }
+.vk .volba-smeru .nasi-lide { flex-basis: 100%; color: var(--jejich); font-weight: 700; font-size: 15px; text-align: center; padding: 2px 6px; }
+.vk .volba-smeru button { flex-direction: column; gap: 1px; min-width: 78px; min-height: 50px; padding: 3px 10px; }
+.vk .volba-smeru b { font-size: 15px; font-weight: 600; }
+.vk .volba-smeru small { font-size: 12px; color: var(--tlum); max-width: 110px; line-height: 1.2; }
+.vk .volba-smeru .dopad { font-size: 13px; line-height: 15px; font-weight: 600; min-height: 15px; }
+
+.vk:has(.kr-zasahy) .volba-smeru { display: none; }
+
+/* otevřené křídlo: jeho svazy a rozkazy jako v podrobném režimu */
+.vk .lista.s-otevrenym { grid-template-areas: 'hlava hlava' 'rozkazy rozkazy' 'karty akce'; }
+.vk .kr-hlava { grid-area: hlava; display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 4px; }
+.vk .kr-hlava b { font-size: 17px; font-weight: 800; margin: 0 6px; }
+.vk .kr-hlava .tl { min-height: 34px; padding: 0 10px; white-space: nowrap; }
+.vk .kr-hlava .zamceny { border-color: var(--zlato); }
+.vk .kr-hlava .iko { width: 15px; height: 15px; }
+
+.vk .lista.podrobne { grid-template-columns: minmax(0, 1fr) 268px; }
+.vk .akce.podrobne { grid-template-columns: 1fr 1fr 44px 44px; }
+.vk .akce.podrobne .podrobne-tl { grid-column: 3; grid-row: 2; }
+.vk .akce.podrobne .podrobne-tl span { display: none; }
+.vk .akce:not(.podrobne) .podrobne-tl .iko { display: none; }
+
+/* velký monitor: karty a čísla čitelné z dálky, pořád pohromadě uprostřed */
+@media (min-width: 2000px) and (min-height: 900px) {
+  .vk .karty-kridel { grid-template-columns: repeat(var(--n), minmax(0, 480px)); gap: 12px; }
+  .vk .karty-kridel.s-transporty { grid-template-columns: repeat(var(--n), minmax(0, 400px)) minmax(0, 230px); }
+  .vk button.karta-kridla { height: 116px; padding: 9px 16px 8px; }
+  .vk .kk-hlava b, .vk .kk-hlava strong { font-size: 22px; }
+  .vk .karta-transportu .kk-hlava b { font-size: 19px; }
+  .vk .kk-tridy .iko { width: 21px; height: 21px; }
+  .vk .kk-zamer { font-size: 17px; line-height: 20px; max-height: 40px; }
+  .vk .kk-odhad { font-size: 20px; }
+  .vk .kr-souhrn { font-size: 18px; line-height: 30px; }
+  .vk .kr-souhrn b { font-size: 26px; }
+  .vk .kr-rada button.prik { min-width: 104px; min-height: 54px; }
+  .vk .kr-rada .prik small { font-size: 14px; line-height: 16px; }
+  .vk p.kr-hint { font-size: 17px; }
+  .vk .volba-smeru b { font-size: 17px; }
+  .vk .volba-smeru button { min-width: 96px; min-height: 58px; }
+  .vk .volba-smeru .dopad { font-size: 15px; line-height: 17px; }
+  .vk .s-kridly .akce { height: 116px; grid-template-rows: 1fr 44px; }
+}

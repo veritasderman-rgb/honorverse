@@ -68,9 +68,9 @@ const zadnivoj: Vyprava = {
       ['reyes', 'Halm vysílá každý den v šest. Řekne, co bylo k večeři, a pak minutu čeká, jestli odpovíme.'],
       ['varga', 'Můžeme?'],
       ['reyes', 'Můžeme. Uslyší to i ti za námi.'],
-      ['varga', 'Tak ať zatím večeří s tou minutou.'],
+      ['varga', 'Tak mlčíme. Zapněte mi ho aspoň nahlas.'],
       ['varga', 'Sůl máme. Padesát kilo a tři pokusy o krádež. Všechny z kuchyně.', je('sul')],
-      ['haas', 'Jestli budeme hodně blízko, neťukejte. Bašta se lekne a já taky.'],
+      ['haas', 'Až tam budeme, nebušte na vrata. Bašta by se lekla. Já taky.'],
     ),
   ],
   konce: [
@@ -104,7 +104,7 @@ const zadnivoj: Vyprava = {
       ),
       epilog: [
         e('varga', 'Lin Varga odevzdala hlášení na čtyřech stranách. Halm na zadní stranu připsal, co bude zítra k obědu.'),
-        e('haas', 'Bruno Haas poslechl každou loď zvlášť. U Bašty zůstal nejdéle. Stýskalo se jí prý.', je('tu_haas')),
+        e('haas', 'Bruno Haas poslechl každou loď zvlášť. U Bašty zůstal nejdéle. Prý se jí stýskalo.', je('tu_haas')),
         e('haas', 'Bašta se nevrátila. Bruno Haas přiletěl na cizí lodi a týden nepromluvil ani na šroub.', neni('tu_haas')),
         e('roth', 'Kilián Roth si sedl ke dveřím. Halm si k němu přisedl a mlčeli spolu až do zákusku.', je('tu_roth')),
         e('roth', 'Po Krtcích zůstal u stolu kus volné lavice. Kilián Roth večeřel vestoje.', neni('tu_roth')),
@@ -125,7 +125,7 @@ const zadnivoj: Vyprava = {
         e('varga', 'Lin Varga četla jména do půlnoci. Halm u každého řekl, co ten člověk rád jedl. Věděl to u všech.'),
         e('haas', 'Bruno Haas nechal v Baště rozsvíceno i na prázdných palubách. Spotřebu si odečítá z platu.', je('tu_haas')),
         e('haas', 'Bašta zůstala na Lokálce. Bruno Haas s sebou vozí její klíče a u každých dveří je zkouší.', neni('tu_haas')),
-        e('roth', 'Kilián Roth napsal devět dopisů rodinám. Hezké nebyly. Přesné ano. Odepsaly mu všechny.', je('tu_roth')),
+        e('roth', 'Kilián Roth psal rodinám do rána. Přesně, jak to bylo, a nic nepřikrášlil. Odepsaly mu všechny.', je('tu_roth')),
         e('roth', 'Kilián Roth napsal dopisy za všechny Krtky sám. Ráno je položil Varze na stůl a zeptal se, jestli to tak stačí.', neni('tu_roth')),
         e('reyes', 'Inés Reyes si pustila záznam všech Halmových večeří. Ty, na které nesměla odpovědět, slyšela třikrát.'),
       ],
@@ -177,14 +177,14 @@ const konvoj: Vyprava = {
       ['varga', 'Proč?'],
       ['zach', 'Nevědí, co s rukama.'],
       ['sip', 'Dal jsem jim ohřívač v hangáru. Je tam čtyřicet stupňů a fronta na lopatu.'],
-      ['reyes', 'Ragna jim volá přímo na paluby. Slibuje práci a byt. Zní to poctivě a to je na tom to blbé.'],
+      ['reyes', 'Ragna jim volá přímo na paluby. Slibuje práci a byt. A nejhorší je, že to myslí vážně.'],
     ),
     scena(
       ['varga', 'Rada poslala dotaz, proč příslušenství ke kotlům snědlo dvanáct tisíc porcí.'],
       ['zach', 'Co se na tohle odpovídá?'],
       ['varga', 'Že je to starší typ.'],
       ['zach', 'Děti si na chodbě hrají na honěnou s Ragnou. Všechny chtějí být ona. My prý jen utíkáme.'],
-      ['reyes', 'Poslední Maják. Za ním je Saturn a za Saturnem formulář.'],
+      ['reyes', 'Poslední Maják. Za ním je Saturn. V ubikacích už balí. Potichu, aby to nezakřikli.'],
     ),
   ],
   konce: [
@@ -192,15 +192,15 @@ const konvoj: Vyprava = {
       id: 'adresy', nazev: 'Dvě adresy', plati: (x) => x.doslo && Number(x.priznaky.zustali ?? 0) > 0,
       text: scena(
         ['daniel', 'Tady Maják Saturn. Vítejte! Kolik vás je?'],
-        ['varga', 'Lidí vezu {lide}. Další zůstali cestou. Dobrovolně, mám to od nich podepsané.'],
+        ['varga', 'Lidí vezu {lide}. Další zůstali cestou. Chtěli. Ptala jsem se jich dvakrát.'],
         ['zach', 'Zatím volají každý den. Hlásí, kolik mají stupňů.'],
         ['reyes', 'Dneska dvacet.'],
         ['vypravec', 'Poslední zpráva přišla v únoru: dvaadvacet a do skleníku nám kape. Pak jejich Maják zhasl.'],
         ['vypravec', 'Ondřej Zach si to číslo napsal křídou na kotel. Podle něj topí.'],
       ),
       epilog: [
-        e('zach', 'Ondřej Zach nechává v evidenci konvoje dvě kolonky. Do té druhé píše každý rok stejné číslo a k němu otazník.'),
-        e('varga', 'Lin Varga si k podepsaným papírům přidala mapu, kde ta kupole je. Průchod k ní nikde na mapě není.'),
+        e('zach', 'Ondřej Zach si každý rok napíše, kolik jich v kupoli zůstalo. Pořád stejné číslo a za ním otazník.'),
+        e('varga', 'Lin Varga má v kajutě mapu a v ní špendlík. K tomu místu už žádný průchod nevede.'),
         e('sip', 'Adam Šíp jim tam nechal dlužní úpis na dvacku. Prý aby měli důvod ho hledat.', je('tu_sip')),
         e('reyes', 'Inés Reyes má jejich vlnu pořád naladěnou. Šumí.'),
       ],
@@ -213,12 +213,12 @@ const konvoj: Vyprava = {
         ['daniel', 'To příslušenství na mě mává.'],
         ['varga', 'To má v popisu.'],
         ['vypravec', 'Rada zásilku převzala, dvakrát přepočítala a nenašla v ní ani jeden kotel.'],
-        ['varga', 'Ztratily se cestou. Velice mě to mrzí. Tady to mám podepsané.'],
+        ['varga', 'Ztratily se cestou. Všechny. Velice mě to mrzí.'],
         ['zach', 'Děkujeme. A kde to tu máte s topením? Já jen, že je tu zima.'],
       ),
       epilog: [
         e('zach', 'Ubytovali je na nákladní rampě, dočasně. V září tam na lodě čekalo šest tisíc lidí a Ondřej Zach jim topil.'),
-        e('varga', 'Lin Varga dostala důtku za chybně vedenou kolonku. Dala si ji zarámovat.'),
+        e('varga', 'Lin Varga dostala důtku, že si spletla lidi s kotli. Opravila v ní dvě čárky a poslala ji zpátky.'),
         e('sip', 'Adam Šíp dluží dvacku šesti topenářům. Jeden z nich ho kvůli ní naučil topit.', je('tu_sip')),
         e('sip', 'Jestřábi zůstali viset někde na Lokálce. Adam Šíp poslal rodinám všechno, co dlužil. Přidal i to, co nedlužil.', neni('tu_sip')),
         e('reyes', 'Inés Reyes dostala deku a na ní vyšité vlny všech lodí konvoje. Jedna je špatně. Neřekla to.'),
@@ -299,7 +299,7 @@ const kamna: Vyprava = {
       ['varga', 'Kolik lidí by vytopila?', je('tu_kamna')],
       ['haas', 'Dvacet tisíc. Počítal jsem to třikrát, aby to vyšlo míň.'],
       ['varga', 'V té zimě jich umřelo dvacet tři. Tisíce. Ta dvě čísla mám teď v sešitě vedle sebe.', je('tu_kamna')],
-      ['varga', 'Loď už nemáme a Moll nás honí dál. Odvolat hon chce tři podpisy.', neni('tu_kamna')],
+      ['varga', 'Loď už nemáme a Moll nás honí dál. Aby toho nechala, musí jí to prý podepsat tři lidi.', neni('tu_kamna')],
       ['reyes', 'Dva už má. Třetí úředník je na dovolené.', neni('tu_kamna')],
       ['roth', 'Kde?', neni('tu_kamna')],
       ['varga', 'V lázních. Vrátí se v listopadu.', kdyz(['tu_roth'], ['tu_kamna'])],
@@ -438,13 +438,13 @@ export function konecVypravy(s: StavCesty, doslo: boolean): { id: string; nazev:
 /* ---- Generovaný svět ---- */
 /** Co to je a čím je to nebezpečné; a jak tam létat. */
 export const POPISY_SYSTEMU: Record<TypSystemu, { popis: string; rada: string }> = {
-  dvojhvezda: { popis: 'Dvě slunce a mezi nimi stín, do kterého se vejde flotila. I ta druhá.', rada: 'Dostaňte slunce mezi sebe a lovce. Zatočte, až vás neuvidí.' },
-  prazdny: { popis: 'Hvězda tu dohořela a nikdo po ní neuklidil: žádný úkryt, vidí na vás z druhého konce.', rada: 'Nechte si náskok a zatočte naposled co nejpozději. Víc tu není o co se opřít.' },
-  pas: { popis: 'Bývala to planeta, teď je to kamení, důl a pár min. Kameny jsou na mapě, miny ne.', rada: 'Držte se uvnitř pásu, vidět jste na půlku dálky. Miny leží u krajů.' },
-  obr: { popis: 'Obr s pěti měsíci a palivem na třech z nich. Tankovat sem létá každý, i ti za vámi.', rada: 'Od měsíce k měsíci, v zákrytu. Každá hodina u hadice chybí na konci.' },
-  kolonie: { popis: 'Lidé odešli a sklady nechali plné. Kdo vás hledá, podívá se nejdřív sem.', rada: 'Berte rychle a dívejte se za stanici. Na zásoby se čeká snadno.' },
-  uzel: { popis: 'Celnice Rady, zavřené Majáky a fronta, ve které nikdo nestojí. Bez papírů se tu střílí.', rada: 'Úřad reaguje o hodinu později. Vylákejte hlídku k jednomu Majáku a otevřete druhý.' },
-  mlhovina: { popis: 'Prach na tři dny letu. Neuvidí vás nikdo, dokud do vás nevrazí.', rada: 'Vypněte motory a naslouchejte. Kdo tu spěchá, ten svítí.' },
+  dvojhvezda: { popis: 'Dvě slunce a mezi nimi stín, do kterého se vejde flotila. I ta druhá.', rada: 'Dostaň slunce mezi sebe a lovce. Zatoč, až tě neuvidí.' },
+  prazdny: { popis: 'Vyhaslá hvězda a kolem nic. Schovat se není za co a vidět je z jednoho konce na druhý.', rada: 'Drž si náskok a naposled zatoč co nejpozději. Nic jiného tu nepomůže.' },
+  pas: { popis: 'Bývala to planeta, teď je to kamení, důl a pár min. Kameny jsou na mapě, miny ne.', rada: 'Drž se uvnitř pásu, uvidí tě jen na půlku dálky. Miny leží u krajů.' },
+  obr: { popis: 'Obr s pěti měsíci, na třech z nich je palivo. Tankovat sem létá každý, i ti za tebou.', rada: 'Leť v zákrytu od měsíce k měsíci. Každá hodina u hadice ti bude na konci chybět.' },
+  kolonie: { popis: 'Lidé odešli a sklady nechali plné. Kdo tě hledá, podívá se nejdřív sem.', rada: 'Ber rychle a dívej se za stanici. U plných skladů se dobře číhá.' },
+  uzel: { popis: 'Celnice Rady, zavřené Majáky a fronta, ve které nikdo nestojí. Bez papírů se tu střílí.', rada: 'Úřad reaguje o hodinu později. Vylákej hlídku k jednomu Majáku a otevři druhý.' },
+  mlhovina: { popis: 'Prach na tři dny letu. Neuvidí tě nikdo, dokud do tebe nevrazí.', rada: 'Vypni motory a poslouchej. Kdo tu spěchá, ten svítí.' },
 }
 /** Zastávky Lokálky. Pojmenovali je první osadníci, většinou dřív, než se tam rozhlédli. */
 export const JMENA_SYSTEMU = [
@@ -479,7 +479,7 @@ export type DruhHlaseni =
 type Veta = [kdo: string, text: string]
 export const HLASENI: Record<DruhHlaseni, Veta[]> = {
   novyKontakt: [
-    ['reyes', 'Nový kontakt. Ještě jim nerozumím, mluví všichni najednou.'], ['varga', 'Někdo tu je. V hlášení nebyl, tak ho dopisuju.'],
+    ['reyes', 'Nový kontakt. Ještě jim nerozumím, mluví všichni najednou.'], ['varga', 'Někdo tu je. Svítí, jako by mu to tu patřilo.'],
     ['sip', 'Vidím světýlka! A mám dojem, že ona vidí mě.'], ['roth', 'Kontakt. Je větší, než bych si přál.'], ['haas', 'Cizí motory. Ty nikdo nemazal od jara.'],
   ],
   ztracenyKontakt: [
@@ -488,14 +488,14 @@ export const HLASENI: Record<DruhHlaseni, Veta[]> = {
   ],
   staraZprava: [
     ['reyes', 'Tohle je staré světlo. Takhle to tam vypadalo, než k nám doletělo.'], ['varga', 'Zpráva je stará. Vyvěsila jsem ji i tak, ať máme na co koukat.'],
-    ['roth', 'Tam, kde je vidím, už dávno nejsou. Mířil bych vedle.'], ['sip', 'Takže se dívám do minulosti? Uvidím tam svoje klíče?'], ['varga', 'Razítko čerstvé, obsah starý. Znám to z Rady.'],
+    ['roth', 'Tam, kde je vidím, už dávno nejsou. Mířil bych vedle.'], ['sip', 'Takže se dívám do minulosti? Uvidím tam svoje klíče?'], ['varga', 'Takhle to tam vypadalo před obědem. Teď už je po obědě.'],
   ],
   dochaziPalivo: [
     ['varga', 'Palivo dochází. Počítala jsem to třikrát a pokaždé vyšlo míň.'], ['haas', 'Nádrže už zvoní. Plná nádrž nezvoní.'],
     ['reyes', 'Strojovny přestaly hlásit palivo v číslech. Teď hlásí „ještě“.'], ['sip', 'Nepůjčil by mi někdo trochu paliva? Vrátím. Jako vždycky.'], ['roth', 'Jedno zrychlení. Pak už poletíme tam, kam zrovna míříme.'],
   ],
   dochazejiNaboje: [
-    ['roth', 'Mám víc trubic než torpéd. Má to být naopak.'], ['varga', 'Náboje vydávám na podpis. Ten poslední nechce podepsat nikdo.'],
+    ['roth', 'Mám víc trubic než torpéd. Má to být naopak.'], ['varga', 'Dělíme náboje jako chleba. Každý se dívá, jestli nemá soused víc.'],
     ['reyes', 'Dělostřelci se ptají, jestli mají mířit líp, nebo střílet míň. Obojí.'], ['haas', 'Ve skladu munice už je ozvěna.'], ['varga', 'Zbývá tak málo ran, že si je pamatuju.'],
   ],
   zavrenyMajak: [
@@ -507,11 +507,11 @@ export const HLASENI: Record<DruhHlaseni, Veta[]> = {
     ['haas', 'Svítí pěkně rovně. Někdo se o něj stará.'], ['roth', 'Volno. Nelíbí se mi to, ale poletím.'], ['sip', 'Otevřeno! Poslední zhasíná.'],
   ],
   klamVysel: [
-    ['reyes', 'Zabočili! Letí přesně tam, kde nejsme.'], ['varga', 'Naletěli. Zapisuju si přesný čas. Budu se k tomu vracet.'],
+    ['reyes', 'Zabočili! Letí přesně tam, kde nejsme.'], ['varga', 'Naletěli. Budu se usmívat přesně minutu. Pak dál.'],
     ['sip', 'Letí úplně jinam! Já je mám skoro rád.'], ['roth', 'Jsou pryč. Hodinu jim potrvá, než se začnou stydět.'], ['reyes', 'Hlásí si, že nás mají. Nechám je při tom.'],
   ],
   klamNevysel: [
-    ['varga', 'Nenaletěli. Někdo tam čte hlášení až do konce.'], ['reyes', 'Nikdo z nich nezabočil. Jen se někdo zasmál.'],
+    ['varga', 'Nenaletěli. Mají tam někoho, kdo se vyspal.'], ['reyes', 'Nikdo z nich nezabočil. Jen se někdo zasmál.'],
     ['roth', 'Nespolkli to. Já bych taky ne.'], ['sip', 'Nic! A já u toho tak hezky kličkoval.'], ['varga', 'Letí dál po nás. Palivo za ten trik nám nikdo nevrátí.'],
   ],
   videliNas: [
@@ -539,7 +539,7 @@ export const HLASENI: Record<DruhHlaseni, Veta[]> = {
     ['varga', 'Vletěli jsme do min. Čluny ven a ostatní ani o metr vedle.'], ['sip', 'To bouchlo! Kdo to sem položil?'], ['varga', 'Minové pole. Na mapě je v tom místě skvrna od kávy.'],
   ],
   zakryt: [
-    ['varga', 'Jsme schovaní. Kdo kýchne, toho zapíšu.'], ['reyes', 'V zákrytu. Neslyším je, takže snad ani oni nás.'],
+    ['varga', 'Jsme schovaní. Kdo kýchne, jde ven.'], ['reyes', 'V zákrytu. Neslyším je, takže snad ani oni nás.'],
     ['sip', 'Schováváme se. Jak dlouho se ještě budeme schovávat?'], ['roth', 'Odtud nás neuvidí. My je taky ne.'], ['haas', 'Když už stojíme, promažu jí ložiska.'],
   ],
   tise: [
@@ -555,7 +555,7 @@ export const HLASENI: Record<DruhHlaseni, Veta[]> = {
     ['roth', 'Tohle neporazíme. Říkám to jen jednou.'], ['sip', 'To je lodí! Kdo jim to všechno platí?'], ['haas', 'Tak, holka. Teď běž.'],
   ],
   rozdeleni: [
-    ['varga', 'Rozdělujeme se. Seznamy vedu dva a chci je zase slepit.'], ['reyes', 'Dvě uskupení, dvě vlny. Zkuste si je neplést.'],
+    ['varga', 'Rozdělujeme se. Nemám to ráda. Vraťte se mi všichni.'], ['reyes', 'Dvě uskupení, dvě vlny. Zkuste si je neplést.'],
     ['sip', 'My tudy, vy tamtudy. Kdo tam bude dřív?'], ['roth', 'Dvě půlky. Teď si musí vybrat oni.'], ['haas', 'Nerad je dávám od sebe. Zvykly si.'],
   ],
   spojeni: [
@@ -580,7 +580,7 @@ export interface RozborKomentare { duvod: DuvodKomentare; cil?: string | null; c
 export const KOMENTARE: Record<DuvodKomentare | 'miziBezCile', Veta[]> = {
   mirik: [
     ['varga', 'Podle dráhy je jejich cíl {cil}. Doletí tam {za}.'], ['reyes', '{cil}. To jméno dneska na jejich vlně padlo čtyřikrát.'], ['varga', '{cil}, {za}. Kdyby tam nechtěli, dávno by zatočili.'],
-    ['sip', 'Kam letí? {cil}. Vsadil bych dvacku, kdybych ji měl.'], ['roth', '{cil}. Budou tam {za}. My tam být nemusíme.'], ['haas', 'Motory naplno a před nimi jediné: {cil}.'],
+    ['sip', 'Kam letí? {cil}. Vsadil bych dvacku, kdybych ji měl.'], ['roth', '{cil}. Budou tam {za}. My tam být nemusíme.'], ['haas', 'Motory naplno a příď míří sem: {cil}.'],
     ['rook', '{cil}. Tam bych utíkal taky, a já utíkám často.'], ['krahe', 'Drží kurz a před nimi je {cil}. Počkáme na ně tam.'], ['ragna', 'Jejich cíl je {cil}. Budu tam dřív a rozsvítím jim.'],
   ],
   zavira: [
@@ -596,8 +596,8 @@ export const KOMENTARE: Record<DuvodKomentare | 'miziBezCile', Veta[]> = {
     ['sip', 'Předjíždějí nás z boku! To se přece nesmí.'], ['krahe', 'Obcházejí nás. Klidně a v řadě. Kdo je to učil?'], ['ragna', 'Obcházejí nás. Myslí si, že nekoukám do stran.'],
   ],
   mizi: [
-    ['varga', 'Zmizeli {pred}. Naposled měli před sebou jediné: {cil}.'], ['reyes', '{Pred} zmlkli. Poslední směr, který mám, je {cil}.'], ['roth', 'Ztratili se. Hledal bych je tam, kde je {cil}.'],
-    ['sip', 'Zmizeli mi {pred}! Naposled to vypadalo na jediné: {cil}.'], ['krahe', 'Zhasli {pred}. Hlídejte místo, kam letěli: {cil}.'], ['ragna', 'Schovali se {pred}. {cil}. Začneme tam.'],
+    ['varga', 'Zmizeli {pred}. Naposled mířili sem: {cil}.'], ['reyes', '{Pred} zmlkli. Poslední směr, který mám, je {cil}.'], ['roth', 'Ztratili se. Hledal bych je tam, kde je {cil}.'],
+    ['sip', 'Zmizeli mi {pred}! Letěli tam, kde je {cil}.'], ['krahe', 'Zhasli {pred}. Hlídejte místo, kam letěli: {cil}.'], ['ragna', 'Schovali se {pred}. {cil}. Začneme tam.'],
   ],
   miziBezCile: [
     ['varga', 'Zmizeli {pred} a nic po sobě nenechali. To nemám ráda.'], ['reyes', '{Pred} vypnuli motory. Od té doby slyším jen sebe.'], ['roth', 'Nevím, kde jsou. Radši to říkám rovnou.'],

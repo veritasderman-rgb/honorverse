@@ -19,6 +19,7 @@ export class Sonda {
   private kam: T.PerspectiveCamera[]; private scena = new T.Scene(); private scenaE = new T.Scene(); private mat: T.ShaderMaterial; private troj: T.BufferGeometry
   private stena = 0; private hotovo = 0
   private planeta: T.Mesh; private nebe: T.Mesh
+  /** mlhovina, když v ní bitva je: barví odrazy i okolní světlo */ mlhovina: () => { sit: T.Mesh; u: { uInvP: { value: T.Matrix4 } } } | null = () => null
   /** uniforma s obrácenou projekcí, kterou sdílí planeta a nebe */
   constructor(private r: T.WebGLRenderer, private sd: Sdilene, nebe: T.Mesh, planeta: T.Mesh, private uInvP: { value: T.Matrix4 }[]) {
     const o = { type: T.HalfFloatType, format: T.RGBAFormat, depthBuffer: false, magFilter: T.LinearFilter } as const
@@ -41,15 +42,16 @@ export class Sonda {
     const { r, sd } = this
     if (!EFEKTY.sonda || !this.planeta.visible) { sd.uSondaS.value = 0; return }
     const ac = r.autoClear, tm = r.toneMapping; r.autoClear = false; r.toneMapping = T.NoToneMapping
-    const stare = this.uInvP.map((u) => u.value.clone()), kolik = this.hotovo < 6 ? 6 : 1
-    const maskaN = this.nebe.layers.mask, maskaP = this.planeta.layers.mask, rodic = this.nebe.parent; this.nebe.layers.enableAll(); this.planeta.layers.enableAll()
-    this.scena.children = [this.nebe, this.planeta]   // jen na chvíli půjčené, rodič jim zůstává
+    const ml = this.mlhovina(), uInvP = ml ? [...this.uInvP, ml.u.uInvP] : this.uInvP, veci = ml ? [this.nebe, ml.sit, this.planeta] : [this.nebe, this.planeta]
+    const stare = uInvP.map((u) => u.value.clone()), kolik = this.hotovo < 6 ? 6 : 1
+    const masky = veci.map((x) => x.layers.mask), rodic = this.nebe.parent; for (const x of veci) x.layers.enableAll()
+    this.scena.children = veci   // jen na chvíli půjčené, rodič jim zůstává
     for (let i = 0; i < kolik; i++) {
-      const f = this.stena, k = this.kam[f]; for (const u of this.uInvP) u.value.copy(k.projectionMatrixInverse)
+      const f = this.stena, k = this.kam[f]; for (const u of uInvP) u.value.copy(k.projectionMatrixInverse)
       r.setRenderTarget(this.a, f); r.render(this.scena, k); this.stena = (f + 1) % 6; this.hotovo++
     }
-    this.scena.children = []; this.nebe.parent = rodic; this.planeta.parent = rodic; this.nebe.layers.mask = maskaN; this.planeta.layers.mask = maskaP
-    this.uInvP.forEach((u, i) => u.value.copy(stare[i]))
+    this.scena.children = []; veci.forEach((x, i) => { x.parent = rodic; x.layers.mask = masky[i] })
+    uInvP.forEach((u, i) => u.value.copy(stare[i]))
     const u = this.mat.uniforms
     for (let i = 0; i < kolik; i++) { const f = (this.stena + 5 - i + 6) % 6; u.uX.value.set(...OSY[f][0]); u.uY.value.set(...OSY[f][1]); u.uZ.value.set(...OSY[f][2]); r.setRenderTarget(this.e, f); r.render(this.scenaE, this.kam[f]) }
     r.setRenderTarget(null); r.autoClear = ac; r.toneMapping = tm

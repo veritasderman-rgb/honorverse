@@ -6,7 +6,7 @@ import {
   BOJISTE, CENA_HLADINY, DELKA_KOLA, DOKOLA, FORMACE, HLADINY_DATA, HONBA, KRAJ_USTUPU, KROK, KRYT, LODI_VE_SVAZU, MINY, MORALKA, PALBA, PEVNOST, POLE, PRULET, PRULOM, ROZPRASENI, RYCHLY_CIL, SKLON_CELA, SOUSTREDIT, STANICE,
   TAH, TEMPO, TEMPO_VELIKOST, UTOK, TORPEDO, TRIDY, UCINKY, UCINNOST_ZBRANI, USTUP, VAHA_VYSKY, VELENI_ZA_KOLO, VYSKA_HLADINY, ZASAHY, type DataFormace, type DataTridy,
 } from './data'
-import { delka, dosahLetu, letiPruletem, odkrytiSekce, orizniKam, polomerSvazu, smerVOsach } from './geometrie'
+import { delka, dosahLetu, letiPruletem, odkrytiSekce, odstupKryti, orizniKam, polomerSvazu, smerVOsach } from './geometrie'
 import { nahoda, smichej, type Nahoda } from './nahoda'
 import { uzavriMisi } from './mise'
 import { posilovySvaz } from './nova'
@@ -402,7 +402,8 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
       const c = s.kryje, n = nejblizsi(c)
       let ux = c.cx, uz = c.cz
       if (n) { const l = delka(n.x - c.x, n.z - c.z) || 1; ux = (n.x - c.x) / l; uz = (n.z - c.z) / l }
-      const o = Math.min(KRYT.dosah * 0.8, (c.polomer + s.polomer) * 0.85)
+      // velké svazy potřebují víc místa, jinak by ochránce krytý svaz tlačil zpátky
+      const o = odstupKryti(c.polomer, s.polomer)
       s.kx = c.x + ux * o; s.kz = c.z + uz * o; s.ky = c.y
       s.leti = delka(s.kx - s.x, s.kz - s.z) > 12 || Math.abs(s.ky - s.y) > 4
     }
@@ -429,10 +430,11 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
       let d = delka(dx, dz)
       if (d >= min) continue
       if (d < 0.01) { dx = p.v.strana === q.v.strana ? 1 : 0.6; dz = 0.8; d = 1 }
-      const tlak = Math.min(14, (min - d) * 0.5), mp = p.d.trup * p.lode.length, mq = q.d.trup * q.lode.length, m = mp + mq
+      // ochránce uhýbá tomu, koho kryje, nikdy naopak
+      const tlak = Math.min(14, (min - d) * 0.5), mp = q.kryje === p ? 1 : p.kryje === q ? 0 : p.d.trup * p.lode.length, mq = q.kryje === p ? 0 : p.kryje === q ? 1 : q.d.trup * q.lode.length, m = mp + mq
       p.x -= (dx / d) * tlak * (mq / m); p.z -= (dz / d) * tlak * (mq / m)
       q.x += (dx / d) * tlak * (mp / m); q.z += (dz / d) * tlak * (mp / m)
-      zastav(p); zastav(q)
+      zastav(p, q, min); zastav(q, p, min)
     }
     for (const s of ziva) {
       const navic = pevnost ? PEVNOST.odstup : 0
@@ -444,9 +446,11 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
       if (s.stav === 'boj') { s.x = mez(s.x); s.z = mez(s.z) }
     }
   }
-  /** Místo je obsazené: svaz se netlačí dál a zůstane vedle. */
-  function zastav(s: S) {
+  /** Místo je obsazené: svaz se netlačí dál a zůstane vedle. Kdo jen míjí někoho cestou, letí dál. */
+  function zastav(s: S, o: S, min: number) {
     if (!s.leti || s.kryje || s.stav !== 'boj' || delka(s.kx - s.x, s.kz - s.z) > s.polomer * 1.3) return
+    // dokud se o místo přou dva letící, letí oba; ustoupí si až u cíle
+    if (delka(s.kx - (o.leti ? o.kx : o.x), s.kz - (o.leti ? o.kz : o.z)) > min || (o.leti && delka(s.kx - s.x, s.kz - s.z) > 40)) return
     s.kx = s.x; s.kz = s.z
   }
   function natoc(s: S, dt: number) {
@@ -490,7 +494,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
     }
     let nej: S | null = null, ns = 0
     for (const c of ziva) {
-      if (c.v.strana === s.v.strana || c.n === 0) continue
+      if (c.v.strana === s.v.strana || c.n === 0 || (c.v.vlastni && s.v.strana === 'hrac')) continue
       const dx = c.x - s.x, dy = c.y - s.y, dz = c.z - s.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz), dos = dostrel(s, w, c)
       if (d > dos || !vyseci(s, w, dx, dy, dz, d)) continue
       let h = w.ucinnost[c.v.trida] * smerPalby(s, w, dx, dy, dz) * dalka(d, w, dos) * obrana(c, w.zbran === 'torpedo' ? nejslabsi(c) : smerVOsach(c.cx, c.cy, c.cz, -dx, -dy, -dz))
@@ -539,7 +543,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
   }
   function zasahni(od: S, na: S, sila: number, x: number, y: number, z: number, t: number, ucinnost: Z['ucinnost'], kam?: Smer): { smer: Smer; zasah: number } {
     let dil = 1
-    for (const g of ziva) if (g.kryje === na && g.stav === 'boj' && g.n > 0 && vzd(g, na) < KRYT.dosah) {
+    for (const g of ziva) if (g.kryje === na && g.stav === 'boj' && g.n > 0 && vzd(g, na) < Math.max(KRYT.dosah, (g.polomer + na.polomer) * 1.1)) {
       zaradDo(od, g, sila * KRYT.podil, x, y, z, ucinnost[g.v.trida]); dil = 1 - KRYT.podil; break
     }
     const v = zaradDo(od, na, sila * dil, x, y, z, ucinnost[na.v.trida], kam)

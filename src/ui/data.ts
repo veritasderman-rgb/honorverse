@@ -7,7 +7,9 @@ import type { StavCile } from '../jadro/typy'
 export const PRIBEH: Pribeh = P
 export const rizeni: RizeniTazeni = R
 
-export const osloveni = (text: string, t: StavTazeni | null) => text.split('{osloveni}').join(t?.osloveni ?? 'Admirále')
+/** Číslo se neodtrhne od slova před ním ani za ním a krátká předložka nezůstane na konci řádku. */
+export const nedelit = (text: string) => text.replace(/(^|[\s(„])([kszvouai]|ze|za|ve|do|po|na) (?=\S)/gi, '$1$2\u00a0').replace(/(\d) (?=[a-záčďéěíňóřšťúůýž])/gi, '$1\u00a0')
+export const osloveni = (text: string, t: StavTazeni | null) => nedelit(text.split('{osloveni}').join(t?.osloveni ?? 'Admirále'))
 
 /** Postava podle id nebo jména; neznámý velitel dostane jen jméno a monogram. */
 export function postava(id: string): Postava {

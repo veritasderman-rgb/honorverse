@@ -1,14 +1,15 @@
 /** Pozadí bitvy: skutečná Mléčná dráha a hvězdy (NASA), slunce s odleskem a planeta (planeta*.ts). Nic z toho nezapisuje hloubku. */
 import * as T from 'three'
-import type { Misto } from '../../jadro/typy'
+import type { Misto, NebeBitvy } from '../../jadro/typy'
 import { GLSL_KONEC, type Sdilene } from '../sdilene'
-import { MISTA_PLANET, Planeta, type MistoPlanety } from './planeta'
+import { temaNebe, zadaniNebe, type TemaNebe } from './nebe'
+import { MISTA_PLANET, Planeta, sestav, ZADANI, type MistoPlanety, type Zadani } from './planeta'
 import { mala, ostra } from './planeta-mapy'
 import { VS_PAPRSEK } from './planeta-shader'
 
 const ZAKLAD = (import.meta.env?.BASE_URL ?? '/') + 'svet/'
 /** stred a polomer: kde by planeta stála ve scéně (jen směr a úhlová velikost, vykresluje se zvlášť); nebe = natočení oblohy */
-export interface Tema { slunce: T.Vector3; barvaSlunce: number; stred: T.Vector3; polomer: number; atmosfera: number; nebe: [number, number, number]; jasNebe: number }
+export interface Tema { slunce: T.Vector3; barvaSlunce: number; stred: T.Vector3; polomer: number; atmosfera: number; nebe: [number, number, number]; jasNebe: number; /** jen v generovaném systému */ cizi?: TemaNebe & { korekce: [number[], number[]]; ovzdusi: boolean; /** barva okolního světla z mlhoviny */ okoli?: T.Color } }
 const tema = (m: Misto, barvaSlunce: number, atmosfera: number, nebe: [number, number, number], jasNebe: number): Tema => {
   const p = MISTA_PLANET[m]; return { slunce: p.slunce, barvaSlunce, stred: p.stred.clone().multiplyScalar(9000), polomer: 9000 * Math.sin((p.uhel * Math.PI) / 180), atmosfera, nebe, jasNebe }
 }
@@ -32,6 +33,11 @@ export class Obloha {
   readonly skupina = new T.Group()
   tema: Tema = TEMATA.zeme
   misto: Misto = 'zeme'
+  /** pozadí generovaného systému, jinak se kreslí `misto` */ nebeBitvy: NebeBitvy | undefined
+  /** kde planeta stojí a kudy chodí slunce */ zadani: Zadani = ZADANI.zeme
+  /** mlhovina, kterou má vidět i krychle okolí */ mlhovina: { sit: T.Mesh; u: { uInvP: { value: T.Matrix4 } }; barva: T.Color; znicit(): void } | null = null
+  private mesice: { sit: T.Mesh; znicit(): void }[] = []; private klicNebe = ''; private druhe: T.Mesh
+  private uS2 = { uB: { value: new T.Color() }, uPom: { value: 1 }, uHdr: { value: new T.Vector3(1, 8, 1) }, uD: { value: new T.Vector3(0, 1, 0) } }
   /** světlo odražené od planety na bojiště: směr k nejjasnější části a lineární barva se silou (slunce = 1) */
   readonly odraz = { smer: new T.Vector3(0, -1, 0), barva: new T.Color(0, 0, 0) }
   /** uniformy pro GLSL_STIN_PLANETY */
@@ -72,6 +78,8 @@ export class Obloha {
       fragmentShader: `uniform vec3 uB,uHdr; varying vec2 vU; void main(){ float r=length(vU); if(r>1.)discard; float k=smoothstep(.026*uHdr.x,.019*uHdr.x,r)*uHdr.y; float z=.0065/(r*r+.0055)*pow(1.-r,3.); float a=atan(vU.y,vU.x); z*=.92+.08*sin(a*14.+1.3)*sin(a*5.); gl_FragColor=vec4((uB*z*uHdr.z+mix(uB,vec3(1.),.7)*k),1.); ${GLSL_KONEC}}`,
     }))
     this.slunce.renderOrder = -8
+    // průvodce dvojhvězdy: týž kotouč, jiná barva a místo
+    this.druhe = new T.Mesh(ctv, (this.slunce.material as T.ShaderMaterial).clone()); (this.druhe.material as T.ShaderMaterial).uniforms = this.uS2; this.druhe.renderOrder = -8.1; this.druhe.visible = false
     // odlesk v objektivu: řada kotoučků na spojnici slunce–střed obrazu
     const og = new T.InstancedBufferGeometry(); og.setAttribute('position', ctv.attributes.position); og.setIndex(ctv.index)
     og.setAttribute('iK', new T.InstancedBufferAttribute(new Float32Array([0, 1.15, 0, 0.5, 0.35, 0.055, 1, 0.16, 0.62, 0.028, 1, 0.22, 1.25, 0.11, 1, 0.10, 1.55, 0.05, 1, 0.2, 1.9, 0.19, 1, 0.07]), 4)); og.instanceCount = 6
@@ -81,23 +89,48 @@ export class Obloha {
       fragmentShader: `uniform float uS; uniform vec3 uB; varying vec2 vU,vK; void main(){ float r=length(vU); if(r>1.)discard; float k=vK.x<.5?exp(-abs(vU.x)*3.5)*(1.-vU.y*vU.y)*(1.-r):smoothstep(1.,.9,r)*(.35+.65*r*r*r); gl_FragColor=vec4(mix(uB,vec3(.4,.7,1.),vK.x*.5)*k*vK.y*uS,1.); ${GLSL_KONEC}}`,
     }))
     this.odlesky.renderOrder = 20
-    this.skupina.add(this.nebe, this.hvezdy, this.slunce, this.planeta.sit, this.odlesky)
+    this.skupina.add(this.nebe, this.hvezdy, this.druhe, this.slunce, this.planeta.sit, this.odlesky)
     this.skupina.traverse((o) => { o.frustumCulled = false })
   }
 
   /** `uprava` = jiné postavení planety nebo slunce než v bitvě (mapa, záběry). */
-  async nastav(misto: Misto, kvalita: number, uprava?: Partial<Pick<MistoPlanety, 'uhel' | 'slunce' | 'stred'>>) {
+  async nastav(misto: Misto, kvalita: number, uprava?: Partial<Pick<MistoPlanety, 'uhel' | 'slunce' | 'stred'>>, nebe?: NebeBitvy) {
     this.kvalita = kvalita
-    this.misto = misto; const muj = ++this.beh, plati = () => muj === this.beh
-    const p = { ...(MISTA_PLANET[misto] ?? MISTA_PLANET.zeme), ...uprava }, z = TEMATA[misto] ?? TEMATA.zeme, t = (this.tema = { ...z, slunce: p.slunce.clone().normalize() })
+    this.misto = misto; this.nebeBitvy = nebe; const muj = ++this.beh, plati = () => muj === this.beh
+    // vymyšlené světy se nahrají až s prvním generovaným systémem
+    const modul = nebe ? await import('./cizi') : null; if (!plati()) return
+    const c = nebe && modul ? modul.ciziPlaneta(nebe, zadaniNebe(nebe)) : null; this.zadani = c?.zadani ?? ZADANI[misto] ?? ZADANI.zeme
+    const p = { ...(c ? sestav(c.zadani) : MISTA_PLANET[misto] ?? MISTA_PLANET.zeme), ...uprava }, z = nebe && c ? this.temaCizi(nebe, c, p) : TEMATA[misto] ?? TEMATA.zeme, t: Tema = (this.tema = { ...z, slunce: p.slunce.clone().normalize() })
+    const klic = nebe ? `${JSON.stringify(nebe)}|${kvalita}` : ''; if (klic !== this.klicNebe) this.uklidNebe()
     this.sd.uSlunce.value.copy(t.slunce).normalize()
-    const b = new T.Color(t.barvaSlunce); this.sd.uSlunceBarva.value.copy(b).multiplyScalar(2.1); this.uS.uB.value.copy(b); this.uO.uB.value.copy(b)
+    const b = new T.Color(t.barvaSlunce); this.sd.uSlunceBarva.value.copy(b).multiplyScalar(2.1); this.uS.uB.value.copy(b); if (t.cizi) this.uS.uB.value.set(t.cizi.zare); this.uO.uB.value.copy(b)
     this.uN.uOsy.value.setFromMatrix4(new T.Matrix4().makeRotationFromEuler(new T.Euler(...t.nebe))); this.podleKvality()
     this.stin.uStinStred.value.set(t.stred.x, t.stred.y, t.stred.z, t.polomer); this.stin.uStinSlunce.value.copy(this.sd.uSlunce.value)
     await Promise.all([this.planeta.nastav(p, kvalita), this.nahrajNebe()])
     if (!plati()) return
     this.odraz.smer.copy(this.planeta.odrazSmer); this.odraz.barva.copy(this.planeta.odrazBarva)
+    if (modul && t.cizi && !this.klicNebe) { this.postavNebe(modul, t.cizi, p, kvalita); this.klicNebe = klic }
+    if (t.cizi?.mlhovina && t.cizi.mlhovina.sila > 0.5) t.cizi.okoli = this.mlhovina?.barva
     if (kvalita === 2 && !this.ostreNebe) void ostra(this.r, 'mlecna-draha', 4096, 4096, {}, () => this.zije).then((x) => { if (x) { this.ostreNebe = true; this.uN.uM.value?.dispose(); this.uN.uM.value = x } })
+  }
+  /** podle kterého skutečného místa se chovají drobnosti (prach, tíže) */
+  get vzor(): Misto { return this.tema.cizi?.vzor ?? this.misto }
+  private temaCizi(n: NebeBitvy, c: { zadani: Zadani; atmosfera: number; korekce: [number[], number[]] }, p: MistoPlanety): Tema {
+    const cizi = temaNebe(n, c.zadani), koule = n.druh !== 'pas'
+    return { slunce: p.slunce, barvaSlunce: cizi.barvaSlunce, stred: p.stred.clone().multiplyScalar(9000), polomer: koule ? 9000 * Math.sin((p.uhel * Math.PI) / 180) : 1, atmosfera: c.atmosfera, nebe: cizi.nebe, jasNebe: cizi.jasNebe, cizi: { ...cizi, korekce: c.korekce, ovzdusi: !!c.zadani.cizi?.vzduch } }
+  }
+  /** Mlhovina a měsíce; další bitva se stejným nebem je nechá být. */
+  private postavNebe(modul: typeof import('./cizi'), c: TemaNebe, p: MistoPlanety, kvalita: number) {
+    const svit = new T.Color(c.barvaSlunce).multiplyScalar(5.2 * c.silaSlunce)
+    if (c.mlhovina) { this.mlhovina = modul.mlhovinaNebe(this.r, c.mlhovina.id, c.mlhovina.sila, kvalita); this.skupina.add(this.mlhovina.sit) }
+    this.mesice = c.mesice.map((m) => modul.mesicNebe(this.r, m.id, m.velikost, m.smer, this.sd.uSlunce, svit, { smer: p.stred.clone().normalize(), barva: this.odraz.barva }))
+    for (const m of this.mesice) this.skupina.add(m.sit)
+  }
+  private uklidNebe() {
+    this.klicNebe = ''
+    if (this.mlhovina) { this.mlhovina.sit.removeFromParent(); this.mlhovina.znicit(); this.mlhovina = null }
+    for (const m of this.mesice) { m.sit.removeFromParent(); m.znicit() }
+    this.mesice = []
   }
   /** Slunce jde po obloze: změní světlo, odraz planety i stín na bojišti. */
   nastavSlunce(s: T.Vector3) {
@@ -119,15 +152,23 @@ export class Obloha {
   }
 
   /** ostré mapy žijí jen v grafice, po ztrátě kontextu se nahrají znovu */
-  private ztrata = () => { this.uN.uM.value = null; this.planeta.nahrano = false; this.ostreNebe = false }
+  private ztrata = () => { this.uN.uM.value = null; this.planeta.nahrano = false; this.ostreNebe = false; this.uklidNebe() }
   /** V kvalitě 2 záři dělá objektiv z opravdového jasu kotouče (post.ts), malovaná zůstává jen náznakem. */
-  private podleKvality() { if (this.kvalita === 2) this.uS.uHdr.value.set(0.55, 800, 0.22); else this.uS.uHdr.value.set(1, 8, 1); this.uN.uJas.value = this.tema.jasNebe * (this.kvalita === 2 ? 0.42 : 1) }
+  private podleKvality() {
+    if (this.kvalita === 2) this.uS.uHdr.value.set(0.55, 800, 0.22); else this.uS.uHdr.value.set(1, 8, 1)
+    const c = this.tema.cizi, d = c?.druhe; this.druhe.visible = !!d
+    if (d) { this.uS2.uHdr.value.copy(this.uS.uHdr.value).multiply(this.v.set(d.kotouc, 0.35, 0.8)); this.uS2.uB.value.set(d.barva) }
+    if (c) this.uS.uHdr.value.x *= c.kotouc
+    this.uN.uJas.value = this.tema.jasNebe * (this.kvalita === 2 ? 0.42 : 1)
+  }
   /** Změna kvality za běhu: jen přeloží shader, mapy nechá být. */
   nastavKvalitu(q: number) { this.kvalita = q; this.podleKvality(); this.planeta.nastavKvalitu(q) }
 
   private v = new T.Vector3(); private w = new T.Vector3()
   snimek(kam: T.PerspectiveCamera, cas: number, r: number) {
-    this.planeta.snimek(kam, cas); this.uN.uInvP.value.copy(kam.projectionMatrixInverse)
+    this.planeta.snimek(kam, cas); this.uN.uInvP.value.copy(kam.projectionMatrixInverse); this.mlhovina?.u.uInvP.value.copy(kam.projectionMatrixInverse)
+    const d = this.tema.cizi?.druhe
+    if (d) { const s = this.sd.uSlunce.value, x = this.v.set(0, 1, 0).cross(s).normalize(), y = this.w.crossVectors(s, x), k = Math.tan(d.uhel * 0.01745); this.uS2.uD.value.copy(s).addScaledVector(x, k * Math.cos(d.bok)).addScaledVector(y, k * Math.sin(d.bok)).normalize() }
     ;(this.hvezdy.material as T.ShaderMaterial).uniforms.uR.value = r
     const s = this.sd.uSlunce.value, vid = (this.slunceVidet = this.planeta.slunceVidet(kam.position))
     const p = this.w.copy(kam.position).addScaledVector(s, 1000).project(kam)
@@ -136,5 +177,5 @@ export class Obloha {
     this.uO.uS.value = sila * (this.kvalita === 2 ? 0.07 : 0.26); this.odlesky.visible = sila > 0.01
     this.uO.uPoz.value.set(p.x, p.y); this.uO.uPom.value = kam.aspect
   }
-  znicit() { this.r.domElement.removeEventListener('webglcontextlost', this.ztrata); this.zije = false; this.beh++; this.planeta.znicit(); this.uN.uM.value?.dispose(); this.skupina.traverse((o) => { const m = o as T.Mesh; m.geometry?.dispose(); (m.material as T.Material | undefined)?.dispose() }) }
+  znicit() { this.r.domElement.removeEventListener('webglcontextlost', this.ztrata); this.zije = false; this.beh++; this.planeta.znicit(); this.uklidNebe(); this.uN.uM.value?.dispose(); this.skupina.traverse((o) => { const m = o as T.Mesh; m.geometry?.dispose(); (m.material as T.Material | undefined)?.dispose() }) }
 }

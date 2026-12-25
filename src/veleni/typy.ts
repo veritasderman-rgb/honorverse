@@ -9,7 +9,9 @@ export type Zamysl =
   /** jít na slabou stranu cíle z jiné hladiny nebo zboku */
   | { typ: 'obejit'; cil: string; odkud: 'shora' | 'zdola' | 'zboku' }
   | { typ: 'drzet'; kam: { x: number; z: number; hladina: Hladina } | null }
-  | { typ: 'kryt'; koho: IdKridla }
+  | { typ: 'kryt'; koho: IdKridla | 'transporty' }
   | { typ: 'stahnout' }
+/** Velení transportům v doprovodných misích; výchozí je let k průchodu. */
+export type ZamyslTransportu = 'pruchod' | 'pockat' | 'schovat'
 export type Zamysly = Partial<Record<IdKridla, Zamysl>>
 export interface OdhadKridla { kridlo: IdKridla; ztratim: [number, number]; znicim: [number, number]; hrozba: string | null; vDosahu: boolean }

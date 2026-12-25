@@ -1,10 +1,11 @@
 /** Ovládání plavby: drží výběr, živou předpověď a přehrávání, volá pravidla a mapu. Rozhraní jen čte stav a volá akce. */
 import type { Vec3 } from '../jadro/typy'
-import type { MapaSystemu, UdalostMapy } from '../scena/system/smlouva'
-import { vychody } from '../system'
+import type { MapaSystemu, UdalostMapy, ZobrazeniSystemu } from '../scena/system/smlouva'
+import { vychody, type Predpoved } from '../system'
 import { kdyMeUvidi } from '../system/svetlo'
 import type { Kontakt, PredpovedPlavby, RizeniSystemu, RozkazPlavby, StavSystemu, Stret, UdalostPlavby, Uskupeni, ZaznamHodiny } from '../system/typy'
-import { delka, hlaseni, vzdal, type Hlaseni } from './system.texty'
+import { celaCesta, odnese, pruchodMinami, zbude, rozborLetu, smerKVychodu, type Cesta } from './system.draha'
+import { delka, hlaseni, pozde, zaHodin, type HlavniSily, vzdal, type Hlaseni } from './system.texty'
 
 type ZvukPlavby = Pick<import('../zvuk/smlouva').Zvuk, 'efekt' | 'system' | 'plavba'>
 export interface VstupOvladace {
@@ -15,13 +16,19 @@ export interface VstupOvladace {
   doBoje(st: Stret): void
   menu(): void
 }
+export interface Nabidka {
+  rozkaz: RozkazPlavby; predpoved: PredpovedPlavby
+  /** za kolik hodin tam budeme nebo se s nimi potkáme */ hodin: number | null
+  /** proč to nestihneme; prázdné = stihneme */ pozde: string
+  /** u střetu: naše dráha a kam nás to pak ponese */ cesta: Cesta; vynese: string
+}
 export interface StavOvladace {
   faze: 'zavreno' | 'nahravani' | 'plan' | 'prehravani' | 'pauza' | 'stret'
   nahrano: number
   system: StavSystemu | null
   vybrane: string | null; kontakt: string | null; teleso: string | null
   predpovedi: Record<string, PredpovedPlavby>
-  /** rozkazy, které karta nabízí, i s předpovědí */ nabidka: { rozkaz: RozkazPlavby; predpoved: PredpovedPlavby }[]
+  /** rozkazy, které karta nabízí, i s předpovědí */ nabidka: Nabidka[]
   /** kdy který kontakt uvidí, že vybrané uskupení zatočilo */ uvidi: { id: string; zaHodin: number; uvidi: boolean }[]
   /** s kým se dá vybrané uskupení spojit */ spojit: string[]
   /** podíl přehrané hodiny */ cas: number; rychlost: number
@@ -29,8 +36,12 @@ export interface StavOvladace {
   hlaseni: Hlaseni[]
   /** kolik kroků jde vrátit */ zpet: number
   smiUhnout: boolean
+  hlavni: HlavniSily
+  /** dráha vybraného uskupení vede přes známé miny */ miny: { pole: string[]; ztraty: [number, number] } | null
+  /** kolik paliva zbude po provedení rozkazu, když je to pod rezervou; jinak null */ dojde: number | null
   /** letí se hodina za hodinou, dokud se něco nestane */ dokud: boolean
   /** za kolik hodin dorazíme ke kterému východu; null = palivo nestačí */ prilety: Record<string, number | null>
+  /** východy, které nestihneme, a proč */ pozde: Record<string, string>
 }
 export interface OvladacSystemu {
   readonly stav: StavOvladace
@@ -52,39 +63,28 @@ const HISTORIE = 20
 
 export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
   const { mapa, rizeni } = o
-  const s: StavOvladace = { faze: 'zavreno', nahrano: 0, system: null, vybrane: null, kontakt: null, teleso: null, predpovedi: {}, nabidka: [], uvidi: [], spojit: [], cas: 0, rychlost: 1, kontakty: [], hlaseni: [], zpet: 0, smiUhnout: false, dokud: false, prilety: {} }
+  const s: StavOvladace = { faze: 'zavreno', nahrano: 0, system: null, vybrane: null, kontakt: null, teleso: null, predpovedi: {}, nabidka: [], uvidi: [], spojit: [], cas: 0, rychlost: 1, kontakty: [], hlaseni: [], zpet: 0, smiUhnout: false, dokud: false, prilety: {}, pozde: {}, miny: null, dojde: null, hlavni: { zbyva: 99, dostihnou: null } }
   const posluchaci = new Set<() => void>(), hlas = () => { for (const f of posluchaci) f() }
-  let trasy: Record<string, Vec3[]> = {}
+  let cesty: Record<string, Cesta> = {}
   let historie: StavSystemu[] = [], klic = 0, zaznam: ZaznamHodiny | null = null, odhlas: (() => void) | null = null, beh = 0
   /** stav před tažením prstem, aby šel vrátit jedním krokem */ let predTahem: StavSystemu | null = null
   const nasi = () => s.system?.uskupeni.filter(u => u.strana === 'hrac') ?? [], vybrane = () => nasi().find(u => u.id === s.vybrane), jePlan = () => s.faze === 'plan'
 
   function kresli() {
     const r = vybrane()?.rozkaz, manevr = !!r && r.typ !== 'tise'
-    if (s.system) mapa.ukazat({ vychody: vychody(s.system).map(t => t.id), prilety: s.prilety, trasy, uvidi: manevr ? Object.fromEntries(s.uvidi.filter(x => x.uvidi).map(x => [x.id, x.zaHodin])) : undefined, stav: s.system, vybrane: s.vybrane, kontakt: s.kontakt, teleso: s.teleso, predpovedi: s.predpovedi, plan: jePlan() })
+    if (s.system) mapa.ukazat({ vychody: vychody(s.system).map(t => t.id), prilety: s.prilety, trasy: Object.fromEntries(Object.entries(cesty).map(([id, c]) => [id, c.body.slice(72).filter((_, i, a) => i % 3 === 0 || i === a.length - 1)])), pozde: s.pozde, let: popisLetu(), minyCestou: s.miny?.pole, moznosti: jePlan() ? moznosti() : undefined, uvidi: manevr ? Object.fromEntries(s.uvidi.filter(x => x.uvidi).map(x => [x.id, x.zaHodin])) : undefined, stav: s.system, vybrane: s.vybrane, kontakt: s.kontakt, teleso: s.teleso, predpovedi: s.predpovedi, plan: jePlan() })
   }
   /** jen = přepočítat jen vybrané uskupení, při tažení prstem */
   function spocti(jen = false) {
     const st = s.system, v = vybrane(); if (!st) return
-    if (jen) { if (v) { const p = rizeni.predpoved(st, v.id, v.rozkaz); s.predpovedi = { ...s.predpovedi, [v.id]: p }; trasy = { ...trasy, [v.id]: trasa(st, v, p) } } return }
+    if (jen) { s.nabidka = []; if (v) { const p = rizeni.predpoved(st, v.id, v.rozkaz); s.predpovedi = { ...s.predpovedi, [v.id]: p }; cesty = { ...cesty, [v.id]: celaCesta(rizeni, st, v, v.rozkaz, p) }; pozor() } return }
     s.predpovedi = Object.fromEntries(nasi().map(u => [u.id, rizeni.predpoved(st, u.id, u.rozkaz)])); s.kontakty = st.kontakty.hrac
-    trasy = Object.fromEntries(nasi().map(u => [u.id, trasa(st, u, s.predpovedi[u.id])]))
-    s.prilety = v ? Object.fromEntries(vychody(st).map(t => [t.id, rizeni.predpoved(st, v.id, { typ: 'majak', teleso: t.id }).prilet])) : {}
+    cesty = Object.fromEntries(nasi().map(u => [u.id, celaCesta(rizeni, st, u, u.rozkaz, s.predpovedi[u.id])])); s.hlavni = hlavniSily(st, v && s.predpovedi[v.id])
+    pozor()
+    s.prilety = {}; s.pozde = {}
+    if (v) for (const t of vychody(st)) { const p = rizeni.predpoved(st, v.id, { typ: 'majak', teleso: t.id }), po = pozde(p.prilet, hlavniSily(st, p), 'majak'); s.prilety[t.id] = p.prilet; if (po) s.pozde[t.id] = po }
     s.uvidi = v ? kdyMeUvidi(st, v.id) : []; s.spojit = v ? nasi().filter(u => u.id !== v.id && rizeni.spoj(st, v.id, u.id)).map(u => u.id) : []
     nabidka()
-  }
-  /** Předpověď končí po třech hodinách. Zbytek cesty k cíli se dopočítá po kouscích, stejnými pravidly. */
-  function trasa(st: StavSystemu, u: Uskupeni, p: PredpovedPlavby): Vec3[] {
-    const r = u.rozkaz, ven: Vec3[] = []; if (!r || r.typ === 'tise' || r.typ === 'miny' || r.typ === 'vyhnout') return ven
-    if (r.typ === 'stret') return p.setkani && p.setkani.hodin > 3 ? [p.draha.at(-1)!, p.setkani.poloha] : ven
-    let zbyva = p.prilet, q = p, w = u
-    for (let i = 0; i < 9 && zbyva !== null && zbyva > 3 && q.draha.length > 1; i++) {
-      const a = q.draha.at(-2)!, b = q.draha.at(-1)!, n: Uskupeni = { ...w, poloha: b, rychlost: b.map((x, j) => (x - a[j]) * 24) as Vec3, rozhazene: 0 }
-      w = n; q = rizeni.predpoved({ ...st, uskupeni: st.uskupeni.map(x => (x.id === u.id ? n : x)) }, u.id, r); zbyva = q.prilet
-      const konec = zbyva !== null && zbyva < 3 ? Math.ceil(zbyva * 24) + 1 : q.draha.length
-      ven.push(...q.draha.slice(ven.length ? 1 : 0, konec).filter((_, j) => j % 3 === 0 || j === konec - 1))
-    }
-    return ven
   }
   /** Proč přestat letět hodinu za hodinou. null = nic se neděje. */
   function duvod(z: ZaznamHodiny): Omit<Hlaseni, 'klic'> | null {
@@ -95,6 +95,7 @@ export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
       if (pred && pred.palivo >= 15 && u.palivo < 15) return { druh: 'jejich', text: `${u.jmeno}: dochází palivo.` }
       if ((pred?.rozkaz && !r) || (r?.typ === 'let' && vzdal(u.poloha, r.kam) < 0.3)) return { druh: 'nasi', text: `${u.jmeno} je na místě.` }
     }
+    if (s.miny && !nasi().some(u => pruchodMinami(z.pred, u, cesty[u.id].body))) return { druh: 'jejich', text: 'Před námi jsou miny. Obleť je, nebo počítej se ztrátou.' }
     for (const k of z.po.kontakty.hrac) {
       const p = z.pred.kontakty.hrac.find(x => x.id === k.id); if (!p) continue
       if (k.ztraceny && !p.ztraceny) return { druh: 'nic', text: '' }
@@ -104,16 +105,37 @@ export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
     }
     return null
   }
+  /** Čím rozkaz vybraného uskupení hrozí: miny v cestě a skoro prázdné nádrže. */
+  function pozor() {
+    const v = vybrane(), p = v && s.predpovedi[v.id]; s.miny = null; s.dojde = null; if (!v || !p) return
+    s.miny = pruchodMinami(s.system!, v, cesty[v.id].body); s.dojde = zbude(v, p)
+  }
+  /** Kdy nás hlavní síly dostihnou, ví předpověď každého rozkazu zvlášť. */
+  const hlavniSily = (st: StavSystemu, p: PredpovedPlavby | undefined): HlavniSily => ({ zbyva: st.lhuta - st.hodina, dostihnou: (p as Partial<Predpoved> | undefined)?.dostihnou ?? null })
+  /** Co mapa řekne o letu vybraného uskupení: brzdění, přestřel a jestli to stihneme. */
+  function popisLetu(): ZobrazeniSystemu['let'] {
+    const v = vybrane(), r = v?.rozkaz, c = v && cesty[v.id]; if (!jePlan() || !c || !r || (r.typ !== 'let' && r.typ !== 'doplnit' && r.typ !== 'majak')) return null
+    const z = rozborLetu(c, r.typ === 'let' ? r.kam : null), po = pozde(c.hodin, s.hlavni, r.typ)
+    return { brzdeni: z.brzda === null ? [] : c.body.slice(z.brzda), brzdaZa: (z.brzda ?? 0) / 24, otocka: z.otocka === null ? null : c.body[z.otocka], cil: c.hodin === null ? 'Sem míříme' : `Zastavíme tady ${zaHodin(c.hodin)}${po ? `, ${po}` : ''}`, pozor: !!po || c.hodin === null, bezKonce: r.typ !== 'majak' && c.hodin === null ? c.body.at(-1)! : null }
+  }
+  function moznosti(): ZobrazeniSystemu['moznosti'] {
+    const k = s.system?.kontakty.hrac.find(x => x.id === s.kontakt), v = vybrane(); if (!k || !v) return undefined
+    return s.nabidka.flatMap(n => (n.rozkaz.typ === 'stret' && n.hodin !== null ? [{ popis: `${n.rozkaz.prulet ? 'Průlet' : 'Souboj'} ${zaHodin(n.hodin)}`, draha: n.cesta.body, ven: odnese(n.cesta, !!n.rozkaz.prulet, k.rychlost), vybrana: JSON.stringify(v.rozkaz) === JSON.stringify(n.rozkaz) }] : []))
+  }
   function nabidka() {
     const v = vybrane(), st = s.system, r: RozkazPlavby[] = []; s.nabidka = []; if (!v || !st) return
-    if (s.kontakt) r.push({ typ: 'stret', cil: s.kontakt }, { typ: 'vyhnout', koho: s.kontakt })
+    if (s.kontakt) r.push({ typ: 'stret', cil: s.kontakt, prulet: true }, { typ: 'stret', cil: s.kontakt }, { typ: 'vyhnout', koho: s.kontakt })
     const t = s.teleso ? st.telesa.find(x => x.id === s.teleso) : undefined
     if (t) {
       if (vychody(st).includes(t)) r.push({ typ: 'majak', teleso: t.id })
       if (t.zasoby && Object.values(t.zasoby).some(x => (x ?? 0) >= 1)) r.push({ typ: 'doplnit', teleso: t.id })
       if (t.druh === 'planeta' || t.druh === 'mesic' || t.druh === 'pas' || t.druh === 'slunce') r.push({ typ: 'zakryt', teleso: t.id })
     }
-    s.nabidka = r.map(rozkaz => ({ rozkaz, predpoved: rizeni.predpoved(st, v.id, rozkaz) }))
+    const k = st.kontakty.hrac.find(x => x.id === s.kontakt), ven = vychody(st).map(x => x.poloha)
+    s.nabidka = r.map(rozkaz => {
+      const predpoved = rizeni.predpoved(st, v.id, rozkaz), cesta = celaCesta(rizeni, st, v, rozkaz, predpoved), hodin = rozkaz.typ === 'stret' ? predpoved.setkani?.hodin ?? null : predpoved.prilet
+      return { rozkaz, predpoved, cesta, hodin, pozde: pozde(hodin, hlavniSily(st, predpoved), rozkaz.typ), vynese: rozkaz.typ === 'stret' && k && cesta.hodin !== null ? smerKVychodu(cesta.body.at(-1)!, odnese(cesta, !!rozkaz.prulet, k.rychlost), ven) : '' }
+    })
   }
   function srovnejVyber() {
     const z = nasi(); if (!z.some(u => u.id === s.vybrane)) s.vybrane = (z.find(u => u.svazy.some(x => x.vlajkova)) ?? z[0])?.id ?? null

@@ -15,6 +15,11 @@ export interface Odevzdane { presuny?: Rozestaveni[]; rozkazy?: Rozkaz[]; /** id
 
 /** Pro toho, kdo otevřel odkaz a ještě nehraje. */
 export interface Pozvanka { id: string; vyzyvatel: string; nastaveni: NastaveniSouboje; volno: boolean }
+/** Volné zprávy nejsou, posílá se jen číslo věty. Pořadí neměnit, nové přidávat na konec. */
+export const VETY = ['Hodně štěstí', 'Pěkný tah', 'Tohle bolelo', 'Potřebuju chvilku', 'Dobrá bitva'] as const
+/** kolo = ve kterém kole zazněla */
+export interface Veta { veta: number; kolo: number }
+
 export interface PohledSouboje {
   id: string
   verze: string
@@ -34,6 +39,7 @@ export interface PohledSouboje {
   /** co už hráč na toto kolo odevzdal */ moje: Odevzdane | null
   vysledek: null | { vitez: 'ja' | 'souper' | 'nikdo'; duvod: DuvodKonce }
   /** id odvety, když ji někdo založil */ odveta: string | null
+  /** poslední věta každého */ vety: { ja: Veta | null; souper: Veta | null }
   /** značka změny pro levné dotazy */ rev: string
 }
 export interface BezeZmeny { bezeZmeny: true; rev: string; ted: number }

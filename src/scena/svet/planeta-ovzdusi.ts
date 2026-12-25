@@ -89,7 +89,7 @@ export function rozptyl(o: Ovzdusi, prop: T.DataTexture, jemne = true): { nasobn
 }
 
 // skutečné hodnoty z metrů, vrstva nafouknutá K-krát (svislá tloušťka vzduchu zůstává), aby byl okraj na obrazovce čitelný
-const vzduch = (R: number, K: number, m: number[], p: number[], o: number[], h: [number, number, number, number], strop: number, g: number): Ovzdusi => {
+export const vzduch = (R: number, K: number, m: number[], p: number[], o: number[], h: [number, number, number, number], strop: number, g: number): Ovzdusi => {
   const f = (a: number[]) => a.map((x) => (x * 1e-6 * R) / K) as [number, number, number], v = (x: number) => (x / R) * K
   return { molekuly: f(m), prach: f(p), pohlceni: f(o), hMolekul: v(h[0]), hPrachu: v(h[1]), hPohlceni: v(h[2]), sirkaPohlceni: v(h[3]), strop: v(strop), g }
 }

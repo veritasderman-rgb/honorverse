@@ -2,12 +2,13 @@
 import { LODI_VE_SVAZU, MORALKA, TRIDY } from '../jadro/data'
 import { nahoda, smichej } from '../jadro/nahoda'
 import { SESTAVY } from '../jadro/sestavy'
-import type { Hladina, SestavaSvazu, StavBitvy, Strana, Trida, Vec3, ZadaniMise } from '../jadro/typy'
+import type { Hladina, NebeBitvy, SestavaSvazu, StavBitvy, Strana, Trida, Vec3, ZadaniMise } from '../jadro/typy'
 import { POSTAVY } from '../pribeh/postavy'
+import { jeMlhovina, vzhled, type DruhHvezdy } from '../scena/system/vzhled'
 import { rada } from '../pribeh/pomoc'
 import { vytvorTazeni } from '../tazeni'
 import type { MisePribehu, Pribeh, StavTazeni, SvazTazeni } from '../tazeni/typy'
-import { CLUNY, NABOJE, STRET } from './cisla'
+import { CLUNY, CLUNY_VITEZ, NABOJE, STRET } from './cisla'
 import { sila } from './flotily'
 import { zrychleni } from './pohyb'
 import { pocetLodi } from './svetlo'
@@ -16,6 +17,11 @@ import { delka, krat, minus, plus, skal, smer, vzdal } from './vektor'
 import { druha, klicKlidu, kopie, type StavPlavby } from './vnitrek'
 
 const najdi = (s: StavSystemu, id: string) => s.uskupeni.find((u) => u.id === id)
+
+/** Průlet, nebo souboj podle vzájemné rychlosti; kdo si průlet objednal, dostane ho i při menší. */
+export const druhPodle = (rychlost: number, chtelPrulet: boolean): 'prulet' | 'souboj' => (rychlost >= (chtelPrulet ? STRET.pruletRozkaz : STRET.prulet) ? 'prulet' : 'souboj')
+/** Na jakou dálku si dvě uskupení vymění palbu: čím rychleji se míjejí, tím dřív začnou, jinak by se minula beze slova. */
+export const dalkaStretu = (rychlost: number) => Math.min(STRET.dalkaNejvys, STRET.dalka + Math.max(0, rychlost - STRET.prulet) * STRET.dalkaZaRychlost)
 
 /** Popíše střet dvou uskupení, která se právě potkala. */
 export function popisStretu(s: StavPlavby, h: Uskupeni, c: Uskupeni, poloha: Vec3, t: number): Stret {
@@ -32,7 +38,7 @@ export function popisStretu(s: StavPlavby, h: Uskupeni, c: Uskupeni, poloha: Vec
   const teleso = s.telesa.filter((x) => vzdal(x.poloha, poloha) < x.polomer + 1.2).sort((a, b) => vzdal(a.poloha, poloha) - a.polomer - vzdal(b.poloha, poloha) + b.polomer)[0]
   return {
     id: `b${++s.vnitrek.citac}`, hrac: h.id, souper: c.id, poloha, rychlost: +rychlost.toFixed(2), uhel, prekvapeny,
-    druh: rychlost >= STRET.prulet ? 'prulet' : prekvapeny ? 'prepadeni' : 'souboj',
+    druh: druhPodle(rychlost, h.rozkaz?.typ === 'stret' && !!h.rozkaz.prulet) === 'prulet' ? 'prulet' : prekvapeny ? 'prepadeni' : 'souboj',
     teleso: teleso?.id ?? null, miny: s.miny.filter((m) => vzdal(m.poloha, poloha) < m.polomer + 0.8).map((m) => m.id),
   }
 }
@@ -50,6 +56,26 @@ function strana(s: StavPlavby, u: Uskupeni, kdo: Strana): SestavaSvazu[] {
     // bez náhradního id z příběhu: kousek zná jen postava
     ...(x.velitel && !POSTAVY[x.velitel] ? { velitel: undefined, kousek: undefined } : {}),
   }))
+}
+
+/** Co je z místa střetu vidět na obloze: jen u generovaných systémů, tažení má svá skutečná místa. Vzhled bere z téže funkce jako mapa. */
+export function nebeStretu(s: StavSystemu, poloha: Vec3): NebeBitvy | undefined {
+  if (!s.id.startsWith('gen:')) return undefined
+  const r2 = (x: number) => Math.round(x * 100) / 100, dal = (t: { poloha: Vec3; polomer: number }) => Math.max(0.2, vzdal(t.poloha, poloha) - t.polomer)
+  const podle = (druh: string) => s.telesa.filter((t) => t.druh === druh).sort((a, b) => dal(a) - dal(b))
+  const planety = podle('planeta'), mesice = podle('mesic'), hlavni = planety[0] ?? mesice[0]
+  if (!hlavni && !podle('pas').length) return undefined
+  const [v, id] = hlavni ? vzhled(hlavni, s) : ['pas' as const, `${s.seed}`], druh = v === 'mesic' ? 'mrtvy' : v
+  if (druh !== 'plynny' && druh !== 'ledovy' && druh !== 'poustni' && druh !== 'oceansky' && druh !== 'lavovy' && druh !== 'mrtvy' && druh !== 'pas') return undefined
+  const slunce = podle('slunce'), velke = slunce.slice().sort((a, b) => b.polomer - a.polomer)[0]
+  // vzhled měsíce se skutečným jménem by na mapě byl skutečný, tady umíme jen vymyšlené
+  const vedle = mesice.filter((t) => t !== hlavni && vzhled(t, s)[1] === `${s.seed}-${t.id}`).slice(0, 2)
+  return {
+    druh, id, blizko: hlavni ? r2(Math.exp(-dal(hlavni) / (5 + hlavni.polomer * 4))) : 0,
+    ...(velke ? { slunce: { druh: slunce.length > 1 ? 'dvojhvezda' : (vzhled(velke, s)[1] as DruhHvezdy), velikost: r2(Math.min(1, (velke.polomer / dal(velke)) * 2.5)) } } : {}),
+    ...(vedle.length ? { mesice: vedle.map((t) => ({ id: `${s.seed}-${t.id}`, velikost: r2(Math.max(1.3, Math.min(4, 2.2 * Math.sqrt((t.polomer / dal(t)) * 57.3)))) })) } : {}),
+    ...(jeMlhovina(s.id) ? { mlhovina: `${s.seed}` } : {}),
+  }
 }
 
 export function zadaniStretu(stav: StavSystemu, st: Stret): ZadaniMise {
@@ -91,16 +117,16 @@ export function zadaniStretu(stav: StavSystemu, st: Stret): ZadaniMise {
   const jeStanice = !prulet && t?.druh === 'stanice', maxKol = prulet ? STRET.kolPrulet : st.druh === 'prepadeni' ? STRET.kolPrepadeni : STRET.kolSouboj
   const lodi = pocetLodi(h), nejvys = Math.max(3, Math.ceil(lodi * (prulet ? 0.12 : 0.25))), vudce = souper.find((x) => x.vlajkova)
   const jmeno = { prulet: 'Průlet', souboj: 'Střet', prepadeni: st.prekvapeny === 'hrac' ? 'Přepadení' : 'Ze zálohy' }[st.druh]
-  const civiliste = hrac.filter((x) => x.trida === 'transporty')
+  const civiliste = hrac.filter((x) => x.trida === 'transporty'), nebe = nebeStretu(s, st.poloha)
   return {
     id: `system-${s.id}-${st.id}`.replace(/[^a-z0-9-]/g, '-'), nazev: `${jmeno}: ${c.jmeno}`, misto: s.misto, obtiznost: s.obtiznost, seed: seed % 1_000_000, maxKol,
     hrac, souper, stanice: { rezim: jeStanice ? 'sporna' : 'zadna', drzi: jeStanice ? t!.drzi ?? null : null },
-    ...(pole.length ? { pole } : {}), ...(miny.length ? { miny } : {}), ...(prulet ? { prulet: { rychlost: +Math.min(1, st.rychlost / 11).toFixed(2) } } : {}), ...(st.prekvapeny ? { prekvapeny: st.prekvapeny } : {}), sestavy,
+    ...(pole.length ? { pole } : {}), ...(miny.length ? { miny } : {}), ...(prulet ? { prulet: { rychlost: +Math.min(1, st.rychlost / 11).toFixed(2) } } : {}), ...(st.prekvapeny ? { prekvapeny: st.prekvapeny } : {}), sestavy, ...(nebe ? { nebe } : {}),
     cile: [
       { id: 'prezit', text: prulet ? 'Proletět' : `Vydržet do konce ${maxKol}. kola, nebo soupeře rozprášit`, hlavni: true, cil: { druh: 'prezit', kol: maxKol } },
-      ...(vudce ? [{ id: 'vudce', text: `Vyřadit ${vudce.jmeno}, odtud se jim velí`, hlavni: false, cil: { druh: 'znicit' as const, svazy: 'vlajkova' as const } }] : []),
+      ...(vudce ? [{ id: 'vudce', text: `Vyřadit svaz ${vudce.jmeno}, velí se z něj`, hlavni: false, cil: { druh: 'znicit' as const, svazy: 'vlajkova' as const } }] : []),
       ...(civiliste.length ? [{ id: 'civiliste', text: civiliste.length > 1 ? 'Žádný konvoj nesmí zmizet celý' : `${civiliste[0].jmeno} musí přežít`, hlavni: false, cil: { druh: 'prezit' as const, kol: maxKol, svazy: civiliste.map((x) => x.id!) } }] : []),
-      { id: 'ztraty', text: `Ztratit nejvýš ${nejvys} lodí`, hlavni: false, cil: { druh: 'ztraty', nejvys } },
+      { id: 'ztraty', text: `Ztratit nejvýš ${nejvys} ${nejvys < 5 ? 'lodě' : 'lodí'}`, hlavni: false, cil: { druh: 'ztraty', nejvys } },
     ],
     zvraty: [], zamer: s.vnitrek.mysl.poslani[c.id]?.ukol === 'hlida' ? 'obrana' : civiliste.length ? 'lov' : 'utok',
   }
@@ -131,6 +157,8 @@ function poBitve(svazy: SvazTazeni[], b: StavBitvy, seed: number): { svazy: Svaz
   return { svazy: melVlajku ? po.flotila : po.flotila.map((x) => (x.vlajkova ? { ...x, vlajkova: false } : x)), padli: ano('padl_'), volni: ano('volny_') }
 }
 
+/** Podíl původní síly, pod kterým je uskupení soupeře rozbité. */
+export const ROZBITE = 0.4
 export function vysledekStretu(stav: StavSystemu, st: Stret, bitva: StavBitvy): StavSystemu {
   const s = kopie(stav), h = najdi(s, st.hrac), c = najdi(s, st.souper), prulet = st.druh === 'prulet'
   if (!h || !c) return dalsiStret(s, st, 0), s
@@ -141,9 +169,9 @@ export function vysledekStretu(stav: StavSystemu, st: Stret, bitva: StavBitvy): 
     konec: bitva.konec && { ...bitva.konec, vitez: bitva.konec.vitez === 'nikdo' ? 'nikdo' : druha[bitva.konec.vitez] },
   }
   const nase = poBitve(h.svazy, bitva, seed), jejich = poBitve(c.svazy, otoceno, seed + 1)
-  const cluny: Record<string, number> = {}
-  for (const x of nase.svazy) { const n = Math.floor((h.svazy.find((y) => y.id === x.id)!.lodi - x.lodi) * CLUNY); if (n > 0) cluny[x.id] = n }
-  if (Object.keys(cluny).length) s.vnitrek.cluny = [...(s.vnitrek.cluny ?? []).filter((x) => x.uskupeni !== h.id), { uskupeni: h.id, do: s.hodina, svazy: cluny }]
+  const cluny: Record<string, number> = {}, vycisteno = sila(jejich.svazy) < (s.vnitrek.zaklad[c.id] ?? 0) * ROZBITE
+  for (const x of nase.svazy) { const n = Math.floor((h.svazy.find((y) => y.id === x.id)!.lodi - x.lodi) * (vycisteno ? CLUNY_VITEZ : CLUNY)); if (n > 0) cluny[x.id] = n }
+  if (!prulet && Object.keys(cluny).length) s.vnitrek.cluny = [...(s.vnitrek.cluny ?? []).filter((x) => x.uskupeni !== h.id), { uskupeni: h.id, do: s.hodina, svazy: cluny }]
   h.svazy = nase.svazy; c.svazy = jejich.svazy
   s.vnitrek.padli.push(...nase.padli)
   // velitel, který o svaz přišel, ale žije, přejde k jinému uskupení
@@ -162,6 +190,29 @@ export function vysledekStretu(stav: StavSystemu, st: Stret, bitva: StavBitvy): 
   s.uskupeni = s.uskupeni.filter((u) => u.svazy.length > 0)
   uklid(s)
   if (vlajkaPadla || !s.uskupeni.some((u) => u.strana === 'hrac')) konec(s, vlajkaPadla ? 'zniceni' : undefined)
+  return s
+}
+/** Od jaké převahy podle síly nechá hráč bitvu na štábu a soupeř přemýšlí, jestli se vůbec bít. */
+export const PREVAHA = 4
+export function prevaha(stav: StavSystemu, st: Stret): number {
+  const h = najdi(stav, st.hrac), c = najdi(stav, st.souper)
+  return h && c ? sila(h.svazy) / Math.max(0.05, sila(c.svazy)) : 0
+}
+/** Co udělá beznadějně slabší soupeř: Ragna se bije vždycky, Rada má na kapitulaci formulář, ostatní vezmou nohy na ramena, když je nikdo nezaskočil. null = tak slabý není. */
+export function reakceSlabeho(stav: StavSystemu, st: Stret): 'bojuje' | 'vzda' | 'prchne' | null {
+  if (prevaha(stav, st) < PREVAHA) return null
+  const povaha = (stav as StavPlavby).vnitrek.mysl.poslani[st.souper]?.povaha
+  return !povaha || povaha === 'ragna' ? 'bojuje' : povaha === 'rada' || st.prekvapeny === 'souper' ? 'vzda' : 'prchne'
+}
+/** Střet, který skončil bez výstřelu. Kdo se vzdal, zmizí z mapy; kdo prchl, chvíli nepřekáží a už se nevnucuje. */
+export function bezBoje(stav: StavSystemu, st: Stret, jak: 'vzda' | 'prchne'): StavSystemu {
+  const s = kopie(stav), h = najdi(s, st.hrac), c = najdi(s, st.souper)
+  dalsiStret(s, st, STRET.klidSouboj)
+  if (!c) return s
+  if (h?.rozkaz?.typ === 'stret' && h.rozkaz.cil === c.id) h.rozkaz = null
+  if (jak === 'vzda') s.uskupeni = s.uskupeni.filter((u) => u !== c)
+  else { c.rozkaz = { typ: 'vyhnout', koho: st.hrac }; const p = s.vnitrek.mysl.poslani[c.id]; if (p) p.ukol = 'ustup' }
+  uklid(s)
   return s
 }
 /** Smaže, co patřilo uskupením, která už nejsou. */

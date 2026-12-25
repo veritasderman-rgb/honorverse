@@ -1,7 +1,7 @@
 /** Věty na mapě systému: rozkazy, kontakty, střet a hlášení štábu. */
 import type { Vec3 } from '../jadro/typy'
 import { STRET, SVETLO } from '../system/cisla'
-import type { Kontakt, PredpovedPlavby, StavSystemu, Stret, Teleso, UdalostPlavby, Uskupeni } from '../system/typy'
+import type { Kontakt, PredpovedPlavby, RozkazPlavby, StavSystemu, Stret, Teleso, UdalostPlavby, Uskupeni } from '../system/typy'
 import { stari } from '../scena/system/texty'
 import { postava } from './data'
 import { lodi, sklonuj } from './pomoc'
@@ -34,6 +34,15 @@ export function rozkazText(u: Uskupeni, s: StavSystemu): string {
   }
 }
 
+/** Proti hlavním silám: kolik hodin zbývá do jejich příchodu a kdy nás s tímhle rozkazem dostihnou (null = nedostihnou). */
+export interface HlavniSily { zbyva: number; dostihnou: number | null }
+/** Nestihneme to? Věta na tlačítko a k cíli; prázdná = v pořádku nebo se neví. */
+export function pozde(prilet: number | null, h: HlavniSily, typ: RozkazPlavby['typ']): string {
+  if (prilet === null || typ === 'stret' || typ === 'vyhnout') return ''
+  const chyti = h.dostihnou !== null && h.dostihnou < prilet
+  if (h.zbyva > 0) return prilet <= h.zbyva ? '' : `${typ !== 'majak' ? 'pozdě' : chyti ? 'nestihneme' : 'jen těsně'}, hlavní síly ${zaHodin(h.zbyva)}`
+  return chyti ? `${typ === 'majak' ? 'nestihneme' : 'pozdě'}, dostihnou nás asi ${zaHodin(h.dostihnou!)}` : ''
+}
 /** Odkud přiletíme, když se dráhy potkají: strana a výška dohromady. Meze jsou stejné jako v pravidlech střetu. */
 function odkud(vz: Vec3, jejich: Vec3): string {
   const d = delka(vz) || 1, o = vz.map(x => -x / d) as Vec3, vj = delka(jejich)
@@ -43,15 +52,15 @@ function odkud(vz: Vec3, jejich: Vec3): string {
 }
 export const KOL = { prulet: STRET.kolPrulet, souboj: STRET.kolSouboj, prepadeni: STRET.kolPrepadeni }
 /** Co z plánovaného střetu bude v bitvě. */
-export function vetaSetkani(p: PredpovedPlavby, k: Kontakt): { nadpis: string; veta: string; rada: string } | null {
+export function vetaSetkani(p: PredpovedPlavby, k: Kontakt): { nadpis: string; veta: string; rada: string; odkud: string } | null {
   const s = p.setkani; if (!s) return null
   // rychlost při setkání se odečte z dráhy; za jejím koncem stačí směr, kterým letíme
   const n = Math.max(1, Math.min(p.draha.length - 1, Math.round(s.hodin * 24))), a = p.draha[n - 1], b = p.draha[n] ?? a
   const vz = s.hodin <= 3 ? b.map((x, i) => (x - a[i]) * 24 - k.rychlost[i]) as Vec3 : kdeAsi(k).map((x, i) => x + k.rychlost[i] * s.hodin - p.draha[0][i]) as Vec3
   const o = odkud(vz, k.rychlost)
   return s.druh === 'prulet'
-    ? { nadpis: 'Průlet', veta: `Přiletíš jim ${o}, čtyři kola a jste od sebe.`, rada: 'V rychlosti se hůř míří. Oběma.' }
-    : { nadpis: 'Souboj', veta: `Přiletíš jim ${o} a srovnáš s nimi rychlost.`, rada: `Bojuje se až ${KOL.souboj} kol a utéct se nedá.` }
+    ? { odkud: o, nadpis: 'Průlet', veta: `Přiletíš jim ${o}, čtyři kola a jste od sebe.`, rada: 'V rychlosti se hůř míří. Oběma.' }
+    : { odkud: o, nadpis: 'Souboj', veta: `Přiletíš jim ${o} a srovnáš s nimi rychlost.`, rada: `Bojuje se až ${KOL.souboj} kol a utéct se nedá.` }
 }
 const UHEL: Record<Stret['uhel'], string> = { celne: 'Letíte proti sobě.', zboku: 'Máš je z boku, letí v pochodové řadě.', zezadu: 'Jsi jim v zádech.', shora: 'Jsi nad nimi. Strop mají slabší.', zdola: 'Jsi pod nimi. Dno mají slabší.' }
 export function popisStretu(s: StavSystemu, st: Stret): { nadpis: string; vety: string[] } {
@@ -63,7 +72,7 @@ export function popisStretu(s: StavSystemu, st: Stret): { nadpis: string; vety: 
       st.prekvapeny === 'souper' ? 'Vědí o nás teprve chvíli, seřadit se nestihnou.' : '',
       st.druh === 'prulet' ? 'Čtyři kola a jste od sebe. V rychlosti se hůř míří.' : `Bojuje se až ${KOL[st.druh]} kol.`,
       t?.druh === 'pas' ? 'Kolem jsou kameny, dá se za ně schovat.' : t?.druh === 'stanice' ? `Uprostřed je ${t.jmeno}.` : '',
-      st.miny.length ? 'V prostoru leží miny.' : '',
+      st.miny.length ? 'Kolem leží miny.' : '',
     ].filter(Boolean),
   }
 }
@@ -85,7 +94,7 @@ export function hlaseni(u: UdalostPlavby, s: StavSystemu, kontakty: Kontakt[]): 
     case 'miny': {
       const x = jm(u.uskupeni)
       return x?.strana === 'hrac'
-        ? { druh: 'jejich', text: `${x.jmeno} vletěla do min. ${u.ztraty ? `Přišli jsme o ${sklonuj(u.ztraty, 'loď', 'lodě', 'lodí')}.` : 'Beze ztrát.'}` }
+        ? { druh: 'jejich', text: `${x.jmeno === 'Flotila' ? 'Flotila vletěla' : `Uskupení ${x.jmeno} vletělo`} do min. ${u.ztraty ? `Přišli jsme o ${sklonuj(u.ztraty, 'loď', 'lodě', 'lodí')}.` : 'Beze ztrát.'}` }
         : { druh: 'nasi', text: `Vletěli do našich min. ${u.ztraty ? `Přišli o ${sklonuj(u.ztraty, 'loď', 'lodě', 'lodí')}.` : 'Beze ztrát.'}` }
     }
     case 'doplneno': return { druh: 'nasi', text: `Doplněno. ${najdiTeleso(s, u.teleso)?.jmeno ?? ''}` }

@@ -9,9 +9,9 @@ import { novaMise, provedKolo, vBoji, vychoziRozkaz, zkontrolujZadani } from '..
 import { TRIDY, VYLEPSENI } from '../src/jadro/data'
 import { orizniKam } from '../src/jadro/geometrie'
 import { nahoda } from '../src/jadro/nahoda'
-import type { Obtiznost, Rozkaz, StavBitvy, Svaz, ZaznamKola } from '../src/jadro/typy'
+import type { Obtiznost, Rozkaz, StavBitvy, Svaz, Zamer, ZaznamKola } from '../src/jadro/typy'
 import { PRIBEH } from '../src/pribeh'
-import { naplanuj, poradit, promysli } from '../src/souper'
+import { naplanuj, poradit, promysli, zamery } from '../src/souper'
 import { VAHA_CILE } from '../src/souper/cile'
 import { hodnota, vytvorTazeni } from '../src/tazeni'
 import type { Rozhodnuti, StavTazeni } from '../src/tazeni/typy'
@@ -25,12 +25,12 @@ const r = vytvorTazeni(PRIBEH)
 
 const JINAK = JSON.parse(vol('vahy', '{}')) as Partial<typeof VAHA_CILE>
 const PRELET = vol('prelet', '0.85,0.96,0').split(',').map(Number)
-type Hrac = (b: StavBitvy) => Rozkaz[]
+type Hrac = (b: StavBitvy, videt?: Zamer[]) => Rozkaz[]
 const moji = (b: StavBitvy) => b.svazy.filter((x) => x.strana === 'hrac' && vBoji(x, b.kolo))
 const vz = (a: Svaz, b: Svaz) => Math.hypot(a.poloha[0] - b.poloha[0], a.poloha[1] - b.poloha[1], a.poloha[2] - b.poloha[2])
 /** Nudné strategie: kdyby některá vyhrávala všude, je hra rozbitá. */
 const HRACI: Record<string, Hrac> = {
-  stab: (b) => poradit(b, []),
+  stab: (b, videt) => poradit(b, [], videt),
   dobry: (b) => promysli(b, 'hrac', { obtiznost: 'tezka', usili: { pokusu: 160 } }),
   /** pro A/B: štáb s jinými vahami cílů */
   jinak: (b) => { const v = { ...VAHA_CILE }; Object.assign(VAHA_CILE, JINAK); try { return poradit(b, []) } finally { Object.assign(VAHA_CILE, v) } },
@@ -72,7 +72,7 @@ function hraj(b: StavBitvy, h: Hrac, volba: string, flotila: number): { v: Vysl;
   const kousky: Vysl['kousky'] = [], lodi = b.svazy.reduce((a, x) => a + x.lode.length, 0)
   while (!b.konec) {
     const t = performance.now(), p = naplanuj(b, 'souper'); ms = Math.max(ms, performance.now() - t)
-    const m = h(b), z = provedKolo(b, [...m, ...p])
+    const m = h(b, zamery(b, p)), z = provedKolo(b, [...m, ...p])
     for (const u of z.udalosti) if (u.typ === 'kousek') kousky.push({ kdo: b.svazy.find((s) => s.id === u.svaz)!.strana[0] + ':' + u.kousek, kolo: z.kolo })
     if (KOLA) vypisKolo(z)
     let mrtvych = 0, zivych = 0

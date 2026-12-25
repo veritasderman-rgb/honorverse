@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Hra } from '../hra/hra'
 import { DELKA_KOLA, FORMACE, HODNOSTI, JMENA_HLADIN, KOUSKY, POSTOJE, TRIDY, VELENI_ZA_KOLO, ZASAHY, HLADINY, HLADINY_DATA, ZBRANE } from '../jadro/data'
 import type { Formace, Hladina as CisloHladiny, Odhad, Postoj, Rozkaz, StavBitvy, Svaz, Zasah } from '../jadro/typy'
-import { Cil, Film, Hladina, IkonaMin, IkonaFormace, IkonaPostoje, IkonaTridy, IkonaZasahu, Nabidka, Preskocit, Sipka, Stab, Velitelska, Zpet } from './ikony'
+import { Cil, Film, Hladina, IkonaMin, IkonaFormace, IkonaPostoje, IkonaTridy, IkonaZasahu, Nabidka, Preskocit, Sipka, Stab, Velitelska, Zpet, TriKridla, Posuvniky, Zamek } from './ikony'
+import { HlavaKridla, Kridla, VolbaSmeru } from './kridla'
 import { hlaska, jmeno, lodi, ODKRYTY, SMER, stred, vetaOdhadu, zeZaznamu, zivych, type Hlaska } from './pomoc'
 import { coKdyby, jineHladiny, kdoTrefi, naSekci, stredOdhadu, type Utocnik } from '../scena/plan/predpoved'
 import { NastaveniZvuku, Okno } from './zaklad'
@@ -40,6 +41,7 @@ export function Pruh({ hra, zive }: { hra: Hra; zive: Zive }) {
   const kolo = s.faze === 'planovani' ? b.kolo : s.zaznam?.kolo ?? b.kolo
   const body = s.faze === 'planovani' ? s.veleniZbyva : b.veleni.hrac
   return (
+    <>
     <header class="pruh">
       <span class="kolo">Kolo <b>{kolo}</b>/{b.maxKol}</span>
       <div class="pomer" data-popis={`Naše lodě: ${my}. Jejich lodě: ${oni}.`}>
@@ -58,6 +60,8 @@ export function Pruh({ hra, zive }: { hra: Hra; zive: Zive }) {
         </span>
       )}
       <button class="tl ikonove" aria-label="Nabídka" onClick={() => setMenu(true)}><Nabidka /></button>
+    </header>
+    {/* okna patří mimo lištu, jinak je její výška ořízne */}
       {menu && (
         <Okno nazev="Nabídka" zavrit={() => setMenu(false)}>
           <div class="volby ctyri" role="group" aria-label="Kamera">
@@ -74,10 +78,15 @@ export function Pruh({ hra, zive }: { hra: Hra; zive: Zive }) {
         </Okno>
       )}
       {ovladani && <Ovladani hra={hra} zavrit={() => setOvladani(false)} />}
-    </header>
+    </>
   )
 }
 
+const GESTA_KRIDEL: [string, string][] = [
+  ['Táhni křídlo na nepřítele', 'udeřit, pak přímo, shora nebo zdola'], ['Táhni na prázdné místo', 'přesunout a držet'], ['Táhni na vlastní křídlo', 'krýt ho'], ['Táhni dozadu', 'stáhnout se'],
+  ['Ťukni na křídlo', 'vybrat, podruhé otevřít jeho svazy'],
+]
+const KLAVESY_KRIDEL: [string, string][] = [['1 až 3', 'vybrat křídlo, podruhé otevřít'], ['Tab', 'další křídlo'], ['E, Q', 'shora, zdola; u přesunu hladina'], ['D, U, K', 'držet, stáhnout, krýt'], ['Esc', 'zrušit tažení nebo výběr'], ['S', 'poradit štábem'], ['Z', 'vrátit změnu'], ['Mezerník', 'provést kolo']]
 const GESTA: [string, string][] = [
   ['Táhni svaz', 'kam má letět'], ['Klikni na nepřítele', 'cíl vybraného svazu'], ['Dvojklik na nepřítele', 'přiletět na dostřel a zaútočit'],
   ['Kolečko nad svazem', 'hladina, jinde přiblížení'], ['Pravé tlačítko na vlastní svaz', 'krýt ho'], ['Dvojklik na vlastní svaz', 'kamera k němu'],
@@ -91,10 +100,10 @@ const KLAVESY: [string, string][] = [
   ['G', 'kousek velitele'], ['S', 'poradit štábem'], ['I', 'karta svazu: co umí'], ['X', 'zrušit rozkaz svazu'], ['Z', 'vrátit změnu'], ['Mezerník', 'provést kolo'],
 ]
 function Ovladani({ hra, zavrit }: { hra: Hra; zavrit: () => void }) {
-  const prst = matchMedia('(pointer: coarse)').matches
+  const prst = matchMedia('(pointer: coarse)').matches, k = !hra.stav.podrobne
   return (
     <Okno nazev="Ovládání" zavrit={zavrit}>
-      <dl class="ovladani">{[...(prst ? GESTA_PRST : GESTA), ...(prst ? [] : KLAVESY)].map(([a, b]) => <div><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
+      <dl class="ovladani">{[...(k ? GESTA_KRIDEL : prst ? GESTA_PRST : GESTA), ...(prst ? [] : k ? KLAVESY_KRIDEL : KLAVESY)].map(([a, b]) => <div><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
       {hra.stav.faze === 'planovani' && <button class="tl" onClick={() => { zavrit(); hra.akce.napoveda(hra.stav.napoveda === null ? VSE_OD_ZACATKU : null) }}>{hra.stav.napoveda === null ? 'Projít výuku' : 'Vypnout výuku'}</button>}
     </Okno>
   )
@@ -120,7 +129,7 @@ function Karta({ hra, sv, poradi, zive }: { hra: Hra; sv: Svaz; poradi: number; 
       aria-label={`${poradi}. ${sv.jmeno}, ${TRIDY[sv.trida].jmeno}, ${lodi(zijici)}${sv.velitel ? `, velí ${postava(sv.velitel).jmeno}` : ''}`}
       onClick={() => hra.akce.vybrat(s.vybrany === sv.id && !zive ? null : sv.id)}>
       <span class="k-hlava">
-        <IkonaTridy t={sv.trida} /><b>{sv.jmeno}</b>{sv.vlajkova && <Velitelska />}
+        <IkonaTridy t={sv.trida} /><b>{sv.jmeno}</b>{!s.podrobne && planuji && s.veleni.zamcene.includes(sv.id) && <Zamek />}{sv.vlajkova && <Velitelska />}
       </span>
       <span class="k-pocet">
         <strong>{zijici}</strong>
@@ -149,14 +158,14 @@ function Karta({ hra, sv, poradi, zive }: { hra: Hra; sv: Svaz; poradi: number; 
   )
 }
 
-export function Karty({ hra, zive }: { hra: Hra; zive: Zive }) {
+export function Karty({ hra, zive, jen }: { hra: Hra; zive: Zive; /** jen svazy otevřeného křídla */ jen?: string[] }) {
   const s = hra.stav, b = s.bitva!
   const moje = b.svazy.filter(x => x.strana === 'hrac' && !x.odletel)
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => { ref.current?.querySelector('.vybrana')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [s.vybrany])
   return (
     <div class="karty" data-pr="karty" ref={ref}>
-      {moje.map((sv, i) => <Karta hra={hra} sv={sv} poradi={i + 1} zive={zive} />)}
+      {moje.map((sv, i) => (!jen || jen.includes(sv.id)) && <Karta hra={hra} sv={sv} poradi={i + 1} zive={zive} />)}
     </div>
   )
 }
@@ -276,8 +285,8 @@ export function Rozkazy({ hra }: { hra: Hra }) {
   return (
     <div class="rozkazy">
       <p class="veta" data-pr="odhad" aria-live="polite">
-        {nestaci ? <span class="pozor">Na tenhle zásah už nezbývá velení.</span>
-          : priblizeni ? <>V 1. kole se ještě nestřílí. Postav se výhodně a pošli někoho určit kontakty.</>
+        {nestaci ? <span class="pozor">Na tenhle zásah nemáš body velení.</span>
+          : priblizeni ? <>V 1. kole se nestřílí. Zaujmi místo a pošli někoho na průzkum.</>
           : r.postoj === 'ustup' && !r.kam ? <span class="pozor">Ústup chrání jen svaz, který letí. Táhni ho pryč.</span>
           : r.kousek && sv.kousek ? <><span class="zlaty">{KOUSKY[sv.kousek].jmeno}: {KOUSKY[sv.kousek].popis}</span> {veta.pozor && <span class="pozor">{veta.pozor}</span>}</>
           : <>{veta.text}{kdo}</>}
@@ -341,7 +350,7 @@ export function Rozkazy({ hra }: { hra: Hra }) {
         <div class="nabidka">
           <span>Ťukni na nepřítele ve scéně, nebo vyber:</span>
           <button class="tl" aria-pressed={!r.cil} onClick={() => { hra.akce.cil(id, null); zavri() }}>Vybere sám</button>
-          {nepratele.map(x => <button class="tl" aria-pressed={r.cil === x.id} onClick={() => { hra.akce.cil(id, x.id); zavri() }}>{znama(x, 'hrac') ? <IkonaTridy t={x.trida} /> : <b class="neznamy">?</b>}{x.jmeno}<em class="tlum">{znama(x, 'hrac') ? zivych(x) : JMENA_VELIKOSTI[b.kontakty[x.id].velikost].toLowerCase()}</em></button>)}
+          {nepratele.map(x => <button class="tl" aria-pressed={r.cil === x.id} onClick={() => { hra.akce.cil(id, x.id); zavri() }}>{znama(x, 'hrac') ? <IkonaTridy t={x.trida} /> : <b class="neznamy">?</b>}{x.jmeno}{x.vlastni && <b class="zlaty"> naši</b>}<em class="tlum">{znama(x, 'hrac') ? zivych(x) : JMENA_VELIKOSTI[b.kontakty[x.id].velikost].toLowerCase()}</em></button>)}
           {sekce.map(x => <button class="tl" aria-pressed={r.cil === x.id} onClick={() => { hra.akce.cil(id, x.id); zavri() }}>{x.jmeno}<em class="tlum">{stavSekce(x)} %</em></button>)}
         </div>
       )}
@@ -357,12 +366,16 @@ export function Rozkazy({ hra }: { hra: Hra }) {
 }
 
 export function Akce({ hra }: { hra: Hra }) {
+  const { podrobne, veleni } = hra.stav
   return (
-    <div class="akce">
+    <div class={'akce' + (podrobne ? ' podrobne' : '')}>
       <button class="zlate provest" data-pr="provest" aria-keyshortcuts="Space"
-        onClick={() => { void hra.akce.provest() }}>Provést kolo</button>
-      <button class="tl poradit" data-pr="poradit" data-popis="Štáb zadá rozkazy svazům, které ještě žádný nemají (S)." onClick={() => hra.akce.poradit()}><Stab /><span>Štáb</span></button>
-      <TlacitkoSestavy hra={hra} />
+        onClick={() => { void hra.akce.provest() }}>{hra.stav.dalka.souboj ? 'Odeslat' : 'Provést kolo'}</button>
+      <button class="tl poradit" data-pr="poradit" aria-busy={veleni.premysli}
+        data-popis={podrobne ? 'Štáb zadá rozkazy svazům, které ještě žádný nemají (S).' : 'Štáb navrhne záměry křídlům, kterým jsi ještě nic nezadal (S).'} onClick={() => hra.akce.poradit()}><Stab /><span>Štáb</span></button>
+      {podrobne && <TlacitkoSestavy hra={hra} />}
+      <button class="tl podrobne-tl" data-pr="podrobne" aria-label={podrobne ? 'Velet křídlům' : 'Velet svazům podrobně'} data-popis={podrobne ? 'Zpátky ke křídlům: tři rozhodnutí za kolo.' : 'Rozkaz každému svazu zvlášť.'}
+        onClick={() => hra.akce.podrobne(!podrobne)}>{podrobne ? <TriKridla /> : <Posuvniky />}<span>{podrobne ? 'Křídla' : 'Podrobně'}</span></button>
       <button class="tl vratit" data-popis="Vrátí poslední změnu rozkazu (Z)." aria-label="Vrátit" onClick={() => hra.akce.zpet()}><Zpet /><span>Vrátit</span></button>
     </div>
   )
@@ -503,20 +516,25 @@ export function Planovani({ hra }: { hra: Hra }) {
     const f = (e: KeyboardEvent) => { if (e.code === 'KeyI' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !(e.target as Element).closest?.('input, textarea, select')) setOtevrena(o => !o) }
     addEventListener('keydown', f); return () => removeEventListener('keydown', f)
   }, [])
+  const kridlo = s.podrobne ? null : s.veleni.kridla.find(k => k.id === s.veleni.vybrane), otevrene = !!kridlo && s.veleni.otevrene, kridla = !s.podrobne && !otevrene && s.veleni.kridla.length > 0
   const zavrit = () => { setOtevrena(false); if (hra.stav.zkoumany) hra.akce.zkoumat(null) }
   return (
     <>
-      <footer data-spodek class={'lista planovani' + (s.vybrany ? ' s-vyberem' : '')}>
+      <footer data-spodek class={'lista planovani' + (s.vybrany ? ' s-vyberem' : '') + (kridla ? ' s-kridly' : '') + (otevrene ? ' s-otevrenym' : '') + (s.podrobne ? ' podrobne' : '')}>
         {sv && !otevrena && (
           <button class={'tl kdo-je ' + (sv.strana === 'hrac' ? 'nasi' : 'jejich')} data-prekazka onClick={() => setOtevrena(true)}>
             {znama(sv, 'hrac') ? <IkonaTridy t={sv.trida} /> : <b class="neznamy">?</b>}
             <span>{sv.jmeno}<small>{znama(sv, 'hrac') ? TRIDY[sv.trida].jmeno : 'Neurčený kontakt'}</small></span><em>Co umí?</em>
           </button>
         )}
-        <Rozkazy hra={hra} />
-        <Karty hra={hra} zive={null} />
+        {kridla ? <Kridla hra={hra} /> : <>
+          {otevrene && <HlavaKridla hra={hra} />}
+          <Rozkazy hra={hra} />
+          <Karty hra={hra} zive={null} jen={otevrene ? kridlo!.svazy : undefined} />
+        </>}
         <Akce hra={hra} />
       </footer>
+      {kridla && <VolbaSmeru hra={hra} />}
       {otevrena && id && <KartaSvazu hra={hra} svaz={id} zavrit={zavrit} />}
     </>
   )

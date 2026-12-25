@@ -5,10 +5,10 @@
  */
 import { createHash, randomInt, timingSafeEqual } from 'node:crypto'
 import type { Rozkaz, StavBitvy } from '../jadro/typy'
-import { Chyba, id as overId, jeId, jmeno as overJmeno, kolo as overKolo, nastaveni as overNastaveni, objekt, odevzdane } from './overeni'
+import { Chyba, id as overId, jeId, jmeno as overJmeno, kolo as overKolo, nastaveni as overNastaveni, objekt, odevzdane, veta as overVetu } from './overeni'
 import { pohledRozestaveni, pohledStavu, pohledZaznamu } from './pohled'
 import { cista, KDO, otisk, prehrajKolo, proHrace, spoctiKolo, spojRozestaveni, stabPresuny, stabRozkazy, ukonci, verzePravidel, zalozStav, zmeskani, type Kdo } from './pravidla'
-import type { BezeZmeny, DuvodKonce, FazeSouboje, NastaveniSouboje, Odevzdane, PohledKola, PohledSouboje, Pozvanka } from './typy'
+import type { BezeZmeny, DuvodKonce, FazeSouboje, NastaveniSouboje, Odevzdane, PohledKola, PohledSouboje, Pozvanka, Veta } from './typy'
 import { zrcadloZaznamu } from './zrcadlo'
 
 export type Radky = Record<string, unknown>[]
@@ -19,7 +19,7 @@ export interface Databaze {
 }
 export interface Pozadavek {
   metoda: string
-  /** poslední část adresy: zalozit, pripojit, stav, kolo, rozkazy, vzdat, odveta */ cesta: string
+  /** poslední část adresy: zalozit, pripojit, stav, kolo, rozkazy, veta, vzdat, odveta */ cesta: string
   hledani: URLSearchParams
   telo: string
   /** hlavička Authorization */ opravneni: string | null
@@ -37,7 +37,7 @@ const chyba = (stav: number, kod: string, text = HLASKY[stav] ?? 'Nejde to.') =>
 
 /** Souboj bez velkých dat: stačí na oprávnění, na čekání i na rozhodnutí, jestli je co počítat. */
 interface Radek {
-  id: string; verze: string; nastaveni: NastaveniSouboje & { seed: number; duvod?: DuvodKonce }; faze: FazeSouboje; kolo: number
+  id: string; verze: string; nastaveni: NastaveniSouboje & { seed: number; duvod?: DuvodKonce; /** poslední věta hráčů a, b; t = kolikátá, ať se pozná i zopakovaná */ va?: Veta & { t: number }; vb?: Veta & { t: number } }; faze: FazeSouboje; kolo: number
   jmeno_a: string; jmeno_b: string | null; ka: string; kb: string | null; zmeskal_a: number; zmeskal_b: number
   termin: number | null; prosel: boolean; ted: number; vitez: Kdo | '0' | null; odveta: string | null; oa: boolean; ob: boolean; kol: number
 }
@@ -61,7 +61,7 @@ export async function obsluz(p: Pozadavek, db: Databaze, hlas: (druh: string) =>
   }
 }
 
-const CESTY: Record<string, 'GET' | 'POST'> = { zalozit: 'POST', pripojit: 'POST', stav: 'GET', kolo: 'GET', rozkazy: 'POST', vzdat: 'POST', odveta: 'POST' }
+const CESTY: Record<string, 'GET' | 'POST'> = { zalozit: 'POST', pripojit: 'POST', stav: 'GET', kolo: 'GET', rozkazy: 'POST', veta: 'POST', vzdat: 'POST', odveta: 'POST' }
 async function vyrid(p: Pozadavek, db: Databaze): Promise<unknown> {
   if (!Object.hasOwn(CESTY, p.cesta)) throw chyba(404, 'cesta', HLASKY[405])
   if (CESTY[p.cesta] !== p.metoda) throw chyba(405, 'metoda')
@@ -85,12 +85,17 @@ async function vyrid(p: Pozadavek, db: Databaze): Promise<unknown> {
     await db.transakce([...UKLID, { sql: `INSERT INTO souboje ${SLOUPCE} VALUES ${HODNOTY}`, hodnoty: hodnoty(id, n, j, klic) }])
     return pohled(db, await znovu(db, id), 'a')
   }
-  const NAVIC: Record<string, [string[], string[]]> = { pripojit: [['jmeno'], []], rozkazy: [['kolo'], ['presuny', 'rozkazy', 'sestava']], vzdat: [[], []], odveta: [[], []] }
+  const NAVIC: Record<string, [string[], string[]]> = { pripojit: [['jmeno'], []], rozkazy: [['kolo'], ['presuny', 'rozkazy', 'sestava']], veta: [['veta'], []], vzdat: [[], []], odveta: [[], []] }
   const o = objekt(telo, 'požadavek', ['id', ...NAVIC[p.cesta][0]], NAVIC[p.cesta][1]), id = overId(o.id), r = await nacti(db, id, p.adresa)
   if (p.cesta === 'pripojit') return pripojit(db, r, klic, overJmeno(o.jmeno))
   const kdo = hrac(r, klic)
   if (p.cesta === 'rozkazy') return odevzdat(db, await posun(db, r), kdo, o)
   if (p.cesta === 'vzdat') return vzdat(db, r, kdo)
+  if (p.cesta === 'veta') {
+    const v = overVetu(o.veta), k = `v${kdo}` as const
+    if (r.jmeno_b) await db.dotaz(`UPDATE souboje SET nastaveni = nastaveni || jsonb_build_object($2::text, jsonb_build_object('veta', $3::int, 'kolo', kolo, 't', coalesce((nastaveni->$2->>'t')::int, 0) + 1)) WHERE id = $1`, [r.id, k, v])
+    return pohled(db, await znovu(db, r.id), kdo)
+  }
   return odveta(db, await posun(db, r), kdo, klic!, p.adresa)
 }
 
@@ -130,7 +135,8 @@ const pozvanka = (r: Radek): Pozvanka => ({ id: r.id, vyzyvatel: r.jmeno_a, nast
 
 async function pohled(db: Databaze, r: Radek, kdo: Kdo, znam: string | null = null, pokus = 0): Promise<PohledSouboje | BezeZmeny> {
   const a = kdo === 'a', moje = a ? r.oa : r.ob, jeho = a ? r.ob : r.oa, bezi = r.faze !== 'konec'
-  const rev = `${r.faze}.${r.kolo}.${r.kol}.${+moje}${+jeho}${+!!r.jmeno_b}${+!!r.odveta}`, ted = Math.round(r.ted * 1000)
+  const vm = r.nastaveni[a ? 'va' : 'vb'], vj = r.nastaveni[a ? 'vb' : 'va'], jen = (v?: Veta): Veta | null => (v ? { veta: v.veta, kolo: v.kolo } : null)
+  const rev = `${r.faze}.${r.kolo}.${r.kol}.${+moje}${+jeho}${+!!r.jmeno_b}${+!!r.odveta}.${vm?.t ?? 0}.${vj?.t ?? 0}`, ted = Math.round(r.ted * 1000)
   if (znam === rev) return { bezeZmeny: true, rev, ted }
   const [d] = await db.dotaz(`SELECT stav, (SELECT data FROM souboje_rozkazy WHERE souboj = $1 AND kolo = $2 AND strana = $3) AS moje FROM souboje WHERE id = $1`, [r.id, r.kolo, kdo])
   // mezi dvěma čteními mohl druhý hráč kolo posunout: pak je potřeba začít znovu, jinak by nesouhlasila fáze a stav
@@ -144,7 +150,7 @@ async function pohled(db: Databaze, r: Radek, kdo: Kdo, znam: string | null = nu
     id: r.id, verze: r.verze, faze: r.faze, kolo: r.kolo, odehrano: r.kol, jmeno: a ? r.jmeno_a : r.jmeno_b!, souper: a ? r.jmeno_b : r.jmeno_a, nastaveni: nastaveniVen(r.nastaveni),
     termin: bezi && r.termin !== null ? Math.round(r.termin * 1000) : null, ted, odevzdano: moje, souperOdevzdal: jeho,
     zmeskal: { ja: a ? r.zmeskal_a : r.zmeskal_b, souper: a ? r.zmeskal_b : r.zmeskal_a }, bitva, otisk: otisk(bitva), moje: (d.moje as Odevzdane | null) ?? null,
-    vysledek: bezi ? null : { vitez: r.vitez === kdo ? 'ja' : r.vitez === '0' || !r.vitez ? 'nikdo' : 'souper', duvod: r.nastaveni.duvod ?? 'bitva' }, odveta: r.odveta, rev,
+    vysledek: bezi ? null : { vitez: r.vitez === kdo ? 'ja' : r.vitez === '0' || !r.vitez ? 'nikdo' : 'souper', duvod: r.nastaveni.duvod ?? 'bitva' }, odveta: r.odveta, vety: { ja: jen(vm), souper: jen(vj) }, rev,
   }
 }
 

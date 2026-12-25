@@ -28,13 +28,31 @@ const jmenoKousku = (s: HraStav) => { const x = sKouskem(s); return x?.velitel ?
 
 /** Krátký přehled do menu (Jak se hraje). */
 export const KROKY: { text: string }[] = [
-  { text: 'Vezmi svaz a táhni ho, kam má letět. Lístek u kurzoru ukáže ztráty a zásahy předem.' },
-  { text: 'Klikni na nepřítele: cíl. Dvojklik: přiletět na dostřel a zaútočit.' },
-  { text: 'Kolečko nad svazem mění hladinu. Shora a zdola se trefuje slabá strana.' },
-  { text: 'Stěna pálí dopředu, koule kryje všechny strany, kužel láme morálku zblízka.' },
-  { text: 'Fregaty ať někoho kryjí, sestřelí mu torpéda.' },
-  { text: 'Body velení a kousky velitelů si šetři na kolo, které rozhodne.' },
-  { text: 'Zbytek zadá štáb. Pak proveď kolo.' },
+  { text: 'Flotila letí ve třech křídlech. Každému dáš na kolo jeden záměr.' },
+  { text: 'Táhni kartu křídla na nepřítele: udeří. Pak zvol přímo, shora nebo zdola.' },
+  { text: 'Karta na prázdném místě: držet. Na vlastním křídle: krýt. Tažení dozadu: stáhnout se.' },
+  { text: 'Dole vidíš předem, kolik lodí ztratíme a kolik zničíme.' },
+  { text: 'Zásah velení pomůže jednomu křídlu za kolo. Kousek velitele jen jednou za bitvu.' },
+  { text: 'Druhé ťuknutí na křídlo otevře jeho svazy: formace, hladina, cíl.' },
+  { text: 'Když nevíš, zeptej se štábu. Pak proveď kolo.' },
+]
+/** Výuka velení křídlům; podrobný režim má svou (LEKCE). */
+const krid = (s: HraStav, id: string) => s.veleni.kridla.find(k => k.id === id)
+const dalsi = (s: HraStav) => s.veleni.kridla.find(k => !s.veleni.zadane.includes(k.id))
+const maji = (s: HraStav, ...typy: string[]) => Object.values(s.veleni.zamysly).some(z => !!z && typy.includes(z.typ))
+/** křídlo s fregatami, které má koho krýt */
+const clona = (s: HraStav) => { const f = letouni(s); return f && s.veleni.kridla.length > 1 ? s.veleni.kridla.find(k => k.svazy.includes(f.id)) : undefined }
+const KRYTE: Record<string, string> = { linie: 'Linii', uder: 'Úder', clona: 'Clonu' }
+const LEKCE_KRIDEL: Krok[] = [
+  { kolo: 1, kdo: 'halm', text: s => `${s.veleni.kridla.length > 2 ? 'Flotila letí ve třech křídlech' : 'Flotila letí ve dvou křídlech'}. ${prst() ? 'Položte prst na kartu křídla' : 'Chytněte kartu křídla'} ${krid(s, 'uder') ? 'Úder' : dalsi(s)?.jmeno ?? 'Linie'} a táhněte ji na nepřítele.`, cil: s => `[data-kridlo="${krid(s, 'uder') ? 'uder' : 'linie'}"]`, hotovo: s => s.veleni.zadane.length > 0 },
+  { kolo: 1, kdo: 'halm', kdyz: s => s.veleni.kridla.length > 1, text: s => `${dalsi(s)?.jmeno ?? 'Linie'} ještě čeká. Kartu táhněte na prázdné místo a bude držet, na vlastní křídlo a bude ho krýt, dozadu a stáhne se.`, cil: s => `[data-kridlo="${dalsi(s)?.id ?? 'linie'}"]`, hotovo: s => s.veleni.zadane.length > 1 },
+  { kolo: 1, kdyz: s => !s.bitva?.mise, text: () => 'V prvním kole se nestřílí, jde jen o místo. Šipky ukazují, kam křídla letí. Proveďte kolo.', cil: () => '[data-pr="provest"]', hotovo: () => false },
+  { kolo: 1, kdo: 'halm', kdyz: s => !!s.bitva?.mise, text: () => 'Tady je, kolik lodí nás to bude stát a kolik jich sebereme jim. Až se vám čísla zalíbí, proveďte kolo.', cil: () => '[data-pr="odhad"]', hotovo: () => false },
+  { kolo: 2, kdo: 'halm', text: () => 'Záměry platí dál, dokud je nezměníte. Zepředu je ale řada jako zeď: táhněte křídlo znovu na nepřítele a zvolte Shora nebo Zdola.', cil: () => '[data-pr="kridla"]', hotovo: s => maji(s, 'obejit') },
+  { kolo: 2, text: () => 'Když nevíte, zeptejte se štábu. Doplní jen křídla, kterým jste v tomhle kole nic nezadali.', cil: () => '[data-pr="poradit"]', hotovo: s => s.veleni.zadane.length >= s.veleni.kridla.length },
+  { kolo: 3, kdyz: s => !!clona(s), text: s => { const k = clona(s)!, koho = s.veleni.kridla.find(x => x.id !== k.id)!; return `Torpéda sestřelí fregaty, ale jen tomu, koho kryjí. Táhněte ${KRYTE[k.id]} na ${KRYTE[koho.id]}.` }, cil: s => `[data-kridlo="${clona(s)?.id}"]`, hotovo: s => maji(s, 'kryt') },
+  { kolo: 4, text: () => `Jednou za kolo pomůžete jednomu křídlu víc. ${prst() ? 'Ťukněte' : 'Klikněte'} na ně a dejte Zásah.`, cil: s => s.veleni.vybrane ? '[data-pr="zasah"]' : '[data-pr="kridla"]', hotovo: s => rozkazy(s).some(r => r.zasah || r.kousek) },
+  { kolo: 4, text: () => `Druhé ${prst() ? 'ťuknutí' : 'kliknutí'} na křídlo otevře jeho svazy. Co upravíte ručně, dostane zámeček a štáb na to nesáhne.`, cil: () => '[data-pr="kridla"]', hotovo: s => s.veleni.otevrene },
 ]
 const LEKCE: Krok[] = [
   { kolo: 1, kdo: 'halm', text: s => `${vlajka(s)} je vaše. ${prst() ? 'Ťukněte' : 'Klikněte'} na ni, neurazí se.`, cil: () => '.vk .karta', hotovo: s => !!s.vybrany || rozkazy(s).some(r => r.kam || r.cil) },
@@ -51,8 +69,8 @@ const LEKCE: Krok[] = [
 export function Pruvodce({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
   const s = hra.stav, kolo = s.bitva?.kolo ?? 1, vse = (s.napoveda ?? 0) >= VSE_OD_ZACATKU
   const [preskoceno, setPreskoceno] = useState<{ klic: string; do: number }>({ klic: '', do: 0 })
-  const klic = `${s.bitva?.seed}-${vse ? 'vse' : kolo}`
-  const kroky = LEKCE.filter(k => vse || k.kolo === kolo)
+  const klic = `${s.bitva?.seed}-${vse ? 'vse' : kolo}${s.podrobne ? 'p' : ''}`
+  const kroky = (s.podrobne ? LEKCE : LEKCE_KRIDEL).filter(k => vse || k.kolo === kolo)
   const od = preskoceno.klic === klic ? preskoceno.do : 0
   const i = kroky.findIndex((k, n) => n >= od && !k.hotovo(s) && (!k.kdyz || k.kdyz(s)))
   const krok = i < 0 ? null : kroky[i]

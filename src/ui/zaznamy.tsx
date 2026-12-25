@@ -19,7 +19,7 @@ export const dniPoSobe = (n: number) => sklonuj(n, 'den', 'dny', 'dní')
 export const OBTIZNOST: Record<Obtiznost, string> = { lehka: 'Lehká', stredni: 'Střední', tezka: 'Těžká' }
 const medaile = (id: string) => MEDAILE.find((m) => m.id === id)
 
-async function zkopiruj(text: string): Promise<boolean> {
+export async function zkopiruj(text: string): Promise<boolean> {
   try { await navigator.clipboard.writeText(text); return true } catch { /* bez oprávnění zkusíme starou cestu */ }
   const t = document.createElement('textarea')
   t.value = text
@@ -62,7 +62,7 @@ export function OknoDenni({ hra }: { hra: Hra }) {
     <div class={'d-strana ' + (s === 'hrac' ? 'nasi' : 'jejich')}>
       <span>{s === 'hrac' ? 'Naše' : 'Jejich'}</span>
       {bitva.svazy.filter((x) => x.strana === s).map((x) => (
-        <b data-popis={`${x.prilet > 1 ? `Dorazí ve ${x.prilet}. kole. ` : ''}${TRIDY[x.trida].jmeno}, ${x.lode.length} lodí.`} class={x.prilet > 1 ? 'pozdeji' : ''}>
+        <b data-popis={`${x.prilet > 1 ? `Přiletí v kole ${x.prilet}. ` : ''}${TRIDY[x.trida].jmeno}, ${sklonuj(x.lode.length, 'loď', 'lodě', 'lodí')}.`} class={x.prilet > 1 ? 'pozdeji' : ''}>
           <IkonaTridy t={x.trida} /><small>{x.lode.length}</small>
         </b>
       ))}
@@ -76,7 +76,7 @@ export function OknoDenni({ hra }: { hra: Hra }) {
       {v?.stav === 'hotova' && (
         <div class="d-vysledek">
           <b>{bodu(v.body)}</b>
-          <span>{v.vitez === 'hrac' ? 'Vítězství' : v.vitez === 'souper' ? 'Porážka' : 'Nerozhodně'} v {v.kol}. kole</span>
+          <span>{v.vitez === 'hrac' ? 'Vítězství' : v.vitez === 'souper' ? 'Porážka' : 'Nerozhodně'}, {v.kol}. kolo</span>
           <Prubeh p={v.prubeh} />
         </div>
       )}

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { KLIC, popisPrulomu, sinPrulomu, ulozenyPrulom, vytvorPlavbu, zasoby, type PlavbaStav } from '../src/hra/plavba'
 import type { StavBitvy } from '../src/jadro/typy'
-import { cekajiCluny, vychody, vytvorSystem } from '../src/system'
+import { cekajiCluny, reakceSlabeho, vychody, vytvorSystem } from '../src/system'
 import { volbyUdalosti } from '../src/system/udalosti'
 import { udalostVypravy } from '../src/system/udalosti-lodi'
 import { stavCesty } from '../src/system/pruloma'
@@ -185,5 +185,37 @@ describe('průběh Průlomu', () => {
 
   it('poškozený zápis se nenabízí', () => {
     for (const t of ['{', 'null', '{"verze":1}', '{"verze":1,"v":{"verze":1}}']) { sklad.set(KLIC, t); expect(ulozenyPrulom()).toBeNull() }
+  })
+  it('při drtivé převaze to dohraje štáb, nebo se soupeř vzdá či uteče', async () => {
+    const h = kestretu(naMape()), st = h.s.porada!
+    const zmensi = (povaha: string, svaz = { trida: 'fregaty', lodi: 4 }) => {
+      const m = structuredClone(h.m) as StavSystemu & { vnitrek: { mysl: { poslani: Record<string, { povaha: string }> } } }
+      const c = m.uskupeni.find((u) => u.id === st.souper)!
+      c.svazy = [{ ...c.svazy[0], ...svaz } as typeof c.svazy[0]]; m.vnitrek.mysl.poslani[c.id].povaha = povaha
+      return m
+    }
+    for (const [povaha, jak] of [['rada', 'vzda'], ['krahe', 'prchne'], ['ragna', 'bojuje']] as const) expect(reakceSlabeho(zmensi(povaha), { ...st, prekvapeny: null })).toBe(jak)
+    // převahu vložíme do uložené výpravy, jako by to tak bylo od začátku
+    const zapis = JSON.parse(sklad.get(KLIC)!), uloz = (povaha: string, svaz?: { trida: string; lodi: number }) => { zapis.v.stavSystemu = zmensi(povaha, svaz); zapis.porada.prekvapeny = zapis.v.stavSystemu.stret.prekvapeny = null; sklad.set(KLIC, JSON.stringify(zapis)) }
+    // rovný soupeř: štáb to za nás nedohraje a nikdo se nevzdává. Na vyvážení mapy se test nespoléhá.
+    const rovny = { trida: 'bitevni', lodi: 30 }
+    expect(reakceSlabeho(zmensi('rada', rovny), { ...st, prekvapeny: null })).toBeNull()
+    uloz('rada', rovny)
+    const a = nacti()
+    await a.a.nechatNaStabu(); a.a.bezBoje()
+    expect(a.s.obrazovka).toBe('porada')
+    uloz('ragna')
+    const b = nacti()
+    b.a.bezBoje(); expect(b.s.obrazovka).toBe('porada')
+    await b.a.nechatNaStabu()
+    expect(b.s.obrazovka).toBe('hlaseni'); expect(b.s.hlaseni).toMatchObject({ stab: true, vitez: 'hrac' }); expect(b.s.lode!.some((l) => l.bitev === 1)).toBe(true)
+    uloz('rada')
+    const c = nacti()
+    c.a.bezBoje()
+    expect(c.s.hlaseni).toMatchObject({ bezBoje: 'vzda', znicili: 0 }); expect(c.s.hlaseni!.korist).toBeTruthy(); expect(c.m.uskupeni.some((u) => u.id === st.souper)).toBe(false); expect(c.s.v!.stretu).toBe(0)
+    uloz('krahe')
+    const d = nacti()
+    d.a.bezBoje()
+    expect(d.s.hlaseni).toMatchObject({ bezBoje: 'prchne', korist: null }); expect(d.m.stret).toBeNull(); expect(d.m.uskupeni.some((u) => u.id === st.souper)).toBe(true)
   })
 })

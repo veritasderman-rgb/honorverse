@@ -46,10 +46,12 @@ export function dalkaVideni(tah: number, lodi: number, dohled: number): number {
   return (tah < 0 ? DOHLED.tise : DOHLED.klid + (DOHLED.zablesk - DOHLED.klid) * Math.sqrt(tah)) * velikost * dohled
 }
 const stini = (t: Teleso) => t.druh === 'slunce' || t.druh === 'planeta' || t.druh === 'mesic'
+/** Těsně kolem okraje planety a slunce není proti záři nic vidět, takže kryjí o kus víc, než jak jsou velké. */
+const stin = (t: Teleso) => t.polomer * (t.druh === 'mesic' ? 1 : DOHLED.okraj)
 export function vZakrytu(oko: Vec3, cil: Vec3, telesa: Teleso[]): Teleso | null {
   for (const t of telesa) if (stini(t)) {
     const { d, k } = odUsecky(t.poloha, oko, cil)
-    if (d < t.polomer && k > 0 && k < 1 && vzdal(oko, t.poloha) > t.polomer) return t
+    if (d < stin(t) && k > 0 && k < 1 && vzdal(oko, t.poloha) > stin(t)) return t
   }
   return null
 }

@@ -21,8 +21,16 @@ export interface ZobrazeniSystemu {
   vychody?: string[]
   /** za kolik hodin tam vybrané uskupení doletí; klíč = těleso */
   prilety?: Record<string, number | null>
+  /** východy, ke kterým nedoletíme dřív, než přijdou hlavní síly, a jak to říct */
+  pozde?: Record<string, string>
+  /** id minových polí, přes která vybrané uskupení poletí */
+  minyCestou?: string[]
   /** celá cesta k cíli za tříhodinovou předpovědí */
   trasy?: Record<string, Vec3[]>
+  /** let vybraného uskupení: kde se brzdí, kam ho odnese setrvačnost a popis cíle */
+  let?: { brzdeni: Vec3[]; brzdaZa: number; otocka: Vec3 | null; cil: string; pozor: boolean; /** palivo dojde dřív, než zastavíme: konec známé dráhy */ bezKonce: Vec3 | null } | null
+  /** nabízené střety s vybraným kontaktem: cesta, místo setkání a kam nás to vynese */
+  moznosti?: { popis: string; draha: Vec3[]; ven: Vec3; vybrana: boolean }[]
   /** za kolik hodin který kontakt uvidí náš manévr */
   uvidi?: Record<string, number>
   /** při přehrávání se plán schová */

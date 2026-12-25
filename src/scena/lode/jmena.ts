@@ -13,7 +13,7 @@ import type { Flotila } from './flotila'
 import { sum } from './formace'
 
 const JMENO = 0, SPALENINA = 1, ZAPLATA = 2, PRUH = 3, ZNAK = 4
-const NEJVIC = 420, KROK = 24, RADKU = 32, JIZEV = 8
+const NEJVIC = 680, KROK = 24, RADKU = 32, JIZEV = 8
 /** Obtisk v osách lodi: střed, směr ven, směr textu, poloviční šířka, výška, hloubka, druh, semínko (u jména řádek písma). */
 interface Obtisk { c: number[]; n: number[]; t: number[]; w: number; h: number; d: number; druh: number; s: number }
 export interface Zaznam { lod: Lod; svaz: string; j: number; jizev: number; radek: number; obtisky: Obtisk[] | null; hrbet: number[] | null }
@@ -39,16 +39,34 @@ class Povrch {
   private zapis(s: number, z: number, a: number, v: number, nat: number) { const i = this.i(z, a); if (i >= 0 && v > this.m[s][i]) { this.m[s][i] = v; this.barveno[s][i] = nat } }
   /** Vzdálenost povrchu od osy lodi; strana 0 vpravo, 1 vlevo, 2 nahoře, 3 dole; -1 = nic tam není. */
   kde(strana: number, z: number, a: number) { const i = this.i(z, a); return i < 0 ? -1 : this.m[strana][i] }
+  /** Jaký díl pásu kolem lodi už nese nátěr v barvě strany (0 až 4). */
+  natreno(z: number, w: number) { let r = 0; for (let s = 0; s < 4; s++) { let n = 0, c = 0; for (let i = -2; i <= 2; i++) for (let y = 0; y < Povrch.A; y++) { const k = this.i(z + (i / 2) * w, (y + 0.5 - Povrch.A / 2) / Povrch.Z); if (k >= 0 && this.m[s][k] > -0.9) { n++; c += this.barveno[s][k] } } r += n ? c / n : 0 } return r }
   /** Rovina proložená obdélníkem: výška středu, sklon podél lodi a napříč, chyba (nerovnost, díry, cizí nátěr). */
   rovina(s: number, z: number, a: number, w: number, h: number): [number, number, number, number] {
-    let n = 0, m = 0, mimo = 0, nat = 0, sz = 0, sa = 0, zz = 0, aa = 0; const V: number[] = []
-    for (let i = -5; i <= 5; i++) for (let j = -2; j <= 2; j++) { const dz = (i / 5) * w, da = (j / 2) * h, k = this.i(z + dz, a + da), v = k < 0 ? -1 : this.m[s][k]; if (v < 0.005) { mimo++; continue } nat += this.barveno[s][k]; n++; m += v; sz += v * dz; sa += v * da; zz += dz * dz; aa += da * da; V.push(dz, da, v) }
-    if (n < 20) return [0, 0, 0, 9]
-    m /= n; const p = sz / Math.max(1e-9, zz), q = sa / Math.max(1e-9, aa); let e = 0; for (let i = 0; i < V.length; i += 3) e += (V[i + 2] - m - p * V[i] - q * V[i + 1]) ** 2
-    return [m, p, q, Math.sqrt(e / n) + mimo * 0.004 + (nat / n) * 0.05]
+    let n = 0, m = 0, mimo = 0, nat = 0, sz = 0, sa = 0, zz = 0, aa = 0
+    for (let i = -5; i <= 5; i++) for (let j = -2; j <= 2; j++) { const dz = (i / 5) * w, da = (j / 2) * h, k = this.i(z + dz, a + da), v = k < 0 ? -1 : this.m[s][k]; if (v < 0.005) { if (++mimo > 25) return [0, 0, 0, 9]; continue } nat += this.barveno[s][k]; m += v; sz += v * dz; sa += v * da; zz += dz * dz; aa += da * da; VZ[n++] = dz; VZ[n++] = da; VZ[n++] = v }
+    const N = n / 3; m /= N; const p = sz / Math.max(1e-9, zz), q = sa / Math.max(1e-9, aa); let e = 0, x = 0; for (let i = 0; i < n; i += 3) { const o = Math.abs(VZ[i + 2] - m - p * VZ[i] - q * VZ[i + 1]); e += o * o; if (o > x) x = o }
+    return [m, p, q, Math.sqrt(e / N) * 0.7 + x * 0.3 + mimo * 0.004 + (nat / N) * 0.05]
   }
 }
+const VZ = new Float32Array(165)
 const povrchy = new WeakMap<T.BufferGeometry, Povrch>()
+interface Misto { Z: number; A: number; H: number; F: number[] }
+const mista = new WeakMap<T.BufferGeometry, Map<number, Misto>>()
+/** Největší písmo, které se na bok vejde rovně; výsledek platí pro třídu lodi a délku jména, hledá se tedy jen párkrát. */
+function mistoJmena(g: T.BufferGeometry, p: Povrch, s: number, pom: number): Misto {
+  let c = mista.get(g); if (!c) mista.set(g, (c = new Map())); const kl = Math.ceil(pom * 10) * 2 + s, P = Math.ceil(pom * 10) / 10; let N = c.get(kl); if (N) return N
+  let nej = 1e9; N = { Z: 0, A: 0, H: 0.011, F: [0.05, 0, 0] }
+  for (const h of [0.036, 0.030, 0.025, 0.020, 0.015, 0.011]) {
+    for (let iz = -36; iz <= 30; iz += 3) for (let ia = -9; ia <= 9; ia++) {
+      let [m, u, q, r] = p.rovina(s, iz / 100, ia / 100, h * 8 * P, h * 0.9); if (Math.abs(q) > 2.4 || Math.abs(u) > 0.5) continue
+      const k = 1 / Math.hypot(1, q, u); if (k < 0.9) { [m, u, q, r] = p.rovina(s, iz / 100, ia / 100, h * 8 * P, h * k); r *= k }   // na šikmém boku zabere písmo na výšku méně
+      const v = r + Math.abs(q) * 0.0012 + Math.abs(iz / 100 + 0.08) * 0.003; if (v < nej) { nej = v; N = { Z: iz / 100, A: ia / 100, H: h, F: [m, u, q] } }
+    }
+    if (nej < 0.0045) break
+  }
+  c.set(kl, N); return N
+}
 const povrch = (g: T.BufferGeometry) => { let p = povrchy.get(g); if (!p) povrchy.set(g, (p = new Povrch(g))); return p }
 const OSY = [{ n: [1, 0, 0], t: [0, 0, -1] }, { n: [-1, 0, 0], t: [0, 0, 1] }, { n: [0, 1, 0], t: [0, 0, -1] }, { n: [0, -1, 0], t: [0, 0, -1] }]
 const bod = (s: number, z: number, a: number, v: number) => (s === 0 ? [v, a, z] : s === 1 ? [-v, a, z] : s === 2 ? [a, v, z] : [a, -v, z])
@@ -69,7 +87,7 @@ export class Jmena {
       transparent: true, depthWrite: false, depthTest: false, side: T.BackSide,
       blending: T.CustomBlending, blendSrc: T.DstColorFactor, blendDst: T.ZeroFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
       uniforms: { uHloubka: sd.uHloubka, uHlP: sd.uHlP, uSum: { value: sumT }, uPis: { value: this.pismo } },
-      // iA loď + měřítko, iQ natočení, iC střed + druh, iN ven + semínko, iT směr textu + síla, iW poloviční rozměry
+      // iA loď + měřítko, iQ natočení, iC střed + druh, iN ven + semínko, iT směr textu + síla (u jména sešlost trupu), iW poloviční rozměry
       vertexShader: /* glsl */ `attribute vec4 iA,iQ,iC,iN,iT,iW; flat varying vec4 vA,vQ,vC,vN,vT,vW; varying vec4 vP; ${GLSL_KVAT}
 void main(){ vA=iA;vQ=iQ;vC=iC;vN=iN;vT=iT;vW=iW; vec3 b=cross(iN.xyz,iT.xyz), p=iC.xyz+iT.xyz*position.x*iW.x+b*position.y*iW.y+iN.xyz*position.z*iW.z; vec3 w=otoc(iQ,p*iA.w)+iA.xyz; vP=vec4(w,-(viewMatrix*vec4(w,1.)).z); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: /* glsl */ `flat varying vec4 vA,vQ,vC,vN,vT,vW; varying vec4 vP; uniform sampler2D uSum,uPis; ${GLSL_KVAT}${GLSL_HLOUBKA}
@@ -81,9 +99,9 @@ void main(){
   if(max(max(abs(u.x),abs(u.y)),abs(hl))>1.) discard;
   vec3 n=otoc(vec4(-vQ.xyz,vQ.w),normalize(cross(dFdx(w),dFdy(w))+vec3(1e-9))); float kolmo=smoothstep(.25,.6,dot(n,vN.xyz)), s=vN.w; vec3 f=vec3(1.); int k=int(vC.w+.5);
   vec2 q=u*vW.xy; vec4 sm=texture2D(uSum,q*5.3+s*.37), sj=texture2D(uSum,q*21.+s*.71);
-  if(k==${JMENO}){ // tmavá barva na světlém plechu, tenký světlý lem, oprýskaná
+  if(k==${JMENO}){ // tmavá barva na světlém podkladu (čím sešlejší trup, tím světlejší), tenký lem, oprýskaná
     vec2 t=vec2((u.x*.5+.5)*vW.w,(u.y*.5+.5)); vec2 a=texture2D(uPis,vec2(mod(s,2.)*.5+t.x*.5,1.-(floor(s*.5)+1.-t.y)/${RADKU / 2}.)).rg;
-    float ot=smoothstep(.20,.34,sj.r*.6+sm.g*.4); f=mix(vec3(1.),vec3(1.32,1.30,1.25),a.g*(1.-a.r)); f=mix(f,vec3(.075,.085,.11),a.r*(.45+.55*ot)); f=mix(vec3(1.),f,kolmo);
+    float ot=smoothstep(.20,.34,sj.r*.6+sm.g*.4); vec2 kr=1.-abs(u); float des=smoothstep(.0,.05,kr.x)*smoothstep(.0,.30,kr.y)*smoothstep(.16,.30,sj.g*.5+sm.r*.5); f=vec3(1.+(.12+1.5*vT.w)*des); f*=mix(vec3(1.),vec3(1.32,1.30,1.25),a.g*(1.-a.r)); f=mix(f,vec3(.075,.085,.11),a.r*(.45+.55*ot)); f=mix(vec3(1.),f,kolmo);
   } else if(k==${SPALENINA}){ // zčernalý plech, v něm díra a paprsky odletělého kovu
     float r=length(u), uh=atan(u.y,u.x), pap=texture2D(uSum,vec2(uh*.62,s*.13)).r, k1=smoothstep(1.,.12,r+(sm.r-.5)*.75+(pap-.5)*.55), dira=smoothstep(.30,.16,r+(sj.g-.5)*.22);
     f=mix(vec3(1.),vec3(.20,.185,.175),k1*.92); f=mix(f,vec3(.05),dira); f+=vec3(.45,.40,.34)*smoothstep(.10,.0,abs(r-.30-(sj.g-.5)*.2))*(1.-dira)*step(.45,sj.b); f=mix(vec3(1.),f,vT.w*max(kolmo,.35));
@@ -126,14 +144,9 @@ void main(){
 
   /** Kam co patří: rovné místo na boku pro jméno, jizvy podle směru, odkud rány přišly. Stejná loď dostane vždy totéž. */
   private rozvrhni(z: Zaznam, g: T.BufferGeometry): Obtisk[] {
-    const p = povrch(g), ven: Obtisk[] = [], S = otisk(z.lod.id, z.lod.jmeno), pom = this.pomery[z.radek]
+    const p = povrch(g), ven: Obtisk[] = [], S = otisk(z.lod.id, z.lod.jmeno), pom = this.pomery[z.radek], mj: number[][] = []
     for (const s of [0, 1]) {
-      let nej = 1e9, Z = 0, A = 0, H = 0, F: number[] = [0, 0, 0]
-      for (const h of [0.034, 0.028, 0.022, 0.016, 0.011]) for (let iz = -36; iz <= 30; iz += 2) for (let ia = -9; ia <= 9; ia++) {
-        const [m, u, q, r] = p.rovina(s, iz / 100, ia / 100, h * 8 * pom, h * 0.85); if (Math.abs(q) > 1.6 || Math.abs(u) > 0.5) continue
-        const v = r - h * 0.42 + Math.abs(q) * 0.0015 + Math.abs(iz / 100 + 0.08) * 0.004; if (v < nej) { nej = v; Z = iz / 100; A = ia / 100; H = h; F = [m, u, q] }
-      }
-      if (!H) continue
+      const { Z, A, H, F } = mistoJmena(g, p, s, pom); mj.push([Z, A, H * 8 * pom, H])
       // text leží v šikmé ploše boku: osa ven je kolmá k proložené rovině
       const z_ = s ? -1 : 1, N = V1.set(z_, -F[2], -F[1]).normalize().toArray(), t = V2.set(0, 0, -z_)
       t.addScaledVector(V1, -t.dot(V1)).normalize()
@@ -142,18 +155,20 @@ void main(){
     const STRANY: Record<Smer, number[]> = { celo: [0, 1, 2], bok: [0, 1], zad: [0, 1, 2, 3], shora: [2], zdola: [3] }, j = z.lod.jizvy.slice(-JIZEV)
     j.forEach((x, i) => {
       const k = otisk(S, x.smer, x.kde, x.kolo, z.lod.jizvy.length - j.length + i), r = (n: number) => sum(k & 0xffff, n + (k >>> 16) % 997), str = STRANY[x.smer], s = str[Math.floor(r(1) * str.length)]
-      let Z = 0, A = 0, v = -1; for (let q = 0; q < 14 && v < 0.012; q++) { const a = r(10 + q * 2), b = r(11 + q * 2); Z = x.smer === 'celo' ? -0.46 + a * 0.2 : x.smer === 'zad' ? 0.22 + a * 0.2 : -0.32 + a * 0.62; A = (b - 0.5) * (s > 1 ? 0.13 : 0.09); v = p.kde(s, Z, A) }
+      const R = 0.040 + 0.040 * r(4); let Z = 0, A = 0, v = -1, zas = true; for (let q = 0; q < 24 && (v < 0.012 || zas); q++) { const a = r(10 + q * 2), b = r(11 + q * 2); Z = x.smer === 'celo' ? -0.46 + a * 0.2 : x.smer === 'zad' ? 0.22 + a * 0.2 : -0.32 + a * 0.62; A = (b - 0.5) * (s > 1 ? 0.13 : 0.09); v = p.kde(s, Z, A); zas = s < 2 && Math.abs(Z - mj[s][0]) < mj[s][2] + R * 0.8 && Math.abs(A - mj[s][1]) < mj[s][3] + R * 0.6 }   // jméno zůstane čitelné
       if (v < 0.012) return
-      const u = r(3) * 6.283, o = OSY[s], c = Math.cos(u), q = Math.sin(u), b = [o.n[1] * o.t[2] - o.n[2] * o.t[1], o.n[2] * o.t[0] - o.n[0] * o.t[2], o.n[0] * o.t[1] - o.n[1] * o.t[0]], R = 0.040 + 0.040 * r(4), stara = i < j.length - 2
+      const u = r(3) * 6.283, o = OSY[s], c = Math.cos(u), q = Math.sin(u), b = [o.n[1] * o.t[2] - o.n[2] * o.t[1], o.n[2] * o.t[0] - o.n[0] * o.t[2], o.n[0] * o.t[1] - o.n[1] * o.t[0]], stara = i < j.length - 2
       ven.push({ c: bod(s, Z, A, v), n: o.n, t: o.t.map((e, n) => e * c + b[n] * q), w: R * (stara ? 0.8 : 1), h: R * (stara ? 0.7 : 0.85), d: 0.03, druh: SPALENINA, s: 1 + r(5) * 40 })
       if (stara || r(6) < 0.35) { const e = r(7) < 0.5 ? 1 : -1; ven.push({ c: bod(s, Z + (r(8) - 0.5) * R * 0.5, A, v), n: o.n, t: o.t.map((y) => y * e), w: R * (0.75 + 0.35 * r(9)), h: R * 0.52, d: 0.03, druh: ZAPLATA, s: 1 + r(12) * 40 }) }
     })
     if (z.lod.vlajkova) {
-      for (const Z of [-0.30, 0.17]) ven.push({ c: [0, 0, Z], n: [0, 1, 0], t: [0, 0, -1], w: 0.013, h: 0.6, d: 0.6, druh: PRUH, s: 0 })
-      let nej = 1e9, Z = 0, m = 0.05; for (let i = -30; i <= 30; i += 2) { const [q, , , r] = p.rovina(2, i / 100, 0, 0.035, 0.035); if (r < nej) { nej = r; Z = i / 100; m = q } }
-      ven.push({ c: [0, m, Z], n: [0, 1, 0], t: [1, 0, 0], w: 0.036, h: 0.036, d: 0.04, druh: ZNAK, s: 0 })
+      // pruhy vedle jména a mimo nátěr v barvě strany, hvězda na nejrovnějším kusu hřbetu mezi nimi
+      const pr = [[-0.30, -0.18], [0.10, 0.42]].map(([a, b]) => { let n = 1e9, V = a; for (let Z = a; Z <= b; Z += 0.02) { const v = p.natreno(Z, 0.02) + mj.reduce((q, m) => q + (Math.abs(Z - m[0]) < m[2] + 0.02 ? 3 : 0), 0) + Math.abs(Z - (a + b) / 2) * 0.3; if (v < n) { n = v; V = Z } } return V })
+      for (const Z of pr) ven.push({ c: [0, 0, Z], n: [0, 1, 0], t: [0, 0, -1], w: 0.013, h: 0.6, d: 0.6, druh: PRUH, s: 0 })
+      let nej = 1e9, Z = 0, F = [0.05, 0, 0]; for (let i = -40; i <= 40; i += 1) { const f = p.rovina(2, i / 100, 0, 0.034, 0.034), v = f[3] + pr.reduce((q, P) => q + (Math.abs(P - i / 100) < 0.055 ? 1 : 0), 0); if (v < nej) { nej = v; Z = i / 100; F = f } }
+      if (nej < 0.02) { V1.set(0, 1, -F[1]).normalize(); ven.push({ c: [0, F[0], Z], n: V1.toArray(), t: [1, 0, 0], w: 0.034, h: 0.034, d: 0.03, druh: ZNAK, s: 0 }) }
     }
-    z.hrbet = [-0.36, -0.22, -0.08, 0.06, 0.20, 0.34].flatMap((Z) => [Math.max(0.01, p.rovina(2, Z, 0, 0.02, 0.012)[0]), Z]); return ven
+    z.hrbet = [-0.40, -0.30, -0.20, -0.10, 0, 0.10, 0.20, 0.30].flatMap((Z) => { let v = -1; for (const a of [-0.012, 0, 0.012]) v = Math.max(v, p.kde(2, Z, a)); return v > -0.9 ? [v, Z] : [] }); return ven
   }
 
   // ---- voláno z Flotila.vykresli ----
@@ -171,12 +186,12 @@ void main(){
       if (this.n >= NEJVIC) return
       const a = this.n++ * KROK; D[a] = x; D[a + 1] = y; D[a + 2] = z; D[a + 3] = M; D[a + 4] = qx; D[a + 5] = qy; D[a + 6] = qz; D[a + 7] = qw
       D[a + 8] = o.c[0]; D[a + 9] = o.c[1]; D[a + 10] = o.c[2]; D[a + 11] = o.druh; D[a + 12] = o.n[0]; D[a + 13] = o.n[1]; D[a + 14] = o.n[2]; D[a + 15] = o.s
-      D[a + 16] = o.t[0]; D[a + 17] = o.t[1]; D[a + 18] = o.t[2]; D[a + 19] = 1; D[a + 20] = o.w; D[a + 21] = o.h; D[a + 22] = o.d; D[a + 23] = this.pomery[r.radek]
+      D[a + 16] = o.t[0]; D[a + 17] = o.t[1]; D[a + 18] = o.t[2]; D[a + 19] = o.druh === JMENO ? this.opotrebeni(j) : 1; D[a + 20] = o.w; D[a + 21] = o.h; D[a + 22] = o.d; D[a + 23] = this.pomery[r.radek]
     }
   }
   /** Zlatá světla na hřbetě hlavní lodi: běží od zádi k přídi, v dálce drží velikost. */
   private svetla(h: number[], x: number, y: number, z: number, M: number, qx: number, qy: number, qz: number, qw: number, cas: number, px: number) {
-    KV.set(qx, qy, qz, qw); const w = Math.max(M * 0.011, M * 1.5 / Math.max(8, px)), n = h.length / 2
+    KV.set(qx, qy, qz, qw); const w = Math.max(M * 0.007, M * 1.5 / Math.max(8, px)), n = h.length / 2
     for (let i = 0; i < n; i++) { V1.set(0, h[i * 2] + 0.007, h[i * 2 + 1]).multiplyScalar(M).applyQuaternion(KV); const f = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(cas * 3 + i * 0.9), 4); this.zare.pridej(x + V1.x, y + V1.y, z + V1.z, x + V1.x, y + V1.y + 0.01, z + V1.z, w, 1, 0.72, 0.22, 1.5 * f) }
   }
   hotovo(kvalita: number) {

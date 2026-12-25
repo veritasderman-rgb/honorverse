@@ -89,7 +89,7 @@ export function ZpravyLodi({ zpravy, lode, otevrit }: { zpravy: ZpravaLodi[]; lo
                 <ObrazLode model={model(l)} cls="zf-mala" />
                 <span>
                   <b>{l.jmeno}</b>
-                  <small>{z.typ === 'padla' ? `${vylovena ? 'Zachráněná z člunů' : 'Padla'}. Kapitán ${l.kapitan}` : z.typ === 'rys' ? `Nový rys: ${r?.jmeno ?? z.rys}` : z.typ === 'jizva' ? 'Nová jizva' : 'Nejlepší střelec'}</small>
+                  <small>{z.typ === 'padla' ? `${vylovena ? 'Posádka se vrátila ve člunech' : 'Padla'}. Velení: ${l.kapitan}` : z.typ === 'rys' ? `Nový rys: ${r?.jmeno ?? z.rys}` : z.typ === 'jizva' ? 'Nová jizva' : 'Nejlepší střelec'}</small>
                   <span class="veta">{z.typ === 'padla' ? `„${z.veta}“` : z.typ === 'rys' ? r?.zaCo : z.typ === 'jizva' ? `${z.jizva.kde}, ${z.jizva.kolo}. kolo${z.jizva.kdo ? `. Od: ${z.jizva.kdo}` : ''}` : `Zničila ${lodiNepratel(z.znicila)}.`}</span>
                 </span>
               </button>
@@ -97,7 +97,7 @@ export function ZpravyLodi({ zpravy, lode, otevrit }: { zpravy: ZpravaLodi[]; lo
           )
         })}
       </ul>
-      {jizvy.length > 3 && <p class="tlum">Jizvu má i dalších {jizvy.length - 3}.</p>}
+      {jizvy.length > 3 && <p class="tlum">Další nové jizvy: {jizvy.length - 3}.</p>}
     </>
   )
 }

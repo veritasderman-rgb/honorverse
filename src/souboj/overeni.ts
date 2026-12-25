@@ -3,7 +3,7 @@ import { FORMACE, MISTA, VELIKOSTI, VYZBROJ, ZASAHY } from '../jadro/data'
 import type { Rozestaveni } from '../jadro/rozestaveni'
 import { SESTAVY } from '../jadro/sestavy'
 import type { Formace, Hladina, Misto, Postoj, Rozkaz, StavBitvy, Vec3, Velikost, Zasah } from '../jadro/typy'
-import { LHUTY, type Lhuta, type NastaveniSouboje, type Odevzdane } from './typy'
+import { LHUTY, VETY, type Lhuta, type NastaveniSouboje, type Odevzdane } from './typy'
 
 export class Chyba extends Error {
   constructor(readonly stav: number, readonly kod: string, text: string) { super(text) }
@@ -40,6 +40,8 @@ export function nastaveni(x: unknown): NastaveniSouboje {
   return { velikost: klic<Velikost>(o.velikost, VELIKOSTI, 'velikost'), misto: klic<Misto>(o.misto, MISTA, 'místo'), lhuta: zRady<Lhuta>(o.lhuta, LHUTY, 'lhůta') }
 }
 export const kolo = (x: unknown): number => (typeof x === 'number' && Number.isInteger(x) && x >= 0 && x <= 99 ? x : spatne('kolo'))
+
+export const veta = (x: unknown): number => (typeof x === 'number' && Number.isInteger(x) && x >= 0 && x < VETY.length ? x : spatne('věta'))
 
 /** Vlastní sestavy hráče jsou jen v jeho prohlížeči a bonus nemají, na serveru z nich zůstane id. */
 const sestava = (x: unknown) => (typeof x === 'string' && (Object.hasOwn(SESTAVY, x) || /^vlastni-[1-9]$/.test(x)) ? x : spatne('sestava'))

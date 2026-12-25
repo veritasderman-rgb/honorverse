@@ -8,6 +8,7 @@ import { lodi, lodiSestavy } from './pomoc'
 import { NastaveniZvuku, Okno } from './zaklad'
 import { Prirucka } from './lina'
 import { KROKY } from './pruvodce'
+import { OknoSouboj, stavSouboju } from './souboj'
 import { PRIBEH, rizeni } from './data'
 import type { StavTazeni } from '../tazeni/typy'
 import { datumPraha, denniZadani } from '../hra/denni'
@@ -24,7 +25,7 @@ const RADA: Trida[] = ['bitevni', 'krizniky', 'fregaty', 'torpedovci', 'stihaci'
 
 export function Menu({ hra }: { hra: Hra }) {
   const n = hra.stav.nastaveni
-  const [okno, setOkno] = useState<'sestava' | 'jak' | 'zvuk' | 'nove' | 'rychla' | 'denni' | 'sin' | 'lode' | null>(null)
+  const [okno, setOkno] = useState<'sestava' | 'jak' | 'zvuk' | 'nove' | 'rychla' | 'denni' | 'dalka' | 'sin' | 'lode' | null>(null)
   const u = hra.stav.ulozene
   const [volba, setVolba] = useState<{ obtiznost: Obtiznost; osloveni: StavTazeni['osloveni'] }>({ obtiznost: u?.obtiznost ?? 'stredni', osloveni: u?.osloveni ?? 'Admirále' })
   const mise = u ? rizeni.mise(u) : null
@@ -71,6 +72,13 @@ export function Menu({ hra }: { hra: Hra }) {
             </button>
           </div>
           <div class="volba-hl">
+            <button class="hl" data-hl="dalka" onClick={() => setOkno('dalka')}>
+              <b>Souboj na dálku</b>
+              <span>Dva hráči, stejné flotily</span>
+              <em>{stavSouboju(hra.stav.dalka.ulozene)}</em>
+            </button>
+          </div>
+          <div class="volba-hl">
             <button class="hl" data-hl="sin" onClick={() => setOkno('sin')}>
               <b>Síň slávy</b>
               <span>Medaile {medaili} z {MEDAILE.length}</span>
@@ -86,6 +94,7 @@ export function Menu({ hra }: { hra: Hra }) {
 
       {okno === 'lode' && <Prirucka zavrit={() => setOkno(null)} />}
       {okno === 'denni' && <Okno nazev="Denní bitva" zavrit={() => setOkno(null)}><OknoDenni hra={hra} /></Okno>}
+      {okno === 'dalka' && <OknoSouboj hra={hra} zavrit={() => setOkno(null)} />}
       {okno === 'sin' && <div class="sin-obal"><Okno nazev="Síň slávy" zavrit={() => setOkno(null)}><SinSlavy /></Okno></div>}
       {okno === 'rychla' && (
         <Okno nazev="Rychlá bitva" zavrit={() => setOkno(null)}>
@@ -136,7 +145,7 @@ export function Menu({ hra }: { hra: Hra }) {
       )}
       {okno === 'sestava' && (
         <Okno nazev="Sestava flotily" zavrit={() => setOkno('rychla')}>
-          <p>Klepnutím na svaz změníš jeho třídu. Máš {lodi(lodiSestavy(sestava, n.velikost))}.</p>
+          <p>Vyber svaz a změní se jeho třída. Máš {lodi(lodiSestavy(sestava, n.velikost))}.</p>
           <div class="sloty">
             {sestava.map((t, i) => (
               <button class="slot" onClick={() => dalsi(i)} data-popis={TRIDY[t].popis}>
@@ -156,7 +165,7 @@ export function Menu({ hra }: { hra: Hra }) {
           <p>Velíš celým svazům. Obě strany plánují naráz a pak se přehraje dvacet sekund boje.</p>
           <p>Před rychlou a denní bitvou rozestavíš svazy, vybereš jim výzbroj a sestavu. První kolo je přiblížení a nikdo v něm nepálí.</p>
           <ol class="kroky">{KROKY.map(k => <li>{k.text}</li>)}</ol>
-          <p>Vyhraješ, když padne nepřátelská vlajková loď nebo jim zbude méně než čtvrtina flotily a zbytek se rozprchne. Totéž platí pro tebe. V tažení rozhodují úkoly mise a prohraješ, když tvoje vlajková loď padne dřív, než je splníš.</p>
+          <p>Vyhraješ, když soupeři zničíš vlajkovou loď, nebo když mu zbude méně než čtvrtina flotily: ostatní se rozprchnou. Totéž platí pro tebe. V tažení rozhodují úkoly mise. Prohraješ, když ti vlajková loď padne dřív, než je splníš.</p>
           <button class="zlate" onClick={() => { hra.akce.napoveda(0); void hra.akce.zacit() }}>Zahrát s průvodcem</button>
           <p class="zdroje"><small>Mapy planet: Solar System Scope (INOVE), CC BY 4.0, podle dat NASA. Mraky, reliéf Marsu a hvězdy: NASA. Povrchy: ambientCG a Poly Haven, CC0. Písma Fira Sans a Anton, OFL.</small></p>
         </Okno>

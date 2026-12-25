@@ -206,8 +206,11 @@ export class Flotila {
     for (const s of this.svazy) if (!st.svazy.some((z) => z.id === s.id)) this.odlet(s, skok)
     for (const z of st.svazy) {
       let s = this.podle.get(z.id)
+      // souboj na dálku: kontakt je do určení jen zástupce, pak přijde jiná třída a jiný počet lodí
+      const stary = s && (s.trida !== z.trida || s.n !== z.lode.length) ? s : null, vid = stary?.vid ?? 0, vidCil = stary?.vidCil ?? 0
+      if (stary) { stary.id += '?'; stary.vid = stary.vidCil = stary.zivych = 0; this.zivy.fill(0, stary.start, stary.start + stary.n); this.podle.delete(z.id); s = undefined }
       const cerstvy = !s || s.zivych === 0
-      if (!s) { s = this.pridejSvaz(z); novy = true }
+      if (!s) { s = this.pridejSvaz(z); novy = true; s.vid = vid; s.vidCil = vidCil }
       s.urcenCil = z.strana === 'souper' && z.urceny === false ? 0 : 1; if (skok || s.urcenCil < s.urcen) s.urcen = s.urcenCil
       s.snimky = null; s.stav = z.stav; s.velitel = z.velitel ?? null; s.kousek = z.kousek ?? null
       if (s.strana !== z.strana) this.prebehni(s, z.strana, skok || s.vid === 0 ? -1e3 : cas)

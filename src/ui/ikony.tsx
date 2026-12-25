@@ -56,6 +56,9 @@ export const Zvuk = ({ ticho }: { ticho: boolean }) =>
   <S d={p(ticho ? 'M4 9h4l5-4v14l-5-4H4zM17 9l5 6M22 9l-5 6' : 'M4 9h4l5-4v14l-5-4H4zM17 8a6 6 0 010 8')} />
 export const Zpet = () => <S d={p('M9 5L4 10l5 5M4 10h10a6 6 0 010 12h-2')} />
 export const Stab = () => <S d={p('M12 3l2.600 5.600 6 .700-4.500 4.100 1.200 6L12 16.400 6.700 19.400l1.200-6L3.400 9.300l6-.700z')} />
+export const Zamek = () => <S cls="zamek" d={<><rect x="5" y="11" width="14" height="9" />{p('M8 11V8a4 4 0 018 0v3')}</>} />
+export const TriKridla = () => <S d={p('M12 3l4 7H8zM5 13l4 7H1zM19 13l4 7h-8z')} />
+export const Posuvniky = () => <S d={p('M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M7 15v4')} />
 export const Film = () => <S d={p('M3 7h13v11H3zM16 11l5-3v9l-5-3z')} />
 export const Preskocit = () => <S plne d={p('M4 5l9 7-9 7zM13 5l7 7-7 7zM20 5h2v14h-2z')} />
 export const Velitelska = () => <S plne cls="vlajka" d={p('M5 3h15l-4 5 4 5H7v9H5z')} />

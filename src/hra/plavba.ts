@@ -2,12 +2,13 @@
  * Průlom: v jakém pořadí jdou obrazovky. Výběr výpravy → příběh → cesta → mapa systému → porada → bitva → hlášení → mapa → … → konec.
  * Pravidla jsou v src/system, tady se jen přepíná a po každém kroku ukládá, takže stránku jde zavřít kdykoli.
  */
-import { novaMise, rozestav } from '../jadro'
+import { novaMise, provedKolo, rozestav } from '../jadro'
 import { smichej } from '../jadro/nahoda'
 import { rozestavPodle } from '../jadro/sestavy'
 import { kandidatiVeterana, lodeVBitve, nactiPostup, ulozPostup, zapisVypravu, type Lod, type Postup, type ZpravaLodi } from '../flotila'
 import type { Misto, Obtiznost, StavBitvy, Trida, ZaznamKola } from '../jadro/typy'
-import { cekajiCluny, padliVelitele, poberCluny, RYCHLOST, vytvorSystem } from '../system'
+import { naplanuj, poradit } from '../souper'
+import { bezBoje, cekajiCluny, padliVelitele, poberCluny, PREVAHA, prevaha, reakceSlabeho, RYCHLOST, vytvorSystem } from '../system'
 import {
   novaVyprava, opravVypravu, poStretu, poSystemu, skore, stavCesty, vratZeClunu, vylepsiVypravu, zkontrolujVypravu, zmenVSystemu, zvolCestu,
   type Korist, type StavVypravy, type VolbyVypravy,
@@ -37,6 +38,8 @@ export interface HlaseniStretu {
   svazy: SvazVHlaseni[]; znicili: number; naboje: number; padli: string[]
   /** lodě, které jde vylovit ze člunů; null = není co */
   cluny: null | { lodi: number; volba: null | 'posbirali' | 'nechali' }
+  /** nestřílelo se: soupeř se vzdal, nebo prchl */ bezBoje?: 'vzda' | 'prchne'
+  /** bitvu odvelel štáb */ stab?: boolean
   /** co se stalo jmenovitým lodím */ zpravy?: ZpravaLodi[]
   /** za rozbité uskupení soupeře */ korist?: Korist | null
   /** padlé jmenovité lodě, které čluny vrátí */ zachranitelne?: string[]
@@ -77,6 +80,8 @@ export interface AkcePlavby {
   sestava(id: string): void
   vyhnout(): void
   boj(rozestavit?: boolean): void
+  /** při velké převaze: bitvu dohraje štáb na pozadí a rovnou přijde hlášení */ nechatNaStabu(): Promise<void>
+  /** soupeř se vzdává nebo prchá (reakceSlabeho): vzít to na vědomí bez výstřelu */ bezBoje(): void
   cluny(posbirat: boolean): void
   /** zahodí rozehranou výpravu a vrátí se na výběr */ vzdat(): void
   doMenu(): void
@@ -261,7 +266,7 @@ export function vytvorPlavbu(p: PropojeniPlavby) {
   }
 
   /** Zavolat hned, jak bitva skončí: spočítá následky a uloží je, i kdyby hráč stránku zavřel. `zaznamy` = všechna odehraná kola, z nich si lodě pamatují. */
-  function bitvaSkoncila(bitva: StavBitvy, zaznamy: ZaznamKola[] = []) {
+  function bitvaSkoncila(bitva: StavBitvy, zaznamy: ZaznamKola[] = [], stab = false) {
     if (!na('porada') || !bitva.konec) return
     const m = z!.v.stavSystemu!, st = z!.porada!
     if (m.stret?.id !== st.id || bitva.mise?.id !== R.zadaniStretu(m, st).id) return
@@ -277,9 +282,17 @@ export function vytvorPlavbu(p: PropojeniPlavby) {
     const v = poStretu(z!.v, po, znicili, { zaznamy, stret: st }), { zpravy, korist, zachranitelne } = v.posledniStret!
     uloz({
       ...z!, v, obrazovka: 'hlaseni', porada: st,
-      hlaseni: { vitez, prulet, kol: Math.min(bitva.kolo, bitva.maxKol), svazy, znicili, naboje, padli, cluny: lodi ? { lodi, volba: null } : null, zpravy, korist, zachranitelne },
+      hlaseni: { vitez, prulet, kol: Math.min(bitva.kolo, bitva.maxKol), svazy, znicili, naboje, padli, cluny: lodi ? { lodi, volba: null } : null, zpravy, korist, zachranitelne, ...(stab ? { stab } : {}) },
     })
   }
+
+  /** Bitva z porady: hotové sestavy rozestaví pravidla samy, vlastní zná jen prohlížeč. */
+  function zalozBitvu(): StavBitvy {
+    const m = z!.v.stavSystemu!, st = z!.porada!, bitva = novaMise(R.zadaniStretu(m, st)), id = m.uskupeni.find((u) => u.id === st.hrac)?.sestava
+    const vlastni = id?.startsWith('vlastni') && st.prekvapeny !== 'hrac' ? sestavaPodleId(id) : null
+    return vlastni ? rozestav(bitva, rozestavPodle(bitva, 'hrac', vlastni)) : bitva
+  }
+  let stabVeli = false
 
   const akce: AkcePlavby = {
     pokracovat() {
@@ -341,14 +354,39 @@ export function vytvorPlavbu(p: PropojeniPlavby) {
     },
     boj(rozestavit) {
       if (!na('porada')) return
-      const m = z!.v.stavSystemu!, st = z!.porada!
-      let bitva = novaMise(R.zadaniStretu(m, st))
-      // hotové sestavy rozestaví pravidla samy, vlastní zná jen prohlížeč
-      const id = m.uskupeni.find((u) => u.id === st.hrac)?.sestava
-      const vlastni = id?.startsWith('vlastni') && st.prekvapeny !== 'hrac' ? sestavaPodleId(id) : null
-      if (vlastni) bitva = rozestav(bitva, rozestavPodle(bitva, 'hrac', vlastni))
+      if (stabVeli) return
+      const bitva = zalozBitvu()
       p.klik?.('provest')
       void p.zahraj(bitva, rozestavit)
+    },
+    async nechatNaStabu() {
+      if (!na('porada') || stabVeli || prevaha(z!.v.stavSystemu!, z!.porada!) < PREVAHA) return
+      const st = z!.porada!, zaznamy: ZaznamKola[] = []
+      let bitva = zalozBitvu()
+      stabVeli = true
+      p.klik?.('provest')
+      try {
+        while (!bitva.konec) {
+          const k = provedKolo(bitva, [...poradit(bitva, []), ...naplanuj(bitva, 'souper')])
+          zaznamy.push(k); bitva = k.po
+          await new Promise((r) => setTimeout(r))
+          // hráč mezitím odešel do menu: nic se nestalo, porada na něj počká
+          if (!na('porada') || z!.porada?.id !== st.id) return
+        }
+        bitvaSkoncila(bitva, zaznamy, true)
+        ukaz()
+      } finally { stabVeli = false }
+    },
+    bezBoje() {
+      if (!na('porada') || stabVeli) return
+      const m = z!.v.stavSystemu!, st = z!.porada!, jak = reakceSlabeho(m, st)
+      if (jak !== 'vzda' && jak !== 'prchne') return
+      const v = poStretu(z!.v, bezBoje(m, st, jak), 0, { stret: st, bezBoje: true })
+      p.klik?.('provest')
+      krok({ v, obrazovka: 'hlaseni', hlaseni: {
+        vitez: 'hrac', prulet: false, kol: 0, znicili: 0, naboje: 0, padli: [], cluny: null, bezBoje: jak, zpravy: [], korist: v.posledniStret!.korist, zachranitelne: [],
+        svazy: m.uskupeni.find((u) => u.id === st.hrac)!.svazy.map((x) => ({ jmeno: x.jmeno, trida: x.trida, pred: x.lodi, po: x.lodi, vlajkova: x.vlajkova })),
+      } })
     },
     cluny(posbirat) {
       const h = z?.hlaseni

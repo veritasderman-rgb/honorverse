@@ -15,6 +15,7 @@ export type { Povaha }
 
 export interface Prehled {
   stav: StavBitvy; strana: Strana; moji: Svaz[]; cizi: Svaz[]
+  /** na koho se smí mířit: hráč nikdy na vzbouřené vlastní lidi, i když po něm pálí */ terce: Svaz[]
   /** kde nepřítel nejspíš skončí (domněnka, ne znalost) */ kde: Map<string, [number, number, Hladina]>
   povaha: Povaha
   /** povaha svazu podle jeho velitele */ letory: Map<string, Letora>
@@ -22,9 +23,10 @@ export interface Prehled {
 }
 export function prehled(stav: StavBitvy, strana: Strana, povaha: Povaha | null, cizi: Rozkaz[]): Prehled {
   const kde: Prehled['kde'] = new Map(), vaha: Prehled['vaha'] = new Map(), flotily = povaha ? obecna(povaha) : letoraFlotily(stav, strana)
+  const cizinci = stav.svazy.filter((s) => s.strana !== strana && vBoji(s, stav.kolo))
   const p: Prehled = {
-    stav, strana, povaha: flotily.styl, kde, vaha, letory: new Map(),
-    moji: stav.svazy.filter((s) => s.strana === strana && vBoji(s, stav.kolo)), cizi: stav.svazy.filter((s) => s.strana !== strana && vBoji(s, stav.kolo)),
+    stav, strana, cizi: cizinci, terce: strana === 'hrac' ? cizinci.filter((s) => !s.vlastni) : cizinci, povaha: flotily.styl, kde, vaha, letory: new Map(),
+    moji: stav.svazy.filter((s) => s.strana === strana && vBoji(s, stav.kolo)),
   }
   for (const s of p.moji) p.letory.set(s.id, letora(s, flotily))
   mista(p, cizi)
@@ -71,7 +73,7 @@ export function chut(p: Prehled, s: Svaz, c: Svaz): number {
   return ucinnost(s, c.trida) * Math.sqrt(cena(c) * c.lode.length) * (1.25 - 0.35 * zbyva) * (1.2 - 0.3 * c.moralka / 100) * (c.vlajkova ? 1.35 : 1) / (1 + daleko * 1.1)
     * (p.vaha.get(c.id) ?? 1) * (1 + Math.max(-0.3, (p.letory.get(s.id)?.slabe ?? 1) - 1) * Math.max(1 - zbyva, 1 - c.moralka / 90))
 }
-export const cile = (p: Prehled, s: Svaz) => p.cizi.map((c) => ({ c, v: chut(p, s, c) })).sort((a, b) => b.v - a.v).map((x) => x.c)
+export const cile = (p: Prehled, s: Svaz) => p.terce.map((c) => ({ c, v: chut(p, s, c) })).sort((a, b) => b.v - a.v).map((x) => x.c)
 
 export const rozkaz = (s: Svaz, z: Partial<Rozkaz>): Rozkaz => ({ svaz: s.id, kam: null, formace: FORMACE_ROLE[s.trida], postoj: 'drzet', cil: null, kryje: null, zasah: null, ...z })
 export const slozit = (_p: Prehled, s: Svaz, r: Rozkaz) => { if (r.kam) r.kam = orizniKam(s, r.kam, r.formace, r.zasah, letiPruletem(s, r)); return r }
@@ -113,21 +115,22 @@ function vedlejsi(s: Svaz, hc: Hladina): Hladina {
 
 /** Základní plán podle rolí a stylu. */
 export function doktrina(p: Prehled, styl: Styl = STYLY[p.povaha]): Rozkaz[] {
-  const { moji, cizi, stav } = p
+  const { moji, cizi, terce, stav } = p
   const plan = new Map<string, Rozkaz>(), bezStanice = stav.stanice.rezim === 'zadna' || (stav.stanice.rezim === 'pevnost' && stav.stanice.drzi !== p.strana)
   const hotovo = () => {
     podleMise(p, plan)
+    if (!stav.mise) chranVlajku(p, plan)
     if (priblizuje(p)) { const n = priblizeni(p, plan, nahoda(smichej(stav.seed, stav.kolo * 7 + (p.strana === 'hrac' ? 3 : 4)))); for (const [k, v] of n) plan.set(k, v) }
     return moji.map((s) => mimoMiny(p, s, plan.get(s.id)!))
   }
-  if (!cizi.length) {
+  if (!terce.length) {
     for (const s of moji) plan.set(s.id, s.vlajkova || bezStanice || s.trida === 'transporty' ? vychoziRozkaz(stav, s.id) : keStanici(p, s))
     return hotovo()
   }
   const kZasahu = new Set<string>()           // svazy, které v tomto kole doletí na dostřel
   const vlajka = moji.find((s) => s.vlajkova)
   const linie = moji.filter((s) => s.trida === 'krizniky' || s.trida === 'bitevni')
-  const spolecny = cizi.map((c) => ({ c, v: linie.reduce((a, s) => a + chut(p, s, c), 0) + moji.filter((s) => s.trida === 'torpedovci').reduce((a, s) => a + chut(p, s, c) * 0.5, 0) })).sort((a, b) => b.v - a.v)[0].c
+  const spolecny = terce.map((c) => ({ c, v: linie.reduce((a, s) => a + chut(p, s, c), 0) + moji.filter((s) => s.trida === 'torpedovci').reduce((a, s) => a + chut(p, s, c) * 0.5, 0) })).sort((a, b) => b.v - a.v)[0].c
   const vyska = (s: Svaz) => Math.abs(s.hladina - spolecny.hladina)
   const krizniky = linie.filter((s) => s.trida === 'krizniky' && !s.vlajkova)
   const kridla = new Set(krizniky.slice().sort((a, b) => vyska(b) - vyska(a) || Math.abs(b.poloha[0]) - Math.abs(a.poloha[0])).slice(0, Math.min(styl.kridel, krizniky.length)).map((s) => s.id))
@@ -160,13 +163,13 @@ export function doktrina(p: Prehled, styl: Styl = STYLY[p.povaha]): Rozkaz[] {
     }
     if (s.trida === 'fregaty') {
       const kryt = krytych === 0 ? vlajka : linie.filter((x) => !x.vlajkova).sort((a, b) => vzdal(a, s) - vzdal(b, s))[0]
-      const roj = cizi.filter((c) => c.trida === 'stihaci').sort((a, b) => vzdal(a, s) - vzdal(b, s))[0]
+      const roj = terce.filter((c) => c.trida === 'stihaci').sort((a, b) => vzdal(a, s) - vzdal(b, s))[0]
       if (kryt && cizTorp && (!roj || vzdal(roj, s) > 420)) { krytych++; plan.set(s.id, rozkaz(s, { postoj: 'kryt', kryje: kryt.id })); kZasahu.add(s.id) }
       else uder(s, roj ?? cl[0], 0, d.dosah * 0.5, (roj ?? cl[0]).hladina, { formace: 'rozptyl' })
       continue
     }
     if (s.trida === 'torpedovci') { uder(s, cl[0], 0, d.dosah * 0.8, vedlejsi(s, p.kde.get(cl[0].id)![2])); continue }
-    const korist = cizi.filter((c) => c.trida === 'torpedovci').sort((a, b) => vzdal(a, s) - vzdal(b, s))[0] ?? cl[0]
+    const korist = terce.filter((c) => c.trida === 'torpedovci').sort((a, b) => vzdal(a, s) - vzdal(b, s))[0] ?? cl[0]
     uder(s, korist, 0, 60, korist.hladina, { formace: 'kuzel' })
   }
   // sevřený postup: dokud nedoletí na dostřel většina síly, nikdo se necpe pod palbu sám
@@ -182,6 +185,28 @@ export function doktrina(p: Prehled, styl: Styl = STYLY[p.povaha]): Rozkaz[] {
     }
   }
   return hotovo()
+}
+/** Místo za vlastní linií, dál od nepřítele. Sem patří načatá vlajková loď a svaz, který by jinak letěl na smrt. */
+export function zaOstatni(p: Prehled, s: Svaz, z: Partial<Rozkaz> = {}, odstup = 190): Rozkaz {
+  const vaha = (a: Svaz[]) => { let x = 0, y = 0, v = 0; for (const c of a) { const w = zivych(c) * cena(c); x += c.poloha[0] * w; y += c.poloha[2] * w; v += w } return v ? { x: x / v, z: y / v } : null }
+  const jini = p.moji.filter((x) => x !== s && x.trida !== 'transporty'), my = vaha(jini.filter((x) => x.trida !== 'stihaci')) ?? vaha(jini) ?? { x: s.poloha[0], z: s.poloha[2] }, oni = vaha(p.cizi) ?? { x: 0, z: 0 }
+  const l = Math.hypot(my.x - oni.x, my.z - oni.z) || 1, blizko = p.cizi.some((c) => vzdal(c, s) < nejdal(c) + 60)
+  return mimoMiny(p, s, slozit(p, s, rozkaz(s, { kam: { x: my.x + (my.x - oni.x) / l * odstup, z: my.z + (my.z - oni.z) / l * odstup, hladina: s.hladina }, formace: blizko ? 'rozptyl' : 'koule', postoj: blizko ? 'ustup' : 'drzet', ...z })))
+}
+/** Padne vlajková, padne bitva: od poloviny lodí jde za ostatní, a dokud je celá, neletí první. */
+function chranVlajku(p: Prehled, plan: Map<string, Rozkaz>) {
+  const v = p.moji.find((s) => s.vlajkova), r = v && plan.get(v.id)
+  if (!v || !r || p.moji.length < 3 || !p.cizi.length) return
+  if (zivych(v) < v.lode.length * 0.5 || v.moralka < 40) { plan.set(v.id, zaOstatni(p, v)); return }
+  if (!r.kam) return
+  const linie = p.moji.filter((s) => s !== v && (s.trida === 'krizniky' || s.trida === 'bitevni' || s.trida === 'fregaty'))
+  if (!linie.length) return
+  // jak blízko k nejbližšímu nepříteli kdo skončí; vlajka má být až za nejpřednějším z linie
+  const blizko = (s: Svaz, k: { x: number; z: number }) => Math.min(...p.cizi.map((c) => { const q = p.kde.get(c.id); return Math.hypot((q?.[0] ?? c.poloha[0]) - k.x, (q?.[1] ?? c.poloha[2]) - k.z) }))
+  const prvni = Math.min(...linie.map((s) => blizko(s, plan.get(s.id)?.kam ?? { x: s.poloha[0], z: s.poloha[2] }))), ja = blizko(v, r.kam), chci = prvni + 70
+  if (ja >= chci) return
+  const doma = blizko(v, { x: v.poloha[0], z: v.poloha[2] }), k = doma <= chci ? 0 : (doma - chci) / (doma - ja || 1)
+  plan.set(v.id, { ...r, kam: { x: v.poloha[0] + (r.kam.x - v.poloha[0]) * k, z: v.poloha[2] + (r.kam.z - v.poloha[2]) * k, hladina: r.kam.hladina } })
 }
 /** Svaz, který by jeho velitel už stáhl z linie. */
 export const raneny = (p: Prehled, s: Svaz) => zivych(s) < s.lode.length * (p.letory.get(s.id)?.stahuje ?? 0) && p.moji.length > 2 && p.cizi.some((c) => vzdal(c, s) < nejdal(c) + 60)
@@ -224,7 +249,7 @@ function moznostBoje(p: Prehled, s: Svaz, ted: Rozkaz, r: Nahoda): Rozkaz {
   if (los < 0.48) return { ...ted, cil: r() < 0.3 ? null : c.id }
   if (los < 0.58) return slozit(p, s, { ...ted, formace: vyber(['stena', 'kuzel', 'koule', 'rozptyl']) })
   if (los < 0.68) return { ...ted, postoj: ted.postoj === 'utok' ? 'drzet' : 'utok', kryje: null }
-  if (los < 0.75) return ustup(p, s)
+  if (los < 0.75) return s.vlajkova || r() < 0.4 ? zaOstatni(p, s, {}, 80 + r() * 160) : ustup(p, s)
   if (los < 0.82 && p.stav.stanice.rezim !== 'zadna') return keStanici(p, s, { formace: vyber(['stena', 'koule', 'rozptyl']), postoj: vyber(['utok', 'drzet']) })
   if (los < 0.92) {
     const k = p.moji.filter((x) => x !== s && x.trida !== 'stihaci')
@@ -236,7 +261,7 @@ export const ZASAHY_ZKUS: Zasah[] = ['soustredit', 'rozevrit', 'plnyTah', 'vzpru
 
 /** Nápad s mistrovským kouskem: rozkaz, ve kterém dává kousek smysl. null = teď ne. */
 export function sKouskem(p: Prehled, s: Svaz, ted: Rozkaz, r: Nahoda): Rozkaz | null {
-  if (!s.kousek || s.kousekPouzit || !p.cizi.length) return null
+  if (!s.kousek || s.kousekPouzit || !p.terce.length) return null
   const d = { dosah: dosah(s), let: TRIDY[s.trida].let }, blizko = (x: number) => p.cizi.filter((c) => vzdal(c, s) < x), vyber = <T>(a: readonly T[]) => a[Math.floor(r() * a.length)]
   const z = { ...ted, kousek: true }
   if (s.kousek === 'prulet') {
@@ -249,7 +274,7 @@ export function sKouskem(p: Prehled, s: Svaz, ted: Rozkaz, r: Nahoda): Rozkaz | 
     return r() < 0.5 ? slozit(p, s, { ...z, cil: c.id, postoj: 'utok', kryje: null, zasah: r() < 0.6 ? 'soustredit' : z.zasah }) : najezd(p, s, c, vyber([0, 0.6, -0.6]), d.dosah * (0.4 + r() * 0.4), vyber(HL), { kousek: true, zasah: r() < 0.6 ? 'soustredit' : null })
   }
   if (s.kousek === 'lov') {
-    const c = p.cizi.filter((x) => (x.moralka < 55 || zivych(x) < x.lode.length * 0.6 || x.trida === 'transporty') && vzdal(x, s) < d.dosah + d.let).sort((a, b) => a.moralka + 50 * zivych(a) / a.lode.length - b.moralka - 50 * zivych(b) / b.lode.length)[0]
+    const c = p.terce.filter((x) => (x.moralka < 55 || zivych(x) < x.lode.length * 0.6 || x.trida === 'transporty') && vzdal(x, s) < d.dosah + d.let).sort((a, b) => a.moralka + 50 * zivych(a) / a.lode.length - b.moralka - 50 * zivych(b) / b.lode.length)[0]
     return c ? najezd(p, s, c, vyber([0, 0, 0.7, -0.7]), d.dosah * (0.35 + r() * 0.4), vyber([c.hladina, vyber(HL)]), { kousek: true }) : null
   }
   if (s.kousek === 'oprava') return zivych(s) < s.lode.length * 0.85 || p.moji.some((x) => vzdal(x, s) < 220 && x.lode.some((l) => l > 0 && l < 0.6)) ? slozit(p, s, z) : null

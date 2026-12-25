@@ -66,7 +66,7 @@ export function okamziky(z0: ZaznamKola): Okamzik[] {
     if (u.typ === 'stanice') ven.push({ od: u.t, do: u.t, svaz: '', vaha: 0.3, druh: u.drzi === 'hrac' ? 'nasi' : 'jejich', text: u.drzi === 'hrac' ? 'Stanice přešla k nám.' : u.drzi === 'souper' ? 'Stanici drží oni.' : 'O stanici jsme přišli.', proc: u.drzi === 'hrac' ? 'Od teď opravuje nás a pálí za nás.' : 'Pálí proti nám a opravuje je.' })
     if (u.typ === 'sekce') {
       const p = [...z.udalosti].filter((x): x is U<'palba'> => x.typ === 'palba' && x.na === u.sekce && x.t <= u.t).at(-1)
-      if (!ven.some(x => x.svaz === 'sekce' && Math.abs(x.od - u.t) < 1)) ven.push({ od: u.t, do: u.t, svaz: 'sekce', vaha: 0.32, druh: z.pred.stanice.drzi === 'hrac' ? 'jejich' : 'nasi', text: `${jmeno(z.po, u.sekce)}: zničeno.`, proc: p ? `Poslední salvu dal svaz ${jmeno(z.po, p.od)}.` : '' })
+      if (!ven.some(x => x.svaz === 'sekce' && Math.abs(x.od - u.t) < 1)) ven.push({ od: u.t, do: u.t, svaz: 'sekce', vaha: 0.32, druh: z.pred.stanice.drzi === 'hrac' ? 'jejich' : 'nasi', text: `${jmeno(z.po, u.sekce)}: zničeno.`, proc: p ? `Poslední salvu vypálil svaz ${jmeno(z.po, p.od)}.` : '' })
     }
   }
   ven.sort((a, b) => b.vaha - a.vaha)
@@ -140,7 +140,7 @@ export function Shrnuti({ hra }: { hra: Hra }) {
             </li>
           ))}
         </ol>
-      ) : nase + jejich > 0 ? <p class="tlum">Jen drobné šrámy, nikdo se nedostal na dobrou ránu.</p> : null}
+      ) : nase + jejich > 0 ? <p class="tlum">Jen drobné šrámy. K dobré ráně se nikdo nedostal.</p> : null}
       {!konecMise && !z.po.konec && (chvile.length < 2 || z.kolo === 1) && <Vyhled z={z} />}
       <div class="dvojice">
         <button class="tl" onClick={() => { void hra.akce.znovuPrehrat() }}>Celé kolo znovu</button>

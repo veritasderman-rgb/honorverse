@@ -359,6 +359,7 @@ export function hudbaFaze(f: Exclude<Faze, 'prehravani'>, o: { bitva?: StavBitvy
     // mapě systému vybírá hudbu system()
     case 'plavba': return null
     case 'vyprava': return o.nalada ?? (o.vyhra === false ? 'smutek' : 'nadeje')
+    case 'dalka': return o.bitva ? stopaPlanu(o.bitva.misto) : null
     case 'rozestaveni':
     case 'planovani': return stopaPlanu(o.bitva?.misto)
     case 'shrnuti': return o.bitva?.konec ? (o.bitva.konec.vitez === 'hrac' ? 'vitezstvi' : 'porazka') : stopaPlanu(o.bitva?.misto)

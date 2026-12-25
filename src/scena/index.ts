@@ -26,7 +26,8 @@ import { Objem } from './svet/objem'
 import { Opar } from './svet/opar'
 import { Sonda } from './svet/sonda'
 import { Stiny } from './svet/stiny'
-import { smerSlunce, ZADANI } from './svet/planeta'
+import { zadaniNebe } from './svet/nebe'
+import { smerSlunceZ, ZADANI } from './svet/planeta'
 import { Stanice3D } from './svet/stanice'
 import { Prach } from './svet/prach'
 import { Pruchod } from './svet/zona'
@@ -72,7 +73,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
   // obloha má vlastní barvu slunce, aby síla světla na trupech neměnila planetu
   const obloha = new Obloha(renderer, { ...sd, uSlunceBarva: { value: new T.Color() } }, kvalita), asteroidy = new Asteroidy(sd, sum, modely, stiny, kvalita), opar = new Opar(sd, sum, kvalita)
   // objemové mraky a krychle okolí: jen kvalita 2, vypnout jdou v efekty.ts
-  const objem = new Objem(sd, obloha.stin), sonda = new Sonda(renderer, sd, obloha.nebe, obloha.planeta.sit, [obloha.uN.uInvP, obloha.planeta.uniformy.uInvP as { value: T.Matrix4 }]); post.objem = objem
+  const objem = new Objem(sd, obloha.stin), sonda = new Sonda(renderer, sd, obloha.nebe, obloha.planeta.sit, [obloha.uN.uInvP, obloha.planeta.uniformy.uInvP as { value: T.Matrix4 }]); post.objem = objem; sonda.mlhovina = () => obloha.mlhovina
   const prach = new Prach(sd, kvalita), pruchod = new Pruchod(sd, sum, plechy.hrac, modely, stiny, kvalita)
   const fyzika = new Fyzika(sd, fl, stanice, asteroidy, kvalita), boj = new Boj(sd, fl, stanice, sum, kvalita, fyzika), rezie = new Rezie(fl, stanice, sd.uSlunce.value), prulet = new Prulet(fl), zabery = new Zabery(fl, boj, obloha)
   stanice.obaly = boj.obaly; boj.onPruchod = (x) => pruchod.zableskni(x); rezie.pruchod = pruchod
@@ -132,7 +133,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
   let jmena: Jmena | null = null, stitkyL: StitkyLodi | null = null
   plan.on((u) => { if (stitkyL && (u.typ === 'najeti' || u.typ === 'vybrat')) stitkyL.najety = u.svaz })
 
-  function nastavKvalitu(q: Kval) { kvalita = q; jeviste.kvalita = q; boj.nastavKvalitu(q); fyzika.nastavKvalitu(q); fl.nastavKvalitu(q); stanice.nastavKvalitu(q); pruchod.nastavKvalitu(q); prach.nastavKvalitu(q, obloha.misto); asteroidy.nastavKvalitu(q); opar.nastavKvalitu(q); obloha.nastavKvalitu(q); nastavCastice(); velikost(); mapaS?.nastavKvalitu(q) }
+  function nastavKvalitu(q: Kval) { kvalita = q; jeviste.kvalita = q; boj.nastavKvalitu(q); fyzika.nastavKvalitu(q); fl.nastavKvalitu(q); stanice.nastavKvalitu(q); pruchod.nastavKvalitu(q); prach.nastavKvalitu(q, obloha.vzor); asteroidy.nastavKvalitu(q); opar.nastavKvalitu(q); obloha.nastavKvalitu(q); nastavCastice(); velikost(); mapaS?.nastavKvalitu(q) }
   // měření: okna po 2 s, ubírá rychle, přidává nejvýš jednou
   let fps = 60, okno = 0, oknoSnimku = 0, spatne = 0, dobre = 0, pridano = false, rozjezd = 3, predUbranim = 0, strop30 = false
   function hlidej(dt: number) {
@@ -165,7 +166,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     if (preskok) { boj.smaz(false); fl.srovnej(p.z.po, true, cas); stanice.srovnej(p.z.po, true); p.onCas?.(p.z.delka) }
     fl.zvetseni = 2.5; plan.sleduj?.(null)
     // po kole kamera pomalu odjede na celek obou flotil a čeká, než začne další plánování
-    plan.ovladani(false); doznivani = true; rezie.zacniOdjezd(kamera)
+    plan.ovladani(false); doznivani = true; rezie.zacniOdjezd(kamera, preskok)
     p.hotovo()
   }
   /** Tiše připraví kolo do času `od`: lodě doletí na místo, padlé už jsou vraky, sekce mrtvé. Vrací index první nepřehrané události. */
@@ -289,19 +290,20 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
   let slunceStav: StavBitvy | null = null, barvaPruchodu = new T.Color(1, 1, 1)
   function denNoc() {
     const st = pr?.z.pred ?? slunceStav; if (!st || menuBezi) return
-    const k = Math.min(1, (st.kolo - 1 + (pr ? Math.min(1, pr.t / pr.z.delka) : 0)) / Math.max(5, st.maxKol - 1)), z = ZADANI[obloha.misto]
+    const k = Math.min(1, (st.kolo - 1 + (pr ? Math.min(1, pr.t / pr.z.delka) : 0)) / Math.max(5, st.maxKol - 1)), z = obloha.zadani
     let i = 0; while (i < PRUBEH.length - 2 && k > PRUBEH[i + 1][0]) i++
     const [a, va] = PRUBEH[i], [b, vb] = PRUBEH[i + 1]
-    obloha.nastavSlunce(smerSlunce(obloha.misto, z.s[0] * (va + (vb - va) * T.MathUtils.smoothstep((k - a) / (b - a), 0, 1) * 0.35 + (vb - va) * 0.65 * ((k - a) / (b - a)))))
+    obloha.nastavSlunce(smerSlunceZ(z, z.s[0] * (va + (vb - va) * T.MathUtils.smoothstep((k - a) / (b - a), 0, 1) * 0.35 + (vb - va) * 0.65 * ((k - a) / (b - a)))))
   }
 
   // ---- světlo a optika podle místa ----
-  const smerK = new T.Vector3(), bod = new T.Vector3(), barvaA = new T.Color(), barvaB = new T.Color(0.75, 0.8, 0.85)
+  const smerK = new T.Vector3(), bod = new T.Vector3(), barvaA = new T.Color(), barvaB = new T.Color(0.75, 0.8, 0.85), NEBE = sd.uNebe.value.clone()
   function osvetli() {
     const t = obloha.tema
     sd.uSlunce.value.copy(t.slunce).normalize()
     // teplejší a silnější, než je na obloze: kontrast dělá prostor
-    sd.uSlunceBarva.value.setHex(t.barvaSlunce).multiplyScalar(kvalita === 2 ? 3.7 : 4.1); sd.uSlunceBarva.value.g *= 0.96; sd.uSlunceBarva.value.b *= 0.90
+    sd.uSlunceBarva.value.setHex(t.barvaSlunce).multiplyScalar((kvalita === 2 ? 3.7 : 4.1) * (t.cizi?.silaSlunce ?? 1)); sd.uSlunceBarva.value.g *= 0.96; sd.uSlunceBarva.value.b *= 0.90
+    sd.uNebe.value.copy(NEBE); if (t.cizi?.okoli) sd.uNebe.value.lerp(barvaA.copy(t.cizi.okoli).multiplyScalar(0.07), 0.75)
     obloha.planeta.propousti(barvaPruchodu); sd.uSlunceBarva.value.multiply(barvaPruchodu)
     const tma = 1 - barvaPruchodu.r
     // skutečný odraz osvětlené části planety; dolní mez drží stinnou stranu trupů čitelnou
@@ -322,7 +324,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     return Math.max(120, Math.min(1250, y > 0 ? y : 1e9, kamera.position.length() + 80))
   }
   function nastavOptiku() {
-    const o = post.optika, k = KOREKCE[obloha.misto] ?? KOREKCE.zeme
+    const o = post.optika, k = obloha.tema.cizi?.korekce ?? KOREKCE[obloha.misto] ?? KOREKCE.zeme
     o.stiny.setRGB(k[0][0], k[0][1], k[0][2]); o.svetla.setRGB(k[1][0], k[1][1], k[1][2])
     if (kvalita < 2) return
     const f = 2 * Math.tan((kamera.fov * Math.PI) / 360)
@@ -351,19 +353,19 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
 
   // ---- ztráta kontextu ----
   platno.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ztraceno = true })
-  platno.addEventListener('webglcontextrestored', () => { ztraceno = false; velikost(); objem.ztraceno(); sonda.znovu(); void obloha.nastav(obloha.misto, kvalita) })
+  platno.addEventListener('webglcontextrestored', () => { ztraceno = false; velikost(); objem.ztraceno(); sonda.znovu(); void obloha.nastav(obloha.misto, kvalita, undefined, obloha.nebeBitvy) })
 
   async function postav(st: StavBitvy, muj: number, postup?: (p: number) => void, uprava?: Parameters<Obloha['nastav']>[2]) {
     boj.smaz(true); boj.miny.srovnej(st.miny); fyzika.smaz(); slunceStav = null
-    const svet = Promise.all([obloha.nastav(st.misto, kvalita, uprava), pruchod.nastav(st), asteroidy.nastav(st.pole, kvalita)])
-    prach.nastav(st.misto)
+    const svet = Promise.all([obloha.nastav(st.misto, kvalita, uprava, st.nebe), pruchod.nastav(st), asteroidy.nastav(st.pole, kvalita)])
+    prach.nastav(st.nebe ? 'jupiter' : st.misto)
     const zadna = st.stanice.sekce.length === 0 || st.stanice.rezim === 'zadna'
     stanice.viditelna(!zadna); opar.nastav(st.pole, kvalita, true)
-    void svet.then(() => { if (muj === beh) { obloha.planeta.osaRotace(objem.rovina); objem.nastav(st.pole, st.misto); prach.nastav(st.misto, objem.rovina); sonda.znovu() } })
+    void svet.then(() => { if (muj === beh) { obloha.planeta.osaRotace(objem.rovina); objem.nastav(st.pole, st.misto, obloha.tema.cizi?.prach); prach.nastav(obloha.vzor, objem.rovina); sonda.znovu() } })
     let a = 0, b = 0; const hlas = () => { if (muj === beh) postup?.(0.8 * a + 0.2 * b) }
     await Promise.all([fl.zaloz(st, (p) => { a = p; hlas() }), Promise.all([svet, zadna ? null : stanice.nastav(st)]).then(() => { b = 1; hlas() })])
     if (muj !== beh) return
-    const te = obloha.tema; fyzika.misto(st.misto, te.stred); boj.ovzdusi = st.misto === 'zeme' || st.misto === 'mars' ? { stred: te.stred, polomer: te.polomer } : null; boj.led = st.misto === 'saturn'
+    const te = obloha.tema; fyzika.misto(obloha.vzor, te.stred); boj.ovzdusi = te.cizi?.ovzdusi ?? (st.misto === 'zeme' || st.misto === 'mars') ? { stred: te.stred, polomer: te.polomer } : null; boj.led = !te.cizi && st.misto === 'saturn'
     await fyzika.priprav(); if (muj !== beh) return
     slunceStav = st; postup?.(1)
   }
@@ -412,6 +414,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     },
     nastavRychlost(r) { rychlost = Math.max(0, r) },
     preskocit() { if (pr) dohraj(true) },
+    tahKridla: (id, x, y, faze, nad) => plan.tahKridla(id, x, y, faze, nad),
     plan(p) { stanice.tlumStit = p ? 0.4 : 1; if (p) { konecDoznivani(); konecZaberu() } plan.ukazat(p) },
     kamera: { naSvaz: (id) => { konecDoznivani(); plan.kamera.naSvaz(id) }, prehled: () => { konecDoznivani(); plan.kamera.prehled() }, zboku: () => { konecDoznivani(); plan.kamera.zboku() }, shora: () => { konecDoznivani(); plan.kamera.shora() } },
     on: (f: (u: UdalostSceny) => void) => plan.on(f),
@@ -429,12 +432,12 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
       fl.tah = druh === 'mapa' ? 0.3 : 0.55; fl.zvetseni = 1
       // střih přes tmu: svět se mezitím přestaví
       platno.style.transition = 'none'; platno.style.opacity = '0'
-      const sestava = zabery.priprav(druh, kde, kvalita, st), hotovo = () => {
+      const sestava = zabery.priprav(druh, kde, kvalita, st && kde !== st.misto ? { ...st, nebe: undefined } : st), hotovo = () => {
         if (muj !== beh) return
         slunceStav = null; zabery.zacni(cas); if (druh !== 'mapa') dotahni(muj); platno.style.transition = 'opacity .9s ease'; platno.style.opacity = '1'
       }
-      const c = ZADANI[kde], uhelMapy = c.uhel < 30 ? 11 : 15
-      void postav(sestava, muj, undefined, druh === 'mapa' ? { uhel: uhelMapy, slunce: smerSlunce(kde, 62 - (c.uhel - uhelMapy), -58) } : druh === 'uvod' || druh === 'rozhovor' ? { slunce: smerSlunce(kde, c.s[0] * (druh === 'uvod' ? 0.5 : 0.8)) } : undefined).then(hotovo, hotovo)
+      const c = sestava.nebe ? zadaniNebe(sestava.nebe) : ZADANI[kde], uhelMapy = c.uhel < 30 ? 11 : 15
+      void postav(sestava, muj, undefined, druh === 'mapa' ? { uhel: uhelMapy, slunce: smerSlunceZ(c, 62 - (c.uhel - uhelMapy), -58) } : druh === 'uvod' || druh === 'rozhovor' ? { slunce: smerSlunceZ(c, c.s[0] * (druh === 'uvod' ? 0.5 : 0.8)) } : undefined).then(hotovo, hotovo)
     },
     poslech(u) {
       let p: T.Vector3 | null = null

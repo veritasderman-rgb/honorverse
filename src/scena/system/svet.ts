@@ -6,27 +6,14 @@ import { GLSL_KONEC } from '../sdilene'
 import type { SpolecneU } from './flotily'
 import type { Stuhy } from './cary'
 import { M } from './smlouva'
-import { vytvorTeleso, type DruhVzhledu, type Teleso3D } from './telesa'
+import { vytvorTeleso, type Teleso3D } from './telesa'
+import { bezHacku, jeMlhovina, vzhled } from './vzhled'
 
+export { vzhled }
 export interface Svet {
   id: string; skupina: T.Group; slunce: T.Vector3; hotovo: Promise<unknown>
   /** poloměr na mapě teď; drobné stavby se zvětšují, aby šly z dálky vidět */ polomer(id: string, kam: T.Vector3): number
   /** držitelé stanic a Majáků se mění */ nastav(s: StavSystemu): void; cary(s: Stuhy, barva: T.Color): void; /** px = pixelů na jednotku ve vzdálenosti 1 */ snimek(dt: number, k: T.PerspectiveCamera, cas: number, px: number): void; znicit(): void
-}
-const bezHacku = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-const MESICE: [RegExp, string][] = [[/titan/, 'titan'], [/\bio\b/, 'io'], [/europa/, 'europa'], [/gan[iy]m/, 'ganymed'], [/[ck]al+ist/, 'callisto'], [/phob|fob/, 'phobos'], [/deim/, 'deimos'], [/encel/, 'enceladus'], [/rhea/, 'rhea'], [/[ij]apet/, 'iapetus'], [/mimas/, 'mimas'], [/tet?hy/, 'tethys'], [/dione/, 'dione'], [/^mesic|luna/, 'mesic']]
-const PEVNE: DruhVzhledu[] = ['ledovy', 'poustni', 'oceansky', 'lavovy', 'mrtvy']
-const haz = (s: string) => { let h = 7; for (const z of s) h = (Math.imul(h, 31) + z.charCodeAt(0)) >>> 0; return h }
-/** Podle jména skutečné těleso, jinak vymyšlené, ale pořád stejné. */
-export function vzhled(t: Teleso, s: Pick<StavSystemu, 'telesa' | 'seed'>): [DruhVzhledu, string] {
-  const j = bezHacku(t.jmeno), id = `${s.seed}-${t.id}`
-  if (t.druh === 'slunce') return ['slunce', /dvoj/.test(j) ? 'dvojhvezda' : /trpas|cerven/.test(j) ? 'cerveny' : /bil/.test(j) ? 'bile' : 'zlute']
-  if (t.druh === 'pas') return [s.telesa.some((p) => p.druh === 'planeta' && Math.hypot(p.poloha[0] - t.poloha[0], p.poloha[1] - t.poloha[1], p.poloha[2] - t.poloha[2]) < p.polomer) ? 'prstenec' : 'pas', id]
-  if (t.druh === 'mesic') return ['mesic', MESICE.find(([r]) => r.test(j))?.[1] ?? id]
-  for (const [r, d] of [[/saturn/, 'saturn'], [/jupiter/, 'jupiter'], [/mars/, 'mars'], [/^zeme|\bzeme$/, 'zeme']] as [RegExp, DruhVzhledu][]) if (r.test(j)) return [d, id]
-  // plynný obr je velký a jen on; menší planety jsou pevné
-  if (t.id === 'obr' || t.polomer >= 2.5) return ['plynny', id]
-  return [PEVNE[haz(id) % PEVNE.length], id]
 }
 
 const VS = 'attribute vec4 barva,data; varying vec4 vC,vD; varying vec3 vN,vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=mat3(modelMatrix)*normal; vC=barva; vD=data; gl_Position=projectionMatrix*viewMatrix*w; }'
@@ -65,6 +52,8 @@ export function postavSvet(r: T.WebGLRenderer, s: StavSystemu, kvalita: 0 | 1 | 
     if (t.druh === 'stanice' || t.druh === 'majak' || t.druh === 'vrak') { const b = new Stavba(t, modely, spol); stavby.set(t.id, b); skupina.add(b.skupina); continue }
     const [d, id] = vzhled(t, s), o = vytvorTeleso(r, d, id, t.polomer * M, kvalita); o.objekt.position.copy(v(t)); skupina.add(o.objekt); koule.push({ t, o, z: o.objekt.scale.clone(), r: t.polomer * M })
   }
+  // v mlhovině je celé nebe barevné
+  if (jeMlhovina(s.id)) { const o = vytvorTeleso(r, 'mlhovina', `${s.seed}`, 1, kvalita); skupina.add(o.objekt); koule.push({ t: { id: 'mlhovina', druh: 'vrak', jmeno: '', poloha: [0, 0, 0], polomer: 1 }, o, z: o.objekt.scale.clone(), r: 1 }) }
   // měsíce patří nejbližší planetě, planety slunci
   const planety = s.telesa.filter((t) => t.druh === 'planeta').map((t) => ({ t, p: v(t) }))
   const drahy = s.telesa.filter((t) => t.druh === 'mesic').flatMap((t) => { const p = v(t), n = planety.reduce<(typeof planety)[0] | null>((a, x) => (!a || x.p.distanceTo(p) < a.p.distanceTo(p) ? x : a), null); return n && n.p.distanceTo(p) < 16 * M ? [oblouk(n.p, p, 1)] : [] })

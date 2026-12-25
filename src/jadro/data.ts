@@ -22,22 +22,22 @@ export interface DataTridy {
   model: Record<'hrac' | 'souper', string>
 }
 export const TRIDY: Record<Trida, DataTridy> = {
-  stihaci:    { jmeno: 'Stíhači', jednotne: 'stíhač', popis: 'Rychlý roj. Zaměstná torpédovce a dobije zlomené, fregaty ho sundají.', let: 430, dosah: 150, zbran: 'delo', sila: 1.85, trup: 10, odboj: 0.5, delka: 5, rozestup: 9, otaceni: 30, interval: 1, model: { hrac: 'salupa', souper: 'korzar' } },
+  stihaci:    { jmeno: 'Stíhači', jednotne: 'stíhač', popis: 'Rychlý roj. Loví torpédovce a dobíjí zlomené. Na fregaty nestačí.', let: 430, dosah: 150, zbran: 'delo', sila: 1.85, trup: 10, odboj: 0.5, delka: 5, rozestup: 9, otaceni: 30, interval: 1, model: { hrac: 'salupa', souper: 'korzar' } },
   fregaty:    { jmeno: 'Fregaty', jednotne: 'fregata', popis: 'Štít flotily. Kosí stíhače a sestřeluje torpéda svazu, který kryje.', let: 330, dosah: 250, zbran: 'flak', sila: 1.6, trup: 16, odboj: 3, delka: 9, rozestup: 14, otaceni: 15, interval: 1, model: { hrac: 'vichr', souper: 'cadiz' } },
   torpedovci: { jmeno: 'Torpédovci', jednotne: 'torpédovec', popis: 'Křehcí zabijáci velkých lodí. Salva letí několik sekund a dá se sestřelit.', let: 300, dosah: 400, zbran: 'torpedo', sila: 5.5, trup: 13, odboj: 0.2, delka: 9, rozestup: 14, otaceni: 12, interval: 5.5, model: { hrac: 'sokol', souper: 'sevilla' } },
   krizniky:   { jmeno: 'Křižníky', jednotne: 'křižník', popis: 'Páteř linie. Umí všechno, nic nejlíp.', let: 230, dosah: 420, zbran: 'paprsek', sila: 1.6, trup: 19, odboj: 1, delka: 16, rozestup: 21, otaceni: 9, interval: 1.5, model: { hrac: 'praporec', souper: 'burgos' } },
   bitevni:    { jmeno: 'Bitevní lodě', jednotne: 'bitevní loď', popis: 'Pomalé pevnosti s největším dostřelem. Boky a záda musí někdo hlídat.', let: 140, dosah: 560, zbran: 'tezke', sila: 5.7, trup: 80, odboj: 3, delka: 34, rozestup: 46, otaceni: 5, interval: 2, model: { hrac: 'vladar', souper: 'aragon' } },
-  transporty: { jmeno: 'Transporty', jednotne: 'transport', popis: 'Neozbrojené lodě s lidmi a nákladem. Samy se neubrání a ani Plný tah z nich závodníky neudělá.', let: 170, dosah: 0, zbran: 'delo', sila: 0, trup: 34, odboj: 0, delka: 26, rozestup: 34, otaceni: 6, interval: 2, model: { hrac: 'transport', souper: 'tanker' } },
+  transporty: { jmeno: 'Transporty', jednotne: 'transport', popis: 'Neozbrojené lodě s lidmi a nákladem. Samy se neubrání a neutečou ani s Plným tahem.', let: 170, dosah: 0, zbran: 'delo', sila: 0, trup: 34, odboj: 0, delka: 26, rozestup: 34, otaceni: 6, interval: 2, model: { hrac: 'transport', souper: 'tanker' } },
 }
 
 /** ---- Výzbroj (docs/ZBRANE.md). Hodnoty ladí jádro, tvar je smlouva. ---- */
 export interface DataZbrane { jmeno: string; popis: string; /** na co je dobrá a co jí vadí, po jedné krátké větě */ silna: string; slaba: string }
 export const ZBRANE: Record<Zbran, DataZbrane> = {
   paprsek: { jmeno: 'Paprsky', popis: 'Zasáhnou hned a skoro neminou. S dálkou rychle slábnou.', silna: 'Lehké a střední lodě.', slaba: 'Silný pancíř.' },
-  tezke:   { jmeno: 'Těžká děla', popis: 'Největší dostřel, ale míří jen dopředu.', silna: 'Bitevní lodě a křižníky.', slaba: 'Rychle letící svazy, půlka ran mine.' },
+  tezke:   { jmeno: 'Těžká děla', popis: 'Největší dostřel, ale míří jen dopředu.', silna: 'Bitevní lodě a křižníky.', slaba: 'Rychlé svazy mine každá druhá rána.' },
   torpedo: { jmeno: 'Torpéda', popis: 'Letí několik sekund a hledají nejslabší stranu. Zásoba je omezená.', silna: 'Velké lodě.', slaba: 'Flak je sestřelí.' },
   flak:    { jmeno: 'Flak', popis: 'Clona zblízka. Chrání i sousedy.', silna: 'Stíhači, torpéda a miny.', slaba: 'Na velké lodě nestačí.' },
-  delo:    { jmeno: 'Kanóny', popis: 'Lehká palba z bezprostřední blízkosti.', silna: 'Souboj stíhačů, dobíjení oslabených.', slaba: 'Krátký dostřel.' },
+  delo:    { jmeno: 'Kanóny', popis: 'Lehká palba úplně zblízka.', silna: 'Souboj stíhačů, dobíjení oslabených.', slaba: 'Krátký dostřel.' },
   miny:    { jmeno: 'Miny', popis: 'Zavřou kus prostoru v jedné hladině. Vlastní svazy nešetří.', silna: 'Kdo musí projít právě tudy.', slaba: 'Flak a stíhači je odstřelí.' },
 }
 /** Zbraň ve výzbroji svazu: díl síly třídy, násobek dostřelu, zásoba (bez ní neomezená). */
@@ -56,13 +56,13 @@ export const VYZBROJ: Record<Trida, DataVyzbroje[]> = {
     { id: 'minonosna', jmeno: 'Minonosná', popis: 'Dvě minová pole na bitvu a slabší flak.', zbrane: [{ zbran: 'flak', sila: 0.82, dosah: 0.97 }, { zbran: 'miny', sila: 1, dosah: 0, zasoba: 2 }], odboj: 0.85 },
   ],
   torpedovci: [
-    { id: 'tezka', jmeno: 'Těžká torpéda', popis: 'Málo torpéd s drtivou ranou. Hustý flak jich sestřelí hodně.', zbrane: [{ zbran: 'torpedo', sila: 1.1, dosah: 1, zasoba: 4, odpor: 0.72 }] },
+    { id: 'tezka', jmeno: 'Těžká torpéda', popis: 'Málo torpéd, ale každé bolí. Hustý flak jich hodně sestřelí.', zbrane: [{ zbran: 'torpedo', sila: 1.1, dosah: 1, zasoba: 4, odpor: 0.72 }] },
     { id: 'rojova', jmeno: 'Rojová torpéda', popis: 'Mnoho torpéd naráz. Slabší rána, ale flak zahltí.', zbrane: [{ zbran: 'torpedo', sila: 0.84, dosah: 0.95, zasoba: 4, odpor: 2.1 }] },
     { id: 'zadni-voj', jmeno: 'Zadní voj', popis: 'Dvě minová pole a tři salvy torpéd. Na couvání a zavírání cest.', zbrane: [{ zbran: 'torpedo', sila: 1.12, dosah: 1, zasoba: 3 }, { zbran: 'miny', sila: 1, dosah: 0, zasoba: 2 }] },
   ],
   krizniky: [
     { id: 'paprskova', jmeno: 'Paprsková', popis: 'Kosí lehké a střední lodě. Na pancíř nestačí.', zbrane: [{ zbran: 'paprsek', sila: 1, dosah: 1 }] },
-    { id: 'delova', jmeno: 'Dělová', popis: 'Těžká děla dostřelí daleko a prorážejí pancíř. Pálí jen dopředu a po rychlých cílech je bezradná.', zbrane: [{ zbran: 'tezke', sila: 0.7, dosah: 1.2 }, { zbran: 'paprsek', sila: 0.2, dosah: 0.7 }] },
+    { id: 'delova', jmeno: 'Dělová', popis: 'Těžká děla dostřelí daleko a prorážejí pancíř. Pálí jen dopředu a rychlé cíle často mine.', zbrane: [{ zbran: 'tezke', sila: 0.7, dosah: 1.2 }, { zbran: 'paprsek', sila: 0.2, dosah: 0.7 }] },
     { id: 'smisena', jmeno: 'Smíšená', popis: 'Paprsky a tři salvy torpéd. Něco na každého, nic naplno.', zbrane: [{ zbran: 'paprsek', sila: 0.76, dosah: 0.95 }, { zbran: 'torpedo', sila: 0.75, dosah: 0.9, zasoba: 3 }] },
   ],
   bitevni: [
@@ -106,8 +106,8 @@ export const PRULET = { unasi: 270, nejmin: 130, kol: 4, presnost: 0.7 }
 
 /** ---- Tempo a pravidla boje ---- */
 export const TEMPO = 0.13                   // společný násobek veškerého poškození
-/** Násobek palby podle velikosti, jen pro volnou bitvu. Od delšího přiblížení mají všechny stejně. */
-export const TEMPO_VELIKOST: Record<Velikost, number> = { sarvatka: 1, bitva: 1, velkobitva: 1, armagedon: 1 }
+/** Násobek palby podle velikosti, jen pro volnou bitvu. Delší přiblížení ukrajuje kola, tak se pak pálí o něco víc, ať bitva nekončí na čas. */
+export const TEMPO_VELIKOST: Record<Velikost, number> = { sarvatka: 1.18, bitva: 1.15, velkobitva: 1.18, armagedon: 1.1 }
 /** Naložené transporty: kolikrát dál letí s Plným tahem; formace je nezrychlí. */
 export const TRANSPORTY_TAH = 1.4
 export const UTOK = { palba: 1.3, dostava: 1.2 }  // postoj Útok
@@ -203,7 +203,7 @@ export const MISTA: Record<Misto, { jmeno: string; popis: string }> = {
 export const KOUSKY: Record<Kousek, { jmeno: string; popis: string }> = {
   prulet:  { jmeno: 'Průlet',        popis: 'Svaz proletí skrz nepřítele: dvojnásobný let a celou dobu pálí.' },
   zed:     { jmeno: 'Zeď',           popis: 'V tomto kole nemá svaz slabou stranu a dostane o pětinu míň.' },
-  salva:   { jmeno: 'Jedna rána',    popis: 'Prvních pět sekund palby dá dvojnásobek.' },
+  salva:   { jmeno: 'Jedna rána',    popis: 'Prvních pět sekund pálí svaz dvojnásobnou silou.' },
   navnada: { jmeno: 'Návnada',       popis: 'Strhne na sebe palbu určenou sousedům a polovina jí mine.' },
   oprava:  { jmeno: 'Za letu',       popis: 'Opraví trupy, sousedům zpola, a vrátí do boje každou šestou loď svazu.' },
   ruseni:  { jmeno: 'Ticho v éteru', popis: 'Nepřátelé poblízku míří naslepo: jejich palba klesne na polovinu.' },
@@ -220,8 +220,8 @@ export const HODNOSTI = ['Nováčci', 'Ostřílení', 'Veteráni', 'Legendy'] as
 /** Trvalá vylepšení svazu v tažení; účinek počítá jádro. */
 export const VYLEPSENI: Record<string, { jmeno: string; popis: string; cena: number; tridy?: Trida[] }> = {
   pancir:  { jmeno: 'Silnější pláty',  popis: 'Trup vydrží o 15 % víc.', cena: 60 },
-  motory:  { jmeno: 'Nové motory',     popis: 'Let o 15 % delší, obrat rychlejší.', cena: 45 },
-  zamerovace: { jmeno: 'Zaměřovače',   popis: 'Palba o 12 % silnější.', cena: 60 },
+  motory:  { jmeno: 'Nové motory',     popis: 'Doletí o 15 % dál a rychleji se otáčí.', cena: 45 },
+  zamerovace: { jmeno: 'Zaměřovače',   popis: 'Pálí o 12 % silněji.', cena: 60 },
   clony:   { jmeno: 'Clony',           popis: 'Slabá strana dostane o čtvrtinu míň.', cena: 70 },
   hlasnice: { jmeno: 'Vlastní frekvence', popis: 'Morálka klesá o pětinu pomaleji.', cena: 40 },
   torpeda: { jmeno: 'Rychlá torpéda',  popis: 'Torpéda letí o třetinu rychleji.', cena: 50, tridy: ['torpedovci'] },

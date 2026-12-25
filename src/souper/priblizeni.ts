@@ -76,6 +76,11 @@ export function mimoMiny(p: Prehled, s: Svaz, r: Rozkaz): Rozkaz {
     delete v.miny
     return slozit(p, s, v)
   }
+  if (r.postoj === 'kryt') {
+    // krytí letí samo: když vede přes miny, svaz radši zůstane stát vedle
+    const c = p.moji.find((x) => x.id === r.kryje)
+    return c && vCeste(p, s, c.poloha[0], c.poloha[2], c.hladina) ? { ...r, postoj: 'drzet', kryje: null } : r
+  }
   const kam = r.kam ?? { x: s.poloha[0], z: s.poloha[2], hladina: s.hladina }, k = vCeste(p, s, kam.x, kam.z, kam.hladina)
   if (!k) return r
   const dx = kam.x - s.poloha[0], dz = kam.z - s.poloha[2], l = Math.hypot(dx, dz) || 1, rr = k.m.polomer + 45
@@ -91,12 +96,17 @@ export function mimoMiny(p: Prehled, s: Svaz, r: Rozkaz): Rozkaz {
 
 /** Pole do cesty: mezi nepřítele a vlastní linii, kam se dá doletět a další kolo zase uletět. */
 export function kladeMiny(p: Prehled, s: Svaz, r: Nahoda): Rozkaz | null {
-  if (!majiMiny(s) || !p.cizi.length) return null
-  const linie = p.moji.filter((x) => x !== s && x.trida !== 'stihaci'), my = teziste(linie.length ? linie : [s]), c = p.cizi.slice().sort((a, b) => zivych(b) * cena(b) / (300 + Math.hypot(b.poloha[0] - my.x, b.poloha[2] - my.z)) - zivych(a) * cena(a) / (300 + Math.hypot(a.poloha[0] - my.x, a.poloha[2] - my.z)))[Math.floor(r() * r() * Math.min(3, p.cizi.length))]
+  if (!majiMiny(s) || !p.terce.length) return null
+  for (let k = 0; k < 6; k++) { const x = zkusPole(p, s, r); if (x) return x }
+  return null
+}
+function zkusPole(p: Prehled, s: Svaz, r: Nahoda): Rozkaz | null {
+  const linie = p.moji.filter((x) => x !== s && x.trida !== 'stihaci'), my = teziste(linie.length ? linie : [s]), c = p.terce.slice().sort((a, b) => zivych(b) * cena(b) / (300 + Math.hypot(b.poloha[0] - my.x, b.poloha[2] - my.z)) - zivych(a) * cena(a) / (300 + Math.hypot(a.poloha[0] - my.x, a.poloha[2] - my.z)))[Math.floor(r() * r() * Math.min(3, p.terce.length))]
   const [cx, cz, ch] = p.kde.get(c.id) ?? [c.poloha[0], c.poloha[2], c.hladina], k = 0.45 + r() * 0.35
-  const chci = { x: my.x + (cx - my.x) * k, z: my.z + (cz - my.z) * k, hladina: r() < 0.75 ? ch : s.hladina }, kam = orizniKam(s, chci, 'kuzel', null)
+  const chci = { x: my.x + (cx - my.x) * k + (r() - 0.5) * 260, z: my.z + (cz - my.z) * k, hladina: r() < 0.75 ? ch : s.hladina }, kam = orizniKam(s, chci, 'kuzel', null)
   // blíž k nám než k nim by překážela hlavně nám
   if (Math.hypot(kam.x - cx, kam.z - cz) > 820 || Math.hypot(kam.x - s.poloha[0], kam.z - s.poloha[2]) < 120 && p.stav.kolo === 1) return null
+  if (p.cizi.some((x) => !p.terce.includes(x) && Math.hypot(x.poloha[0] - kam.x, x.poloha[2] - kam.z) < 380)) return null // pole nerozliší vzbouřence
   // vlastní svazy musí mít kudy: pole patří před linii, do cizí hladiny nebo na křídlo, ne pod sebe
   if (p.moji.some((x) => x !== s && x.hladina === kam.hladina && Math.hypot(x.poloha[0] - kam.x, x.poloha[2] - kam.z) < 210)) return null
   if ((p.stav.miny ?? []).some((m) => Math.hypot(m.poloha[0] - kam.x, m.poloha[2] - kam.z) < m.polomer * 1.6 && Math.round(m.poloha[1] / VYSKA_HLADINY) === kam.hladina)) return null

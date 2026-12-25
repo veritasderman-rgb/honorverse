@@ -7,8 +7,18 @@ import { propustnost, rozptyl, SLUNCE_DO, SLUNCE_OD, VZDUCH_MARS, VZDUCH_ZEME, t
 import { fsPlanety, VS_PAPRSEK } from './planeta-shader'
 
 const RAD = Math.PI / 180
+/** Planeta, která se nečte z map, ale vymýšlí ze semínka (cizi.ts). */
+export interface CiziPlaneta {
+  /** podle čeho se pozná, že jde pořád o tutéž */ klic: string
+  fs: string; vzorku: [number, number, number]; zpl: number; vzduch: Ovzdusi | null
+  /** jak moc vzduch u okraje zbarví procházející slunce, 0..1 */ lom: number
+  /** žádná koule, jen nebe kolem dokola; vrací, kolik slunce projde prachem */ bezKoule?: (slunce: T.Vector3, ven: T.Color) => T.Color
+  /** Napeče mapy v grafice a vybere, nad kterým místem se bojuje. */
+  priprav(r: T.WebGLRenderer, kvalita: number, m: MistoPlanety): { uniformy: Record<string, T.IUniform>; sirka: number; delka: number; uklid(): void }
+}
 export interface MistoPlanety {
-  druh: 0 | 1 | 2 | 3
+  /** 4 = vymyšlená, viz `cizi` */ druh: 0 | 1 | 2 | 3 | 4
+  cizi?: CiziPlaneta
   /** směr ke středu planety ve scéně a její úhlový poloměr (°): čím větší, tím níž letíme */
   stred: T.Vector3; uhel: number
   slunce: T.Vector3
@@ -52,7 +62,7 @@ export class Planeta {
   private mapy: T.Texture[] = []; private sum = sumovaTextura(256); private vzduch: T.Texture[] = []
   /** false = mapy se musí nahrát znovu (jiná planeta, ztráta grafiky) */
   nahrano = false
-  private m!: MistoPlanety; private vzdal = 1; private beh = 0; private v = new T.Vector3(); private q = new T.Vector3()
+  private m!: MistoPlanety; private uklidCizi: (() => void) | null = null; private vzdal = 1; private beh = 0; private v = new T.Vector3(); private q = new T.Vector3()
   constructor(private r: T.WebGLRenderer) {
     this.uniformy = {
       uInvP: { value: new T.Matrix4() }, uOsy: { value: new T.Matrix3() }, uKam: { value: new T.Vector3(0, 0, 2) }, uSl: { value: new T.Vector3(1, 0, 0) }, uSvit: { value: new T.Vector3(1, 1, 1) },
@@ -68,9 +78,14 @@ export class Planeta {
   /** Postaví místo a nahraje malé mapy; ostré dojedou samy. */
   async nastav(m: MistoPlanety, kvalita: number): Promise<void> {
     // stejná planeta v jiném postavení: mapy nech být, jen ji přesuň
-    if (this.nahrano && this.m?.druh === m.druh) { this.m = m; this.postav(); return }
+    if (this.nahrano && this.m?.druh === m.druh && this.m.cizi?.klic === m.cizi?.klic) { this.m = m.cizi ? { ...m, sirka: this.m.sirka, delka: this.m.delka } : m; this.postav(); return }
     this.nahrano = false
     const muj = ++this.beh, u = this.uniformy, plati = () => muj === this.beh
+    if (m.cizi) {
+      const h = m.cizi.priprav(this.r, kvalita, m); this.uklidMapy(); this.uklidCizi = h.uklid; this.m = { ...m, sirka: h.sirka, delka: h.delka }; Object.assign(u, h.uniformy)
+      if (m.cizi.vzduch) this.nadechni(m.cizi.vzduch, kvalita)
+      this.nastavKvalitu(kvalita); this.postav(); this.sit.visible = true; this.nahrano = true; return
+    }
     const mapy = await Promise.all(MAPY[m.druh].map((x) => mala(this.r, x.jmeno, x.d)))
     const prst = m.druh === 3 ? await new T.TextureLoader().loadAsync((import.meta.env?.BASE_URL ?? '/') + 'svet/saturn-prstence.png').catch(() => null) : null
     if (!plati()) { for (const t of mapy) t?.dispose(); prst?.dispose(); return }
@@ -79,19 +94,21 @@ export class Planeta {
     if (prst) { prst.flipY = false; prst.colorSpace = T.NoColorSpace; prst.generateMipmaps = true; prst.minFilter = T.LinearMipmapLinearFilter; prst.wrapS = prst.wrapT = T.ClampToEdgeWrapping; prst.needsUpdate = true; this.mapy.push(prst) }
     if (m.druh === 3) { if (!prst) this.mapy.push(jednobarevna([120, 110, 100, 255])); u.uPrst.value = this.mapy[this.mapy.length - 1] }
     const o: Ovzdusi | null = m.druh === 0 ? VZDUCH_ZEME : m.druh === 1 ? VZDUCH_MARS : null
-    if (o) {
-      const t = propustnost(o), n = rozptyl(o, t, kvalita > 0); this.vzduch = [t, n.nasobny, n.obloha]
-      u.uProp.value = t; u.uNas.value = n.nasobny; u.uObl.value = n.obloha; u.uMol.value.fromArray(o.molekuly); u.uPra.value.fromArray(o.prach); u.uPoh.value.fromArray(o.pohlceni)
-      u.uVys.value.set(o.hMolekul, o.hPrachu, o.hPohlceni, o.sirkaPohlceni); u.uStrop.value = o.strop; u.uG.value = o.g
-    }
+    if (o) this.nadechni(o, kvalita)
     this.nastavKvalitu(kvalita); this.postav(); this.sit.visible = true; this.nahrano = true
     if (kvalita > 0) void this.zaostri(m.druh, kvalita, plati)
+  }
+  /** Tabulky rozptylu pro dané ovzduší. */
+  private nadechni(o: Ovzdusi, kvalita: number) {
+    const u = this.uniformy, t = propustnost(o), n = rozptyl(o, t, kvalita > 0); this.vzduch = [t, n.nasobny, n.obloha]
+      u.uProp.value = t; u.uNas.value = n.nasobny; u.uObl.value = n.obloha; u.uMol.value.fromArray(o.molekuly); u.uPra.value.fromArray(o.prach); u.uPoh.value.fromArray(o.pohlceni)
+      u.uVys.value.set(o.hMolekul, o.hPrachu, o.hPohlceni, o.sirkaPohlceni); u.uStrop.value = o.strop; u.uG.value = o.g
   }
   nastavKvalitu(kvalita: number) {
     if (!this.m) return
     const stary = this.sit.material as T.Material
     this.sit.material = new T.ShaderMaterial({
-      defines: { KV: kvalita, VZORKU: VZORKU[kvalita], ZARE_LOD: kvalita === 2 ? '3.5' : kvalita === 1 ? '2.5' : '1.5' }, uniforms: this.uniformy, vertexShader: VS_PAPRSEK, fragmentShader: fsPlanety(this.m.druh),
+      defines: { KV: kvalita, VZORKU: (this.m.cizi?.vzorku ?? VZORKU)[kvalita], ZARE_LOD: kvalita === 2 ? '3.5' : kvalita === 1 ? '2.5' : '1.5' }, uniforms: this.uniformy, vertexShader: VS_PAPRSEK, fragmentShader: this.m.cizi?.fs ?? fsPlanety(this.m.druh),
       transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.OneFactor, blendDstAlpha: T.OneMinusSrcAlphaFactor,
     })
     stary.dispose()
@@ -112,11 +129,12 @@ export class Planeta {
     const sev = new T.Vector3(-Math.sin(la) * Math.sin(lo), Math.cos(la), -Math.sin(la) * Math.cos(lo)), vych = new T.Vector3(Math.cos(lo), 0, -Math.sin(lo))
     const tp = sev.multiplyScalar(Math.cos(az)).addScaledVector(vych, Math.sin(az)), n = c.clone().negate(), ts = s.clone().addScaledVector(n, -s.dot(n)).normalize()
     const W = new T.Matrix4().makeBasis(n, ts, n.clone().cross(ts)), P = new T.Matrix4().makeBasis(ep, tp, ep.clone().cross(tp))
-    this.osySvet.copy(P).multiply(W.transpose()); this.osy.setFromMatrix4(this.osySvet)
+    this.osySvet.copy(P).multiply(W.transpose()); if (m.cizi?.bezKoule) this.osySvet.identity()
+    this.osy.setFromMatrix4(this.osySvet)
     u.uOsy.value.copy(this.osy); u.uSl.value.copy(s).applyMatrix3(this.osy)
     const b = new T.Color(m.barva); u.uSvit.value.set(b.r, b.g, b.b).multiplyScalar(m.sila)
     if (m.vyrez) u.uVyrez.value.fromArray(m.vyrez)
-    u.uZpl.value = m.druh === 2 ? 1 / (1 - 0.0649) : m.druh === 3 ? 1 / (1 - 0.098) : 1
+    u.uZpl.value = m.cizi ? m.cizi.zpl : m.druh === 2 ? 1 / (1 - 0.0649) : m.druh === 3 ? 1 / (1 - 0.098) : 1
     if (m.druh === 2) this.mesicek()
     this.odraz(n, s, b)
   }
@@ -129,9 +147,10 @@ export class Planeta {
   /** Kolik slunečního světla projde kolem okraje planety na bojiště (po barvách): u vzduchu zčervená, za planetou zhasne. */
   propousti(ven: T.Color): T.Color {
     if (!this.m) return ven.setRGB(1, 1, 1)
+    if (this.m.cizi?.bezKoule) return this.m.cizi.bezKoule(this.q.copy(this.m.slunce).normalize(), ven)
     const s = this.q.copy(this.m.slunce).normalize(), k = this.v.copy(this.m.stred).normalize().multiplyScalar(-this.vzdal), b = k.dot(s)
     if (b > 0) return ven.setRGB(1, 1, 1)
-    const d = Math.sqrt(Math.max(0, k.lengthSq() - b * b)), o = this.m.druh < 2 ? 1 : 0.35, S = T.MathUtils.smoothstep
+    const d = Math.sqrt(Math.max(0, k.lengthSq() - b * b)), o = this.m.cizi ? this.m.cizi.lom : this.m.druh < 2 ? 1 : 0.35, S = T.MathUtils.smoothstep
     ven.setRGB(S(d, 0.998, 1.012 + 0.010 * o), S(d, 0.999, 1.013 + 0.018 * o), S(d, 1, 1.014 + 0.034 * o))
     const j = ven.r * 0.55 + ven.g * 0.45; ven.g += (j - ven.g) * 0.35; ven.b += (j - ven.b) * 0.25; return ven
   }
@@ -165,7 +184,7 @@ export class Planeta {
     u.uInvP.value.copy(kam.projectionMatrixInverse)
     k.addScaledVector(kam.position, PARALAXA)
     // pomalý let nad povrchem: planeta se pod námi sotva znatelně kolébá, oblaka navíc plují
-    const o = 0.05 * Math.sin(cas * 0.0011), c = Math.cos(o), s = Math.sin(o), e = this.osy.elements, d = (u.uOsy.value as T.Matrix3).elements, sl = this.q.copy(this.m.slunce).normalize().applyMatrix3(this.osy)
+    const o = this.m.cizi?.bezKoule ? 0 : 0.05 * Math.sin(cas * 0.0011), c = Math.cos(o), s = Math.sin(o), e = this.osy.elements, d = (u.uOsy.value as T.Matrix3).elements, sl = this.q.copy(this.m.slunce).normalize().applyMatrix3(this.osy)
     for (let i = 0; i < 3; i++) { const x = e[i * 3], z = e[i * 3 + 2]; d[i * 3] = x * c + z * s; d[i * 3 + 1] = e[i * 3 + 1]; d[i * 3 + 2] = -x * s + z * c }
     ;(u.uSl.value as T.Vector3).set(sl.x * c + sl.z * s, sl.y, -sl.x * s + sl.z * c)
     ;(u.uKam.value as T.Vector3).copy(k).applyMatrix3(u.uOsy.value as T.Matrix3)
@@ -177,7 +196,7 @@ export class Planeta {
     const u = this.uniformy, ro = u.uKam.value as T.Vector3, M = u.uOsy.value as T.Matrix3, zpl = u.uZpl.value as number
     for (let i = 0; i < 3; i++) {
       const v = (u.uVyb.value as T.Vector4[])[i], b = (u.uVybB.value as T.Vector3[])[i], x = z[i]; v.w = 0
-      if (!x || x.sila <= 0.01 || !this.m) continue
+      if (!x || x.sila <= 0.01 || !this.m || this.m.cizi?.bezKoule) continue
       const rd = this.v.copy(x.p).sub(kam.position), dal = rd.length(); rd.divideScalar(dal).applyMatrix3(M)
       // stejná úloha jako ve shaderu: paprsek a (u obrů zploštělá) koule, u Saturnu ještě rovina prstenců
       const o = this.q.set(ro.x, ro.y * zpl, ro.z), r = new T.Vector3(rd.x, rd.y * zpl, rd.z).normalize(), B = o.dot(r), D = B * B - o.lengthSq() + 1
@@ -188,11 +207,11 @@ export class Planeta {
   }
   /** 1 = slunce je vidět, 0 = za planetou. */
   slunceVidet(kam: T.Vector3): number {
-    if (!this.m) return 1
+    if (!this.m || this.m.cizi?.bezKoule) return 1
     const s = this.q.copy(this.m.slunce).normalize(), k = this.v.copy(this.m.stred).normalize().multiplyScalar(-this.vzdal).addScaledVector(kam, PARALAXA), b = k.dot(s)
     return b > 0 ? 1 : T.MathUtils.smoothstep(Math.sqrt(Math.max(0, k.lengthSq() - b * b)), 0.998, 1.012)
   }
-  private uklidMapy() { for (const t of this.mapy) t.dispose(); this.mapy = []; for (const t of this.vzduch) t.dispose(); this.vzduch = [] }
+  private uklidMapy() { this.uklidCizi?.(); this.uklidCizi = null; for (const t of this.mapy) t.dispose(); this.mapy = []; for (const t of this.vzduch) t.dispose(); this.vzduch = [] }
   znicit() { this.beh++; this.uklidMapy(); this.sum.dispose(); this.sit.geometry.dispose(); (this.sit.material as T.Material).dispose() }
 }
 
@@ -206,7 +225,8 @@ function uObzoru(c: T.Vector3, uhel: number, nad: number, bok: number): T.Vector
 /** c = [azimut, výška] středu planety, s = [stupňů nad okrajem, kam po okraji] slunce */
 export type Zadani = Omit<MistoPlanety, 'stred' | 'slunce'> & { c: [number, number]; s: [number, number] }
 /** Směr slunce, když stojí `nad` stupňů nad okrajem planety; `bok` = kam po okraji (jinak podle místa). */
-export const smerSlunce = (m: Misto, nad: number, bok?: number) => { const o = ZADANI[m]; return uObzoru(smer(o.c[0], o.c[1]), o.uhel, nad, bok ?? o.s[1]) }
+export const smerSlunceZ = (o: Zadani, nad: number, bok?: number) => uObzoru(smer(o.c[0], o.c[1]), o.uhel, nad, bok ?? o.s[1])
+export const smerSlunce = (m: Misto, nad: number, bok?: number) => smerSlunceZ(ZADANI[m], nad, bok)
 export const sestav = (o: Zadani): MistoPlanety => { const stred = smer(o.c[0], o.c[1]); return { ...o, stred, slunce: uObzoru(stred, o.uhel, o.s[0], o.s[1]) } }
 export const ZADANI: Record<Misto, Zadani> = {
   zeme: { druh: 0, c: [68, -44], uhel: 54, s: [24, -40], sirka: 47, delka: 9, azSlunce: 78, sila: 10.8, barva: 0xfff4e6, albedo: [0.30, 0.34, 0.42], vyrez: [-25, 70, 80, 45] },

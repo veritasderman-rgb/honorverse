@@ -24,7 +24,7 @@ const DELKA_HODINY = 5
 const NAHLED_VLNY = 4.5
 /** od téhle nejistoty (sv. min.) kužel nic neříká a stačí štítek „ztracen před 6 h“ */
 const MOC_VELKY = 3.5
-const NASE = new T.Color(BARVA.hrac).lerp(new T.Color(0xbfe2ff), 0.35), CIZI = new T.Color(BARVA.souper), ZLATA = new T.Color(0xecba4f), SEDA = new T.Color(0x8b8272)
+const NASE = new T.Color(BARVA.hrac).lerp(new T.Color(0xbfe2ff), 0.35), CIZI = new T.Color(BARVA.souper), ZLATA = new T.Color(0xecba4f), SEDA = new T.Color(0x8b8272), BILA = new T.Color(0xe8f2ff)
 
 export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
   let kvalita = o.kvalita, aktivni = false, zije = true, beh = 0, cas = 0, snimku = 0
@@ -127,6 +127,12 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
       pod.pridej(d, { barva: NASE, sirka: ja ? 2.4 : 1.4, kryt: [0.95 * k, 0.45 * k], carka: ja ? 9 : 0, tok: 0.9 })
       if (!ja) continue
       const dal = z?.trasy?.[n.id]; if (dal && dal.length > 1) pod.pridej(dal.map(v3), { barva: NASE, sirka: 2, kryt: [0.65, 0.65], carka: 16, tok: 0.4 })
+      const le = z?.let
+      if (le) {
+        // brzdná dráha je plná a světlá, na jejím začátku příčka
+        if (le.brzdeni.length > 1) { const b = le.brzdeni.map(v3); pod.pridej(b, { barva: BILA, sirka: 3, kryt: [0.95, 0.6] }); nad.kruh(b[0], 4 + kamera.position.distanceTo(b[0]) * 0.004, { barva: BILA, sirka: 2, kryt: [1, 1] }, 4) }
+        if (le.otocka) { const c = v3(le.otocka); nad.kruh(c, 4 + kamera.position.distanceTo(c) * 0.005, { barva: BILA, sirka: 1.8, kryt: [0.9, 0.9], carka: 4 }, 24) }
+      }
       for (let h = 1; h <= 3; h++) { const i = Math.round((h / 3) * (d.length - 1)), c = d[i]; pod.kruh(c, 4 + kamera.position.distanceTo(c) * 0.004, { barva: NASE, sirka: 1.6, kryt: [0.8, 0.8] }, 20); svislice(c, NASE, 0.2) }
       const r = n.u.rozkaz
       if (r?.typ === 'let') {
@@ -141,6 +147,15 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
         for (const a of [0.785, 2.356]) { const x = new T.Vector3(Math.cos(a), 0, Math.sin(a)).multiplyScalar(q * 0.62); nad.usecka(c.clone().sub(x), c.clone().add(x), { barva: ZLATA, sirka: 2.4, kryt: [1, 1] }) }
         const ko = r?.typ === 'stret' && kontakty.find((k) => k.id === r.cil); if (ko) pod.usecka(ko.ted, c, { barva: CIZI, sirka: 1.6, kryt: [0.7, 0.7], carka: 10, tok: 0.9 })
       }
+    }
+    if (plan) for (const m of z?.moznosti ?? []) {
+      const d = m.draha.map(v3), c = d[d.length - 1], q = 5 + kamera.position.distanceTo(c) * 0.007, k = m.vybrana ? 1 : 0.7, ven = v3(m.ven), l = ven.length()
+      if (!m.vybrana) pod.pridej(d, { barva: ZLATA, sirka: 1.6, kryt: [0.25, 0.7], carka: 12 })
+      nad.kruh(c, q, { barva: ZLATA, sirka: 2, kryt: [k, k] }, 32)
+      if (l < 8) continue
+      // šipka: kam poletíme hodinu po střetu
+      const e = c.clone().add(ven), z1 = ven.clone().normalize(), bok = new T.Vector3(-z1.z, 0, z1.x).normalize(), h = Math.min(l * 0.35, q * 1.6), pata = e.clone().addScaledVector(z1, -h)
+      nad.usecka(c.clone().addScaledVector(z1, Math.min(q, l * 0.4)), e, { barva: ZLATA, sirka: 3, kryt: [k * 0.5, k] }); nad.pridej([pata.clone().addScaledVector(bok, h * 0.55), e, pata.clone().addScaledVector(bok, -h * 0.55)], { barva: ZLATA, sirka: 3, kryt: [k, k] })
     }
     for (const c of kontakty) {
       const ja = z?.kontakt === c.id, k = c.ztraceny ? 0.5 : 1
@@ -190,24 +205,45 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
       if (ja && z?.plan && !pr && p) {
         if (p.draha.length > 1) for (let h = 1; h <= 3; h++) l.push({ klic: `h${h}`, bod: v3(p.draha[Math.round((h / 3) * (p.draha.length - 1))]), polomer: 6, dulezitost: 30 - h, drobny: true, prvni: 1, trida: 'ms-h', html: `${h} h` })
         const r = n.u.rozkaz
-        if (r?.typ === 'let') l.push({ klic: 'cil', bod: v3(r.kam), polomer: 8, dulezitost: 88, prvni: 1, trida: 'ms-cil', html: p.prilet === null ? 'Sem míříme' : `Sem míříme, ${zaCas(p.prilet)}` })
-        else if (r?.typ === 'stret' && p.setkani) l.push({ klic: 'cil', bod: v3(p.setkani.poloha), polomer: 8, dulezitost: 88, prvni: 1, trida: 'ms-cil', html: `Tady se potkáme za ${zaCas(p.setkani.hodin)}` })
+        if (r?.typ === 'let') l.push({ klic: 'cil', bod: v3(r.kam), polomer: 8, dulezitost: 88, prvni: 1, trida: `ms-cil${z.let?.pozor ? ' pozde' : ''}`, html: z.let?.cil ?? 'Sem míříme' })
+        if (z.let && z.let.brzdeni.length > 1) l.push({ klic: 'brzda', bod: v3(z.let.brzdeni[0]), polomer: 6, dulezitost: 74, trida: 'ms-br', html: z.let.brzdaZa < 0.1 ? 'Hned brzdíme' : `Začneme brzdit za ${zaCas(z.let.brzdaZa)}` })
+        if (z.let?.otocka) l.push({ klic: 'otocka', bod: v3(z.let.otocka), polomer: 6, dulezitost: 75, trida: 'ms-br', html: 'Setrvačnost nás odnese až sem' })
+        if (z.let?.bezKonce) l.push({ klic: 'konec', bod: v3(z.let.bezKonce), polomer: 6, dulezitost: 87, trida: 'ms-br pozde', html: 'Nezastavíme, palivo dojde' })
+        if (r?.typ === 'stret' && p.setkani && !z.moznosti?.length) l.push({ klic: 'cil', bod: v3(p.setkani.poloha), polomer: 8, dulezitost: 88, prvni: 1, trida: 'ms-cil', html: `Tady se potkáme za ${zaCas(p.setkani.hodin)}` })
         if (dosah.sit.visible && (dosah.sit.scale.x * kam.meritko) / dosah.sit.position.distanceTo(kamera.position) > 40) l.push({ klic: 'dosah', bod: dosah.sit.position.clone().add(new T.Vector3(Math.sin(kam.je.az) * dosah.sit.scale.x, 0, Math.cos(kam.je.az) * dosah.sit.scale.x)), polomer: 2, dulezitost: 50, drobny: true, prvni: 1, trida: 'ms-d', html: 'Sem se dá doletět' })
       }
     }
     for (const c of kontakty) l.push({ klic: 'k' + c.id, svaz: c.id, bod: c.kde.clone(), polomer: flotily.get(c.id)?.polomer ?? 10, dulezitost: z?.kontakt === c.id ? 96 : 80, trida: `ms-k${z?.kontakt === c.id ? ' vyb' : ''}${c.ztraceny ? ' pryc' : ''}`, html: stitekKontaktu(c, z?.plan && !pr ? z.uvidi?.[c.id] : undefined), kratky: stitekStari(c.stari) })
+    for (const m of s.miny) if (m.strana === 'hrac' || m.odhalene) l.push({ klic: 'x' + m.id, bod: v3(m.poloha), polomer: m.polomer * M, dulezitost: z?.minyCestou?.includes(m.id) ? 93 : 58, prvni: 1, trida: `ms-miny ${m.strana}`, html: m.strana === 'hrac' ? 'Naše miny' : z?.minyCestou?.includes(m.id) ? 'Miny, letíme přes ně' : 'Miny' })
     for (const t of s.telesa) if (z?.vychody?.includes(t.id)) {
       const zavreny = t.drzi === 'souper'
-      l.push({ klic: 't' + t.id, bod: v3(t.poloha), polomer: svet?.polomer(t.id, kamera.position) ?? 10, dulezitost: 92, trida: `ms-vychod ${t.drzi ?? ''}`, html: `Východ, ${cisty(t.jmeno)}${zavreny ? ' (zavřený)' : ''}${z.prilety?.[t.id] != null ? `<i>${zaCas(z.prilety[t.id]!)}</i>` : ''}`, kratky: 'Východ', prvni: 1 })
+      l.push({ klic: 't' + t.id, svaz: 't:' + t.id, bod: v3(t.poloha), polomer: svet?.polomer(t.id, kamera.position) ?? 10, dulezitost: 92, trida: `ms-vychod ${t.drzi ?? ''}${z.pozde?.[t.id] ? ' pozde' : ''}`, html: `Východ, ${cisty(t.jmeno)}${zavreny ? ' (zavřený)' : ''}${z.prilety?.[t.id] != null ? `<i>${zaCas(z.prilety[t.id]!)}</i>${z.pozde?.[t.id] ? `<em>${cisty(z.pozde[t.id])}</em>` : ''}` : ''}`, kratky: 'Východ', prvni: 1 })
     } else { if (t.druh === 'slunce' || (t.druh === 'pas' && t.id !== z?.teleso && s.telesa.some((x) => x.druh === 'pas' && x.jmeno === t.jmeno && x.polomer > t.polomer))) continue; const velke = t.druh === 'majak' || t.druh === 'stanice' || t.druh === 'planeta'; l.push({ klic: 't' + t.id, bod: v3(t.poloha), polomer: svet?.polomer(t.id, kamera.position) ?? t.polomer * M, dulezitost: z?.teleso === t.id ? 78 : velke ? 60 : 44, trida: `ms-t ms-${t.druh} ${t.drzi ?? 'volny'}${z?.teleso === t.id ? ' vyb' : ''}`, html: `<span>${cisty(t.jmeno)}</span>`, prvni: 1 }) }
+    if (z?.plan && !pr) (z.moznosti ?? []).forEach((m, i) => l.push({ klic: 'm' + i, bod: v3(m.draha[m.draha.length - 1]), polomer: 9, dulezitost: 90 - i, prvni: i, trida: 'ms-cil', html: m.popis }))
     // poprvé vysvětlit, co ten kruh je
     const vl = vysvetlit > 0 && vlny.find((x) => x.t > 0.06 && x.t < 1), b = vl && kontakty.filter((c) => c.ted.distanceTo(vl.od) > 1).sort((p, q) => p.ted.distanceTo(vl.od) - q.ted.distanceTo(vl.od))[0]
     if (vl) { const s0 = b ? b.ted.clone().sub(vl.od).setY(0).normalize() : new T.Vector3(1, 0, 0); l.push({ klic: 'vlna', bod: vl.od.clone().setY(0).addScaledVector(s0, vl.t * SVETLO * M), polomer: 0, dulezitost: 97, trida: 'ms-vlna', html: 'Kam kruh dojde, tam už vědí, že jsme zatočili' }) }
     // měřítko: jak starý je obraz na kruhu
     const v = nasi.find((n) => n.id === z?.vybrane) ?? nasi[0]
     if (v && !uzke) for (const r of [10, 20, 30]) l.push({ klic: 'r' + r, bod: new T.Vector3(v.p.x + Math.sin(kam.je.az + 0.9) * r * M, 0, v.p.z + Math.cos(kam.je.az + 0.9) * r * M), polomer: 0, dulezitost: 8, drobny: true, trida: 'ms-r', html: `${r} min` })
-    stitky.nastav(l)
+    rozestrc(l); stitky.nastav(l)
     stitky.sleduj((id, b) => { const n = nasi.find((x) => x.id === id), c = !n && kontakty.find((x) => x.id === id); if (n) b.copy(n.p); else if (c) b.copy(c.kde) })
+  }
+
+  /** Kde se sejde víc flotil a Maják, jdou popisky ven ze shluku, každý na svou stranu; spojnici k bodu kreslí štítky samy. */
+  function rozestrc(l: Stitek[]) {
+    const z0 = l.filter((x) => x.svaz).map((s) => { const [x, y, h] = naObraz(s.bod), d = Math.max(1, s.bod.distanceTo(kamera.position)); return { s, x, y, h, d, r: Math.min(60, (s.polomer * kam.meritko) / d) } }).filter((q) => q.h < 1), hotove = new Set<(typeof z0)[0]>()
+    for (const a of z0) {
+      if (hotove.has(a)) continue
+      const shluk = [a]; for (let i = 0; i < shluk.length; i++) for (const b of z0) if (!shluk.includes(b) && Math.hypot(b.x - shluk[i].x, b.y - shluk[i].y) < b.r + shluk[i].r + 40) shluk.push(b)
+      shluk.forEach((q) => hotove.add(q)); if (shluk.length < 2) continue
+      const cx = shluk.reduce((s, q) => s + q.x, 0) / shluk.length, cy = shluk.reduce((s, q) => s + q.y, 0) / shluk.length, volne = [0, 1, 2, 3], strany = [[0, -1], [0, 1], [1, 0], [-1, 0]]
+      // strana podle toho, kde ve shluku leží; každou dostane jen jeden, dokud nějaká zbývá
+      for (const q of [...shluk].sort((p, r) => r.s.dulezitost - p.s.dulezitost)) {
+        const i = (volne.length ? volne : [0, 1, 2, 3]).reduce((n, k) => (strany[k][0] * (q.x - cx) + strany[k][1] * (q.y - cy) > strany[n][0] * (q.x - cx) + strany[n][1] * (q.y - cy) ? k : n)); if (volne.length) volne.splice(volne.indexOf(i), 1)
+        const ven = Math.max(...shluk.map((p) => (p.x - q.x) * strany[i][0] + (p.y - q.y) * strany[i][1] + p.r)); q.s.prvni = i; q.s.polomer = (Math.min(130, Math.max(q.r, ven) + 6) * q.d) / kam.meritko
+      }
+    }
   }
 
   // ---- ovládání ----
@@ -227,12 +263,14 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
     for (const n of nasi) zkus(n.p, px(n.p, flotily.get(n.id)?.polomer ?? 10), 'uskupeni', n.id, n.id === z?.vybrane ? 2 : 8)
     for (const c of kontakty) { zkus(c.kde, px(c.kde, flotily.get(c.id)?.polomer ?? 10), 'kontakt', c.id, 8); zkus(c.ted, 0, 'kontakt', c.id, 4) }
     if (nej) return nej
-    const st = stitky?.podBodem(x, y, dotyk ? 8 : 2); if (st) return { co: nasi.some((n) => n.id === st) ? 'uskupeni' : 'kontakt', id: st }
+    const st = stitky?.podBodem(x, y, dotyk ? 8 : 2); if (st?.startsWith('t:')) return { co: 'teleso', id: st.slice(2) }
+    if (st) return { co: nasi.some((n) => n.id === st) ? 'uskupeni' : 'kontakt', id: st }
     for (const t of z?.stav.telesa ?? []) if (t.druh !== 'slunce') { const p = v3(t.poloha); zkus(p, px(p, svet?.polomer(t.id, kamera.position) ?? t.polomer * M), 'teleso', t.id, 0) }
     if (!nej) { const k = stitky?.klicPod(x, y, 't', dotyk ? 8 : 2); if (k) return { co: 'teleso', id: k.slice(1) } }
     return nej
   }
   let tah: null | { co: 'cil' | 'vyska'; id: string; kam: Vec3; y0: number; h0: number } = null
+  let cekaTah = false
   const vybrane = () => nasi.find((n) => n.id === z?.vybrane) ?? null
   const cilLetu = (): Vec3 | null => { const v = vybrane(); return v?.u.rozkaz?.typ === 'let' ? v.u.rozkaz.kam : null }
   const zaokr = (x: number) => Math.round(x * 20) / 20
@@ -250,7 +288,7 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
       tah(x, y) {
         if (!tah) return
         if (tah.co === 'vyska') { const m = kam.meritko / Math.max(1, kamera.position.distanceTo(v3(tah.kam))); tah.kam = [tah.kam[0], T.MathUtils.clamp(zaokr(tah.h0 + (tah.y0 - y) / m / M / Math.max(0.35, Math.cos(kam.je.sklon))), -VYSKA, VYSKA), tah.kam[2]] } else { const p = naRovinu(x, y, tah.h0 * M); if (p) tah.kam = [zaokr(T.MathUtils.clamp(p.x / M, -32, 32)), tah.h0, zaokr(T.MathUtils.clamp(p.z / M, -32, 32))] }
-        posli({ typ: 'kam', uskupeni: tah.id, kam: tah.kam, hotovo: false })
+        cekaTah = true // předpověď se počítá nejvýš jednou za snímek
       },
       tahKonec(zrusit) { if (tah && !zrusit) posli({ typ: 'kam', uskupeni: tah.id, kam: tah.kam, hotovo: true }); tah = null; o.platno.style.cursor = '' },
       tuk(x, y, dotyk) {
@@ -283,6 +321,7 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
   let zaPopis = 0, minule = 0
   function snimek(dt: number, kresli = true) {
     if (!aktivni || !zije) return
+    if (cekaTah) { cekaTah = false; if (tah) posli({ typ: 'kam', uskupeni: tah.id, kam: tah.kam, hotovo: false }) }
     const d = Math.min(dt, 0.2); cas += d; sd.uCas.value = cas
     // host krátí dlouhé snímky; hodina má trvat stejně i na pomalém stroji
     const ted = performance.now(), dh = kresli && dt >= 0.19 ? Math.min(0.6, Math.max(d, (ted - minule) / 1000)) : d; minule = ted

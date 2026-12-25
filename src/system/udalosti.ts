@@ -225,7 +225,7 @@ const RETEZY: UdalostCesty[] = [
       { id: 'pravda', text: 'Říct jí všechno, i těch jedenáct dní', naznak: 'Zeptá se, proč nikdo nepřiletěl.', nasledek: { moralka: -5, mapa: ['hlidky'], priznaky: { matkaVi: true } },
         odpoved: scena(['vranova', 'Jedenáct dní. A někdo z vás to slyšel.'], ['reyes', 'Já.'], ['vranova', 'Děkuju, že jste přišla sama. Teď prosím běžte. Vezměte to zadem, vepředu stojí hlídka.']) },
       { id: 'rychle', text: 'Říct jí, že to bylo rychlé', naznak: 'Uleví se jí. Inés ne.', nasledek: { palivo: 15, moralka: -2, priznaky: { matkaKlid: true } },
-        odpoved: scena(['vranova', 'To jsem ráda. On by to nevydržel, čekat. To nikdy neuměl.'], ['varga', 'Natankovala nás a nechtěla nic. Inés jí podepsala dodací list a odešla.']) },
+        odpoved: scena(['vranova', 'To jsem ráda. On by to nevydržel, čekat. To nikdy neuměl.'], ['varga', 'Natankovala nás a nechtěla nic. Inés poděkovala a celou cestu na loď nepromluvila.']) },
       { id: 'zeptame', text: 'Slíbit, že se na něj zeptáme', naznak: 'Nebudeme lhát. Skoro.', nasledek: { moralka: -3, cas: -1, priznaky: { matkaCeka: true } },
         odpoved: scena(['vranova', 'Zeptejte se, prosím. Já tu budu. Bývám tu pořád.']) },
     ],
@@ -343,7 +343,7 @@ const RETEZY: UdalostCesty[] = [
       { id: 'predat', text: 'Předat tah automatu a mlčet', naznak: 'Partie poběží dál.', nasledek: { moralka: 2, priznaky: { pumrHraje: true } },
         odpoved: scena(['reyes', 'Táhl hned. A připsal: zase dlouho přemýšlíš, Oldo.']) },
       { id: 'srna', text: 'Nechat tu někoho, kdo umí dámu', naznak: 'Přijdeme o loď a dobrého člověka. Maják bude mít obsluhu.', nasledek: { lode: { kde: 'nejvetsi', o: -1 }, cas: -2, moralka: 3, priznaky: { srna: true } },
-        odpoved: scena(['varga', 'Přihlásil se desátník Srna. Umí dámu i topení. Chce jen vědět, kdo je na tahu.']) },
+        odpoved: scena(['varga', 'Přihlásil se desátník Srna. Umí dámu i topení. Zeptal se jen, kdo je na tahu.']) },
     ],
   },
 
@@ -386,7 +386,7 @@ const RETEZY: UdalostCesty[] = [
     id: 'kuchyn', nazev: 'Devatenáctý den', kde: ['cesta', 'stanice'], systemy: [1, 2],
     text: scena(
       ['moucka', 'Kuchyň stávkuje! Devatenáctý den čočka. Já už se na ni nemůžu dívat a ona na mě taky ne.'],
-      ['varga', 'Máme jí čtyřicet tun. Někdo si při objednávce spletl kolonku.'],
+      ['varga', 'Máme jí čtyřicet tun. Chtěli jsme čtyři. Někomu ujela ruka.'],
       ['moucka', 'Dveře jsou zatarasené zmrzlými bochníky. Nezkoušejte to.'],
     ),
     volby: [
@@ -427,7 +427,7 @@ const ODEMYKANE: UdalostCesty[] = [
     ),
     volby: [
       { id: 'volat', text: 'Nechat posádky volat', naznak: 'Vyspí se líp. Druhá strana uslyší, odkud volají.', nasledek: { cas: 2, moralka: 9 },
-        odpoved: scena(['reyes', 'Volalo dvacet šest lidí. Nejčastější dotaz: jestli mají taky čočku.']) },
+        odpoved: scena(['reyes', 'Volalo dvacet šest lidí. Skoro všichni chtěli vědět, jestli mají na druhé straně taky čočku.']) },
       { id: 'poslouchat', text: 'Jen poslouchat, co říkají ti druzí', naznak: 'Kdo si stěžuje, řekne i kde stojí.', nasledek: { moralka: -3, mapa: ['hlidky'] },
         odpoved: scena(['varga', 'Jejich hlídka u Majáku má mokré boty a tchyni. Víc jsem poslouchat nechtěla.']) },
       { id: 'pocasi', text: 'Poprosit Linku o falešné hlášení', naznak: 'Věří jí všichni. Zatím.', nasledek: { cas: -4, moralka: -6 },
@@ -479,7 +479,7 @@ const ODEMYKANE: UdalostCesty[] = [
       { id: 'ocel', text: 'Zaplatit ocelí', naznak: 'Patnáct oceli. Kávovar zůstane.', nasledek: { ocel: -15, moralka: 4 },
         odpoved: scena(['exekutor', 'Děkuji. Jste první, kdo zaplatil. Nevím teď, co se dělá dál.']) },
       { id: 'vyprovodit', text: 'Vyprovodit ho ven', naznak: 'Nic nedostane. Jenže on si to zapíše.', nasledek: { cas: 2, moralka: 2 },
-        odpoved: scena(['varga', 'Odešel slušně a boty si obul až venku. Za hodinu jich přiletělo dvanáct. S razítkem.']) },
+        odpoved: scena(['varga', 'Odešel slušně a boty si obul až venku. Za hodinu jich přiletělo dvanáct. Ti už se nezouvali.']) },
     ],
   },
   {
@@ -609,7 +609,7 @@ const JEDNOTLIVE: UdalostCesty[] = [
     ),
     volby: [
       { id: 'potreba', text: 'Osobní potřeba', naznak: 'Formulář má sedm listů.', nasledek: { cas: 1, moralka: 4 },
-        odpoved: scena(['varga', 'V kolonce „počet osob v domácnosti“ máme dva tisíce. Prošlo to.'], ['zavora', 'Přeji příjemné používání.']) },
+        odpoved: scena(['varga', 'Ptala se, kolik nás je v domácnosti. Řekla jsem dva tisíce. Prošlo to.'], ['zavora', 'Přeji příjemné používání.']) },
       { id: 'vzorek', text: 'Vzorek bez ceny', naznak: 'Rychlé. Vzorek se nechává na přepážce.', nasledek: { cas: -2, lode: { kde: 'nejvetsi', o: -1 } },
         odpoved: scena(['zavora', 'Děkuji. Vzorek bude zařazen do sbírky.'], ['varga', 'Vzala si celou loď. Posádku nám vrátila s účtenkou.']) },
       { id: 'ustrelit', text: 'Závoru ustřelit', naznak: 'Taky rychlé. A hlasité.', nasledek: { naboje: -6, cas: -1, moralka: 1 },
@@ -627,7 +627,7 @@ const JEDNOTLIVE: UdalostCesty[] = [
       { id: 'spat', text: 'Vypnout motory a spát', naznak: 'Čtyři hodiny ticha. Náskok se zkrátí.', nasledek: { cas: 4, moralka: 10 },
         odpoved: scena(['varga', 'Spí celá flotila. Hlídku drží kuchař. S naběračkou.']) },
       { id: 'kava', text: 'Vydat poslední kávu', naznak: 'Do večera to vydrží. Pak už nebude co vydat.', nasledek: { cas: -1, moralka: -3 },
-        odpoved: scena(['varga', 'Káva došla. Zapsala jsem ji mezi ztráty. Hodně nahoru.']) },
+        odpoved: scena(['varga', 'Káva došla. Poslední hrnek nesl kuchař přes celou loď a všichni se za ním otáčeli.']) },
       { id: 'dal', text: 'Přidat, ať to máme za sebou', naznak: 'Získáme dvě hodiny. Někdo usne u řízení.', nasledek: { cas: -2, lode: { kde: 'nejvetsi', o: -2 } },
         odpoved: scena(['varga', 'Dvě lodě do sebe ťukly a dál nepoletí. Posádky jsou v pořádku. Jedna to zaspala.']) },
     ],
@@ -771,7 +771,7 @@ const JEDNOTLIVE: UdalostCesty[] = [
     ),
     volby: [
       { id: 'nechat', text: 'Nechat si ho', naznak: 'Posádka už mu nese deku.', nasledek: { moralka: 7, naboje: -4, priznaky: { pes: true } },
-        odpoved: scena(['varga', 'Zapsala jsem ho jako pozorovatele. První noc rozkousal těsnění na třetí trubici a přišel to ohlásit.']) },
+        odpoved: scena(['varga', 'Spí mi pod stolem. První noc rozkousal těsnění na třetí trubici a přišel mi to ohlásit.']) },
       { id: 'vratit', text: 'Vrátit ho na Dolní Úhor', naznak: 'Dvě hodiny. Odměna je palivo.', nasledek: { cas: 2, palivo: 18, moralka: 1 },
         odpoved: scena(['reyes', 'Přebíral ho kluk. Neřekl ani slovo. Jen dýchal do mikrofonu, strašně rychle.']) },
     ],

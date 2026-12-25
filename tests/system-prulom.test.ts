@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { POCATECNI } from '../src/pribeh/postavy'
 import { vychody, vytvorSystem } from '../src/system'
-import { novaVyprava, opravVypravu, poSystemu, skore, stavCesty, zkontrolujVypravu, zmenVSystemu, zvolCestu, type StavVypravy } from '../src/system/pruloma'
+import { novaVyprava, opravVypravu, poStretu, poSystemu, skore, stavCesty, zkontrolujVypravu, zmenVSystemu, zvolCestu, type StavVypravy } from '../src/system/pruloma'
 import { premyslej } from '../src/system/souper'
 import type { StavPlavby } from '../src/system/vnitrek'
 import type { Vyprava } from '../src/system/vypravy'
@@ -51,6 +51,22 @@ describe('Průlom', () => {
     expect(u.svazy.find((x) => x.id === 'jezci')!.lodi).toBe(23)
     expect(stavCesty(po).flotila).toHaveLength(4)
     expect(s.stavSystemu!.uskupeni[0].svazy).toHaveLength(5)
+  })
+  it('ztráty systému sečtou miny, boj i události a odečtou vylovené', () => {
+    const uber = (s: StavVypravy, svaz: string, o: number): StavVypravy => { const m = structuredClone(s.stavSystemu!); m.uskupeni.find((u) => u.id === 'h1')!.svazy.find((x) => x.id === svaz)!.lodi -= o; return { ...s, stavSystemu: m } }
+    const zadna = (s: StavVypravy) => zmenVSystemu(s, 'h1', (x) => ({ ...x, moralka: x.moralka - 1 }))
+    let s = zvolCestu(nova(), nova().nabidka[0].id)
+    s = uber(s, 'jezci', 5) // miny
+    s = zadna(s) // rozhodnutí o člunech nebo událost: flotila se přepíše skutečným stavem
+    const po = structuredClone(uber(s, 'jezci', 4).stavSystemu!) // boj
+    s = poStretu(s, po, 3)
+    s = uber(s, 'jezci', -1) // jedna vylovená
+    s = zadna(s)
+    s = zmenVSystemu(s, 'h1', (x) => ({ ...x, flotila: x.flotila.map((f) => (f.id === 'krtci' ? { ...f, lodi: f.lodi - 1 } : f)) })) // událost
+    s = zmenVSystemu(s, 'h1', (x) => ({ ...x, flotila: [...x.flotila, { ...x.flotila[1], id: 'posila', lodi: 2, maxLodi: 2, vlajkova: false }] })) // posila ztráty nezakryje
+    s = poSystemu(prolet(JSON.parse(JSON.stringify(s)), 0))
+    expect(s.useky[0].vychod).not.toBeNull()
+    expect(s.useky[0].ztraty).toBe(9)
   })
   it('dílna mezi systémy bere ocel podle tažení', () => {
     const s = { ...nova(), ocel: 20 }

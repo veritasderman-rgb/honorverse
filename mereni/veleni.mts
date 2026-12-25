@@ -1,14 +1,17 @@
 /**
  * Důkaz velení záměrem (docs/VELENI.md). Spuštění:
  *   npx esbuild mereni/veleni.mts --bundle --platform=node --format=esm --outfile=/tmp/veleni.mjs && nice node /tmp/veleni.mjs [části] [počet bitev] [první seed]
- * části: bot, obejit, kryt, cas (výchozí všechny). Bot hraje za hráče proti střední; stejné bitvy hraje i štáb (`STAB`).
+ * části: bot, tempo, obejit, kryt, cas (výchozí všechny). Bot hraje za hráče proti střední; stejné bitvy hraje i štáb (`STAB`).
  */
-import { VELIKOSTI, VYSKA_HLADINY, VYZBROJ } from '../src/jadro/data'
-import { novaBitva, pocetLodi, provedKolo, vychoziRozkaz } from '../src/jadro'
+import { TRIDY, VELIKOSTI, VYSKA_HLADINY, VYZBROJ } from '../src/jadro/data'
+import { coVidi, novaBitva, pocetLodi, provedKolo, rozestav, vychoziRozkaz } from '../src/jadro'
 import type { Formace, Hladina, StavBitvy, Strana, Svaz, Trida, Velikost } from '../src/jadro/typy'
-import { STAB } from '../src/souper'
-import { VAHY_MISTA, doplnKridla, navrhniNavic, navrhniZamysly, prelozit, rozdelKridla, type Kridlo, type Zamysl, type Zamysly } from '../src/veleni'
-import { bitva, pct, type Velitel } from './bitva'
+import { STAB, volbaRozestaveni } from '../src/souper'
+import { cena, vzdal } from '../src/souper/sila'
+import { cile, domnenky, najezd, prehled } from '../src/souper/taktika'
+import { dosah } from '../src/souper/zbrane'
+import { VAHY_MISTA, doplnKridla, navrhniNavic, navrhniZamysly, prelozit, rozdelKridla, stredKridla, type Kridlo, type Zamysl, type Zamysly } from '../src/veleni'
+import { bitva, pct, rozkazy, type Velitel } from './bitva'
 
 const [casti0 = 'vse', n0, od0] = process.argv.slice(2), casti = casti0 === 'vse' ? null : casti0.split(',')
 // ladění: VAHY='{"dostanu":0.3}' přepíše váhy, KDO=2 pustí jen jednoho bota
@@ -26,17 +29,17 @@ export function bot(o: { navic: boolean; pokusu?: number }): Velitel {
   }
 }
 if (je('bot')) {
-  const kdo: [string, () => Velitel][] = [['štáb', () => ({ ...STAB })], ['záměry a zásah', () => bot({ navic: true })], ['jen záměry', () => bot({ navic: false })]]
+  const kdo: [string, () => Velitel][] = [['štáb', () => ({ ...STAB })], ['záměry a zásah', () => bot({ navic: true })], ['jen záměry', () => bot({ navic: false, pokusu: Number(process.env.POKUSU) || undefined })], ['štáb bez zásahů a kousků', () => ({ usili: { ...STAB.usili, zasahy: false }, kousky: false })]]
   if (process.env.KDO) kdo.splice(0, kdo.length, ...process.env.KDO.split(',').map((i) => kdo[Number(i)]))
-  console.log(`\n## Výhry proti střední, stejné bitvy (seedy od ${OD})\n\n| Bitva | n | ${kdo.map((k) => k[0]).join(' | ')} |\n|---|---|${kdo.map(() => '---|').join('')}`)
-  const celkem = kdo.map(() => 0)
-  let n = 0
-  for (const velikost of ['sarvatka', 'bitva', 'velkobitva'] as Velikost[]) {
-    const kus = Math.ceil(N / 3), v = kdo.map(([, f]) => { let a = 0; for (let i = 0; i < kus; i++) { const k = bitva({ velikost, obtiznost: 'stredni', seed: OD + i }, f(), { obtiznost: 'stredni' }, { zrcadlo: true }).konec!.vitez; a += k === 'hrac' ? 1 : k === 'nikdo' ? 0.5 : 0 } return a })
-    v.forEach((x, i) => { celkem[i] += x }); n += kus
-    console.log(`| ${VELIKOSTI[velikost].jmeno} | ${kus} | ${v.map((x) => pct(x, kus)).join(' | ')} |`)
+  const V: Velikost[] = ['sarvatka', 'bitva', 'velkobitva'], kus = Math.ceil(N / 3), v = V.map(() => kdo.map(() => 0))
+  // všichni hrají tytéž bitvy ze zrcadlového rozestavení; průběh po seedech jde na stderr
+  for (let i = 0; i < kus; i++) {
+    V.forEach((velikost, a) => kdo.forEach(([, f], b) => { const k = bitva({ velikost, obtiznost: 'stredni', seed: OD + i }, f(), { obtiznost: 'stredni' }, { zrcadlo: true }).konec!.vitez; v[a][b] += k === 'hrac' ? 1 : k === 'nikdo' ? 0.5 : 0 }))
+    console.error(`${i + 1}/${kus}: ${kdo.map(([j], b) => `${j} ${pct(v.reduce((x, y) => x + y[b], 0), 3 * (i + 1))}`).join(', ')}`)
   }
-  console.log(`| **Celkem** | ${n} | ${celkem.map((x) => pct(x, n)).join(' | ')} |`)
+  console.log(`\n## Výhry proti střední, stejné bitvy (seedy od ${OD})\n\n| Bitva | n | ${kdo.map((k) => k[0]).join(' | ')} |\n|---|---|${kdo.map(() => '---|').join('')}`)
+  V.forEach((x, a) => console.log(`| ${VELIKOSTI[x].jmeno} | ${kus} | ${v[a].map((y) => pct(y, kus)).join(' | ')} |`))
+  console.log(`| **Celkem** | ${3 * kus} | ${kdo.map((_, b) => pct(v.reduce((x, y) => x + y[b], 0), 3 * kus)).join(' | ')} |`)
 }
 
 interface Kus { id: string; trida: Trida; x: number; z: number; h?: Hladina; formace?: Formace; vyzbroj?: string; dil?: number }
@@ -79,6 +82,52 @@ if (je('kryt')) {
       v[j] += 1 - zije(s, 'h1')
     })
     console.log(`| ${linie} | ${t1} + ${t2} | ${pct(v[0], 12)} | ${pct(v[1], 12)} | ${pct(v[0] - v[1], v[0])} |`)
+  }
+}
+if (je('tempo')) {
+  const nejbl = (s: StavBitvy, k: Kridlo) => { const c = stredKridla(s, k); return c && s.svazy.filter((x) => x.strana === 'souper' && x.stav === 'boj' && x.prilet <= s.kolo).sort((a, b) => Math.hypot(a.poloha[0] - c.x, a.poloha[2] - c.z) - Math.hypot(b.poloha[0] - c.x, b.poloha[2] - c.z))[0]?.id }
+  /** hráč, který v 1. kole klepne a pak už jen nechá záměry běžet; `stanice` = linie jde první dvě kola ke stanici */
+  const clovek = (stanice: boolean): Velitel => {
+    let k: Kridlo[] = [], z: Zamysly = {}
+    return (s) => {
+      if (s.kolo === 1) { k = rozdelKridla(s, 'hrac'); z = {} }
+      k = doplnKridla(s, 'hrac', k)
+      for (const q of k) {
+        const drzi = q.id === 'linie' && stanice && s.kolo <= 2, cil = nejbl(s, q)
+        if (q.id === 'clona') z.clona = { typ: 'kryt', koho: 'linie' }
+        else if (drzi) z[q.id] = { typ: 'drzet', kam: { x: 0, z: 0, hladina: 0 } }
+        else if (cil && z[q.id]?.typ !== 'uder') z[q.id] = { typ: 'uder', cil }
+      }
+      return prelozit(s, 'hrac', k, z)
+    }
+  }
+  /** každý svaz sám a naplno na svůj nejlepší cíl, jak by to hráč naklikal bez štábu */
+  const rucne: Velitel = (s0, strana) => {
+    const s = coVidi(s0, strana), p = prehled(s, strana, 'utocny', domnenky(s, strana))
+    return p.moji.map((x) => { const c = cile(p, x)[0]; if (!c) return vychoziRozkaz(s, x.id); const r = najezd(p, x, c, 0, dosah(x) * 0.6, x.hladina), blizko = r.kam && vzdal({ poloha: [r.kam.x, r.kam.hladina * VYSKA_HLADINY, r.kam.z] }, c) < dosah(x); return blizko ? r : najezd(p, x, c, 0, dosah(x) * 0.6, x.hladina, { formace: 'kuzel' }) })
+  }
+  const kdo: [string, () => Velitel][] = [['štáb', () => ({ ...STAB })], ['ručně naplno', () => rucne], ['křídla: Udeřit od 1. kola', () => clovek(false)], ['křídla: ke stanici, od 3. Udeřit', () => clovek(true)], ['křídla: návrh štábu', () => bot({ navic: false })]]
+  const kus = Math.ceil(N / 4)
+  console.log(`\n## Kdy začne boj (soupeř střední, ${kus} bitev na buňku, seedy od ${OD})\n\nKolo, ve kterém obě strany dohromady ztratily 5 % trupu (medián, v závorce nejpozdější), a jaký díl síly Linie ve 3. / 4. kole pálil.\n\n| Velí | ${(['sarvatka', 'bitva', 'velkobitva', 'armagedon'] as Velikost[]).map((v) => VELIKOSTI[v].jmeno).join(' | ')} |\n|---|---|---|---|---|`)
+  for (const [jmeno, f] of kdo) {
+    const bunky = (['sarvatka', 'bitva', 'velkobitva', 'armagedon'] as Velikost[]).map((velikost) => {
+      const kola: number[] = [], pali = [0, 0], sila = [0, 0]
+      for (let i = 0; i < kus; i++) {
+        let s = novaBitva({ velikost, obtiznost: 'stredni', seed: OD + i }), kolo5 = 9
+        for (const strana of ['hrac', 'souper'] as Strana[]) { const v = volbaRozestaveni(s, strana); s = { ...rozestav(s, v.presuny), sestavy: { ...s.sestavy, [strana]: v.sestava } } }
+        const v = f(), trup = (q: StavBitvy) => q.svazy.filter((x) => !x.prilet).reduce((a, x) => a + x.lode.reduce((b, l) => b + l, 0) * TRIDY[x.trida].trup, 0), start = trup(s)
+        while (!s.konec && s.kolo <= 8) {
+          const z = provedKolo(s, [...rozkazy(s, 'hrac', v), ...rozkazy(s, 'souper', { obtiznost: 'stredni' })]), j = s.kolo - 3
+          if (j === 0 || j === 1) for (const x of s.svazy) if (x.strana === 'hrac' && x.stav === 'boj' && (x.trida === 'bitevni' || x.trida === 'krizniky')) { const c = x.lode.filter((l) => l > 0).length * cena(x); sila[j] += c; if (z.udalosti.some((u) => u.typ === 'palba' && u.od === x.id)) pali[j] += c }
+          if (kolo5 === 9 && trup(z.po) < start * 0.95) kolo5 = s.kolo
+          s = z.po
+        }
+        kola.push(kolo5)
+      }
+      kola.sort((a, b) => a - b)
+      return `${kola[kola.length >> 1]} (${kola[kola.length - 1]}) ${pct(pali[0], sila[0])} / ${pct(pali[1], sila[1])}`
+    })
+    console.log(`| ${jmeno} | ${bunky.join(' | ')} |`)
   }
 }
 if (je('cas')) {

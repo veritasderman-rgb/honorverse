@@ -134,9 +134,11 @@ export function sledujZaznamy(hra: Hra): () => void {
       denni.oficialni = zahajDenni(denni.datum)
     }
     if (s.faze === 'planovani' || s.faze === 'menu' || s.faze === 'nahravani') { hlaseni.vysledek = null; hlaseni.medaile = [] }
-    if ((s.faze === 'konec' || s.faze === 'zprava') && s.bitva?.konec && !hotove.has(s.bitva)) {
+    // dohraný souboj na dálku jde otevřít znovu: počítá se jen ten, jehož poslední kolo hráč právě viděl
+    const videno = !s.dalka.souboj || (!!s.zaznam && s.historie.length > 0)
+    if ((s.faze === 'konec' || s.faze === 'zprava') && s.bitva?.konec && videno && !hotove.has(s.bitva)) {
       hotove.add(s.bitva)
-      const v = zapisBitvu({ bitva: s.bitva, historie: s.historie }, s.tazeni ? 'mise' : s.denni ? 'denni' : 'rychla', s.tazeni ? null : denni)
+      const v = zapisBitvu({ bitva: s.bitva, historie: s.historie }, s.tazeni || s.dalka.souboj ? 'mise' : s.denni ? 'denni' : 'rychla', s.tazeni ? null : denni)
       hlaseni.vysledek = v; hlaseni.medaile = v.medaile
     }
     if (s.faze === 'epilog' && s.tazeni?.konec) {

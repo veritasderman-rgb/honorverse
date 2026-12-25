@@ -1,7 +1,7 @@
 /** Hlavní smyčka: drží stav, spojuje jádro, soupeře, scénu a zvuk. */
 import { novaBitva, novaMise, provedKolo, odhad, vychoziRozkaz } from '../jadro'
 import { MISTA, VELIKOSTI, ZASAHY } from '../jadro/data'
-import type { Rozkaz, StavBitvy, Zvrat, Udalost, ZaznamKola } from '../jadro/typy'
+import type { Rozkaz, StavBitvy, Zasah, Zvrat, Udalost, ZaznamKola } from '../jadro/typy'
 import { naplanujPoCastech, zamery, poradit, rozestavSoupere } from '../souper'
 import type { Scena, UdalostSceny } from '../scena/smlouva'
 import type { Zvuk } from '../zvuk/smlouva'
@@ -17,10 +17,14 @@ import type { Plavba } from './plavba'
 import { vytvorOvladacSystemu } from '../ui/system.ovladac'
 import { vytvorKampan } from './kampan'
 import { SYSTEM } from '../tazeni/plavba'
-import type { Hra, HraAkce, HraStav } from './hra'
+import { doplnKridla, navrhniNavic, navrhniPoCastech, odhadKridel, prelozit, rozdelKridla } from '../veleni'
+import { vytvorDalku } from './dalka'
+import type { Prostredi } from '../souboj/klient'
+import type { Hra, HraAkce, HraStav, StavVeleni } from './hra'
+import { svazySkupiny } from './veleni'
 
 const KLIC = 'velkoadmiral-1'
-interface Ulozeno { misto?: HraStav['nastaveni']['misto']; velikost?: HraStav['nastaveni']['velikost']; obtiznost?: HraStav['nastaveni']['obtiznost']; zvuk?: HraStav['zvuk']; film?: boolean; pruvodce?: boolean }
+interface Ulozeno { misto?: HraStav['nastaveni']['misto']; velikost?: HraStav['nastaveni']['velikost']; obtiznost?: HraStav['nastaveni']['obtiznost']; zvuk?: HraStav['zvuk']; film?: boolean; pruvodce?: boolean; podrobne?: boolean }
 const nacti = (): Ulozeno => { try { return zkontroluj(JSON.parse(localStorage.getItem(KLIC) ?? '{}')) } catch { return {} } }
 /** Neznámé nebo poškozené hodnoty se zahodí, ať starý zápis neshodí menu ani scénu. */
 function zkontroluj(x: unknown): Ulozeno {
@@ -32,25 +36,33 @@ function zkontroluj(x: unknown): Ulozeno {
   if (typeof u.zvuk === 'object' && u.zvuk) v.zvuk = { hudba: mira(u.zvuk.hudba, 0.6), efekty: mira(u.zvuk.efekty, 0.8), ticho: u.zvuk.ticho === true }
   if (typeof u.film === 'boolean') v.film = u.film
   if (u.pruvodce === true) v.pruvodce = true
+  if (u.podrobne === true) v.podrobne = true
   return v
 }
 const uloz = (u: Ulozeno) => { try { localStorage.setItem(KLIC, JSON.stringify({ ...nacti(), ...u })) } catch { /* soukromé okno */ } }
 
-export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
+const BEZ_VELENI: StavVeleni = { kridla: [], zamysly: {}, zadane: [], vybrane: null, transporty: null, otevrene: false, zamcene: [], zasahy: {}, kousky: [], odhady: [], volba: null, premysli: false }
+
+/** `sit` = náhradní prostředí souboje na dálku, jen pro testy */
+export function vytvorHru(scena: Scena, zvuk: Zvuk, sit: Partial<Prostredi> = {}): Hra {
   const u = nacti()
   let s: HraStav = {
     faze: 'menu', nahrano: 0,
     nastaveni: { velikost: u.velikost ?? 'sarvatka', obtiznost: u.obtiznost ?? 'stredni', misto: u.misto ?? 'zeme', seed: nahodnySeed() },
-    bitva: null, vybrany: null, najety: null, zkoumany: null, rozkazy: {}, zamery: [], odhady: {}, veleniZbyva: 0, rezim: 'pohyb',
+    bitva: null, vybrany: null, najety: null, zkoumany: null, rozkazy: {}, zamery: [], odhady: {}, veleniZbyva: 0, veleni: BEZ_VELENI, podrobne: u.podrobne ?? false, rezim: 'pohyb',
     zaznam: null, historie: [], cas: 0, rychlost: 1, film: u.film ?? true, hlasky: [], napoveda: null,
     zvuk: u.zvuk ?? { hudba: 0.6, efekty: 0.8, ticho: false },
     tazeni: null, plavba: null, preletMapa: null, denni: null, ulozene: nactiTazeni(), rozhovor: null, vybrane: [], zprava: null, vysilacka: [],
+    dalka: { rezim: 'nic', pracuje: false, hlaska: null, pozvanka: null, souboj: null, kPrehrani: null, nevidel: 0, posun: 0, ulozene: [] },
   }
   const odberatele = new Set<(s: HraStav) => void>()
   let soupereCekej: Promise<void> = Promise.resolve()
   let souperovy: Rozkaz[] = []
   let zmenene = new Set<string>()
-  let vracet: { rozkazy: Record<string, Rozkaz>; zmenene: Set<string>; sestava?: string | null }[] = []
+  interface Krok { rozkazy: Record<string, Rozkaz>; zmenene: Set<string>; sestava: string | null; veleni: StavVeleni }
+  let vracet: Krok[] = []
+  /** roste s každou změnou od hráče; návrh štábu, který ji nestihl, se zahodí */
+  let zmenaPlanu = 0
   /** sestava, do které se flotila v tomto kole přeřazuje */
   let novaSestava: string | null = null
   let klic = 0
@@ -67,23 +79,38 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
       zakresPlanu = 0
       if (s.faze === 'rozestaveni' && s.bitva) { scena.plan({ stav: s.bitva, vybrany: s.vybrany, rozkazy: {}, zamery: [], odhady: {}, rezim: 'pohyb', rozestaveni: true }); return }
       if (s.faze !== 'planovani' || !s.bitva) return
-      scena.plan({ stav: s.bitva, vybrany: s.vybrany, rozkazy: s.rozkazy, zamery: s.zamery, odhady: s.odhady, rezim: s.rezim })
+      scena.plan({ stav: s.bitva, vybrany: s.vybrany, rozkazy: s.rozkazy, zamery: s.zamery, odhady: s.odhady, rezim: s.rezim,
+        kridla: s.podrobne ? null : { kridla: s.veleni.kridla, zamysly: s.veleni.zamysly, vybrane: s.veleni.vybrane, otevrene: s.veleni.otevrene, transporty: s.veleni.transporty } })
     })
   }
   const prepocti = (rozkazy: Record<string, Rozkaz>) => {
     if (!s.bitva) return
     const cena = Object.values(rozkazy).reduce((a, r) => a + (r.zasah ? ZASAHY[r.zasah].cena : 0), 0)
-    zmen({ rozkazy, odhady: odhad(s.bitva, Object.values(rozkazy), s.zamery), veleniZbyva: s.bitva.veleni.hrac - cena })
+    const r = Object.values(rozkazy), odhady = odhad(s.bitva, r, s.zamery)
+    zmen({ rozkazy, odhady, veleniZbyva: s.bitva.veleni.hrac - cena, veleni: { ...s.veleni, zamcene: [...zmenene], odhady: odhadKridel(s.bitva, s.veleni.kridla, r, s.zamery, odhady) } })
     kresliPlan()
   }
+  /** Záměry křídel → rozkazy svazů. Ručně upravené svazy si svůj rozkaz nechají. */
+  const preloz = () => {
+    if (!s.bitva) return
+    const { kridla, zamysly, zasahy, kousky, transporty } = s.veleni
+    const hotove = [...zmenene].flatMap((id) => s.rozkazy[id] ?? [])
+    prepocti(Object.fromEntries(prelozit(s.bitva, 'hrac', kridla, zamysly, hotove, { zamery: s.zamery, zasahy, kousky, transporty: transporty?.zamysl }).map((r) => [r.svaz, r])))
+  }
+  const veleni = (n: Partial<StavVeleni>) => zmen({ veleni: { ...s.veleni, ...n } })
+  /** Zapíše krok pro Vrátit. Po tažení se vrací stav před ním. */
+  const zapisKrok = () => {
+    zmenaPlanu++
+    vracet.push({ ...(predTazenim ?? { rozkazy: s.rozkazy, veleni: s.veleni }), zmenene: new Set(zmenene), sestava: novaSestava })
+    predTazenim = null
+  }
   /** Změna rozkazu. trvale=false je náhled během tažení: nezapisuje se do vracení. */
-  let predTazenim: Record<string, Rozkaz> | null = null
+  let predTazenim: { rozkazy: Record<string, Rozkaz>; veleni: StavVeleni } | null = null
   function uprav(id: string, zmena: Partial<Rozkaz>, trvale = true) {
     const r = s.rozkazy[id]
     if (!r || !vlastni(id) || s.faze !== 'planovani') return
-    if (!trvale) { predTazenim ??= s.rozkazy; prepocti({ ...s.rozkazy, [id]: { ...r, ...zmena } }); return }
-    vracet.push({ rozkazy: predTazenim ?? s.rozkazy, zmenene: new Set(zmenene) })
-    predTazenim = null
+    if (!trvale) { predTazenim ??= { rozkazy: s.rozkazy, veleni: s.veleni }; prepocti({ ...s.rozkazy, [id]: { ...r, ...zmena } }); return }
+    zapisKrok()
     zmenene.add(id)
     zvuk.klik('rozkaz')
     prepocti({ ...s.rozkazy, [id]: { ...r, ...zmena } })
@@ -103,18 +130,36 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     // soupeř přemýšlí po částech, obraz mezitím neškube; záměry naskočí, až je hotový
     souperovy = []
     const muj = beh
-    soupereCekej = naplanujPoCastech(bitva, 'souper').then((x) => {
+    // na dálku plánuje živý soupeř a o jeho plánech se neví nic
+    if (!dalka.bezi()) soupereCekej = naplanujPoCastech(bitva, 'souper').then((x) => {
       if (muj !== beh || s.bitva !== bitva) return
       souperovy = x
       const z = zamery(bitva, x), mlha = !!s.denni && !!denniZadani(s.denni.datum).pravidlo.skryto
-      zmen({ zamery: mlha ? z.map((y) => ({ ...y, znamy: false, rozkaz: null })) : z }); prepocti(s.rozkazy)
+      zmen({ zamery: mlha ? z.map((y) => ({ ...y, znamy: false, rozkaz: null })) : z }); if (s.podrobne) prepocti(s.rozkazy); else preloz()
     })
-    zmenene = new Set(); vracet = []; predTazenim = null; novaSestava = null
-    zmen({ faze: 'planovani', bitva, zamery: [], cas: 0, hlasky: [], rezim: 'pohyb', zkoumany: null, vybrany: rozkazy[s.vybrany ?? ''] ? s.vybrany : null })
+    zmenene = new Set(); vracet = []; predTazenim = null; novaSestava = null; zmenaPlanu++
+    // křídla se rozdělí jednou za bitvu; dál se jen vyřazují padlí a přidávají posily, záměry platí z minula
+    const nova = !s.historie.length || !s.veleni.kridla.length, kridla = nova ? rozdelKridla(bitva, 'hrac') : doplnKridla(bitva, 'hrac', s.veleni.kridla)
+    const naklad = bitva.svazy.filter((x) => rozkazy[x.id] && x.trida === 'transporty').map((x) => x.id), transporty = naklad.length ? { svazy: naklad, zamysl: nova ? undefined : s.veleni.transporty?.zamysl } : null
+    zmen({ faze: 'planovani', bitva, zamery: [], cas: 0, hlasky: [], rezim: 'pohyb', zkoumany: null, vybrany: s.podrobne && rozkazy[s.vybrany ?? ''] ? s.vybrany : null, veleni: { ...BEZ_VELENI, transporty, kridla, zamysly: nova ? {} : s.veleni.zamysly } })
     scena.ukazat(bitva)
-    prepocti(rozkazy)
+    if (s.podrobne) prepocti(rozkazy); else preloz()
     scena.kamera.prehled()
     zvuk.faze('planovani', bitva)
+  }
+
+  /** Štáb navrhne záměry křídlům, kterým hráč ještě nic neřekl; když mají zadáno všechna, navrhne je znovu. */
+  async function navrhStabu() {
+    const bitva = s.bitva!, muj = beh, { kridla, zadane } = s.veleni
+    if (s.veleni.premysli) return
+    veleni({ premysli: true, volba: null })
+    const pri = ++zmenaPlanu, z = await navrhniPoCastech(bitva, 'hrac', kridla)
+    if (muj !== beh || s.bitva !== bitva) return
+    if (pri !== zmenaPlanu || s.faze !== 'planovani') { veleni({ premysli: false }); return }
+    const nechat = zadane.length < kridla.length ? zadane : [], zamysly = { ...z, ...Object.fromEntries(nechat.map((k) => [k, s.veleni.zamysly[k]])) }
+    const { zasahy = {}, kousky = [] } = Object.keys(s.veleni.zasahy).length || s.veleni.kousky.length ? s.veleni : navrhniNavic(bitva, 'hrac', kridla, zamysly)
+    zapisKrok(); zvuk.klik('rozkaz')
+    veleni({ zamysly, zasahy, kousky, zadane: kridla.map((k) => k.id), premysli: false }); preloz()
   }
 
   /** Před 1. kolem rychlé a denní bitvy: začíná se od poslední volby. */
@@ -222,8 +267,30 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     if (rozestavit) zacniRozestaveni(bitva); else zacniPlanovani(bitva)
   }
 
+  const dalka = vytvorDalku({
+    stav: () => s, zmen,
+    async nahraj(b) {
+      const muj = ++beh
+      zmen({ faze: 'nahravani', nahrano: 0, vybrany: null, zaznam: null, rozhovor: null, vysilacka: [], bitva: null })
+      scena.menu(false)
+      await scena.zalozit(b, (p) => { if (muj === beh) zmen({ nahrano: p }) })
+      if (muj !== beh) return false
+      scena.lode?.([])
+      zmen({ faze: 'dalka' })
+      return true
+    },
+    rozestaveni(b) { zmen({ faze: 'rozestaveni', bitva: b, vybrany: null, zkoumany: null, rozkazy: {}, zamery: [], odhady: {}, rezim: 'pohyb', cas: 0, hlasky: [] }); scena.ukazat(b); scena.kamera.prehled(); kresliPlan(); zvuk.faze('rozestaveni', b) },
+    planovani: zacniPlanovani,
+    ukaz(b) { zmen({ faze: 'dalka', bitva: b, vybrany: null, zkoumany: null, hlasky: [] }); scena.plan(null); scena.ukazat(b); scena.kamera.prehled(); zvuk.faze('planovani', b) },
+    pozadi() { beh++; scena.preskocit(); scena.plan(null); scena.menu(true, s.dalka.souboj?.nastaveni.misto ?? s.nastaveni.misto) },
+    prehraj,
+    konec(b) { beh++; scena.preskocit(); scena.plan(null); zmen({ faze: 'konec', bitva: b }); zvuk.faze('konec', b) },
+    doMenu: () => akce.doMenu(),
+  }, sit)
+
   const akce: HraAkce = {
     plavba: akcePlavby,
+    dalka: dalka.akce,
     prulom() {
       if (s.faze !== 'menu') return
       zvuk.klik('vyber')
@@ -238,6 +305,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     },
     zacitKola() {
       if (s.faze !== 'rozestaveni' || !s.bitva) return
+      if (dalka.bezi()) { zvuk.klik('provest'); dalka.odesliRozestaveni(s.bitva); return }
       const poprve = !nacti().pruvodce
       zapamatuj(s.bitva)
       zvuk.klik('provest')
@@ -266,7 +334,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
         return
       }
       if (s.faze !== 'planovani') return
-      vracet.push({ rozkazy: s.rozkazy, zmenene: new Set(zmenene), sestava: novaSestava })
+      zapisKrok()
       novaSestava = id
       const n = { ...s.rozkazy }
       for (const r of rozkazySestavy(s.bitva, 'hrac', d, null)) {
@@ -291,7 +359,14 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
       await kampan.akce.zacitMisi()
       if (prvni && s.faze === 'planovani') { zmen({ napoveda: 0 }); uloz({ pruvodce: true }) }
     },
-    kousek(id, kousek) { const x = vlastni(id); if (x?.kousek && !x.kousekPouzit) uprav(id, { kousek }); else zvuk.klik('chyba') },
+    kousek(id, kousek) {
+      const x = vlastni(id)
+      if (!x?.kousek || x.kousekPouzit) { zvuk.klik('chyba'); return }
+      if (s.podrobne || zmenene.has(id)) { uprav(id, { kousek }); return }
+      if (s.faze !== 'planovani') return
+      zapisKrok(); zvuk.klik('rozkaz')
+      veleni({ kousky: [...s.veleni.kousky.filter((y) => y !== id), ...(kousek ? [id] : [])] }); preloz()
+    },
     vybrat: (id) => { zmen({ vybrany: vlastni(id)?.id ?? null, rezim: 'pohyb', ...(vlastni(id) ? { zkoumany: null } : {}) }); if (id) zvuk.klik('vyber'); kresliPlan() },
     rezim: (rezim) => { zmen({ rezim }); kresliPlan() },
     formace: (id, formace) => uprav(id, { formace }),
@@ -301,7 +376,10 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
       if (!r) return
       const zbude = s.veleniZbyva + (r.zasah ? ZASAHY[r.zasah].cena : 0) - (zasah ? ZASAHY[zasah].cena : 0)
       if (zbude < 0) { zvuk.klik('chyba'); return }
-      uprav(id, { zasah })
+      if (s.podrobne || zmenene.has(id)) { uprav(id, { zasah }); return }
+      if (s.faze !== 'planovani') return
+      zapisKrok(); zvuk.klik('rozkaz')
+      veleni({ zasahy: { ...s.veleni.zasahy, [id]: zasah ?? undefined } }); preloz()
     },
     hladina(id, hladina) {
       const x = vlastni(id), r = s.rozkazy[id]
@@ -311,19 +389,74 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     },
     cil: (id, cil) => { uprav(id, { cil }); zmen({ rezim: 'pohyb' }); kresliPlan() },
     kryt: (id, kryje) => { if (kryje !== id) uprav(id, { kryje, postoj: kryje ? 'kryt' : 'drzet' }); zmen({ rezim: 'pohyb' }); kresliPlan() },
-    zpet() { const v = vracet.pop(); if (v) { zmenene = v.zmenene; if (v.sestava !== undefined) novaSestava = v.sestava; prepocti(v.rozkazy) } },
-    zrusit: (id) => { if (s.bitva) uprav(id, vychoziRozkaz(s.bitva, id)) },
+    zamysl(kridlo, z, hotovo = true, kde = null) {
+      if (s.faze !== 'planovani' || !s.veleni.kridla.some((k) => k.id === kridlo)) return
+      if (!z) { const p = predTazenim; if (p) { predTazenim = null; zmen({ veleni: p.veleni }); prepocti(p.rozkazy) } return }
+      if (hotovo && !predTazenim && JSON.stringify(z) === JSON.stringify(s.veleni.zamysly[kridlo]) && s.veleni.zadane.includes(kridlo)) { veleni({ volba: kde && { kridlo, ...kde } }); return }
+      // vlastní lidé na druhé straně: puštění na nich ještě není útok, hráč ho musí zvolit v nabídce
+      const cil = z.typ === 'uder' || z.typ === 'obejit' ? z.cil : null
+      if (hotovo && kde && cil && s.bitva!.svazy.some((x) => x.id === cil && x.vlastni)) {
+        akce.zamysl(kridlo, null, false); zvuk.klik('chyba')
+        veleni({ vybrane: kridlo, otevrene: false, volba: { kridlo, ...kde, nasi: cil } }); kresliPlan(); return
+      }
+      if (hotovo) { zapisKrok(); zvuk.klik('rozkaz') } else predTazenim ??= { rozkazy: s.rozkazy, veleni: s.veleni }
+      veleni({ zamysly: { ...s.veleni.zamysly, [kridlo]: z }, vybrane: kridlo, ...(kridlo !== s.veleni.vybrane ? { otevrene: false } : {}), volba: kde && { kridlo, ...kde }, ...(hotovo ? { zadane: [...s.veleni.zadane.filter((x) => x !== kridlo), kridlo] } : {}) })
+      preloz()
+    },
+    prepniKridlo(id) {
+      if (s.faze !== 'planovani') return
+      const v = s.veleni, k = svazySkupiny(v, id), znovu = k.length > 0 && id === v.vybrane, otevrene = znovu && !v.otevrene
+      zmen({ vybrany: otevrene ? k.find((x) => s.rozkazy[x]) ?? null : null, zkoumany: null, rezim: 'pohyb', veleni: { ...v, vybrane: k.length ? id : null, otevrene, volba: null } })
+      if (k.length) zvuk.klik('vyber')
+      kresliPlan()
+    },
+    transporty(zamysl) {
+      const t = s.veleni.transporty
+      if (!t || s.faze !== 'planovani') return
+      zapisKrok(); zvuk.klik('rozkaz'); veleni({ transporty: { ...t, zamysl }, vybrane: 'transporty', volba: null }); preloz()
+    },
+    tahKridla: (id, x, y, faze, nad) => { if (s.faze === 'planovani') scena.tahKridla?.(id, x, y, faze, nad) },
+    zasahKridla(id, z) {
+      const k = s.veleni.kridla.find((x) => x.id === id), b = s.bitva
+      if (!k || !b || s.faze !== 'planovani') return
+      // body, které už drží ručně upravené svazy, se nepřerozdělují
+      let zbyva = b.veleni.hrac - [...zmenene].reduce((a, x) => a + (s.rozkazy[x]?.zasah ? ZASAHY[s.rozkazy[x].zasah!].cena : 0), 0)
+      const zasahy: Partial<Record<string, Zasah>> = {}, moje = b.svazy.filter((x) => k.svazy.includes(x.id) && s.rozkazy[x.id] && !zmenene.has(x.id))
+      // vzpruha patří tomu, kdo ji potřebuje nejvíc, ostatní zásahy nejsilnějším v dostřelu
+      const rada = z === 'vzpruha' ? moje.sort((x, y) => x.moralka - y.moralka).slice(0, 1) : k.svazy.flatMap((x) => moje.filter((y) => y.id === x)).sort((x, y) => Number(s.odhady[y.id]?.vDosahu ?? false) - Number(s.odhady[x.id]?.vDosahu ?? false))
+      if (z) for (const x of rada) if (ZASAHY[z].cena <= zbyva) { zasahy[x.id] = z; zbyva -= ZASAHY[z].cena }
+      if (z && !Object.keys(zasahy).length) { zvuk.klik('chyba'); return }
+      zapisKrok(); zvuk.klik('rozkaz'); veleni({ zasahy, volba: null }); preloz()
+    },
+    odemkni(id) { if (!zmenene.has(id) || s.faze !== 'planovani') return; zapisKrok(); zmenene.delete(id); zvuk.klik('rozkaz'); preloz() },
+    doKridla(svaz, kridlo) {
+      const v = s.veleni
+      if (s.faze !== 'planovani' || !v.kridla.some((k) => k.id === kridlo) || v.kridla.find((k) => k.svazy.includes(svaz))?.svazy.length === 1) { zvuk.klik('chyba'); return }
+      zapisKrok(); zvuk.klik('rozkaz')
+      veleni({ kridla: v.kridla.map((k) => ({ ...k, svazy: [...k.svazy.filter((x) => x !== svaz), ...(k.id === kridlo ? [svaz] : [])] })), vybrane: kridlo }); preloz()
+    },
+    podrobne(podrobne) {
+      if (podrobne === s.podrobne) return
+      uloz({ podrobne }); zvuk.klik('vyber')
+      zmen({ podrobne, vybrany: null, rezim: 'pohyb', veleni: { ...s.veleni, vybrane: null, otevrene: false, volba: null } })
+      // do podrobna se jde s přeloženými rozkazy; zpátky ke křídlům zůstane zamčené, co hráč změnil
+      if (s.faze === 'planovani') { if (podrobne) prepocti(s.rozkazy); else preloz() }
+    },
+    zpet() { const v = vracet.pop(); if (v) { zmenaPlanu++; zmenene = v.zmenene; novaSestava = v.sestava; const { vybrane, otevrene } = s.veleni; zmen({ veleni: { ...v.veleni, vybrane, otevrene, volba: null, premysli: false } }); prepocti(v.rozkazy) } },
+    zrusit: (id) => { if (!s.bitva) return; if (s.podrobne) uprav(id, vychoziRozkaz(s.bitva, id)); else akce.odemkni(id) },
     poradit() {
       if (!s.bitva || s.faze !== 'planovani') return
-      vracet.push({ rozkazy: s.rozkazy, zmenene: new Set(zmenene) })
+      if (!s.podrobne) { void navrhStabu(); return }
+      zapisKrok()
       const hotove = [...zmenene].map((id) => s.rozkazy[id]).filter((r): r is Rozkaz => !!r)
       const n = { ...s.rozkazy }
-      for (const r of poradit(s.bitva, hotove)) if (!zmenene.has(r.svaz) && n[r.svaz]) n[r.svaz] = r
+      for (const r of poradit(s.bitva, hotove, s.zamery)) if (!zmenene.has(r.svaz) && n[r.svaz]) n[r.svaz] = r
       prepocti(n)
     },
     async provest() {
       if (s.faze !== 'planovani' || !s.bitva) return
       zvuk.klik('provest')
+      if (dalka.bezi()) { dalka.odesliRozkazy(Object.values(s.rozkazy), novaSestava); return }
       const muj = beh, bitva = s.bitva
       await soupereCekej
       if (muj !== beh || s.faze !== 'planovani' || s.bitva !== bitva) return
@@ -336,6 +469,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     dalsiKolo() {
       if (s.faze === 'zprava') { kampan.pokracujPoZprave(); return }
       if (s.faze !== 'shrnuti' || !s.bitva) return
+      if (dalka.bezi()) { dalka.poKole(s.zaznam); return }
       if (!s.bitva.konec) zacniPlanovani(s.bitva)
       else if (s.plavba) plavba?.poBitve(s.bitva, s.historie)
       else if (s.tazeni) kampan.poBitve(s.bitva)
@@ -353,6 +487,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
         if (s.plavba) plavba?.poBitve(bitva, s.historie); else if (s.tazeni) kampan.poBitve(bitva); else { zmen({ faze: 'konec' }); zvuk.faze('konec', bitva) }
         return
       }
+      if (dalka.bezi()) { void dalka.vzdat(); return }
       const celkem = { hrac: 0, souper: 0 }, ztraty = { hrac: 0, souper: 0 }
       for (const x of s.bitva.svazy) { celkem[x.strana] += x.lode.length; ztraty[x.strana] += x.lode.filter((l) => l <= 0).length }
       beh++; scena.preskocit(); scena.plan(null)
@@ -362,7 +497,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
       zmen({ faze: 'konec', bitva }); zvuk.faze('konec', bitva)
     },
     doMenu() {
-      beh++; scena.preskocit(); scena.plan(null); plavba?.odejit(); kampan.odejit(); zvuk.system?.(null)
+      dalka.odejit(); beh++; scena.preskocit(); scena.plan(null); plavba?.odejit(); kampan.odejit(); zvuk.system?.(null)
       zmen({ faze: 'menu', plavba: null, bitva: null, vybrany: null, zkoumany: null, rozkazy: {}, zaznam: null, historie: [], hlasky: [], napoveda: null, tazeni: null, denni: null, ulozene: nactiTazeni() ?? s.ulozene, rozhovor: null, zprava: null, vysilacka: [], nastaveni: { ...s.nastaveni, seed: nahodnySeed() } })
       scena.menu(true, s.nastaveni.misto); zvuk.faze('menu', null)
     },
@@ -380,7 +515,9 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
       else if (e.typ === 'pohyb' && e.kam) { if (s.vybrany !== e.svaz) akce.vybrat(e.svaz); akce.presun(e.svaz, e.kam.x, e.kam.z, e.kam.hladina); if (e.hotovo) zvuk.efekt?.('polozit') }
       return
     }
-    if (e.typ === 'vybrat') akce.vybrat(e.svaz)
+    if (e.typ === 'kridlo') akce.prepniKridlo(e.kridlo)
+    else if (e.typ === 'zamysl') akce.zamysl(e.kridlo, e.zamysl, e.hotovo, e.kde)
+    else if (e.typ === 'vybrat') akce.vybrat(e.svaz)
     else if (e.typ === 'pohyb') { if (s.vybrany !== e.svaz) akce.vybrat(e.svaz); const r = s.rozkazy[e.svaz]; uprav(e.svaz, { kam: e.kam, ...(r?.postoj === 'kryt' ? { postoj: 'drzet' as const, kryje: null } : {}) }, e.hotovo) }
     else if (e.typ === 'utok') { if (s.vybrany !== e.svaz) akce.vybrat(e.svaz); uprav(e.svaz, { cil: e.cil, kam: e.kam, postoj: 'utok', kryje: null }); zmen({ rezim: 'pohyb' }) }
     else if (e.typ === 'cil') akce.cil(e.svaz, e.cil)
@@ -388,6 +525,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
   })
   // druhé okno mezitím hrálo dál: menu nabídne novější tažení, ne to z doby načtení stránky
   if (typeof window !== 'undefined') window.addEventListener?.('storage', (e) => { if (e.key === KLIC_TAZENI && s.faze === 'menu') zmen({ ulozene: nactiTazeni() }) })
+  zmen({ dalka: dalka.klient.stav })
   zvuk.hlasitost(s.zvuk)
   return { get stav() { return s }, akce, odber(f) { odberatele.add(f); return () => { odberatele.delete(f) } } }
 }

@@ -46,7 +46,7 @@ const kanon: MisePribehu = {
   rada: 'Reaktory jsou dole: pošlete tam torpédovce a křižníky, ostatní ať zaměstnají baterie.',
   zadani(s, vybrane) {
     const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 330], 1, 130), svaz('remorkery', 'Remorkéry', 'krizniky', 24, [-260, -1, 420], { velitel: 'dorn', zkusenost: 0, moralka: 70 })]
-    const celkem = silaSoupere(s, nasi, 4.8, ma(s, 'lazaretPryc') ? 0.41 : 0.46)
+    const celkem = silaSoupere(s, nasi, 4.8, ma(s, 'lazaretPryc') ? 0.43 : 0.48)
     const nejvys = Math.ceil(pocet(nasi) * 0.5)
     return bitva(s, {
       id: 'kanon', nazev: 'Nad kaňonem', misto: 'mars', maxKol: 13, zamer: 'obrana', stanice: { rezim: 'pevnost', drzi: 'souper' },
@@ -171,14 +171,14 @@ const veleni: MisePribehu = {
     // vzbouřencův vlastní svaz letí proti nám pod svým jménem, takže se po bitvě vrátí i se ztrátami
     const jeho = vybrane.length > 1 ? vybrane.find((x) => x.velitel === kdo && !x.vlajkova) : undefined
     const nasi = rada(vybrane.filter((x) => x !== jeho), [0, 280], 1, 140)
-    const celkem = silaSoupere(s, nasi, 4.2, 0.86)
+    const celkem = silaSoupere(s, nasi, 4.2, 0.69)
     const vzb = jeho ? jeho.id : 'odmitnuti'
     const prvni = jeho
       ? svaz(jeho.id, jeho.jmeno, jeho.trida, jeho.lodi, [40, 0, -90], { velitel: kdo, zkusenost: jeho.zkusenost, vylepseni: jeho.vylepseni, vyzbroj: jeho.vyzbroj, moralka: 65, vlastni: true })
       : svaz(vzb, 'Odmítnutí', 'krizniky', Math.max(6, Math.round(celkem * 5)), [40, 0, -90], { velitel: kdo, zkusenost: 1, moralka: 65, vlastni: true })
     const nejvys = Math.ceil(pocet(nasi) * 0.4)
     return bitva(s, {
-      id: 'veleni', nazev: 'Kdo velí', misto: 'mars', maxKol: 10, zamer: 'obrana', stanice: { rezim: 'zadna', drzi: null },
+      id: 'veleni', nazev: 'Kdo velí', misto: 'mars', maxKol: 12, zamer: 'obrana', stanice: { rezim: 'zadna', drzi: null },
       hrac: nasi,
       souper: [prvni, ...soupere(celkem, [
         { id: 'sedma', jmeno: 'Sedmá směna', trida: 'krizniky', dil: 0.2, kde: [-210, 0, -130], moralka: 60, vlastni: true },
@@ -190,7 +190,7 @@ const veleni: MisePribehu = {
       pole: [{ poloha: [-340, 60], hladina: 1, polomer: 110 }, { poloha: [320, 40], hladina: 1, polomer: 110 }],
       cile: [
         hlavni('dohled', 'Zničit nebo zahnat Dohled', { druh: 'znicit', svazy: ['dohled'] }),
-        vedlejsi('nasi', 'Žádný vzbouřený svaz nezničit do posledního', { druh: 'prezit', kol: 10, svazy: [vzb, 'sedma', 'nocni'] }),
+        vedlejsi('nasi', 'Žádný vzbouřený svaz nezničit do posledního', { druh: 'prezit', kol: 12, svazy: [vzb, 'sedma', 'nocni'] }),
         vedlejsi('ztraty', `Ztratit nejvýš ${nLodi(nejvys)}`, { druh: 'ztraty', nejvys }),
       ],
       zvraty: [
@@ -331,7 +331,7 @@ const vlajky: MisePribehu = {
     }
     // Mars se dívá, komu věřit; Dornovi lidé stojí s námi v každém případě
     const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 280], 1, 200), svaz('molo', 'Molo tři', 'krizniky', 46, [250, 0, 250], { zkusenost: 1 }), svaz('hlidka', 'Přístavní hlídka', 'fregaty', 52, [-250, 0, 260], { zkusenost: 0 })]
-    const celkem = silaSoupere(s, nasi, 7.4, 0.8 * (ma(s, 'hodinaPorusena') ? 0.92 : 1) * (ma(s, 'ragnaBita') ? 0.95 : 1))
+    const celkem = silaSoupere(s, nasi, 7.4, 0.86 * (ma(s, 'hodinaPorusena') ? 0.92 : 1) * (ma(s, 'ragnaBita') ? 0.95 : 1))
     const nejvys = Math.ceil(pocet(nasi) * 0.4)
     return bitva(s, {
       id: 'vlajky', nazev: 'Dvě vlajky', misto: 'mars', maxKol: 11, zamer: 'utok', stanice: { rezim: 'zadna', drzi: null },

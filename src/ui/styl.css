@@ -315,3 +315,4 @@
 @media (prefers-reduced-motion: reduce) {
   .vk *, .vk *::before { animation: none !important; transition: none !important; }
 }
+.vk * { scrollbar-color: var(--hrana) transparent; }

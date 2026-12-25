@@ -276,7 +276,7 @@ const nocniHlidka = (s: StavTazeni): SestavaSvazu[] => [
 function protiPrstenci(s: StavTazeni, vybrane: SvazTazeni[]): Vysek {
   const ragnaVede = ma(s, 'kraheZajat') || ma(s, 'kraheMrtev')
   const nasi = [...rada(vybrane, [0, 260], 1.1, 230), ...domaci(s), nocniHlidka(s)[1], ...druhove(s, ['dluh', 'promlceni', 'svetla'], 2)]
-  const celkem = silaSoupere(s, nasi, 4.2 + sila(nasi.slice(vybrane.length)), 0.83 * (ma(s, 'ragnaOtresena') ? 0.95 : 1))
+  const celkem = silaSoupere(s, nasi, 4.2 + sila(nasi.slice(vybrane.length)), 0.91 * (ma(s, 'ragnaOtresena') ? 0.95 : 1))
   const vudce: Partial<Nepritel> = ragnaVede ? { velitel: 'ragna' } : { velitel: 'krahe' }
   return {
     maxKol: 12, zamer: 'utok', stanice: { rezim: 'sporna', drzi: 'hrac' }, hrac: nasi,
