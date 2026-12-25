@@ -692,7 +692,7 @@ export class UIController {
         break
       case 'v': case 'V':
         if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) break
-        if (this.plot.jeShora) this.plot.pohledSikmo(); else this.plot.pohledShora()
+        document.querySelector<HTMLElement>(`#p3-pohled [data-p3=${this.plot.jeShora ? 'sikmo' : 'shora'}]`)?.click()
         break
       case 'f': case 'F':
         if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) this.plot.vyramuj()

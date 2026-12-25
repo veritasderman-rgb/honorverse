@@ -21,11 +21,11 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
   'plot3d.prilet': { cs: 'cíl u nás:', en: 'target reaches us:' },
   'plot3d.priletZa': { cs: 'za ~{m} min', en: 'in ~{m} min' },
   'plot3d.tip': {
-    cs: 'Tady se létá i nad rovinou a pod ní. V šikmém pohledu uvidíš, kdo je výš.',
-    en: 'Ships here fly above and below the plane. The tilted view shows who is higher.',
+    cs: 'Tady se létá i nad rovinou a pod ní, proto je mapa ve 3D. Otáčí ji pravé tlačítko myši nebo dva prsty.',
+    en: 'Ships here fly above and below the plane, so the map is in 3D. Turn it with the right mouse button or two fingers.',
   },
-  'plot3d.tipAno': { cs: 'Ukázat', en: 'Show me' },
-  'plot3d.tipNe': { cs: 'Zůstat shora', en: 'Stay on top' },
+  'plot3d.tipAno': { cs: 'Rozumím', en: 'Got it' },
+  'plot3d.tipNe': { cs: 'Radši shora', en: 'Prefer top view' },
 
   'plot3d.vRovine': { cs: 'v rovině', en: 'in plane' },
   'plot3d.tahni': { cs: 'táhni nahoru nebo dolů = výška', en: 'drag up or down = altitude' },

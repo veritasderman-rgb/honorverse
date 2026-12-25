@@ -4,11 +4,14 @@
  */
 import './plot3d.css'
 import type { SimState } from '../../sim/types'
+import { dist } from '../../sim/vec'
 import { t } from '../i18n'
 import type { TacticalPlot } from '../plot'
 import { fmtVyska, mimoRovinu, nabizetVysku, naPosuvnik, vyskaVeHre, zPosuvniku } from './vyska'
 
-const KLIC_TIP = 'wob-tip-naklon'
+const KLIC_TIP = 'wob-tip-3d'
+/** kdo si sám přepnul na pohled shora, dostane příště zase pohled shora */
+const KLIC_POHLED = 'wob-bitva-pohled'
 
 export class OvladaniPohledu {
   private pohledy: HTMLElement
@@ -17,9 +20,13 @@ export class OvladaniPohledu {
   private stav: SimState | null = null
   private jazyk = ''
   private tipHotov = false
+  private chceShora = false
+  /** bitva, ve které se už kamera sama naklonila (jednou, dál rozhoduje hráč) */
+  private naklonena = ''
+  private minulyCas = 0
 
   constructor(root: HTMLElement, private plot: TacticalPlot) {
-    try { this.tipHotov = localStorage.getItem(KLIC_TIP) === '1' } catch { /* noop */ }
+    try { this.tipHotov = localStorage.getItem(KLIC_TIP) === '1'; this.chceShora = localStorage.getItem(KLIC_POHLED) === 'shora' } catch { /* noop */ }
     const prvek = (id: string): HTMLElement => {
       const e = document.createElement('div')
       e.id = id
@@ -42,11 +49,11 @@ export class OvladaniPohledu {
       })
     }
     stisk(this.pohledy, co => {
-      if (co === 'shora') plot.pohledShora()
+      if (co === 'shora') { plot.pohledShora(); this.zapamatuj(true) }
       else if (co === 'ramuj') plot.vyramuj()
-      else plot.pohledSikmo()
+      else { plot.pohledSikmo(); this.zapamatuj(false) }
     })
-    stisk(this.tip, co => { this.zavriTip(); if (co === 'ano') plot.pohledSikmo() })
+    stisk(this.tip, co => { this.zavriTip(); if (co === 'ne') { plot.pohledShora(); this.zapamatuj(true) } })
     stisk(this.vyska, () => plot.setKurz(true))
     this.vyska.addEventListener('input', e => {
       plot.setKurz(true, zPosuvniku(Number((e.target as HTMLInputElement).value)))
@@ -58,11 +65,30 @@ export class OvladaniPohledu {
   update(s: SimState): void {
     this.stav = s
     this.pohledy.hidden = false
+    this.naklon(s)
     this.prekresli()
     if (this.tipHotov || s.outcome !== 'running' || document.querySelector('.overlay')) return
-    // kdo si pohled naklonil sám, tip nepotřebuje
-    if (!this.plot.jeShora) this.zavriTip()
-    else if (this.tip.hidden && vyskaVeHre(s)) this.tip.hidden = false
+    if (!this.plot.jeShora && this.tip.hidden && vyskaVeHre(s)) this.tip.hidden = false
+  }
+
+  /** bitva, kde se létá i ve výšce, se otevře ve 3D; jednou, pak rozhoduje hráč */
+  private naklon(s: SimState): void {
+    if (s.t < this.minulyCas) this.naklonena = ''
+    this.minulyCas = s.t
+    if (this.naklonena === s.scenarioId || s.outcome !== 'running' || !vyskaVeHre(s)) return
+    this.naklonena = s.scenarioId
+    if (this.chceShora || !this.plot.jeShora) return
+    this.plot.pohledSikmo()
+    // záběr rovnou na obě flotily, ne na prázdno kolem nich
+    const my = s.ships.find(l => l.id === this.plot.followId)
+    const cil = my && s.contacts.player.filter(c => s.ships.find(l => l.id === c.shipId)?.side === 'enemy' && !c.memory)
+      .sort((a, b) => dist(b.pos, my.pos) - dist(a.pos, my.pos))[0]
+    if (cil) this.plot.vyramuj(cil.shipId)
+  }
+
+  private zapamatuj(shora: boolean): void {
+    this.chceShora = shora
+    try { localStorage.setItem(KLIC_POHLED, shora ? 'shora' : 'sikmo') } catch { /* noop */ }
   }
 
   private zavriTip(): void {

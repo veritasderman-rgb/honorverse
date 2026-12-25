@@ -451,15 +451,15 @@ export class TacticalPlot {
   pohledSikmo(): void { this.nastavPohled({ ...this.sikmy }); this.ulozPohled() }
 
   /** poloha vybraného kontaktu, jak ji hráč zná */
-  private cilVyberu(): Vec2 | null {
-    const c = this.state?.contacts.player.find(x => x.shipId === this.selectedId)
+  private cilVyberu(id = this.selectedId): Vec2 | null {
+    const c = this.state?.contacts.player.find(x => x.shipId === id)
     return c ? c.memory === true ? c.pos : this.exPos(c.pos, c.vel, c.age) : null
   }
   get maCil(): boolean { return this.cilVyberu() !== null }
 
   /** vlastní loď a cíl vedle sebe: kamera bokem ke spojnici, oba ve volné ploše mezi panely */
-  vyramuj(): void {
-    const cil = this.cilVyberu()
+  vyramuj(id = this.selectedId): void {
+    const cil = this.cilVyberu(id)
     const own = this.state?.ships.find(x => x.id === this.followId)
     if (!cil || !own) return
     const ja = this.exPos(own.pos, own.vel)
