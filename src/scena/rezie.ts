@@ -34,7 +34,10 @@ export class Rezie {
     this.podB.copy(s.poloha); this.podA.copy(s.poloha); this.akteri(this.zaber, 1); this.prolnuti = 1; this.uhyb.set(0, 0, 0)
   }
 
-  zacni(z: ZaznamKola, kam: T.PerspectiveCamera) {
+  /** vysek = přehrává se jen kus kola: kamera začne rovnou na jeho nejdůležitější události. */
+  private prvni: Namet | null = null; private radVrade = 0
+  zacni(z: ZaznamKola, kam: T.PerspectiveCamera, vysek: [number, number] | null = null) {
+    this.prvni = null
     this.namety = []; this.zaber = null; this.palby = z.udalosti.flatMap((u) => (u.typ === 'palba' ? [{ t: u.t, od: u.od, na: u.na, pocet: u.pocet }] : [])); this.pole = z.pred.pole.map((x) => ({ p: new T.Vector3(...x.poloha), r: x.polomer })); this.akci = 0; this.nedavno = []; this.delkaKola = z.delka
     const shodi = this.st.shodiStit(z.udalosti.flatMap((u) => (u.typ === 'sekce' ? [u.sekce] : [])))
     this.poloha.copy(kam.position); kam.getWorldDirection(D); this.pohled.copy(kam.position).addScaledVector(D, 700)
@@ -74,6 +77,7 @@ export class Rezie {
       }
     }
     this.namety.sort((x, y) => x.t - y.t)
+    if (vysek) { this.delkaKola = vysek[1]; for (const n of this.namety) if (n.t >= vysek[0] - 0.01 && n.t <= vysek[1] && (!n.na || (n.na.vid > 0.5 && n.na.zivych > 0)) && (!this.prvni || n.vaha > this.prvni.vaha)) this.prvni = n }
   }
   private bod(id: string) { const v = new T.Vector3(); return this.st.bod(id, v) ? v : null }
 
@@ -146,8 +150,8 @@ export class Rezie {
     const ruch = new Map<SvazScena, number>(); for (const s of this.fl.svazy) if (s.vid > 0.5 && s.zivych > 0 && s.stav !== 'pryc') ruch.set(s, this.ruch(s.id, t, r))
     const kandidati: Namet[] = [], pridej = (n: Namet | null) => { if (n) kandidati.push(n) }
     const akcni = stary !== null && (this.akci < 2 || zbyva <= 3) ? this.vyber(t, r) : stary !== null ? ((q) => (q && q.vaha > 70 ? q : null))(this.vyber(t, r)) : null
-    pridej(akcni)
-    if (!akcni || akcni.vaha < 70) {
+    const vysek = stary === null ? this.prvni : null; pridej(akcni); pridej(vysek)
+    if (!vysek && (!akcni || akcni.vaha < 70)) {
       if (stary && (stary.druh === 'smrt' || stary.druh === 'zlom')) pridej(this.zvlastni(t, ruch))
       const klid = this.klidnych++ % 4
       if (stary && !akcni && klid === 1) pridej(this.svetelny(t, ruch)); else if (stary && !akcni && klid === 3) pridej(this.zvlastni(t, ruch))
@@ -159,11 +163,12 @@ export class Rezie {
       const z: Zaber = { druh: n.druh, delka: 4, cas: 0, strana: 1, vyska: 1, n, k: Math.random(), uhel: 0 }
       this.akteri(z, 1)
       const klidny = n.druh === 'obrys' || n.druh === 'prulet' || n.druh === 'paluba' || n.druh === 'stopar' || n.druh === 'reakce'
-      const v = this.postaveni(z, ruch, stary, osa) + n.vaha * 0.45 + (klidny ? 14 : 0) - (stary?.druh === n.druh ? 6 : 0) - (this.nedavno.includes(n.na) ? 6 : 0) + (stary === null && n.druh === 'rada' ? 7 : 0)
+      const v = this.postaveni(z, ruch, stary, osa) + n.vaha * 0.45 + (klidny ? 14 : 0) - (stary?.druh === n.druh ? 9 : 0) - (n.druh === 'rada' ? 11 * this.radVrade : 0) - (this.nedavno.includes(n.na) ? 7 : 0) + (stary === null && n.druh === 'rada' ? 7 : 0)
       if (v > nejV) { nejV = v; nej = z }
     }
     const z = nej ?? { druh: 'celek' as const, delka: 3.6, cas: 0, strana: 1, vyska: 1, n: null, k: Math.random(), uhel: 0 }, n = z.n
     const akce = n !== null && n === akcni
+    this.radVrade = n?.druh === 'rada' ? this.radVrade + 1 : Math.max(0, this.radVrade - 0.5)   // měřítko ano, ale ne pořád dokola
     let delka = n?.druh === 'jadro' ? 12 : n?.druh === 'odlet' ? 4.6 : n?.druh === 'kousek' || n?.druh === 'stopar' ? 3.6 : n ? (n.vaha > 70 ? 5.2 : n.druh === 'rada' ? 4.6 : 4.2) : 3.6
     if (zbyva < delka + 3 && n?.druh !== 'stopar') delka = Math.max(delka, zbyva + 1)   // ke konci už nestříhat
     if (akce) { this.akci++; this.nedavno.push(n!.na, n!.od); if (this.nedavno.length > 4) this.nedavno.splice(0, 2) } else { this.akci = 0; if (n) this.nedavno = [n.na, n.od] }

@@ -142,6 +142,24 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     plan.ovladani(false); doznivani = true; rezie.zacniOdjezd(kamera)
     p.hotovo()
   }
+  /** Tiše připraví kolo do času `od`: lodě doletí na místo, padlé už jsou vraky, sekce mrtvé. Vrací index první nepřehrané události. */
+  function pretoc(z: ZaznamKola, od: number): number {
+    const KROK = 0.25; let i = 0
+    for (let t = 0; t < od - 1e-6;) {
+      const dt = Math.min(KROK, od - t); t += dt; const ted = cas - (od - t)
+      for (; i < z.udalosti.length && z.udalosti[i].t <= t - 1e-6; i++) {
+        const u = z.udalosti[i], s = 'svaz' in u ? fl.podle.get(u.svaz) : undefined
+        if (u.typ === 'ztrata' && s) { if (u.lod < s.n) fl.znic(s, u.lod, ted, s.trida !== 'stihaci') }
+        else if (u.typ === 'odlet' && s) fl.odlet(s, true)
+        else if (u.typ === 'posily' && s) { s.vidCil = 1; s.vid = 1 }
+        else if (u.typ === 'stanice') stanice.nastavDrzitele(u.drzi)
+        else if (u.typ === 'kousek') boj.udalost(u, u.t, ted)
+        else if (u.typ === 'sekce') { const jadro = stanice.pevnost && stanice.druhSekce(u.sekce) === 'jadro'; stanice.znicSekci(u.sekce, 0); if (jadro || !stanice.zije) stanice.rozpadni(Math.max(0, od - u.t - KONEC_PEVNOSTI)) }
+      }
+      fl.krok(dt, t, ted)
+    }
+    return i
+  }
   /** Po dvaceti sekundách boje: nech doznít velké výbuchy a ukaž, co přinesl zvrat (přílet posil, přeběhnutí). */
   function dohra(p: Prehravani) {
     p.dohra = true; boj.kousky.dozni(cas); boj.obaly.dozni(cas)
@@ -341,9 +359,11 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
         for (const s of z.po.stanice.sekce) if (s.trup > 0) stanice.cilSekce(s.id, s.trup / s.max)
         boj.ulomky.uklid((j) => fl.zivy[j] === 1)
         boj.cile.clear(); for (const x of z.rozkazy) if (x.cil) boj.cile.set(x.svaz, x.cil)
-        pr = { z, t: 0, i: 0, film: o.film, onUdalost: o.onUdalost, onCas: o.onCas, hotovo, konec: z.delka + 0.001, dohra: false }
+        const od = Math.max(0, Math.min(z.delka - 0.5, o.od ?? 0)), konec = Math.min(z.delka, Math.max(od + 0.5, o.do ?? z.delka)), i = od > 0 ? pretoc(z, od) : 0
+        // výsek kola („přehrát tu chvíli“) končí přesně, dohra patří jen k celému kolu
+        pr = { z, t: od, i, film: o.film, onUdalost: o.onUdalost, onCas: o.onCas, hotovo, konec: konec + 0.001, dohra: o.do !== undefined && o.do < z.delka }
         plan.ovladani(!o.film)
-        if (o.film) { fl.zvetseni = 1.8; rezie.zacni(z, kamera) } else plan.sleduj?.(stredBoje)
+        if (o.film) { fl.zvetseni = 1.8; rezie.zacni(z, kamera, od > 0 ? [od, konec] : null) } else plan.sleduj?.(stredBoje)
       })
     },
     nastavRychlost(r) { rychlost = Math.max(0, r) },
