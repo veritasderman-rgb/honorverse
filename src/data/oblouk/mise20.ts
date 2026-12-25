@@ -60,6 +60,7 @@ const scenario: Scenario = {
     + 'lodích a za ní dva tankery. Nevystřílej všechno hned na začátku. Ubraň opatství '
     + 'a vlajkovou loď Claymore II.',
   seed: 42803300,
+  rules: { vyska: true }, // nepřítel útočí ve dvou výškách
   ambient: '#0b2b1c',
   hyperlimit: { kind: 'lineX', x: 60_000_000 },
   ships: [

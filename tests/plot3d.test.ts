@@ -143,8 +143,8 @@ describe('kužel klínu', () => {
       for (const strana of [1, -1]) {
         for (const p of obvodKuzele(l.pos, osy, ROOF_HALF_ANGLE, 1e6 * strana, 12)) {
           const osa = add(l.pos, scale(osy.osa, 1e6 * strana * Math.cos(ROOF_HALF_ANGLE)))
-          expect(roofBlocks(l, add(osa, scale(sub(p, osa), 0.98)))).toBe(true)
-          expect(roofBlocks(l, add(osa, scale(sub(p, osa), 1.02)))).toBe(false)
+          expect(roofBlocks({ ships: [] }, l, add(osa, scale(sub(p, osa), 0.98)))).toBe(true)
+          expect(roofBlocks({ ships: [] }, l, add(osa, scale(sub(p, osa), 1.02)))).toBe(false)
         }
       }
     }

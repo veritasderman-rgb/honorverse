@@ -51,6 +51,7 @@ export const mise26: BalikMise = {
       + 'Rigel poslechne tvoje rozkazy, jakmile se rozhodneš ho krýt. Doveď ho k bóji na hyperlimitu. '
       + 'Miny vidíš včas jen s aktivními senzory a jdou odstřelit salvou.',
     seed: 26_042_903,
+    rules: { vyska: true }, // nepřítel útočí ve dvou výškách
     ambient: '#22122a',
     hyperlimit: { kind: 'lineX', x: -34_000_000 },
     decor: [{ kind: 'asteroids', center: { x: -14_000_000, y: 22_000_000 }, radius: 6_000_000, count: 50, seed: 26 }],

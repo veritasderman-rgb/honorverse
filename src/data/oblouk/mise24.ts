@@ -32,6 +32,7 @@ export const mise24: BalikMise = {
       + 'minut a na tu nestačíš. Tři strážní lodě můžeš rozbít cestou, nebo je Praporcem a Bouří '
       + 'odtáhnout od měsíce. Až budou lidé na palubě, zmiz k bóji na hyperlimitu.',
     seed: 24_042_901,
+    rules: { vyska: true }, // nepřítel útočí ve dvou výškách
     ambient: '#1b2620',
     hyperlimit: { kind: 'lineX', x: -20_000_000 },
     ships: [

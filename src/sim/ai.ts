@@ -3,12 +3,14 @@
  * AI vidí jen kontakty své strany (state.contacts[side]) a vrací rozkazy;
  * NEaplikuje je — to dělá engine přes applyOrder.
  */
+import { L } from './lang'
 import type { Contact, DriveModeOrder, Order, ShipState, SimState, Side } from './types'
 import { AI_ACTIVE_SENSORS_RANGE, CM_INTERCEPT_RANGE, SENSOR_UPDATE_INTERVAL } from './constants'
 import { add, angleDiff, angleOf, dist, norm, scale, sub, vec } from './vec'
 import { SHIP_CLASSES } from '../data/defs'
 import { voiceEnemyFleeing } from './voice'
 import { poweredEnvelope } from './weapons'
+import { vKlinu } from './firecontrol'
 import { applyPersonality } from './velitele'
 
 /** aproximace dostřelu poháněné obálky v režimu LO (mode 0), km */
@@ -219,9 +221,40 @@ function escortOrders(state: SimState, ship: ShipState, hostiles: Contact[], ord
   defenseOrders(state, ship, orders)
 }
 
+/** nejmenší a největší převýšení náletu nepřítele, km */
+const KLESTE_MIN = 1_000_000
+const KLESTE_MAX = 3_000_000
+
+/**
+ * Kleště: jdou-li na stejný cíl aspoň dvě lodě, každá druhá nalétne z jiné výšky
+ * (střídavě shora a zdola). Štít se dá natočit jen k jedné z nich.
+ */
+function kleste(state: SimState, ship: ShipState, order: Order, uz: Map<number, number>): Order {
+  if (order.kind !== 'intercept' || order.dz) return order
+  const cil = state.ships.find(s => s.id === order.targetId)
+  if (!cil || SHIP_CLASSES[cil.classId]?.hullCode === 'MERCH') return order
+  const vRovine = state.ships.filter(s => s.id !== ship.id && s.side === ship.side && !s.destroyed && !s.surrendered
+    && s.nav?.kind === 'intercept' && s.nav.targetId === cil.id)
+  const jinak = vRovine.filter(s => s.nav?.kind === 'intercept' && s.nav.dz).length
+  const n = vRovine.length + (uz.get(cil.id) ?? 0)
+  uz.set(cil.id, (uz.get(cil.id) ?? 0) + 1)
+  if (n % 2 === 0) return order
+  const vod = Math.hypot(cil.pos.x - ship.pos.x, cil.pos.y - ship.pos.y)
+  const dz = Math.min(KLESTE_MAX, Math.max(KLESTE_MIN, 0.5 * vod))
+  if (cil.doctrine === 'player' && state.flags['said:kleste'] !== true) {
+    state.flags['said:kleste'] = true
+    state.events.push({
+      t: state.t, kind: 'message', shipId: cil.id, side: cil.side, speaker: 'tactical', slowdown: true,
+      text: L(`${ship.name} opouští rovinu, chtějí nás vzít ze dvou výšek. Štít natočíme jen k jedné.`,
+        `${ship.name} is leaving the plane, they want us from two altitudes. Our shield can face only one.`),
+    })
+  }
+  return { ...order, dz: (n + jinak) % 4 < 2 ? dz : -dz }
+}
+
 /** Vygeneruje rozkazy všech AI lodí (doctrine != 'player'). Nic neaplikuje. */
 export function collectAIOrders(state: SimState): Order[] {
-  const orders: Order[] = []
+  const orders: Order[] = [], uz = new Map<number, number>()
   for (const ship of state.ships) {
     if (ship.destroyed || ship.surrendered) continue
     const doctrine = ship.doctrine
@@ -244,7 +277,13 @@ export function collectAIOrders(state: SimState): Order[] {
     else if (doctrine === 'pirate') pirateOrders(state, ship, hostiles, own)
     else if (doctrine === 'hunter') hunterOrders(state, ship, hostiles, own)
     else if (doctrine === 'escort') escortOrders(state, ship, hostiles, own)
-    orders.push(...(ship.personality ? applyPersonality(state, ship, hostiles, own) : own))
+    let hotove = ship.personality ? applyPersonality(state, ship, hostiles, own) : own
+    if (state.rules?.vyska && ship.side === 'enemy' && doctrine !== 'pirate') hotove = hotove.map(o => kleste(state, ship, o, uz))
+    // salva do klínu je vyhozená munice: stejné pravidlo jako hráčova AUTO palba
+    orders.push(...hotove.filter(o => {
+      const cil = o.kind === 'launchSalvo' ? state.ships.find(s => s.id === o.targetId) : undefined
+      return !cil || !vKlinu(state, ship, cil)
+    }))
   }
   return orders
 }

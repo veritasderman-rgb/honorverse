@@ -3,7 +3,7 @@
  * integrace pohybu. Jednotky: km, s, km/s, km/s². Úhly rad.
  */
 import type { ShipState, SimState, Vec2 } from './types'
-import { EMERGENCY_THROTTLE_MAX, G, INTERCEPT_PASS_SPEED, SHIP_MAX_SPEED, SIM_DT, THRUSTER_G, TURN_RATE } from './constants'
+import { EMERGENCY_THROTTLE_MAX, G, INTERCEPT_PASS_SPEED, NALET_DRZENI, SHIP_MAX_SPEED, SIM_DT, THRUSTER_G, TURN_RATE } from './constants'
 import { add, angleDiff, angleOf, clampLen, dot, fromDir, len, norm, pitchOf, scale, sub, zOf } from './vec'
 import { SHIP_CLASSES } from '../data/defs'
 import { interceptSolution } from './intercept'
@@ -31,6 +31,8 @@ const clampThrottle = (x: number): number =>
 
 /** nálet: s touhle částí převýšení už se letí normálně na bod nad cílem */
 const NALET_TOLERANCE = 0.1
+/** nejrychlejší klesání při náletu (km/s): rychlý míjivý střet by loď stáhl pod cíl */
+const NALET_KLESANI = 1500
 
 /** žádaný směr přídě: kurz v rovině a stoupání */
 export interface Smer { heading: number; pitch: number }
@@ -125,11 +127,23 @@ export function desiredDir(ship: ShipState, state: SimState): Smer | null {
     // otoč se a brzdi VŮČI CÍLI (kilt k nepříteli — kanonická decelerace).
     // Brzdí se ale až kdy je to nutné (brzdná dráha ≥ zbytek), ne od půlky
     // letu jako dřív — loď už necouvá hned po rozkazu.
+    // drží úhel, ne pevnou výšku: blízko cíle by ho pevné převýšení dovedlo rovnou nad klín
+    let dz = 0, klesani = 0
+    if (nav.dz) {
+      const rx = target.pos.x - ship.pos.x, ry = target.pos.y - ship.pos.y, vod = Math.hypot(rx, ry)
+      const strop = Math.tan(NALET_DRZENI) * vod
+      dz = Math.sign(nav.dz) * Math.min(Math.abs(nav.dz), strop)
+      // výška, na kterou se míří, s přibližováním klesá: srovnává se i svislá rychlost
+      if (strop < 1.6 * Math.abs(nav.dz) && vod > 0) {
+const vzdal = (rx * (target.vel.x - ship.vel.x) + ry * (target.vel.y - ship.vel.y)) / vod
+        klesani = Math.sign(nav.dz) * Math.max(-NALET_KLESANI, Math.min(0, Math.tan(NALET_DRZENI) * vzdal))
+      }
+    }
     if (nav.dz && accel > 0) {
       // nejdřív výška: brzdění a dolet řeší autopilot v rovině, stoupání dostane
       // svůj díl tahu vždycky, jinak by se loď blízko cíle nad něj nikdy nedostala
-      const zbyva = zOf(target.pos) + nav.dz - zOf(ship.pos)
-      const vz = zOf(ship.vel) - zOf(target.vel)
+      const zbyva = zOf(target.pos) + dz - zOf(ship.pos)
+      const vz = zOf(ship.vel) - zOf(target.vel) - klesani
       if (Math.abs(zbyva) > NALET_TOLERANCE * Math.abs(nav.dz)) {
         const draha = zbyva - (vz * Math.abs(vz)) / (2 * accel * Math.SQRT1_2)
         const { dz: _, ...rovinne } = nav
@@ -141,7 +155,7 @@ export function desiredDir(ship: ShipState, state: SimState): Smer | null {
       }
     }
     // nálet shora/zdola míří na bod nad (pod) cílem
-    const aim = nav.dz ? add(target.pos, { x: 0, y: 0, z: nav.dz }) : target.pos
+    const aim = nav.dz ? add(target.pos, { x: 0, y: 0, z: dz }) : target.pos
     const rel = sub(aim, ship.pos)
     const d = len(rel)
     if (d > 0 && accel > 0) {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { buildSkirmish } from '../src/data/skirmish'
 import { sim } from '../src/sim/engine'
-import { SIM_DT } from '../src/sim/constants'
-import { attackAspect, roofBlocks } from '../src/sim/defense'
+import { ROOF_HALF_ANGLE, SIM_DT } from '../src/sim/constants'
+import { attackAspect, paluba, presHranu, roofBlocks } from '../src/sim/defense'
 import { estimatePenetration } from '../src/sim/estimate'
 import { coverBetween } from '../src/sim/teren'
 import { fireEnergy } from '../src/sim/weapons'
@@ -16,6 +16,12 @@ const souboj = (cil: Vec2): SimState => {
   b.pos = cil; b.vel = { x: 0, y: 0 }; b.heading = Math.PI / 2; b.doctrine = 'buoy'
   s.events = []
   return s
+}
+/** přidá další loď téže strany (kopii), ke které se dá natočit štít */
+const dalsi = (s: SimState, vzor: number, pos: Vec2): SimState['ships'][number] => {
+  const l = { ...structuredClone(s.ships[vzor]), id: 90 + s.ships.length, pos, vel: { x: 0, y: 0 } }
+  s.ships.push(l)
+  return l
 }
 const bez = (s: SimState): string => JSON.stringify([s.ships.map(x => [x.pos, x.vel, x.pitch]), s.missiles])
 
@@ -62,7 +68,7 @@ describe('výška v bitvě', () => {
     s.ships[1].vel = { x: -6300, y: 0 }
     sim.applyOrder(s, { kind: 'intercept', shipId: s.ships[0].id, targetId: s.ships[1].id, dz: Math.tan(0.5) * 5e6 })
     for (let i = 0; i < 900 / SIM_DT; i++) sim.tick(s, SIM_DT)
-    expect(s.ships[0].pos.z).toBeGreaterThan(600_000)
+    expect(s.ships[0].pos.z).toBeGreaterThan(250_000)
   })
 
   it('po zničení cíle náletu loď přestane stoupat', () => {
@@ -77,16 +83,16 @@ describe('výška v bitvě', () => {
 
   it('klín kryje shora i zdola, ale jen strmě', () => {
     const s = souboj({ x: 0, y: 0, z: 3e6 })
-    expect(roofBlocks(s.ships[0], s.ships[1].pos)).toBe(true)
-    expect(roofBlocks(s.ships[1], s.ships[0].pos)).toBe(true)
-    expect(roofBlocks(s.ships[0], { x: 0, y: 3e6, z: 2e6 })).toBe(false)
-    expect(roofBlocks(s.ships[0], { x: 0, y: 3e6 })).toBe(false)
+    expect(roofBlocks({ ships: [] }, s.ships[0], s.ships[1].pos)).toBe(true)
+    expect(roofBlocks({ ships: [] }, s.ships[1], s.ships[0].pos)).toBe(true)
+    expect(roofBlocks({ ships: [] }, s.ships[0], { x: 0, y: 3e6, z: 2e6 })).toBe(false)
+    expect(roofBlocks({ ships: [] }, s.ships[0], { x: 0, y: 3e6 })).toBe(false)
   })
 
   it('odvalená loď je shora obnažená', () => {
     const s = souboj({ x: 0, y: 0, z: 3e6 })
     s.ships[0].rolledTo = 0
-    expect(roofBlocks(s.ships[0], s.ships[1].pos)).toBe(false)
+    expect(roofBlocks({ ships: [] }, s.ships[0], s.ships[1].pos)).toBe(false)
     expect(['port', 'stbd']).toContain(attackAspect(s.ships[0], s.ships[1].pos))
   })
 
@@ -102,6 +108,9 @@ describe('výška v bitvě', () => {
 
   it('energetická baterie na cíl nad palubou nevystřelí a odhad salvy s klínem počítá', () => {
     const s = souboj({ x: 0, y: 0, z: 2e5 })
+    // obě lodě čelí někomu jinému v rovině, jinak by se k sobě natočily bokem
+    s.ships[0].nav = { kind: 'intercept', targetId: dalsi(s, 1, { x: 0, y: 3e6 }).id }
+    s.ships[1].nav = { kind: 'intercept', targetId: dalsi(s, 0, { x: 0, y: 3e6, z: 2e5 }).id }
     fireEnergy(s, s.ships[0], s.ships[1])
     expect(s.ships[0].energyCooldown).toBe(0)
     expect(s.events.some(e => e.kind === 'energyHit')).toBe(false)
@@ -114,12 +123,67 @@ describe('výška v bitvě', () => {
     const s = souboj({ x: 0, y: 1e5, z: 2e6 })
     const [a, b] = s.ships
     a.activeSensors = true
+    const jiny = dalsi(s, 0, { x: 0, y: 5e6, z: 2e6 })
+    jiny.doctrine = 'buoy'
+    b.nav = { kind: 'intercept', targetId: jiny.id }
     sim.applyOrder(s, { kind: 'setFireControl', shipId: a.id, fc: { mode: 'auto', targetId: b.id, salvoSize: 8 } })
     for (let i = 0; i < 60; i++) sim.tick(s, SIM_DT)
     expect(s.missiles.filter(m => m.shooterId === a.id)).toHaveLength(0)
     b.pos = { x: 0, y: 2e6 }
+    jiny.pos = { x: 0, y: 5e6 }
     for (let i = 0; i < 60; i++) sim.tick(s, SIM_DT)
     expect(s.missiles.filter(m => m.shooterId === a.id).length).toBeGreaterThan(0)
+  })
+
+  it('osamělého soupeře z výšky štít zadrží, druhého z jiné výšky ne (kleště)', () => {
+    const s = souboj({ x: 0, y: 3e6, z: 1.8e6 })
+    const [a, b] = s.ships
+    b.doctrine = 'hunter' // k bóji se nikdo nenatáčí
+    expect(presHranu(s, a, b.pos)).toBe(false)
+    const c = dalsi(s, 1, { x: 0, y: 2e6 })
+    a.nav = { kind: 'intercept', targetId: c.id }
+    expect(presHranu(s, a, c.pos)).toBe(false)
+    expect(presHranu(s, a, b.pos)).toBe(true)
+    a.nav = { kind: 'intercept', targetId: b.id }
+    expect(presHranu(s, a, b.pos)).toBe(false)
+    expect(presHranu(s, a, c.pos)).toBe(true)
+  })
+
+  it('kdo stoupá, neukáže soupeři střechu klínu a nekryje se jí', () => {
+    const s = souboj({ x: 3e6, y: 0 })
+    const [a, b] = s.ships
+    b.heading = Math.PI
+    for (const pitch of [0.3, 0.8, 1.2, 1.5, -1.2]) {
+      b.pitch = pitch
+      expect(roofBlocks(s, b, a.pos), String(pitch)).toBe(false)
+      const n = paluba(s, b)
+      expect(Math.hypot(n.x, n.y, n.z ?? 0)).toBeCloseTo(1, 6)
+      expect(n.x * -Math.cos(pitch) + (n.z ?? 0) * Math.sin(pitch)).toBeCloseTo(0, 6)
+    }
+  })
+
+  it('nálet shora neskončí v klínu cíle', () => {
+    const s = souboj({ x: 9e6, y: 0 })
+    const [a, b] = s.ships
+    sim.applyOrder(s, { kind: 'intercept', shipId: a.id, targetId: b.id, dz: 4e6 })
+    let nej = 0
+    for (let i = 0; i < 9000; i++) {
+      sim.tick(s, SIM_DT)
+      const vod = Math.hypot(a.pos.x - b.pos.x, a.pos.y - b.pos.y)
+      if (vod > 2.4e6) nej = Math.max(nej, Math.atan2(a.pos.z ?? 0, vod))
+    }
+    expect(nej).toBeGreaterThan(0.35)
+    expect(nej).toBeLessThan(Math.PI / 2 - ROOF_HALF_ANGLE)
+  })
+
+  it('nepřátelská dvojice jde do kleští, v misi bez pravidla zůstane v rovině', () => {
+    for (const vyska of [true, false]) {
+      const s = sim.create(buildSkirmish({ player: { 'ca-bastion': 1 }, enemy: { 'ca-burgos': 2 }, rangeKm: 12e6, seed: 7 }))
+      s.rules = { ...s.rules, vyska }
+      for (let i = 0; i < 1200; i++) sim.tick(s, SIM_DT)
+      const dz = s.ships.filter(l => l.side === 'enemy').map(l => (l.nav?.kind === 'intercept' && l.nav.dz) || 0)
+      expect(dz.filter(Boolean)).toHaveLength(vyska ? 1 : 0)
+    }
   })
 
   it('pole asteroidů jde přeletět', () => {

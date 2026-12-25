@@ -26,7 +26,7 @@ import { controllableShips, fleetShips, isControllable, rosterVisible } from './
 import type { Contact, ShipClassDef, ShipState, SimEvent, SimState, Subsystems, Vec2 } from '../sim/types'
 import type { AudioManager } from './audio'
 import {
-  dobaNaletu, doKlinu, fmtVyska, jdeDoRoviny, mimoRovinu, nabizetVysku, naletKm, pohybCile, prevyseni, V_ROVINE, vyskaVeHre, ZNAK_VYSKY,
+  dobaNaletu, doKlinu, fmtVyska, jdeDoRoviny, kleste, mimoRovinu, nabizetVysku, naletKm, pohybCile, prevyseni, V_ROVINE, vyskaVeHre, ZNAK_VYSKY,
   type RozkazVysky,
 } from './plot3d/vyska'
 import { add, dist, scale, zOf } from '../sim/vec'
@@ -885,8 +885,10 @@ export class Panels implements HudView {
       const nad = mimoRovinu({ x: 0, y: 0, z: dz })
       body += `<div class="row"><span>${t('plot3d.prevyseni')}</span><span>${nad
         ? `<b>${fmtVyska(dz)}</b> ${tf(dz > 0 ? 'plot3d.nadNami' : 'plot3d.podNami', { u })}` : t('plot3d.stejne')}</span></div>`
-      const klin = tgtShip?.side === 'enemy' && !tgtShip.surrendered && c.idQuality >= 1 && c.age < 0.5 ? doKlinu(own, tgtShip) : null
+      const klin = tgtShip?.side === 'enemy' && !tgtShip.surrendered && c.idQuality >= 1 && c.age < 0.5 ? doKlinu(state, own, tgtShip) : null
       if (klin) body += `<div class="row"><span>${t('plot3d.palba')}</span><b class="bad">${t(`plot3d.panel.${klin}`)}</b></div>`
+      const kl = !klin && tgtShip?.side === 'enemy' && !tgtShip.surrendered && c.idQuality >= 1 && c.age < 0.5 ? kleste(state, own, tgtShip) : null
+      if (kl) body += `<div class="row"><span>${t('plot3d.palba')}</span><b class="${kl === 'my' ? 'ok' : 'bad'}">${t(`plot3d.panelKleste.${kl}`)}</b></div>`
     }
 
     if (tgtShip?.side === 'enemy' && !(tgtShip.echo && c.echo !== 'revealed') && !tgtShip.destroyed && !tgtShip.surrendered && !own.destroyed && nabizetVysku(state)) {

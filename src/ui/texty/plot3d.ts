@@ -40,6 +40,10 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
   'plot3d.doKlinu.cil': { cs: 'PALBA DO KLÍNU', en: 'FIRE HITS HER WEDGE' },
   'plot3d.doKlinu.my': { cs: 'V CESTĚ JE VLASTNÍ KLÍN', en: 'OWN WEDGE IN THE WAY' },
 
+  'plot3d.kleste.my': { cs: 'PŘES HRANU ŠTÍTU', en: 'OVER HER SHIELD EDGE' },
+  'plot3d.kleste.cil': { cs: 'JDE NÁM PŘES HRANU ŠTÍTU', en: 'SHE IS OVER OUR SHIELD EDGE' },
+  'plot3d.panelKleste.my': { cs: 'přes hranu štítu, drží jen třetinu', en: 'over her shield edge, it holds a third' },
+  'plot3d.panelKleste.cil': { cs: 'jde nám přes hranu štítu, natoč se k ní', en: 'she is over our shield edge, face her' },
   'plot3d.vyska': { cs: 'výška:', en: 'altitude:' },
   'plot3d.stoupani': { cs: 'stoupá {v} km/s', en: 'climbing {v} km/s' },
   'plot3d.klesani': { cs: 'klesá {v} km/s', en: 'descending {v} km/s' },
@@ -62,10 +66,10 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
   'plot3d.kolo.dzSrovnat': { cs: 'Srovnat', en: 'Match' },
   'plot3d.kolo.dzRovina': { cs: 'Rovina', en: 'Plane' },
   'plot3d.tip.dzShora': {
-    cs: 'Nálet shora: vybrané lodě nalétnou nad cíl, z větší dálky výš (1 až 4 miliony km). Obejdou tak odvalenou loď; '
-      + 'běžně letící loď shora naopak kryje klín, palba strmější než 50° skončí v něm.',
-    en: 'Attack from above: the selected ships run in above the target, higher from farther out (1 to 4 million km). That gets around a rolled ship; '
-      + 'a ship flying level is covered by her wedge from above, and fire steeper than 50° ends up in it.',
+    cs: 'Nálet shora: vybrané lodě jdou na cíl z výšky. Štít umí nepřítel natočit jen k jedné lodi. Když jedna tvoje loď útočí v rovině '
+      + 'a druhá shora, jedna z nich střílí přes hranu štítu, který jí zadrží jen třetinu. Sama loď shora nezíská nic.',
+    en: 'Attack from above: the selected ships run in from altitude. An enemy can turn her shield to one ship only. With one of your ships level '
+      + 'and another above, one of them fires over the shield edge, which then holds a third as much. A lone ship gains nothing.',
   },
   'plot3d.tip.dzZdola': {
     cs: 'Nálet zdola: totéž pod cílem.',

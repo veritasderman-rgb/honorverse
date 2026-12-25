@@ -46,6 +46,7 @@ const scenario: Scenario = {
     + 'návnady a nenech se vtáhnout do bitvy, na kterou čeká jejich druhá linie. Co s ostatními '
     + 'loděmi, je na tobě.',
   seed: 42804211,
+  rules: { vyska: true }, // nepřítel útočí ve dvou výškách
   ambient: '#2a1016',
   hyperlimit: { kind: 'lineX', x: 58_000_000 },
   ships: [

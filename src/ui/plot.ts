@@ -16,6 +16,7 @@ import { crossingState } from '../sim/manevry'
 import { inField } from '../sim/teren'
 import { holdStatus } from '../sim/mechaniky'
 import { predictPath } from '../sim/physics'
+import { paluba } from '../sim/defense'
 import { add, dist, fromAngle, fromDir, pitchOf, scale, sub, vec3, zOf } from '../sim/vec'
 import {
   drawEffects, drawWrecks, ingestEvents, shipSilhouette,
@@ -35,7 +36,7 @@ import {
   usecka, vyskaNaRadku, zUlozeneho, type Kamera, type Pohled, type Prumet,
 } from './plot3d/kamera'
 import {
-  doKlinu, fmtVyska, mimoRovinu, obal, obvodKuzele, osyPaluby, osyPride, VYSKA_MAX, vyskaVeHre, zaokrouhli,
+  doKlinu, fmtVyska, kleste, mimoRovinu, obal, obvodKuzele, osyPaluby, osyPride, VYSKA_MAX, vyskaVeHre, zaokrouhli,
 } from './plot3d/vyska'
 import { Popisky, PREDNOST, type Prekazka } from './plot3d/popisky'
 import type { LodNaPlose, VrstvaLodi } from './plot3d/vrstva'
@@ -1524,7 +1525,7 @@ export class TacticalPlot {
       const obnazena = l.rolledTo !== null
       if (!l.wedgeOn || (l.wedgeSpinUp ?? 0) > 0) return
       const stred = this.exPos(l.pos, l.vel)
-      const osy = osyPaluby(l.heading, l.pitch ?? 0)
+      const osy = osyPaluby(l.heading, l.pitch ?? 0, obnazena ? undefined : paluba(s, l))
       const delka = Math.max(70, Math.min(190, 1_300_000 / this.kmPerPx)) * this.kmPerPx
       ctx.save()
       ctx.strokeStyle = ctx.fillStyle = obnazena ? (l.side === 'player' ? '#ffb14a' : '#7fe0a0') : '#7fa8ff'
@@ -1550,7 +1551,12 @@ export class TacticalPlot {
     }
     if (foe) kuzely(foe)
     if (own && own.rolledTo !== null) kuzely(own)
-    const kdo = foe && own ? doKlinu(own, foe) : null
+    const kdo = foe && own ? doKlinu(s, own, foe) : null
+    if (!kdo && foe && own && !shora) {
+      const k = kleste(s, own, foe)
+      const q = this.worldToScreen(this.exPos(own.pos, own.vel))
+      if (k && q.m > 0) this.napisULodi('kleste', q, t(`plot3d.kleste.${k}`), k === 'my' ? '#7fe0a0' : '#ffb14a')
+    }
     if (!kdo || !foe || !own) return
     // čára palby narazí do klínu; nápis u vlastní lodi, ať je vidět i na telefonu
     const q = this.worldToScreen(this.exPos(own.pos, own.vel))

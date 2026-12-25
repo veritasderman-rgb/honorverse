@@ -5,7 +5,7 @@
  */
 import { SHIP_CLASSES } from '../../data/defs'
 import { G, ROOF_HALF_ANGLE, TURN_RATE } from '../../sim/constants'
-import { roofBlocks } from '../../sim/defense'
+import { presHranu, roofBlocks } from '../../sim/defense'
 import { predictPath } from '../../sim/physics'
 import type { Order, ShipState, SimState, Vec2 } from '../../sim/types'
 import { angleDiff, angleOf, dist, fromAngle, fromDir, hypot2, norm, scale, sub, vec3, zOf } from '../../sim/vec'
@@ -59,8 +59,12 @@ export const prevyseni = (od: Vec2, p: Vec2): number =>
   Math.atan2(zOf(p) - zOf(od), hypot2(p.x - od.x, p.y - od.y))
 
 /** kdo komu kryje klínem: cíl před naší palbou, my před jeho, nebo oba */
-export function doKlinu(own: ShipState, cil: ShipState): 'cil' | 'my' | null {
-  return roofBlocks(cil, own.pos) ? 'cil' : roofBlocks(own, cil.pos) ? 'my' : null
+export function doKlinu(s: SimState, own: ShipState, cil: ShipState): 'cil' | 'my' | null {
+  return roofBlocks(s, cil, own.pos) ? 'cil' : roofBlocks(s, own, cil.pos) ? 'my' : null
+}
+/** kleště: jdeme cíli přes hranu štítu, nebo jde on nám? */
+export function kleste(s: SimState, own: ShipState, cil: ShipState): 'my' | 'cil' | null {
+  return presHranu(s, cil, own.pos) ? 'my' : presHranu(s, own, cil.pos) ? 'cil' : null
 }
 
 // ---------- rozkazy ----------
@@ -173,8 +177,11 @@ export function dobaNaletu(state: SimState, s: ShipState, cil: ShipState, dz: nu
 /** osa a dva směry na ni kolmé */
 export interface Osy { osa: Vec2; a: Vec2; b: Vec2 }
 /** kolmice na palubu (vršek klínu), příď a levobok */
-export function osyPaluby(heading: number, pitch: number): Osy {
-  return { osa: fromDir(heading, pitch + Math.PI / 2), a: fromDir(heading, pitch), b: fromAngle(heading + Math.PI / 2) }
+export function osyPaluby(heading: number, pitch: number, osa?: Vec2): Osy {
+  const a = fromDir(heading, pitch)
+  if (!osa) return { osa: fromDir(heading, pitch + Math.PI / 2), a, b: fromAngle(heading + Math.PI / 2) }
+  // nakloněná loď: třetí osa je kolmá na příď i na vršek klínu
+  return { osa, a, b: norm({ x: zOf(a) * osa.y - a.y * zOf(osa), y: a.x * zOf(osa) - zOf(a) * osa.x, z: a.y * osa.x - a.x * osa.y }) }
 }
 /** osa přídě: hrdlo je kužel kolem ní */
 export function osyPride(heading: number, pitch: number): Osy {

@@ -102,6 +102,7 @@ export const mission08: Scenario = {
       id: 'trg-wall-active', once: true,
       conditions: [{ kind: 'distanceBelow', shipA: VANGUARD, shipB: WALL[0], distance: 30_000_000 }],
       actions: [
+        { kind: 'setFlag', flag: 'wall-active' },
         { kind: 'message', text: 'Imperiální stěna mění vektor — jdou po nás. Formace drží.' },
         { kind: 'setDoctrine', shipId: WALL[0], doctrine: 'hunter' },
         { kind: 'setDoctrine', shipId: WALL[1], doctrine: 'hunter' },
@@ -112,6 +113,20 @@ export const mission08: Scenario = {
         },
       ],
     },
+
+    // stěna se brání i proti spojenci: bez toho ji Claymore vystřílel sám a hráč nemusel hnout prstem
+    ...WALL.map((id): Scenario['triggers'][number] => ({
+      id: `trg-wall-claymore-${id}`, once: true,
+      conditions: [
+        { kind: 'distanceBelow', shipA: CLAYMORE, shipB: id, distance: 20_000_000 },
+        { kind: 'flagNot', flag: 'wall-active' },
+      ],
+      actions: [
+        { kind: 'setFlag', flag: 'wall-active' },
+        { kind: 'message', text: 'Imperiální stěna se otáčí na Claymore. Sám proti třem dlouho nevydrží.' },
+        ...WALL.map(w => ({ kind: 'setDoctrine' as const, shipId: w, doctrine: 'hunter' as const })),
+      ],
+    })),
 
     // ZVRAT: v půlce boje (první zničená loď stěny NEBO t > 5400 s — co
     // nastane dřív) Claymore poruší rozkazy a jde na stěnu sám

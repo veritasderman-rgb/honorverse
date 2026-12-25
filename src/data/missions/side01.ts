@@ -64,7 +64,9 @@ export const side01: Scenario = {
       classId: 'disp-courier', side: 'player', name: 'Wren',
       pos: { x: 0, y: 0 }, vel: { x: 300, y: 0 }, doctrine: 'freighter',
       nav: { kind: 'course', dest: { ...DEST }, arriveAtRest: false },
-      desc: 'Kurýrní loď v tísni. Bez klínu na obranu, jen rychlost. Doveď ji ke skokové bóji.',
+      // s plným tahem by ji nájezdníci nikdy nedohonili a hráč by nemusel nic dělat
+      throttle: 0.45,
+      desc: 'Kurýrní loď v tísni. Zadní prstenec má prostřelený, letí na půl výkonu a nájezdníci ji dohánějí. Doveď ji ke skokové bóji.',
     },
     {
       classId: 'cl-korzar', side: 'enemy', name: 'Rys',

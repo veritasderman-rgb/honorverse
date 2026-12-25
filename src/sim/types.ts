@@ -342,6 +342,8 @@ export interface ScenarioRules {
   crossingT?: boolean
   /** pole asteroidů ze scenario.decor zakrývají a jsou nebezpečná při plném tahu */
   asteroidCover?: boolean
+  /** nepřátelé útočí ve dvou výškách naráz (kleště) */
+  vyska?: boolean
 }
 
 export interface EchoSpec {
