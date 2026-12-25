@@ -22,3 +22,5 @@ body.phone .vy-lista { gap: 9px; padding: 0 6px; overflow-x: auto; } body.phone 
 @media (orientation: portrait) { body.phone .vy-lista { flex-wrap: wrap; row-gap: 3px; padding: 5px 6px; } body.phone .vy-flotila { top: 84px; bottom: 262px; } body.phone .vy-mapa { grid-template: auto auto / 1fr; height: auto; } body.phone .vy-mapa svg { height: 92px; } body.phone .vy-uvod { height: 150px; } }
 @media (prefers-reduced-motion: reduce) { .vy-skok { transition: none; } .vy-skok.leti { opacity: .4; } }
 @media (max-height: 520px) { .vy-uvod, .pz-uvodni { height: 64px; } .pz-start .brief { font-size: 13px; line-height: 1.35; } .vy-starty { margin: 6px 0; } .op-obr { height: 90px; } .pz-okno .pz-proti { max-height: 42vh; } }
+
+.pz-start .vy-denni { display: grid; gap: 2px; width: 100%; text-align: left; padding: 8px 12px; } .vy-denni small { opacity: .8; font-size: 12px; }

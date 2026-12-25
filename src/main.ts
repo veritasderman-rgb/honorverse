@@ -61,6 +61,7 @@ import { PrevahaPruh } from './ui/mezimise/prevahaPruh'
 import { denniScenar, jeDenni, jeVolnaBitva } from './ui/mezimise/denniScenar'
 import { POSLEDNI_MISE, ukazZaver } from './ui/mezimise/zaver'
 import { ukazDenni, type StartDenni } from './ui/mezimise/denniObrazovka'
+import { prectiVyzvu } from './ui/vyzva'
 import { bitvaBezi, bitvaSkoncila, novaBitva, sledujBitvu, vyzvyVolneBitvy } from './ui/mezimise/bitva'
 
 // Initialize Vercel Web Analytics
@@ -433,12 +434,14 @@ function showStarMap(): void {
   // tahové režimy se stahují až na klepnutí; mapa zůstane, dokud nejsou hotové
   const rezim = (jmeno: 'ukazVypravu' | 'ukazPomezi' | 'ukazOperace') => (): void => {
     document.body.classList.add('nacita-rezim')
-    import('./ui/rezimy').then(m => jinam(() => m[jmeno]({ ui: uiDeps, zpet: showStarMap }))(), () => {
+    import('./ui/rezimy').then(m => jinam(() => m[jmeno]({ ui: uiDeps, zpet: showStarMap, vyzva: vyzva && (vyzva.rezim === 'v') === (jmeno === 'ukazVypravu') ? vyzva : undefined }))(), () => {
       const el = overlay(`<h2>${t('mapa.t.' + { ukazVypravu: 'vyprava', ukazPomezi: 'pomezi', ukazOperace: 'operace' }[jmeno])}</h2><div class="brief">${t('mapa.nestazeno')}</div><button class="ok">OK</button>`)
       onTap(el.querySelector('.ok'), () => el.remove())
     }).finally(() => document.body.classList.remove('nacita-rezim'))
   }
   const save = loadMissionSave()
+  const vyzva = prectiVyzvu(location.hash)
+  if (vyzva) history.replaceState(null, '', location.pathname + location.search)
   const mapa = ukazMapu({
     splnene: loadCleared(),
     vseOdemceno: unlockAllOn(),
@@ -496,6 +499,7 @@ function showStarMap(): void {
     zastavHlas: stopVo,
     vplout: id => { setMenuBg(true); showMissionPrep(id) },
   })
+  if (vyzva) rezim(vyzva.rezim === 'v' ? 'ukazVypravu' : 'ukazPomezi')()
 }
 
 /** Síň flotily (C1): kariéra vlastních lodí (veteránství) + památník ztrát. */

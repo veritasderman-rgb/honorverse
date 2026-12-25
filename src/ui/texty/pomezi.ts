@@ -5,6 +5,9 @@ export const TEXTY: Record<string, { cs: string; en: string }> = {
   'pomezi.uvod': T(
     'Máš koncesi na jednu soustavu, třicet lidí a jeden torpédoborec. O stejný kout vesmíru stojí Doradské impérium a Korzárská rada a začínají se stejným majetkem. Kdo první drží 60 % soustav, vyhrává. Jinak po 40 kolech rozhodnou body. S příběhem kampaně tenhle mód nesouvisí.',
     'You hold a concession on one star system, thirty people and a single destroyer. The Doradan Empire and the Corsair Council want the same corner of space and start with the same assets. The first to hold 60 % of the systems wins. Otherwise points decide after 40 turns. This mode stands apart from the campaign story.'),
+  'pomezi.vyzva': T('Někdo tě vyzval: na téhle mapě získal {n} bodů. Soupeři: {o}, mapa: {v}.', 'You have been challenged: someone scored {n} points on this map. Rivals: {o}, map: {v}.'),
+  'pomezi.prijmout': T('PŘIJMOUT VÝZVU', 'TAKE THE CHALLENGE'), 'pomezi.vyzvat': T('VYZVAT KAMARÁDA', 'CHALLENGE A FRIEND'), 'pomezi.vyzvaText': T('Dobývání Pomezí, {n} bodů. Stejná mapa čeká na tebe:', 'Conquest of the Marches, {n} points. The same map is waiting for you:'),
+  'pomezi.vyzvaAno': T('Výzva překonaná: soupeř měl {n}.', 'Challenge beaten: they had {n}.'), 'pomezi.vyzvaNe': T('Na výzvu to nestačí: soupeř měl {n}.', 'Not enough for the challenge: they had {n}.'), 'pomezi.zkopirovano': T('Odkaz je ve schránce', 'Link copied'),
   'pomezi.nova': T('NOVÁ HRA', 'NEW GAME'),
   'pomezi.pokracovat': T('POKRAČOVAT (kolo {n})', 'CONTINUE (turn {n})'),
   'pomezi.zahodit': T('Nová hra smaže tu rozehranou v kole {n}.', 'A new game deletes the one in progress at turn {n}.'),

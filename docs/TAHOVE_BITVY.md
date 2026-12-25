@@ -72,6 +72,8 @@ Automatičtí hráči, 16 her na obtížnost, kolikrát dojeli:
 
 **Začátky.** Vyplout se dá čtyřmi způsoby (`STARTY`): Hlídka (tři lodě), Hradba (těžký křižník, méně paliva), Veteráni (dvě lodě, kapitáni se schopností), Dílna (dva torpédoborce, plné sklady). Na Těžké cestě dojel domů ve 12 hrách bot „kapitáni“ 6, 5, 6 a 5krát, „velitel“ 8, 9, 10 a 10krát. Pět nejlepších cest se pamatuje v prohlížeči; body (`skore`) slouží jen k porovnání vlastních výprav.
 
+**Soutěžení bez serveru** (`src/ui/vyzva.ts`). Výprava dne má pro všechny stejnou cestu a počítá se první pokus. Po konci Výpravy i Pomezí jde poslat odkaz `#vyzva=…` se stejnou mapou, podmínkami a body k překonání. Body v odkazu nikdo neověřuje. Veřejný žebříček by chtěl nové povolené `mission_id` v databázi, to je zásah do ostrého provozu a zatím není.
+
 ## Operace (`src/bitva/operace.ts`)
 
 Deset ručně postavených bitev, každá na jeden trik. Test hlídá, že žádnou nevyhraje útok „všichni dopředu“ a že každou jde vyhrát. První dvě ukazují jen část tlačítek a důstojníků (`skryj`), nově odemčené mají v další bitvě tečku.

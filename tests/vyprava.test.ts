@@ -5,8 +5,9 @@ import { dohraj, type Hrac } from '../src/bitva/rychle'
 import { STYL } from '../src/bitva/souper'
 import { LODE } from '../src/pomezi/data'
 import '../src/ui/rezimyTexty'
+import { prectiVyzvu, zapisVyzvu, type Vyzva } from '../src/ui/vyzva'
 import { TEXTY } from '../src/ui/texty/vyprava'
-import { platna, textZapisu } from '../src/ui/vyprava/obrazovka'
+import { denniVyprava, platna, textZapisu } from '../src/ui/vyprava/obrazovka'
 import { lzeAkce } from '../src/bitva/pravidla'
 import * as V from '../src/vyprava/pravidla'
 import type { StavVypravy } from '../src/vyprava/typy'
@@ -124,6 +125,21 @@ describe('Výprava: začátky a body', () => {
     doma.konec = { vyhra: true, jak: 'domov' }
     venku.konec = { vyhra: false, jak: 'zavreno' }
     expect(V.skore(doma)).toBeGreaterThan(V.skore(venku))
+  })
+})
+
+describe('Výzvy', () => {
+  it('odkaz přenese přesně tu samou cestu a nesmysl se zahodí', () => {
+    const v: Vyzva[] = [{ rezim: 'v', seed: 123456, obt: 2, start: 'dilna', skore: 412 }, { rezim: 'p', seed: 7, obt: 'tezka', vel: 'velka', skore: 0 }]
+    for (const x of v) expect(prectiVyzvu(zapisVyzvu(x))).toEqual(x)
+    for (const h of ['', '#', '#vyzva=', '#vyzva=v.1.3.hlidka.5', '#vyzva=v.1.1.<b>.5', '#vyzva=p.1.stredni.mala.5x', '#vyzva=v.1.1.hlidka.-5']) expect(prectiVyzvu(h), h).toBeNull()
+    expect(V.novaVyprava(9, 1, 'hradba')).toEqual(V.novaVyprava(9, 1, 'hradba'))
+  })
+  it('výprava dne je pro všechny stejná a během dvou týdnů vystřídá všechny začátky', () => {
+    const dny = Array.from({ length: 14 }, (_, i) => `2026-12-${String(i + 10)}`)
+    expect(denniVyprava('2026-12-25')).toEqual(denniVyprava('2026-12-25'))
+    expect(new Set(dny.map(d => denniVyprava(d).seed)).size).toBe(14)
+    expect(new Set(dny.map(d => denniVyprava(d).start)).size).toBe(4)
   })
 })
 

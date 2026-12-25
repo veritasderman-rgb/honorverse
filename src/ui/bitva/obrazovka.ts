@@ -146,7 +146,7 @@ class Boj {
     if (!lode.length) return pred
     const [x0, x1, z0, z1] = [Math.min(...lode.map(b => b[0])), Math.max(...lode.map(b => b[0])), Math.min(...lode.map(b => b[2])), Math.max(...lode.map(b => b[2]))]
     const naVysku = window.innerHeight > window.innerWidth
-    return { x: (x0 + x1) / 2, y: lode.reduce((a, b) => a + b[1], 0) / lode.length, z: (z0 + z1) / 2, d: Math.min(pred.d, (naVysku ? 130 : 84) + Math.hypot(x1 - x0, z1 - z0) * (naVysku ? 1.6 : 0.92)), yaw: pred.yaw + 0.18 + t * 0.035, sklon: 0.36 }
+    return { x: (x0 + x1) / 2, y: lode.reduce((a, b) => a + b[1], 0) / lode.length, z: (z0 + z1) / 2, d: Math.min(pred.d, (naVysku ? 130 : 84) + Math.hypot(x1 - x0, z1 - z0) * (naVysku ? 1.6 : 0.92 * Math.min(1, Math.max(0.7, 1.7 * window.innerHeight / window.innerWidth)))), yaw: pred.yaw + 0.18 + t * 0.035, sklon: 0.36 }
   }
   /** přijde až s 3D scénou, aby hlavní balík netáhl three.js */
   private filmovyZaber: typeof filmovyZaber | null = null

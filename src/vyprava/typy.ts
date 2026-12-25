@@ -46,6 +46,9 @@ export interface StavVypravy {
   archa: number
   /** s čím se vyplouvalo */
   start: IdStartu
+  /** body, které má tahle cesta překonat (výzva odkazem), a den, když je to výprava dne */
+  vyzva?: number
+  den0?: string
   lode: VLod[]
   volni: Kapitan[]
   /** co slíbila nebo rozhodla posádka a později se vrátí */

@@ -126,6 +126,8 @@ export interface StavPomezi {
   udalost: string | null
   bylyUdalosti: string[]
   zpravy: Zprava[]
+  /** body z výzvy odkazem, které má hráč překonat */
+  vyzva?: number
   konec: { vyhra: boolean; duvod: 'prevaha' | 'souperi' | 'cas' | 'znicen' | 'predstizen' } | null
   /** body stran na konci každého kola (graf) */
   historie: Partial<Record<Strana, number>>[]

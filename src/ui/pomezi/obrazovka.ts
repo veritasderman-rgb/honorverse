@@ -3,6 +3,7 @@
  * soustavy, výzkum, soupeři a rozhodnutí. Pravidla jsou v src/pomezi, tady se
  * jen kreslí a předávají rozkazy. Bitvu vede tahová obrazovka v src/ui/bitva.
  */
+import { posliVyzvu, type Vyzva } from '../vyzva'
 import './pomezi.css'
 import type { Perk } from '../../bitva/typy'
 import { SHIP_CLASSES } from '../../data/defs'
@@ -37,6 +38,7 @@ export interface VolbyPomezi {
   ui: UiDeps
   /** zpět do hlavního menu */
   zpet: () => void
+  vyzva?: Vyzva
 }
 
 export const BARVY: Record<Majitel, string> = { hrac: '#58b8ff', dorada: '#ff6a4a', korzari: '#d8b34f', liga: '#7fd87a', nikdo: '#9aa4a8' }
@@ -61,13 +63,14 @@ export const textZpravy = (z: Zprava): string =>
 
 /** úvod módu: pokračovat, nebo nová hra */
 export function ukazPomezi(v: VolbyPomezi): void {
-  const save = nacti()
+  const save = nacti(), vyz = v.vyzva?.rezim === 'p' ? v.vyzva : null
   let obt: Obtiznost = 'stredni', vel: Velikost = 'mala'
   let seed = Math.floor(Math.random() * 1e6)
   const rada = (co: 'obt' | 'vel', hodnoty: readonly string[], vybrana: string): string => hodnoty.map(h =>
     `<button data-${co}="${h}" class="${h === vybrana ? 'active' : ''}" aria-pressed="${h === vybrana}">${t(`pomezi.${co}.${h}`)}</button>`).join('')
   const el = v.ui.overlay(
     `<div class="pz-uvodni"></div><h2>${t('pomezi.titul')}</h2><div class="brief">${esc(t('pomezi.uvod'))}</div>`
+    + (vyz ? `<div class="vy-vyzva"><p>${tf('pomezi.vyzva', { n: vyz.skore, o: t(`pomezi.obt.${vyz.obt}`), v: t(`pomezi.vel.${vyz.vel}`) })}</p><button id="pz-prijmout" class="pz-hlavni">${t('pomezi.prijmout')}</button></div>` : '')
     + (save && !save.konec ? `<button id="pz-dal" class="pz-hlavni">${tf('pomezi.pokracovat', { n: save.kolo })}</button>` : '')
     + `<div class="mz-radek"><span>${t('pomezi.obtiznost')}:</span> ${rada('obt', ['lehka', 'stredni', 'tezka'], obt)}</div>`
     + `<div class="mz-radek"><span>${t('pomezi.velikost')}:</span> ${rada('vel', ['mala', 'velka'], vel)}</div>`
@@ -84,6 +87,7 @@ export function ukazPomezi(v: VolbyPomezi): void {
     b.parentElement!.querySelectorAll('button').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', String(x === b)) })
   })
   const start = (s: StavPomezi): void => { el.remove(); uloz(s); new Obrazovka(s, v) }
+  v.ui.onTap(el.querySelector('#pz-prijmout'), () => { track('mission_start', { vyzva: 1 }, 'skirmish'); start({ ...novaHra(vyz!.seed, vyz!.obt, vyz!.vel), vyzva: vyz!.skore }) })
   v.ui.onTap(el.querySelector('#pz-dal'), () => start(save!))
   v.ui.onTap(el.querySelector('#pz-zpet'), () => { el.remove(); v.zpet() })
   v.ui.onTap(el.querySelector('#pz-nova'), () => {
@@ -812,12 +816,14 @@ class Obrazovka {
     const poradi = [...s.frakce].sort((a, b) => body(s, b.strana) - body(s, a.strana))
     const el = this.okno(`${k.vyhra ? '<div class="pz-uvodni"></div>' : ''}<h2 class="${k.vyhra ? 'win' : 'lose'}">${t(k.vyhra ? 'pomezi.konec.vyhra' : 'pomezi.konec.prohra')}</h2><div class="brief">${t(`pomezi.konec.${k.duvod}`)}</div>`
       + poradi.map((f, i) => `<div class="row"><span style="color:${BARVY[f.strana]}">${i + 1}. ${strana(f.strana)}</span><b>${tf('pomezi.bodu', { n: body(s, f.strana) })}</b></div>`).join('')
+      + (s.vyzva !== undefined ? `<div class="vy-body">${tf(body(s, 'hrac') > s.vyzva ? 'pomezi.vyzvaAno' : 'pomezi.vyzvaNe', { n: s.vyzva })}</div>` : '') + `<button id="pz-vyzvat">${t('pomezi.vyzvat')}</button>`
       + `<h4>${t('pomezi.graf')}</h4><svg viewBox="0 0 ${W} ${H}" class="pz-graf" role="img" aria-label="${esc(t('pomezi.graf'))}">${s.frakce.map(f => `<polyline points="${cara(f.strana)}" fill="none" stroke="${BARVY[f.strana]}" stroke-width="${f.strana === 'hrac' ? 3 : 1.6}"/>`).join('')}</svg>`
       + `<div class="dim">${tf('pomezi.konec.stat', { b: st.bitev, v: st.vyhranych, w: st.velenych, z: st.zajatych, l: st.ztracenych })}</div>`
       + `<div class="dim">${t('pomezi.seed')}: ${s.seed} · ${t(`pomezi.obt.${s.obtiznost}`)} · ${t(`pomezi.vel.${s.velikost}`)}</div>`
       + `<div class="pz-dole"><button id="pz-znovu" class="pz-hlavni">${t('pomezi.nova')}</button><button id="pz-men">${t('pomezi.doMenu')}</button></div>`)
     smaz()
-    this.v.ui.onTap(el.querySelector('#pz-znovu'), () => { el.remove(); this.zavri(); ukazPomezi(this.v) })
+    this.v.ui.onTap(el.querySelector('#pz-vyzvat'), () => { const n = body(s, 'hrac'); void posliVyzvu({ rezim: 'p', seed: s.seed, obt: s.obtiznost, vel: s.velikost, skore: n }, tf('pomezi.vyzvaText', { n }), el.querySelector('#pz-vyzvat')!, t('pomezi.zkopirovano')) })
+    this.v.ui.onTap(el.querySelector('#pz-znovu'), () => { el.remove(); this.zavri(); ukazPomezi({ ...this.v, vyzva: undefined }) })
     this.v.ui.onTap(el.querySelector('#pz-men'), () => { el.remove(); this.zavri(); this.v.zpet() })
   }
 
