@@ -119,6 +119,16 @@ class Boj {
     const naVysku = window.innerHeight > window.innerWidth
     return { x: 0, y: 0, z: 6, d: naVysku ? 640 : 455, yaw: -0.32, sklon: naVysku ? 0.86 : 0.62 }
   }
+  /** hráč si kameru nastavil sám: dokud nezmáčkne „Celá deska“, nehýbat s ní */
+  private vlastniPohled = false
+  /** po kole najede na lodě: z dálky je vidět deska, zblízka boj */
+  private naLode(): Pohled {
+    const b = zive(this.s).map(l => svet(l))
+    if (b.length < 2) return this.celek()
+    const [x0, x1, z0, z1] = [Math.min(...b.map(p => p[0])), Math.max(...b.map(p => p[0])), Math.min(...b.map(p => p[2])), Math.max(...b.map(p => p[2]))]
+    const c = this.celek(), d = Math.min(c.d, Math.max(c.d * 0.56, 150 + Math.max(x1 - x0, (z1 - z0) * 1.25) * 1.25))
+    return { ...c, x: (x0 + x1) / 2, z: (z0 + z1) / 2 + 6, d, yaw: this.cil.yaw, sklon: this.cil.sklon }
+  }
   private async zapni3D(): Promise<void> {
     if (!maGrafiku()) { this.el.classList.add('plocha'); return }
     try {
@@ -154,6 +164,7 @@ class Boj {
     const moje = zive(this.s, 'my')
     if (!moje.some(l => l.id === this.vyber)) this.vyber = moje.find(l => !l.civil)?.id ?? moje[0]?.id ?? null
     this.patro = this.lod()?.l ?? 0
+    if (this.s.kolo > 1 && !this.vlastniPohled && !this.senzory) this.cil = this.naLode()
     this.srovnej()
   }
   private lod(): BLod | undefined { const l = this.vyber === null ? undefined : lodId(this.s, this.vyber); return l?.strana === 'my' && l.stav === 'boj' ? l : undefined }
@@ -201,8 +212,8 @@ class Boj {
       if (v !== this.patro) { if (lze) pole.push({ b, barva: MY, jas: 0.07 }); continue }
       const orb = s.ukol.druh === 'boj' && naOrbite(s, b), ven = !!l && jenZaNepritele(s, l) && naOkraji(s, b) && zaNepritelem(s, b)
       if (ven) { pole.push({ b, barva: ZELENA, jas: 0.6, plne: 0.6 }); continue }
-      if (lze) pole.push({ b, barva: ter ? 0xc08a5a : orb ? ZLATA : MY, jas: 0.55, plne: 0.32 })
-      else pole.push({ b, barva: orb ? ZLATA : SEDA, jas: orb ? 0.2 : 0.1, plne: orb ? 0.25 : 0 })
+      if (lze) pole.push({ b, barva: ter === 'mlha' ? 0xb48cff : ter ? 0xc08a5a : orb ? ZLATA : MY, jas: 0.55, plne: 0.32 })
+      else pole.push({ b, barva: orb ? ZLATA : ter === 'mlha' ? 0x8a6ad0 : SEDA, jas: orb || ter === 'mlha' ? 0.2 : 0.1, plne: orb ? 0.25 : 0 })
     }
     const pred = this.predpoved.s, vid = this.videne()
     for (const a of zive(s)) {
@@ -450,9 +461,18 @@ class Boj {
     }
     for (const b of s.bedny) { const q = this.xy(b); if (q.m > 0) { this.pismo(g, 11, true); this.napis(g, `+${b.n}`, q.x, q.y - 12, '#ffd98a') } }
     const lode = zive(s).map(l => ({ l, q: this.xy(l) })).filter(a => a.q.m > 0).sort((a, b) => a.q.m - b.q.m)
+    // jména a trupy pod sebou, když jsou lodě na jednom místě
+    const mista = new Map<number, number>(), dane: { x: number; y: number }[] = []
+    for (const { l, q } of [...lode].sort((a, b) => a.q.y - b.q.y || a.l.id - b.l.id)) {
+      let y = q.y + 10 + 6 * q.m
+      for (let i = 0; i < 6 && dane.some(d => Math.abs(d.x - q.x) < 74 && Math.abs(d.y - y) < 27); i++) y += 9
+      dane.push({ x: q.x, y })
+      mista.set(l.id, y)
+    }
     const m = this.miri, moje = this.lod()
     for (const { l, q } of lode) {
-      const y = q.y + 10 + 6 * q.m, vyb = l.id === this.vyber, na = l.id === this.nad, po = lodId(pred, l.id) ?? l, barva = l.strana === 'my' ? '#a9dcff' : this.v.barvaOni
+      const y = mista.get(l.id)!, vyb = l.id === this.vyber, na = l.id === this.nad, po = lodId(pred, l.id) ?? l, barva = l.strana === 'my' ? '#a9dcff' : this.v.barvaOni
+      if (y > q.y + 30 + 6 * q.m) { g.strokeStyle = `${barva}55`; g.lineWidth = 1; g.beginPath(); g.moveTo(q.x, q.y + 4); g.lineTo(q.x, y - 8); g.stroke() }
       if (vyb || na || !tel) { this.pismo(g, 12, vyb); this.napis(g, jm(l), q.x, y, vyb ? '#ffffff' : barva) }
       this.dilky(g, l, po.stav === 'znicena' ? 0 : po.trup, q.x, y + 9, cas)
       const ub = l.trup - (po.stav === 'znicena' ? 0 : po.trup)
@@ -516,7 +536,7 @@ class Boj {
       if (a.plne) { g.globalAlpha = a.plne * 0.22; g.fillStyle = c(a.barva); g.fill() }
     }
     g.globalAlpha = 1
-    for (const a of this.s.teren) { const q = this.xy({ ...a, l: 0 }); g.fillStyle = a.t === 'planeta' ? '#8d8a84' : '#6e6250'; g.beginPath(); g.arc(q.x, q.y, (a.t === 'planeta' ? 13 : 7) * q.m, 0, 7); g.fill() }
+    for (const a of this.s.teren) { const q = this.xy({ ...a, l: 0 }); g.fillStyle = a.t === 'planeta' ? '#8d8a84' : a.t === 'mlha' ? '#6a4fc066' : '#6e6250'; g.beginPath(); g.arc(q.x, q.y, (a.t === 'planeta' ? 13 : a.t === 'mlha' ? 14 : 7) * q.m, 0, 7); g.fill() }
     for (const a of this.sipky) { const m = this.xy(a.a), n = this.xy(a.b); g.globalAlpha = Math.min(1, a.jas); g.strokeStyle = c(a.barva); g.lineWidth = 1.6; if (a.tok) g.setLineDash([7, 5]); g.beginPath(); g.moveTo(m.x, m.y); g.lineTo(n.x, n.y); g.stroke(); g.setLineDash([]) }
     const sip = (b: Bod, smer: number, barva: string, a: number, plna: boolean): void => {
       const [x, y, z] = svet(b), u = SMER_Y(smer), bod = (d: number, s: number): { x: number; y: number } => promitni(this.ted, this.p, [x + Math.cos(u) * d + Math.sin(u) * s, y, z - Math.sin(u) * d + Math.cos(u) * s])
@@ -558,6 +578,7 @@ class Boj {
       + (s.ukol.druh === 'boj' ? `<span title="${esc(t('tb.orbitaTip'))}"><small>${t('tb.orbita')}</small>${tecky('my')} ${tecky('oni')}</span>` : '')
       + `<span title="${esc(t('tb.ztratyTip'))}"><small>${t('tb.ztraty')}</small><i class="my">${t('tb.my')} ${ztrata(s, 'my')}</i> <i class="oni">${t('tb.oni')} ${ztrata(s, 'oni')}</i></span>`
       + (zal('my') + zal('oni') ? `<span><small>${tf('tb.zaloha', { n: '' }).trim()}</small><i class="my">${zal('my')}</i> <i class="oni">${zal('oni')}</i></span>` : '')
+      + (s.boure ?? []).filter(k => k >= s.kolo).slice(0, 1).map(k => `<span class="tb-erupce${k === s.kolo ? ' ted' : ''}" title="${esc(t('tb.erupceTip'))}">${k === s.kolo ? t('tb.erupceTed') : tf('tb.erupce', { n: k })}</span>`).join('')
       + s.posily.map(a => `<span class="${a.lode[0]?.strana ?? 'my'}">${tf('tb.posily', { n: a.kolo })}</span>`).join('')
       + `<button data-a="senzory" class="${this.senzory ? 'active' : ''}" title="${esc(t('tb.senzoryTip'))}">${t('tb.senzory')}</button><button data-a="pohled">${t('tb.pohled')}</button><button data-a="nechat">${t('tb.nechat')}</button>`
   }
@@ -602,7 +623,7 @@ class Boj {
     for (const e of pred.u) {
       if (e.e === 'dopad' && e.cil === l.id) {
         const n = this.s.salvy.find(v => v.id === e.salva)?.n ?? 0
-        if (e.proc && ['klin', 'planeta', 'navnada', 'daleko'].includes(e.proc)) o.push(`<li class="ok">${tf(`tb.v.${e.proc}`, { n })}</li>`)
+        if (e.proc && ['klin', 'planeta', 'navnada', 'daleko', 'mlha', 'erupce'].includes(e.proc)) o.push(`<li class="ok">${tf(`tb.v.${e.proc}`, { n })}</li>`)
         else o.push(`<li class="${e.poskozeni ? 'zl' : 'ok'}">${tf('tb.v.dopad', { n, b: t(`tb.bok.${e.bok}`), s: e.sestreleno, t: e.stit, z: e.zasahy, p: e.poskozeni })}</li>`)
       }
       if (e.e === 'energie' && e.cil === l.id) {
@@ -700,6 +721,7 @@ class Boj {
         const [m, n] = [...prsty.values()]
         this.cil = this.meze(posunPohled({ ...this.cil, d: start.d * sev / Math.max(20, Math.hypot(m.x - n.x, m.y - n.y)), yaw: start.yaw - (Math.atan2(n.y - m.y, n.x - m.x) - uhel) }, this.p, dx / 2, dy / 2))
       } else this.cil = this.meze(posouva ? posunPohled(this.cil, this.p, dx, dy) : { ...this.cil, yaw: this.cil.yaw - dx * 0.006, sklon: this.cil.sklon + dy * 0.005 })
+      this.vlastniPohled = true
       this.ted = { ...this.ted, x: this.cil.x, z: this.cil.z, yaw: this.cil.yaw, sklon: this.cil.sklon }
       this.kresli = true
     })
@@ -723,6 +745,7 @@ class Boj {
       e.preventDefault()
       const k = Math.exp(e.deltaY * 0.0012), q = promitni(this.cil, this.p, [this.cil.x, this.cil.y, this.cil.z]), f = ohnisko(this.p.h)
       const d = Math.min(900, Math.max(70, this.cil.d * k)), u = k < 1 ? 1 - d / this.cil.d : 0
+      this.vlastniPohled = true
       this.cil = this.meze(posunPohled({ ...this.cil, d }, this.p, -(e.clientX - q.x) * u * (f / f), -(e.clientY - q.y) * u))
     }, { passive: false })
     this.el.addEventListener('click', e => this.klik(e.target as Element))
@@ -778,7 +801,7 @@ class Boj {
       case 'nahoru': this.vyska(1); break
       case 'dolu': this.vyska(-1); break
       case 'zrusit': this.miri = null; this.srovnej(); break
-      case 'pohled': this.senzory = false; this.el.classList.remove('senzory'); this.cil = this.celek(); this.srovnej(); break
+      case 'pohled': this.senzory = this.vlastniPohled = false; this.el.classList.remove('senzory'); this.cil = this.celek(); this.srovnej(); break
       case 'senzory': this.prepniSenzory(); break
       case 'nechat': this.nechat(); break
       case 'film': this.prehraj(); break

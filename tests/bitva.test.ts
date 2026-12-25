@@ -21,6 +21,30 @@ const L = (id: number, strana: 'my' | 'oni', trida: string, q: number, r: number
 const stoj = (l: BLod, akce: Tahy[number]['akce'] = { a: 'nic' }, smer = l.smer): Tahy[number] => ({ kam: { q: l.q, r: l.r, l: l.l }, smer, akce })
 
 describe('Tahová bitva: pravidla', () => {
+  it('mlha: přes ni se nezaměří dál než na dvě pole a letící salva cíl ztratí', () => {
+    const a = L(1, 'my', 'ca-bastion', -4, 0), c = L(2, 'oni', 'dd-cadiz', 0, 0, 0, 3)
+    const s = pole([a, c]), m = { ...s, teren: [{ q: 0, r: 0, t: 'mlha' as const }] }
+    const palba = stoj(a, { a: 'salva', cil: 2 })
+    expect(lzeAkce(s, a, palba)).toBeNull()
+    expect(lzeAkce(m, a, palba)).toBe('mlha')
+    // ani zevnitř ven
+    expect(lzeAkce(m, c, stoj(c, { a: 'salva', cil: 1 }))).toBe('mlha')
+    const blizko = { ...a, q: -2 }
+    expect(lzeAkce(m, blizko, stoj(blizko, { a: 'salva', cil: 2 }))).toBeNull()
+    const leti = proved(s, { 1: palba }).s
+    const d = proved({ ...leti, teren: m.teren }, {}).u.find(e => e.e === 'dopad')
+    expect(d).toMatchObject({ proc: 'mlha', poskozeni: 0 })
+  })
+  it('erupce spálí, co letí, a salva z téhož kola přežije', () => {
+    const a = L(1, 'my', 'ca-bastion', -3, 0), c = L(2, 'oni', 'ca-burgos', 0, 0, 0, 3)
+    const s = { ...pole([a, c]), boure: [2] }, palba = { 1: stoj(a, { a: 'salva', cil: 2 }) }
+    const k1 = proved(s, palba).s
+    expect(k1.salvy).toHaveLength(1)
+    const k2 = proved(k1, palba)
+    expect(k2.u.filter(e => e.e === 'dopad')).toEqual([expect.objectContaining({ proc: 'erupce', poskozeni: 0 })])
+    expect(k2.s.salvy).toHaveLength(1)
+    expect(proved(k2.s, {}).u.some(e => e.e === 'dopad' && !e.proc)).toBe(true)
+  })
   it('provedení nemění vstup a vyjde pokaždé stejně', () => {
     const s = postavBitvu({ seed: 7, my: [{ id: 1, trida: 'ca-bastion', jmeno: 'A' }], oni: [{ id: 2, trida: 'ca-burgos', jmeno: 'B' }], utocnik: 'my' }), otisk = JSON.stringify(s)
     const t = { ...naplanuj(s, 'oni', STYL.bezny), ...naplanuj(s, 'my', STYL.kapitani) }

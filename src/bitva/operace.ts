@@ -20,6 +20,7 @@ export interface Operace {
   rad: number
 }
 const mesic = (q: number, r: number): Pole => ({ q, r, t: 'planeta' }), kameni = (...p: [number, number][]): Pole[] => p.map(([q, r]) => ({ q, r, t: 'asteroidy' }))
+const mlhy = (...p: [number, number][]): Pole[] => p.map(([q, r]) => ({ q, r, t: 'mlha' }))
 const OCEAN = { hvezda: '#fff1d6', planeta: '#2f6f9f', plyn: false, zivot: 3 }
 
 export const OPERACE: Operace[] = [
@@ -55,6 +56,14 @@ export const OPERACE: Operace[] = [
     },
   },
   {
+    id: 'mlha', mluvci: 'comms', styl: STYL.bezny, vzhled: { hvezda: '#c8b0ff', planeta: '#4b7a78', plyn: false, zivot: 2, seed: 41 }, zarOni: 'imperium', doKol: 7, rad: 2,
+    bitva: {
+      seed: 101, utocnik: 'my', kol: 9, my: [{ id: 1, trida: 'cl-sokol', jmeno: 'Rorýs', o: { perky: ['dravec'] } }, { id: 2, trida: 'dd-vichr', jmeno: 'Kormorán' }, { id: 3, trida: 'dd-vichr', jmeno: 'Ledňáček' }],
+      oni: [{ id: 50, trida: 'ca-burgos', jmeno: 'Toledo', povaha: 'palebna' }, { id: 51, trida: 'cl-sevilla', jmeno: 'Murcia', povaha: 'palebna' }],
+      teren: [mesic(3, -4), ...mlhy([-2, 0], [-1, 0], [0, 0], [1, 0], [-2, 1], [-1, 1], [0, 1], [-1, -1], [0, -1], [1, -1], [2, -1])], stred: { q: 1, r: 0 },
+    },
+  },
+  {
     id: 'zajeti', mluvci: 'xo', styl: STYL.bezny, vzhled: { hvezda: '#bcd4ff', planeta: '#8f5f43', plyn: false, zivot: 1, seed: 30 }, zarOni: 'imperium', doKol: 6, rad: 2,
     bitva: {
       seed: 59, utocnik: 'my', kol: 9, my: [{ id: 1, trida: 'ca-bastion', jmeno: 'Naděje' }, { id: 2, trida: 'cl-sokol', jmeno: 'Rorýs', o: { vysadek: true } }, { id: 3, trida: 'dd-vichr', jmeno: 'Kormorán' }],
@@ -68,6 +77,14 @@ export const OPERACE: Operace[] = [
       seed: 67, utocnik: 'my', kol: 8, my: [{ id: 1, trida: 'cl-sokol', jmeno: 'Rorýs' }, { id: 2, trida: 'dd-vichr', jmeno: 'Kormorán' }, { id: 3, trida: 'dd-vichr', jmeno: 'Ledňáček' }, { id: 4, trida: 'dd-vichr', jmeno: 'Bludička' }],
       oni: [{ id: 50, trida: 'bc-aragon', jmeno: 'Zaragoza', povaha: 'palebna' }, { id: 51, trida: 'cl-sevilla', jmeno: 'Granada', povaha: 'utocna' }],
       teren: [mesic(0, 0), mesic(1, -4), ...kameni([-1, 3], [0, 3], [1, 2], [-1, -2])], stred: { q: 0, r: 0 }, ukol: { druh: 'prulom', kolik: 3 },
+    },
+  },
+  {
+    id: 'erupce', mluvci: 'engineer', styl: STYL.bezny, vzhled: { hvezda: '#ffb45a', planeta: '#8f5f43', plyn: false, zivot: 0, seed: 55 }, zarOni: 'imperium', doKol: 7, rad: 2,
+    bitva: {
+      seed: 113, utocnik: 'my', kol: 9, boure: [2, 4, 6, 8], my: [{ id: 1, trida: 'ca-bastion', jmeno: 'Naděje' }, { id: 2, trida: 'cl-sokol', jmeno: 'Rorýs' }, { id: 3, trida: 'dd-vichr', jmeno: 'Kormorán' }],
+      oni: [{ id: 50, trida: 'bc-aragon', jmeno: 'Zaragoza', povaha: 'palebna' }, { id: 51, trida: 'cl-sevilla', jmeno: 'Granada', povaha: 'utocna' }],
+      teren: [mesic(-1, 3), ...kameni([1, -3], [2, -3], [2, -4])], stred: { q: 0, r: 0 },
     },
   },
   {

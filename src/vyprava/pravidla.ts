@@ -183,7 +183,7 @@ const SILA_BRANY = 1.35
 /** nepřátelská flotila podle vzdálenosti od startu; stejná pokaždé, když se na ni podíváš */
 export function nepritel(s: StavVypravy): Zadani[] {
   const r = { rng: seedBitvy(s) }, c = uzel(s).sloupec, d = s.bitva!.druh, dorada = lovecHraje(s) || d === 'stihaci' || d === 'brana' || d === 'blokada' || c > 4
-  let b = (1.5 + c * 0.72) * [0.82, 1.18, 1.38][s.obt] * (d === 'stihaci' ? 1.2 : d === 'brana' ? SILA_BRANY : d === 'obrana' ? 0.95 : 1)
+  let b = (1.5 + c * 0.72) * [0.9, 1.5, 1.75][s.obt] * (d === 'stihaci' ? 1.2 : d === 'brana' ? SILA_BRANY : d === 'obrana' ? 0.95 : 1)
   if (d === 'brana' && s.stopy.includes('klic')) b *= 0.78
   const out: Zadani[] = [], lov = lovecHraje(s)
   if (lov) {
@@ -213,7 +213,7 @@ export function bitvaVypravy(s: StavVypravy): Bitva {
   if (sArchou) my.unshift({ id: ID_ARCHY, trida: 'kolebka', jmeno: 'Kolébka', o: { trup: s.archa, ...(d === 'brana' ? { pohyb: 2 } : {}) } })
   const vsichni = nepritel(s), vlna = d === 'brana' ? vsichni.filter((_, i) => i > 1 && i % 3 === 2) : []
   const v: VolbyBitvy = {
-    seed: seedBitvy(s), my, oni: vsichni.filter(l => !vlna.includes(l)), utocnik: d === 'boj' ? 'my' : 'oni', asteroidy: u.druh === 'tezba' || u.seed % 3 === 0, bedny: d === 'boj' ? 2 : 1, kol: d === 'brana' ? 10 : 8,
+    seed: seedBitvy(s), my, oni: vsichni.filter(l => !vlna.includes(l)), utocnik: d === 'boj' ? 'my' : 'oni', asteroidy: u.druh === 'tezba' || u.seed % 4 === 0, mlha: u.sloupec > 1 && u.seed % 4 === 1, ...(u.sloupec > 1 && u.seed % 4 === 2 ? { boure: d === 'brana' ? [4, 8] : [3, 6] } : {}), bedny: d === 'boj' ? 2 : 1, kol: d === 'brana' ? 10 : 8,
     ...(sArchou ? { ukol: d === 'brana' ? { druh: 'prulom' as const, kolik: 1, lod: ID_ARCHY } : { druh: 'ochrana' as const, lod: ID_ARCHY, kol: 6 }, pozice: { [ID_ARCHY]: { q: -5, r: 0, l: 0, smer: 0 } } } : d === 'blokada' ? { ukol: { druh: 'prulom' as const, kolik: Math.max(1, Math.ceil(s.lode.length * 0.6)) } } : {}),
   }
   // kdo nám dluží, druhou vlnu nepošle

@@ -22,6 +22,10 @@ export interface VolbyBitvy {
   /** pevnost obránce: díl plného trupu, 0 = není */
   pevnost?: number
   asteroidy?: boolean
+  /** mlhovina na dvou místech desky */
+  mlha?: boolean
+  /** kola, ve kterých vyšlehne hvězda */
+  boure?: number[]
   /** nastupuje se blízko, středně, nebo z dálky */
   odstup?: 0 | 1 | 2
   posily?: { kolo: number; strana: Str; lode: Zadani[] }[]
@@ -61,9 +65,15 @@ export function postavBitvu(v: VolbyBitvy): Bitva {
       b = { q: b.q + q, r: b.r + w }
     }
   }
+  for (let i = 0, n = v.mlha ? 2 : 0; i < 40 && n > 0; i++) {
+    const b = { q: Math.floor(r() * 9) - 4, r: Math.floor(r() * 9) - 4 }
+    if (vzdal(b, { q: 0, r: 0 }) > 4 || chranene(b) || teren.some(t => t.t === 'mlha' && vzdal(t, b) < 4)) continue
+    for (const p of [b, ...SMERY.map(([q, w]) => ({ q: b.q + q, r: b.r + w }))]) if (vzdal(p, { q: 0, r: 0 }) <= POLOMER && !obsaz(p) && (p === b || r() < 0.72)) teren.push({ ...p, t: 'mlha' })
+    n--
+  }
   const s: Bitva = {
     v: 1, kolo: 1, kol: v.kol ?? KOL, utocnik: v.utocnik, polomer: POLOMER, stred, teren, lode: [], zaloha: [], salvy: [], dalsiId: 1,
-    orbita: { my: 0, oni: 0 }, bedny: [], sebrano: 0, velitele: { ...VELITELE }, plan: {}, ukol: v.ukol ?? { druh: 'boj' }, vysledek: null, seed: v.seed, posily: [],
+    orbita: { my: 0, oni: 0 }, bedny: [], sebrano: 0, velitele: { ...VELITELE }, plan: {}, ukol: v.ukol ?? { druh: 'boj' }, vysledek: null, seed: v.seed, posily: [], ...(v.boure ? { boure: v.boure } : {}),
   }
   for (const k of ['my', 'oni'] as const) {
     const rada = v[k], vpredu = rada.slice(0, NARAZ)

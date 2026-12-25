@@ -6,7 +6,7 @@
 import { DOLET } from './data'
 import { bokK, daleko, klic, SMERY, vzdal } from './hex'
 import {
-  dopad, dosah, klin, letKol, lodId, lzeAkce, lzeNatocit, naOkraji, naOrbite, Obrana, pohybLodi, prekazka, prekazkaRaket, raketNa, ranaEnergie, vzdaSe, zive,
+  dopad, dosah, klin, letKol, lodId, lzeAkce, lzeNatocit, naOkraji, naOrbite, Obrana, pohybLodi, prekazka, prekazkaRaket, raketNa, ranaEnergie, shori, vzdaSe, zive,
   type Krok,
 } from './pravidla'
 import { nahoda } from './svet'
@@ -60,6 +60,8 @@ export function naplanuj(s: Bitva, k: Str, styl: Styl, znamy: Tahy | null = null
   }
   const hlavni = hlidana && hlidana.strana !== k ? hlidana : cile[0]
   const zbyvaKol = s.kol - s.kolo
+  /** salva odpálená teď vyrazí až po dnešní erupci, zítřejší ji spálí */
+  const shoriOdpal = (kol: number): boolean => !!s.boure?.some(a => a > s.kolo && a <= s.kolo + kol)
   /** kolik polí za kolo musí archa ujet, aby to stihla; čím méně zbývá, tím méně kličkuje */
   const spech = jedina !== undefined && hlidana ? ((5.5 - hlidana.q - hlidana.r / 2) / Math.max(1, zbyvaKol) > 1 ? 9 : 3) : 0
   const naArchu = hlidana && hlidana.strana === k ? s.salvy.filter(v => v.cil === hlidana.id && v.strana !== k && v.zbyva === 1).reduce((n, v) => n + v.n, 0) : 0
@@ -77,7 +79,7 @@ export function naplanuj(s: Bitva, k: Str, styl: Styl, znamy: Tahy | null = null
 
   for (const l of nasi) {
     const po = l.povaha ?? 'utocna', moje = s.salvy.filter(v => v.cil === l.id && v.strana !== k)
-    const ted = moje.filter(v => v.zbyva === 1), pak = moje.filter(v => v.zbyva === 2)
+    const ted = moje.filter(v => v.zbyva === 1 && !shori(s, 1)), pak = moje.filter(v => v.zbyva === 2 && !shori(s, 2))
     const kroky = [...dosah(w, l).values()].filter(a => !obsazeno.has(klic(a.b)))
     if (!kroky.length) kroky.push({ b: { q: l.q, r: l.r, l: l.l }, cena: 0, smer: l.smer, z: null })
     const slaba = l.trup <= l.trupMax * 0.3
@@ -172,7 +174,7 @@ export function naplanuj(s: Bitva, k: Str, styl: Styl, znamy: Tahy | null = null
             const n = raketNa(t, c), kol = letKol(kr.b, c), je = vlna.get(vk(c.id, kol)) ?? 0
             const cizi = nasi.filter(a => a !== l && !plan[a.id] && c === hlavni).reduce((m, a) => m + a.salva * 0.6, 0)
             const pr = prekazkaRaket(w, kr.b, c), kl = klin({ ...c, odvalena: false }, kr.b)
-            const u = pr === 'planeta' || kl === 'kryje' ? 0 : pr ? 0.5 : 1
+            const u = shoriOdpal(kol) || pr === 'planeta' || kl === 'kryje' ? 0 : pr ? 0.5 : 1
             const bk = bokK(c, kr.b), krat = bk === 'levy' || bk === 'pravy' ? 1 : 1 + styl.um * 0.7
             const celkem = (je + cizi + n) * u, projde = Math.max(0, celkem - c.po - (krat > 1 ? 0 : c.stit))
             const podil = projde / Math.max(1, celkem)

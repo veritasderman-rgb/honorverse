@@ -13,6 +13,8 @@ export interface Casy {
   odpaly: { e: Udalost; t: number }[]
   konce: Map<number, { t: number; jak: 'znicena' | 'zajata' | 'odletela' }>
   posila: number
+  /** kdy vyšlehne hvězda */
+  erupce?: number
   /** nejdůležitější okamžik pro kameru: kdy a u koho */
   vrchol: { t: number; lod: number; od: number | null; vaha: number; brana?: true } | null
 }
@@ -31,9 +33,12 @@ export function casovani(u: readonly Udalost[], brana?: number): Casy {
   const konecEnergie = t
   for (const e of u) if (e.e === 'postoj' && (e.co === 'rusit' || e.co === 'navnada')) c.postoje.push({ e, t })
   const dop = u.filter((e): e is Dopad => e.e === 'dopad')
+  const erupce = u.some(e => e.e === 'erupce')
+  if (erupce) { c.erupce = t + 0.5; t += 0.3 }
   c.dopady = [t + 1.1, t]
   dop.forEach((e, i) => {
-    const t0 = t + i * 0.32, t1 = t0 + 1.1
+    // co spálí hvězda, zmizí naráz
+    const t0 = t + (e.proc === 'erupce' ? 0 : i * 0.32), t1 = t0 + 1.1
     c.salvy.set(e.salva, { t0, t1, e })
     vrchol(t1, e.cil, null, e.poskozeni)
     c.dopady[1] = t1

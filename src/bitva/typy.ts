@@ -75,7 +75,7 @@ export type Akce =
 export interface Tah { kam: Bod; smer: number; akce: Akce }
 export type Tahy = Record<number, Tah>
 
-export type Teren = 'planeta' | 'asteroidy'
+export type Teren = 'planeta' | 'asteroidy' | 'mlha'
 export interface Pole { q: number; r: number; t: Teren }
 
 /** co se po bitvě počítá jako úspěch */
@@ -117,6 +117,8 @@ export interface Bitva {
   ukol: Ukol
   vysledek: { vitez: Str; jak: 'zniceni' | 'orbita' | 'cas' | 'ukol' | 'odlet' } | null
   seed: number
+  /** kola, ve kterých hvězda vyšlehne a spálí všechny rakety, co jsou zrovna v letu */
+  boure?: number[]
   /** posily: v kolik kole, čí a jaké */
   posily: { kolo: number; lode: BLod[] }[]
 }
@@ -133,4 +135,5 @@ export type Udalost =
   | { e: 'orbita'; strana: Str; n: number }
   | { e: 'bedna'; lod: number; n: number }
   | { e: 'posila'; lod: number }
-export type Proc = 'klin' | 'planeta' | 'asteroidy' | 'daleko' | 'navnada' | 'pryc'
+  | { e: 'erupce' }
+export type Proc = 'klin' | 'planeta' | 'asteroidy' | 'daleko' | 'navnada' | 'pryc' | 'mlha' | 'erupce'

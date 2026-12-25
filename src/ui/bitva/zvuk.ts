@@ -52,6 +52,7 @@ export class ZvukBitvy {
       if (!ted(t1)) continue
       if (e.poskozeni) { this.sum(900, 60, 1.1, 0.24 + Math.min(0.3, e.poskozeni * 0.05), 0.4); this.ton(95, 32, 0.8, 0.28) } else if (e.proc === 'klin') { this.ton(340, 1250, 0.4, 0.06, 'triangle'); this.sum(3000, 700, 0.35, 0.08, 2) } else this.sum(1500, 500, 0.3, 0.07, 1)
     }
+    if (c.erupce !== undefined && ted(c.erupce)) { this.sum(60, 1400, 1.8, 0.5, 0.35); this.sum(3200, 300, 1.4, 0.16, 0.8, 0.15); this.ton(44, 28, 2.2, 0.34) }
     for (const { t } of c.odpaly) if (ted(t)) { this.sum(260, 1800, 0.5, 0.2, 0.7); this.ton(120, 60, 0.3, 0.14) }
     for (const x of c.konce.values()) if (ted(x.t)) { if (x.jak === 'znicena') { this.sum(500, 35, 2.8, 0.6, 0.3); this.ton(62, 22, 2.4, 0.42) } else this.ton(440, 880, 0.6, 0.08, 'triangle') }
   }

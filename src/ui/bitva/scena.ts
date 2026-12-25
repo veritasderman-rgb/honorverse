@@ -159,8 +159,8 @@ export class Bojiste3D {
     this.zahodit.push(koule, zt)
     // hvězda daleko za bojištěm
     const mh = hmotaHvezdy(this.v.hvezda, hash(`${this.v.seed}`)), hv = new T.Mesh(koule, mh)
-    hv.position.set(-4700, this.pod.noc ? 60 : 2300, -3600)
-    hv.scale.setScalar(260)
+    hv.position.set(-4700, this.pod.noc ? 60 : this.s.boure ? 950 : 2300, -3600)
+    hv.scale.setScalar(this.s.boure ? 520 : 260)
     const ms = new T.SpriteMaterial({ map: zt, color: this.v.hvezda, blending: T.AdditiveBlending, depthWrite: false })
     const sp = new T.Sprite(ms)
     sp.position.copy(hv.position)
@@ -175,6 +175,7 @@ export class Bojiste3D {
       this.planetaM.push(m)
       this.scena.add(m)
     }
+    this.mlhovina()
     const ast = this.s.teren.filter(t => t.t === 'asteroidy')
     if (ast.length) {
       const g = kamen(this.v.seed), m = new T.MeshStandardMaterial({ color: 0x8f8070, roughness: 1 })
@@ -193,6 +194,34 @@ export class Bojiste3D {
       this.scena.add(im)
       this.zahodit.push(g, m, im)
     }
+  }
+
+  /** mlhovina na desce: pár převalujících se chuchvalců nad každým polem */
+  private mlhaS: { s: T.Sprite; y: number; f: number }[] = []
+  private mlhovina(): void {
+    const pole = this.s.teren.filter(t => t.t === 'mlha')
+    if (!pole.length) return
+    const g = document.createElement('canvas'), n = 128, x = (g.width = g.height = n, g.getContext('2d')!), d = x.createImageData(n, n)
+    const h = (a: number, b: number): number => hash(`${this.v.seed}f${a}|${b}`), sum = (a: number, b: number): number => { const i = Math.floor(a), j = Math.floor(b), u = hlad(a - i), w = hlad(b - j); return (h(i, j) * (1 - u) + h(i + 1, j) * u) * (1 - w) + (h(i, j + 1) * (1 - u) + h(i + 1, j + 1) * u) * w }
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const r = Math.hypot(i - n / 2, j - n / 2) / (n / 2), v = sum(i / 22, j / 22) * 0.55 + sum(i / 10 + 40, j / 10) * 0.3 + sum(i / 5, j / 5 + 70) * 0.15
+      d.data.set([255, 255, 255, 255 * Math.max(0, 1 - r) ** 0.9 * Math.min(1, Math.max(0, v * 2.3 - 0.55))], (j * n + i) * 4)
+    }
+    x.putImageData(d, 0, 0)
+    const tex = new T.CanvasTexture(g), barvy = [0x6a4fc0, 0x3f7fb0, 0x9a5fb8].map(c => { const m = new T.SpriteMaterial({ map: tex, color: c, transparent: true, opacity: 0.36, depthWrite: false }); this.zahodit.push(m); return m })
+    this.zahodit.push(tex)
+    pole.forEach((t, i) => {
+      const [px, , pz] = svet({ ...t, l: 0 })
+      for (let j = 0; j < (this.telefon ? 4 : 7); j++) {
+        const k = `${t.q}|${t.r}|${j}`, a = hash(`m${k}`) * 6.283, r = Math.sqrt(hash(`n${k}`)) * ROZTEC * 0.55, m = barvy[(i + j) % 3].clone(), s = new T.Sprite(m)
+        m.rotation = a
+        this.zahodit.push(m)
+        s.position.set(px + Math.cos(a) * r, (hash(`o${k}`) - 0.5) * 42, pz + Math.sin(a) * r)
+        s.scale.setScalar(30 + hash(`p${k}`) * 26)
+        this.scena.add(s)
+        this.mlhaS.push({ s, y: s.position.y, f: a })
+      }
+    })
   }
 
   private async nacti(): Promise<void> {
@@ -459,6 +488,10 @@ export class Bojiste3D {
     this.mriz.visible = this.mrizZa.visible = !p
     if (p) for (const h of this.hola.values()) h.g.visible = false
     for (const m of this.planetaM) m.rotation.y += dt * 0.01
+    for (const m of this.mlhaS) { m.s.material.rotation += dt * 0.03 * (m.f > 3 ? 1 : -1); m.s.position.y = m.y + Math.sin(this.cas * 0.35 + m.f) * 2.5 }
+    // erupce: celý obraz na okamžik přesvítí hvězda
+    const er = p?.c.erupce !== undefined ? t - p.c.erupce : -1
+    this.r.toneMappingExposure = 1.4 * (1 + (er > -0.25 && er < 0 ? 1.6 * (er + 0.25) * 4 : er >= 0 ? 1.6 * Math.exp(-er * 2.4) : 0))
     if (this.brana?.jicen) this.brana.zebra.rotation.x += dt * 0.06
     for (const o of this.bedny.values()) { o.rotation.x += dt * 0.3; o.rotation.y += dt * 0.4; if (o.visible) this.zare.pridej(o.position, 9, B.zlata, 0.35 + 0.25 * Math.sin(this.cas * 4)) }
 
@@ -537,6 +570,8 @@ export class Bojiste3D {
     for (const v of p.s0.salvy) {
       const cil = lodId(p.s1, v.cil)
       if (!cil) continue
+      const spal = c.salvy.get(v.id)?.e.proc === 'erupce'
+      if (spal) { const a = t - c.erupce!; if (a < 0.7) this.roj(v, v3(v.od), kde(v.cil), (v.zbyva > 1 ? 0.3 : 0.58) + t * 0.02, oci, 1, 0, a < 0 ? 1 : 1 - a / 0.7); continue }
       const d = c.salvy.get(v.id), z = v.zbyva > 1 ? 0.3 : 0.58
       if (!d) { if (p.s1.salvy.some(a => a.id === v.id)) this.roj(v, v3(v.od), kde(v.cil), z + (0.58 - 0.3) * hlad(t / c.delka), oci, 0.85); continue }
       const e = d.e, u = t < d.t0 ? z : z + (1 - z) * mezi01((t - d.t0) / (d.t1 - d.t0)) ** 1.6

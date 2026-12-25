@@ -33,6 +33,8 @@ export const DVE_KOLA = 5
 export const DOSAH_ENERGIE = 2
 export const DOSAH_RUSENI = 3
 export const DOSAH_VYZVY = 4
+/** přes mlhu nikdo nezaměří dál, ani dovnitř, ani ven */
+export const DOHLED_V_MLZE = 2
 /** oběžná dráha: do dvou polí od středu planety */
 export const ORBITA = 2
 export const ORBITA_VYHRA = 3
