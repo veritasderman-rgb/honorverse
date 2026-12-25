@@ -13,6 +13,7 @@ import { esc } from './panels'
 import { TUTORIALS, type TutorialStep } from '../data/tutorials'
 import { getLang, t } from './i18n'
 import { track } from './analytics'
+import { nabizetPlany } from './plany'
 
 const storeKey = (missionId: string): string => `wob-tut-${missionId}`
 
@@ -27,6 +28,8 @@ export class TutorialView implements HudView {
   private missionId = ''
   private idx = 0
   private lastPlaceAt = 0
+  /** nabídka výcviku k plánům proběhne jednou za spuštění stránky */
+  private planyVidel = false
 
   constructor(root: HTMLElement) {
     this.layer = document.createElement('div')
@@ -114,6 +117,11 @@ export class TutorialView implements HudView {
   addEvents(_events: SimEvent[]): void { /* kroky čtou snapshot, ne eventy */ }
 
   update(state: SimState, ui: UiState, _force?: boolean): void {
+    // bojové plány se vysvětlí samy, jakmile je hra poprvé nabídne
+    if (!this.steps && !this.planyVidel && state.outcome === 'running' && nabizetPlany(state) && !document.querySelector('.overlay')) {
+      this.planyVidel = true
+      this.start('plany')
+    }
     if (!this.steps) return
     // konec mise → tutoriál zmizí (bez zápisu — příště se nabídne znovu)
     if (state.outcome !== 'running') { this.stop(false); return }

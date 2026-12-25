@@ -1358,7 +1358,7 @@ export class Panels implements HudView {
       + `<button data-act="sensors" class="${own?.activeSensors ? 'active' : ''}" title="${esc(tip.sensors)}"${dis(!noShip)}>${lbl(`${t('order.sensors')} ${own?.activeSensors ? t('state.on') : t('state.off')}`, t('order.sensorsShort'))}${xN}</button>`
       + `</span>`
       + vyskaSeg
-      + formationSeg
+      + (fleetCount > 1 ? formationSeg : '')
       + squadSeg
       + `</div>`
       + cdLine,
