@@ -91,7 +91,7 @@ export class Ulomky {
   readonly sit = new T.Group()
   private casti: { sit: T.Mesh; geo: T.InstancedBufferGeometry; buf: T.InstancedInterleavedBuffer; data: Float32Array }[] = []
   private mat: T.ShaderMaterial
-  private komu: Int32Array; private barva: Float32Array; private vel: Float32Array; private dalsi = 0; private n: number
+  private komu: Int32Array; private barva: Float32Array; private vel: Float32Array; private dalsi = 0; private dalsi2 = 0; private n: number
   constructor(sd: Sdilene, readonly kapacita: number, private telesa: Telesa) {
     this.n = kapacita; this.komu = new Int32Array(kapacita).fill(-2); this.barva = new Float32Array(kapacita * 3); this.vel = new Float32Array(kapacita)
     this.mat = new T.ShaderMaterial({
@@ -123,10 +123,12 @@ void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; // spáry plechů a
     }
   }
   /** Kolik míst se střídá (podle kvality). */
-  nejvys(n: number) { this.n = Math.min(this.kapacita, n); if (this.dalsi >= this.n) this.dalsi = 0 }
+  nejvys(n: number) { this.n = Math.min(this.kapacita, n); this.dalsi = Math.min(this.dalsi, this.hlavnich - 1); this.dalsi2 = 0 }
+  /** Úlomky ze ztrát mají vlastní místa, aby je druhotné úlomky ze srážek neposouvaly a přehrání zůstalo stejné. */
+  private get hlavnich() { return Math.floor(this.n * 0.7) }
   /** Nový úlomek; žár 0..2 je počáteční žhavost, nebo rovnou teplota v kelvinech. Vrací index tělesa. */
-  pridej(lod: number, a: T.Vector3, v: T.Vector3, velikost: number, t0: number, r: number, g: number, b: number, zar: number): number {
-    const i = this.dalsi; this.dalsi = (i + 1) % this.n; const h = TVARY_ULOMKU[i % 3], K = zar > 10 ? zar : zar <= 0 ? 300 : 1500 + zar * 550
+  pridej(lod: number, a: T.Vector3, v: T.Vector3, velikost: number, t0: number, r: number, g: number, b: number, zar: number, druhotny = false): number {
+    const m = this.hlavnich, i = druhotny ? m + this.dalsi2 : this.dalsi; if (druhotny) this.dalsi2 = (this.dalsi2 + 1) % (this.n - m); else this.dalsi = (i + 1) % m; const h = TVARY_ULOMKU[i % 3], K = zar > 10 ? zar : zar <= 0 ? 300 : 1500 + zar * 550
     this.komu[i] = lod; this.barva[i * 3] = r; this.barva[i * 3 + 1] = g; this.barva[i * 3 + 2] = b; this.vel[i] = velikost
     nahodnySmer(OS); const x = OS.x, y = OS.y, z = OS.z, w = nahoda() * 6.28; nahodnySmer(OS).multiplyScalar((0.3 + nahoda() * 1.8) * Math.min(1.6, 0.8 / Math.sqrt(velikost)))
     const s = Math.sin(w / 2); this.telesa.poloz(i, 0, a.x, a.y, a.z, v.x, v.y, v.z, x * s, y * s, z * s, Math.cos(w / 2), OS.x, OS.y, OS.z, h[0] * velikost, h[1] * velikost, h[2] * velikost, t0, K); this.telesa.od[i] = t0 + 0.18
@@ -135,9 +137,9 @@ void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; // spáry plechů a
   barvaZ(i: number, ven: T.Color) { return ven.setRGB(this.barva[i * 3], this.barva[i * 3 + 1], this.barva[i * 3 + 2]) }
   /** Smaže úlomky lodí, které (po návratu v čase) zase žijí. */
   uklid(zije: (lod: number) => boolean) { for (let i = 0; i < this.kapacita; i++) if (this.komu[i] >= 0 && zije(this.komu[i])) { this.telesa.odeber(i); this.komu[i] = -2 } }
-  smaz() { for (let i = 0; i < this.kapacita; i++) this.telesa.odeber(i); this.komu.fill(-2); this.dalsi = 0 }
-  otisk() { return { b: this.barva.slice(), k: this.komu.slice(), v: this.vel.slice(), d: this.dalsi } }
-  vrat(o: unknown) { const x = o as ReturnType<Ulomky['otisk']>; this.barva.set(x.b); this.komu.set(x.k); this.vel.set(x.v); this.dalsi = x.d }
+  smaz() { for (let i = 0; i < this.kapacita; i++) this.telesa.odeber(i); this.komu.fill(-2); this.dalsi = this.dalsi2 = 0 }
+  otisk() { return { b: this.barva.slice(), k: this.komu.slice(), v: this.vel.slice(), d: this.dalsi, e: this.dalsi2 } }
+  vrat(o: unknown) { const x = o as ReturnType<Ulomky['otisk']>; this.barva.set(x.b); this.komu.set(x.k); this.vel.set(x.v); this.dalsi = x.d; this.dalsi2 = x.e }
   snimek() {
     const e = this.telesa, { P, V, Q, W, K, t0, stav, zmena } = e
     for (let c = 0; c < 3; c++) {

@@ -17,6 +17,8 @@ export interface ZobrazeniSystemu {
   teleso: string | null
   /** podle zadaných rozkazů, klíč = naše uskupení */
   predpovedi: Record<string, PredpovedPlavby>
+  /** id Majáků, které vedou dál */
+  vychody?: string[]
   /** za kolik hodin který kontakt uvidí náš manévr */
   uvidi?: Record<string, number>
   /** při přehrávání se plán schová */

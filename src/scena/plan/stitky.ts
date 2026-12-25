@@ -55,6 +55,7 @@ const STYL = `
 .vp-patro{padding:3px 9px;border-left:3px solid #3f5a84;background:rgba(5,11,20,.78);font-size:12.5px;font-weight:500;color:#c6d5e4}.vp-patro b{font-weight:800;margin-right:6px;color:#eaf4ff}
 .vp-patro small{display:block;max-width:230px;white-space:normal;font-size:12px;line-height:1.3}
 .vp-patro.vyb{border-left-color:#ffc857;background:rgba(38,27,4,.9)}.vp-patro.vyb b{color:#ffd787}
+.vp-sv .cl{display:inline-flex;align-items:center;gap:3px}.vp-sv.skup{gap:9px}.vp-sv .hro{color:#ff9480;font-weight:700;margin-left:-3px}
 .vp-sv .zas{color:#7ff0a8;font-weight:800}.vp-sv.dostrel{box-shadow:0 0 0 1px #7ff0a8}
 .vp-sv svg.ohr{width:15px;height:15px;fill:#ff9480}.vp-sv.ohrozeny{box-shadow:0 0 0 1px #ff5638}
 .vp-uzel{display:flex;gap:6px}.vp-uzel i{font-style:normal;font-variant-numeric:tabular-nums}
@@ -161,7 +162,8 @@ export class Stitky {
         z.w = z.plna; let cena = this.umisti(z, r, v, hotove), zkratit = false
         if (z.kr && cena >= (z.zkracen ? 150 : 200)) { z.w = z.uzka; cena = this.umisti(z, r, v, hotove); zkratit = true }
         if (zkratit !== z.zkracen) { z.zkracen = zkratit; z.el.innerHTML = zkratit ? z.kr : z.html }
-        if (cena === Infinity || (cena >= 200 + z.w * z.h * 0.45 && z.s.dulezitost < 80)) videt = false
+        // vedlejší štítek radši zmizí, než aby kryl jiný; lodě jsou vidět dál a jméno ukáže najetí
+        if (cena === Infinity || (cena >= 200 && z.s.dulezitost < 50) || (cena >= 200 + z.w * z.h * 0.25 && z.s.dulezitost < 80)) videt = false
         if (mimo !== z.mimo) { z.mimo = mimo; if (mimo) z.el.dataset.mimo = mimo; else delete z.el.dataset.mimo }
       }
       if (videt !== z.videt) { z.videt = videt; z.el.style.visibility = videt ? 'visible' : 'hidden'; if (!videt) z.ma = false }

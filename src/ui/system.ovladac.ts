@@ -1,5 +1,6 @@
 /** Ovládání plavby: drží výběr, živou předpověď a přehrávání, volá pravidla a mapu. Rozhraní jen čte stav a volá akce. */
 import type { MapaSystemu, UdalostMapy } from '../scena/system/smlouva'
+import { vychody } from '../system'
 import { kdyMeUvidi } from '../system/svetlo'
 import type { Kontakt, PredpovedPlavby, RizeniSystemu, RozkazPlavby, StavSystemu, Stret, UdalostPlavby, ZaznamHodiny } from '../system/typy'
 import { hlaseni, type Hlaseni } from './system.texty'
@@ -36,6 +37,7 @@ export interface OvladacSystemu {
   zavri(): void
   akce: {
     vybrat(id: string | null): void; kontakt(id: string): void; teleso(id: string): void; zavritKartu(): void
+    /** vybere těleso nebo kontakt a přiletí k němu kamerou */ ukaz(id: string): void
     rozkaz(r: RozkazPlavby | null): void; tempo(rychlost: number): void; vyska(o: number): void
     zpet(): void; sestava(id: string): void; rozdel(svazy: string[]): boolean; spoj(s: string): void
     hodina(): void; pokracovat(): void; preskocit(): void; rychlost(r: number): void
@@ -55,7 +57,7 @@ export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
 
   function kresli() {
     const r = vybrane()?.rozkaz, manevr = !!r && r.typ !== 'tise'
-    if (s.system) mapa.ukazat({ uvidi: manevr ? Object.fromEntries(s.uvidi.filter(x => x.uvidi).map(x => [x.id, x.zaHodin])) : undefined, stav: s.system, vybrane: s.vybrane, kontakt: s.kontakt, teleso: s.teleso, predpovedi: s.predpovedi, plan: jePlan() })
+    if (s.system) mapa.ukazat({ vychody: vychody(s.system).map(t => t.id), uvidi: manevr ? Object.fromEntries(s.uvidi.filter(x => x.uvidi).map(x => [x.id, x.zaHodin])) : undefined, stav: s.system, vybrane: s.vybrane, kontakt: s.kontakt, teleso: s.teleso, predpovedi: s.predpovedi, plan: jePlan() })
   }
   /** jen = přepočítat jen vybrané uskupení, při tažení prstem */
   function spocti(jen = false) {
@@ -70,7 +72,7 @@ export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
     if (s.kontakt) r.push({ typ: 'stret', cil: s.kontakt }, { typ: 'vyhnout', koho: s.kontakt })
     const t = s.teleso ? st.telesa.find(x => x.id === s.teleso) : undefined
     if (t) {
-      if (t.druh === 'majak' && t.vede && t.vede !== 'zpet') r.push({ typ: 'majak', teleso: t.id })
+      if (vychody(st).includes(t)) r.push({ typ: 'majak', teleso: t.id })
       if (t.zasoby && Object.values(t.zasoby).some(x => (x ?? 0) >= 1)) r.push({ typ: 'doplnit', teleso: t.id })
       if (t.druh === 'planeta' || t.druh === 'mesic' || t.druh === 'pas' || t.druh === 'slunce') r.push({ typ: 'zakryt', teleso: t.id })
     }
@@ -119,6 +121,7 @@ export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
     vybrat(id) { if (id && nasi().some(u => u.id === id)) s.vybrane = id; s.kontakt = s.teleso = null; spocti(); kresli(); hlas() },
     kontakt(id) { s.kontakt = s.kontakt === id ? null : id; s.teleso = null; nabidka(); kresli(); hlas() },
     teleso(id) { s.teleso = s.teleso === id ? null : id; s.kontakt = null; nabidka(); kresli(); hlas() },
+    ukaz(id) { const t = s.system?.telesa.some(x => x.id === id); s.kontakt = t ? null : id; s.teleso = t ? id : null; nabidka(); kresli(); mapa.kamera.na(t ? { teleso: id } : { kontakt: id }); hlas() },
     zavritKartu() { s.kontakt = s.teleso = null; nabidka(); kresli(); hlas() },
     rozkaz(r) { const v = vybrane(); if (!v || !jePlan()) return; s.kontakt = s.teleso = null; const n = rizeni.rozkaz(s.system!, v.id, r); if (n === s.system) { nabidka(); kresli(); hlas() } else { if (r) o.zvuk?.efekt?.(r.typ === 'tise' ? 'tise' : 'zazeh'); zmena(n) } },
     tempo(x) { const v = vybrane(); if (v?.rozkaz?.typ === 'let' && jePlan()) zmena(rizeni.rozkaz(s.system!, v.id, { ...v.rozkaz, rychlost: x })) },

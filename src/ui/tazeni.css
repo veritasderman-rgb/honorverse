@@ -545,3 +545,20 @@
 .vk .kdo-je span { text-align: left; line-height: 1.15; font-weight: 600; color: var(--text); }
 .vk .kdo-je small { display: block; font-weight: 400; color: var(--tlum); }
 .vk .kdo-je em { color: var(--zlato); font-weight: 600; margin-left: 4px; }
+
+/* výhled na příští kolo ve shrnutí */
+.vk .vyhled { display: grid; gap: 8px; margin-bottom: 14px; }
+.vk .vyhled h3 { margin: 0 0 3px; }
+.vk .shrnuti .vyhled ul { margin: 0; }
+.vk .shrnuti .vyhled li { border: 0; padding: 2px 0; }
+.vk .vyhled .urceni { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 14px; }
+.vk .vyhled .urceni li { display: flex; gap: 8px; align-items: center; }
+.vk .vyhled .urceni .iko { color: var(--jejich); width: 18px; height: 18px; }
+.vk .vyhled small { display: block; color: var(--tlum); font-size: 12.5px; }
+.vk .dosahy { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+.vk .dosahy > div { border-left: 3px solid var(--nasi); padding-left: 10px; }
+.vk .dosahy > .oni { border-left-color: var(--jejich); }
+.vk .dosahy li { color: var(--tlum); }
+.vk .dosahy li b { color: var(--text); margin-right: 6px; }
+.vk .dosahy li b::after { content: ':'; }
+@media (max-width: 599px) { .vk .dosahy { grid-template-columns: 1fr; } }

@@ -123,6 +123,16 @@ function trefi(sv: Svaz, cil: Svaz, h: Patro): Smer {
   const dx = sv.poloha[0] - cil.poloha[0], dz = sv.poloha[2] - cil.poloha[2], d = Math.hypot(dx, dz) || 1, k = Math.min(d, 200) / d
   return urciSmer(cil, [cil.poloha[0] + dx * k, h * VYSKA_HLADINY, cil.poloha[2] + dz * k])
 }
+const KDE_LETI: Record<Patro, string> = { 1: 'nahoře', 0: 've středu', [-1]: 'dole' }
+/** Větou: ve které hladině zblízka zasáhne protějšek do slabé strany. */
+function VyhodaVysky({ sv, cil, jm }: { sv: Svaz; cil: Svaz; jm: string }) {
+  const nas = sv.strana === 'hrac', rana = (h: Patro) => FORMACE[cil.formace].dostava[trefi(sv, cil, h)], tady = rana(sv.hladina), nej = Math.max(...PATRA.map(rana)), min = Math.min(...PATRA.map(rana))
+  const kde = PATRA.filter(h => rana(h) > nej * 0.95), komu = <b class={nas ? 'jejich' : 'nasi'}>{jm}</b>, smer = kde.map(h => trefi(sv, cil, h)).filter((x, i, l) => l.indexOf(x) === i).map(x => JMENA_SMERU[x]).join(' nebo ')
+  if (nej < min * 1.15) return <p class="ks-vyska">Svaz {komu} zblízka dostane stejnou ránu ze všech hladin.</p>
+  if (tady > nej * 0.95) return <p class="ks-vyska">Odsud zblízka {nas ? 'zasáhneš' : 'zasáhne'} svaz {komu} {JMENA_SMERU[trefi(sv, cil, sv.hladina)]}, kam ho to bolí nejvíc.</p>
+  const misto = kde.map(h => KDE_LETI[h]).join(' nebo ')
+  return <p class="ks-vyska">{misto[0].toUpperCase() + misto.slice(1)} zblízka {nas ? 'zasáhneš' : 'zasáhne'} svaz {komu} {smer}: {nas ? 'dáš' : 'dá'} mu {krat(nej / tady).slice(1)}× větší ránu než odsud.</p>
+}
 /** Strany, kde formaci nejvíc bolí. */
 export function slabeStrany(f: Svaz['formace']): { text: string; kolik: number } | null {
   const d = FORMACE[f].dostava, max = Math.max(...Object.values(d))
@@ -144,13 +154,12 @@ function Tridy({ nadpis, cls, tridy, zvyraznit, nic }: { nadpis: string; cls: st
 function Patra({ sv, cil, cilZnamy, cilova }: { sv: Svaz; cil: Svaz | null; cilZnamy: boolean; cilova: Patro }) {
   const nas = sv.strana === 'hrac'
   const hodnoty = (h: Patro) => {
-    const hlavni = zbrane(sv, h).filter(z => z.dosah > 0)[0], jeho = cil && cilZnamy ? zbrane(cil).filter(z => z.dosah > 0)[0] : undefined, smer = cil && hlavni ? trefi(sv, cil, h) : null
+    const hlavni = zbrane(sv, h).filter(z => z.dosah > 0)[0], jeho = cil && cilZnamy ? zbrane(cil).filter(z => z.dosah > 0)[0] : undefined
     return {
       dostrel: hlavni ? dostrelNa(hlavni, cil?.hladina ?? 0) : 0, namne: jeho ? dostrelNa(jeho, h) : 0, dohled: dohled(sv, h), let: dosahLetu(sv, sv.formace, null, h),
-      smer, rana: smer && cil ? FORMACE[cil.formace].dostava[smer] : 0,
     }
   }
-  const tady = hodnoty(sv.hladina), ma = { dostrel: tady.dostrel > 0, namne: tady.namne > 0, rana: !!cil && tady.dostrel > 0 }
+  const tady = hodnoty(sv.hladina), ma = { dostrel: tady.dostrel > 0, namne: tady.namne > 0 }
   // lepší pro tuhle loď je dobře u naší a špatně u cizí
   const barva = (a: number, b: number, vic = true) => (Math.abs(a - b) < 0.02 * Math.max(1, Math.abs(b)) ? '' : (a > b) === (vic === nas) ? 'lep' : 'hor')
   return (
@@ -163,7 +172,6 @@ function Patra({ sv, cil, cilZnamy, cilova }: { sv: Svaz; cil: Svaz | null; cilZ
           {ma.namne && <th scope="col" data-popis={nas ? 'Kam až dostřelí protivník na svaz v této hladině.' : 'Kam až na něj dostřelí náš svaz.'}>{nas ? 'Na tebe' : 'Na něj'}</th>}
           <th scope="col" data-popis="Na jakou dálku svaz určí kontakt.">Dohled</th>
           <th scope="col" data-popis={`Kam v tomto kole doletí. Změna o jednu hladinu stojí ${Math.round(CENA_HLADINY * 100)} % letu.`}>Doletí</th>
-          {ma.rana && <th scope="col" data-popis={`Do které strany zblízka trefí svaz ${cilZnamy ? cil!.jmeno : 'před sebou'} a kolikrát větší ránu mu dá.`}>Zblízka trefí</th>}
         </tr>
       </thead>
       <tbody>
@@ -176,7 +184,6 @@ function Patra({ sv, cil, cilZnamy, cilova }: { sv: Svaz; cil: Svaz | null; cilZ
               {ma.namne && <td class={barva(v.namne, tady.namne, false)}>{cislo(v.namne)}</td>}
               <td class={barva(v.dohled, tady.dohled)}>{cislo(v.dohled)}</td>
               <td class={barva(v.let, tady.let)}>{cislo(v.let)}</td>
-              {ma.rana && <td class={'smer ' + barva(v.rana, tady.rana)}>{JMENA_SMERU[v.smer!]} {krat(v.rana)}</td>}
             </tr>
           )
         })}
@@ -231,8 +238,9 @@ function Znamy({ hra, b, sv }: { hra: Hra; b: StavBitvy; sv: Svaz }) {
       <section>
         <h3>{HLADINY_DATA[sv.hladina].jmeno}: {HLADINY_DATA[sv.hladina].kCemu.toLowerCase()}</h3>
         <Patra sv={sv} cil={vp} cilZnamy={vpZnamy} cilova={r?.kam?.hladina ?? sv.hladina} />
+        {vp && !bezZbrani && <VyhodaVysky sv={sv} cil={vp} jm={jmenoPro(b, vp)} />}
         <p class="ks-jinde">{PATRA.filter(h => h !== sv.hladina).map(h => `${HLADINY_DATA[h].jmeno}: ${HLADINY_DATA[h].kCemu.toLowerCase()}.`).join(' ')}</p>
-        <p class="ks-formace"><IkonaFormace f={formace} /><span><b>{FORMACE[formace].jmeno}</b> {slabe ? <>nejvíc dostane {slabe.text}, {krat(slabe.kolik)}.</> : 'nemá slabou stranu.'}</span></p>
+        <p class="ks-formace"><IkonaFormace f={formace} /><span><b>{FORMACE[formace].jmeno}</b> {slabe ? <>má slabinu: zásah {slabe.text} bolí {krat(slabe.kolik).slice(1)}× víc.</> : 'nemá slabou stranu.'}</span></p>
       </section>
       {(p || zk > 0) && (
         <div class="ks-velitel">
@@ -274,7 +282,7 @@ function Neznamy({ hra, b, sv }: { hra: Hra; b: StavBitvy; sv: Svaz }) {
       <section>
         <h3>{HLADINY_DATA[sv.hladina].jmeno}: {HLADINY_DATA[sv.hladina].kCemu.toLowerCase()}</h3>
         <p>{[hl.dostrel > 1 && `Dostřelí o ${proc(hl.dostrel)} % dál.`, hl.rozhled > 1 && `Vidí o ${proc(hl.rozhled)} % dál.`, hl.let > 1 && `Letí o ${proc(hl.let)} % dál.`, hl.naMe < 1 && `Naše zbraně na něj dostřelí o ${proc(2 - hl.naMe)} % míň.`].filter(Boolean).join(' ')}</p>
-        <p class="ks-formace"><IkonaFormace f={sv.formace} /><span><b>{FORMACE[sv.formace].jmeno}</b> {slabe ? <>nejvíc dostane {slabe.text}, {krat(slabe.kolik)}.</> : 'nemá slabou stranu.'}</span></p>
+        <p class="ks-formace"><IkonaFormace f={sv.formace} /><span><b>{FORMACE[sv.formace].jmeno}</b> {slabe ? <>má slabinu: zásah {slabe.text} bolí {krat(slabe.kolik).slice(1)}× víc.</> : 'nemá slabou stranu.'}</span></p>
       </section>
     </>
   )
@@ -347,15 +355,15 @@ export function Karta({ hra, svaz, zavrit, kde }: { hra: Hra; svaz: string | nul
   const zname = znama(sv, 'hrac'), jm = jmenoPro(b, sv)
   return (
     <>
-      <aside class={`ks ${sv.strana === 'hrac' ? 'nase' : 'cizi'}${misto.vpravo ? ' vpravo' : ''}${misto.nahore ? ' nahore' : ''}`} style={{ '--spodek': `${misto.spodek}px` }} aria-label={`Karta svazu ${jm}`} data-prekazka ref={ref}>
+      <aside class={`ks${zname ? '' : ' kontakt'} ${sv.strana === 'hrac' ? 'nase' : 'cizi'}${misto.vpravo ? ' vpravo' : ''}${misto.nahore ? ' nahore' : ''}`} style={{ '--spodek': `${misto.spodek}px` }} aria-label={`Karta svazu ${jm}`} data-prekazka ref={ref}>
         <header>
           <span class="ks-znak">{zname ? <IkonaTridy t={sv.trida} /> : '?'}</span>
           <h2>{jm}</h2>{zname && sv.vlajkova && <span class="ks-vlajka" data-popis={sv.strana === 'hrac' ? 'Vlajková loď. Nese admirála.' : 'Vlajková loď. Nese jejich velitele.'}><Velitelska /></span>}
-          <button class="tl" aria-label="Zavřít kartu" onClick={zav}><svg class="iko" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></button>
+          <button class="tl ks-vic" onClick={() => setPrirucka(true)}>Víc v příručce</button>
+          <button class="tl ks-zavrit" aria-label="Zavřít kartu" onClick={zav}><svg class="iko" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg></button>
         </header>
         <div class="ks-telo">
           {zname ? <Znamy hra={hra} b={b} sv={sv} /> : <Neznamy hra={hra} b={b} sv={sv} />}
-          <button class="tl ks-vic" onClick={() => setPrirucka(true)}>{zname ? 'Víc v příručce' : 'Lodě a zbraně'}</button>
         </div>
       </aside>
       {prirucka && <Prirucka na={zname ? sv.trida : undefined} zavrit={() => setPrirucka(false)} />}

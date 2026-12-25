@@ -25,14 +25,18 @@ export function ztraceno(b: StavBitvy, strana: Strana): number {
   for (const s of b.svazy) if (s.strana === strana) { const t = TRIDY[s.trida].trup; c += s.lode.length * t; z += s.lode.filter((l) => l <= 0).length * t }
   return c ? z / c : 0
 }
-/** Čísla naměřená proti skutečnému jádru, viz výpis skriptu: ztráty při stejné síle a jak rostou s přesilou. */
-export const RYCHLE = { souboj: { hrac: 0.3, souper: 0.72, mocnina: 1.2 }, prulet: { hrac: 0.18, souper: 0.45, mocnina: 1 } }
+/** Proloženo výsledky skutečného jádra (štáb proti soupeři, viz výpis skriptu): ztracený díl trupu podle p = síla soupeře / naše. Přesila se platí strmě. */
+export const RYCHLE = {
+  souboj: { hrac: (p: number) => 0.07 + 0.9 * p ** 5, souper: (p: number) => 0.85 - 0.4 * p ** 3 },
+  prulet: { hrac: (p: number) => 0.1 + 0.2 * p ** 3, souper: (p: number) => 0.8 - 0.5 * p ** 2 },
+}
 /** Rychlý výsledek střetu bez hraní kol: stejný tvar jako odehraná bitva, takže jde rovnou do vysledekStretu(). */
 export function rychlaBitva(z: ZadaniMise): StavBitvy {
   const b = novaMise(z), r = nahoda(smichej(z.seed, 11)), c = z.prulet ? RYCHLE.prulet : RYCHLE.souboj
   const nasi = sila(z.hrac), cizi = sila(z.souper), p = Math.max(0.1, cizi / Math.max(0.05, nasi))
-  const vyhoda = z.prekvapeny === 'hrac' ? 1.25 : z.prekvapeny === 'souper' ? 0.8 : 1
-  const ztraty = { hrac: Math.min(0.97, c.hrac * p ** c.mocnina * vyhoda * (0.8 + 0.4 * r())), souper: Math.min(0.97, (c.souper / p ** c.mocnina / vyhoda) * (0.8 + 0.4 * r())) }
+  // překvapení počítá jako o osm procent silnější soupeř
+  const q = p * (z.prekvapeny === 'hrac' ? 1.08 : z.prekvapeny === 'souper' ? 0.92 : 1), mez = (x: number) => Math.max(0.04, Math.min(0.97, x * (0.75 + 0.5 * r())))
+  const ztraty = { hrac: mez(c.hrac(q)), souper: mez(c.souper(q)) }
   for (const s of b.svazy) {
     // vlajkovou loď flotila chrání, ztráty se do ní počítají z poloviny
     const n = Math.round(s.lode.length * Math.min(1, ztraty[s.strana] * (s.vlajkova ? 0.6 : 1.08) * (0.7 + 0.6 * r())))

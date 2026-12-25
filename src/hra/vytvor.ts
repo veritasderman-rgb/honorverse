@@ -7,7 +7,7 @@ import type { Scena, UdalostSceny } from '../scena/smlouva'
 import type { Zvuk } from '../zvuk/smlouva'
 import { PRIBEH, rizeni } from './rizeni'
 import { datumPraha, denniBitva, denniZadani } from './denni'
-import { rozestav, stabRozestavi, type Rozestaveni } from '../jadro'
+import { prekryv, rozestav, stabRozestavi, type Rozestaveni } from '../jadro'
 import { sestavaPodleId, zapamatovane, zapamatuj, zapamatujSestavu } from './rozestaveni'
 import { rozestavPodle, rozkazySestavy } from '../jadro/sestavy'
 import { majiMiny } from '../jadro/vyzbroj'
@@ -119,7 +119,10 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
   /** Před 1. kolem rychlé a denní bitvy: začíná se od poslední volby. */
   function zacniRozestaveni(bitva: StavBitvy) {
     // soupeř se rozestaví jako první a o hráči nic neví
-    const b = rozestav(rozestavSoupere(bitva), zapamatovane(bitva))
+    const souper = rozestavSoupere(bitva), volba = zapamatovane(bitva)
+    let b = rozestav(souper, volba)
+    // poslední místa z jiné sestavy by se mohla křížit: pak platí jen výzbroj a formace
+    if (prekryv(b, 'hrac').length) b = rozestav(souper, volba.map((p) => { const x = souper.svazy.find((q) => q.id === p.svaz)!; return { ...p, x: x.poloha[0], z: x.poloha[2], hladina: x.hladina } }))
     zvuk.efekt?.('sestava')
     zmen({ faze: 'rozestaveni', bitva: b, vybrany: null, zkoumany: null, rozkazy: {}, zamery: [], odhady: {}, rezim: 'pohyb', cas: 0, hlasky: [] })
     scena.ukazat(b)

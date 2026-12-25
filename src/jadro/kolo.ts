@@ -3,7 +3,7 @@
  * Vše se v kroku nejdřív spočítá a teprve pak zapíše, takže pořadí svazů nikoho nezvýhodňuje.
  */
 import {
-  BOJISTE, CENA_HLADINY, DELKA_KOLA, DOKOLA, FORMACE, HLADINY_DATA, HONBA, KROK, KRYT, LODI_VE_SVAZU, MINY, MORALKA, PALBA, PEVNOST, POLE, PRULET, PRULOM, ROZPRASENI, RYCHLY_CIL, SKLON_CELA, SOUSTREDIT, STANICE,
+  BOJISTE, CENA_HLADINY, DELKA_KOLA, DOKOLA, FORMACE, HLADINY_DATA, HONBA, KRAJ_USTUPU, KROK, KRYT, LODI_VE_SVAZU, MINY, MORALKA, PALBA, PEVNOST, POLE, PRULET, PRULOM, ROZPRASENI, RYCHLY_CIL, SKLON_CELA, SOUSTREDIT, STANICE,
   TAH, TEMPO, TEMPO_VELIKOST, UTOK, TORPEDO, TRIDY, UCINKY, UCINNOST_ZBRANI, USTUP, VAHA_VYSKY, VELENI_ZA_KOLO, VYSKA_HLADINY, ZASAHY, type DataFormace, type DataTridy,
 } from './data'
 import { delka, dosahLetu, letiPruletem, odkrytiSekce, orizniKam, polomerSvazu, smerVOsach } from './geometrie'
@@ -601,7 +601,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
   function odleti(t: number) {
     let zmena = false
     for (const s of ziva) if (s.stav === 'boj') {
-      const doma = zadniVoj && s.v.strana === 'souper' && s.z <= -(BOJISTE - 30)
+      const doma = zadniVoj && s.v.strana === 'souper' && s.z <= -KRAJ_USTUPU
       if (!doma && !odlety.some((o) => s.v.strana === 'hrac' && o.svazy.includes(s.v.id) && Math.abs(s.y - o.kam.hladina * VYSKA_HLADINY) < 60 && delka(s.x - o.kam.x, s.z - o.kam.z) <= o.kam.polomer)) continue
       s.stav = 'pryc'; s.odletel = true; zmena = true
       hlas({ typ: 'odlet', t, svaz: s.v.id })

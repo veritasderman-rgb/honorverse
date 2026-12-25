@@ -34,5 +34,5 @@ export const CLUNY = 0.2
 export const ODRIZNUTI = 14
 /** Soupeř podle obtížnosti: násobek síly, kolik uskupení navíc, jak daleko vidí do budoucna (0..1). */
 export const SOUPER: Record<Obtiznost, { sila: number; navic: number; predvida: number }> = {
-  lehka: { sila: 0.75, navic: -1, predvida: 0.25 }, stredni: { sila: 1, navic: 0, predvida: 0.55 }, tezka: { sila: 1.2, navic: 1, predvida: 0.85 },
+  lehka: { sila: 0.8, navic: -1, predvida: 0.25 }, stredni: { sila: 1.2, navic: 0, predvida: 0.55 }, tezka: { sila: 1.4, navic: 1, predvida: 0.85 },
 }

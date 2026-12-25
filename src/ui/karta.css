@@ -13,7 +13,8 @@
 .vk .ks-znak { display: grid; place-items: center; min-width: 20px; color: var(--me); font-weight: 800; font-size: 20px; }
 .vk .ks-vlajka { display: flex; }
 .vk .ks-vlajka .iko { width: 15px; height: 15px; }
-.vk .ks header .tl { margin-left: auto; background: none; border: 0; padding: 0; color: var(--tlum); }
+.vk .ks header .tl { background: none; border: 0; padding: 0; color: var(--tlum); white-space: nowrap; }
+.vk .ks header .ks-vic { margin-left: auto; padding: 0 4px; text-decoration: underline; text-decoration-color: var(--hrana); text-underline-offset: 4px; }
 .vk .ks header .tl:hover { color: var(--text); }
 .vk .ks header .tl .iko { fill: none; }
 .vk .ks-telo { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--hrana) transparent; padding: 0 12px 10px; display: flex; flex-direction: column; gap: 9px; }
@@ -98,6 +99,7 @@
 .vk .patra .leti th { border-color: var(--zlato); color: var(--zlato); }
 .vk .patra .lep { color: #7ff0a8; }
 .vk .patra .hor { color: var(--jejich); }
+.vk .ks-vyska { padding: 5px 0 0 8px; }
 .vk .ks-jinde { color: var(--tlum); padding: 4px 0 0 8px; }
 .vk .ks-formace { display: flex; align-items: center; gap: 6px; padding: 5px 0 0 8px; }
 .vk .ks-formace .iko { width: 16px; height: 16px; color: var(--me); }
@@ -108,7 +110,6 @@
 .vk .ks-velitel .prymky { margin: 0 3px 2px 4px; }
 .vk .cizi .ks-velitel .portret.maly { border-color: var(--jejich); }
 .vk .ks-velitel .pouzity { color: var(--tlum); }
-.vk .ks-vic { align-self: flex-start; }
 
 /* neurčený kontakt */
 .vk .ks-uvod .ozvena { position: absolute; right: 34px; top: 0; width: 104px; height: 104px; }
@@ -118,6 +119,13 @@
 .vk .ks-muze li { display: flex; align-items: center; gap: 6px; }
 .vk .ks-muze .iko { color: var(--jejich); }
 
+/* široké nízké okno: dva sloupce, ať je všechno vidět bez posouvání */
+@media (min-width: 1100px) and (min-height: 501px) and (max-height: 760px) {
+  .vk .ks:not(.kontakt) { width: 716px; }
+  .vk .ks:not(.kontakt) .ks-telo { display: block; columns: 2; column-gap: 20px; }
+  .vk .ks:not(.kontakt) .ks-telo > * { break-inside: avoid; margin-bottom: 9px; }
+  .vk .ks:not(.kontakt) .ks-telo > .ks-uvod { min-height: 104px; }
+}
 @media (max-width: 599px) {
   .vk .ks, .vk .ks.vpravo { left: 0; right: 0; width: auto; top: auto; bottom: 0; max-height: 58%; border-width: 3px 0 0; clip-path: none; box-shadow: 0 -10px 30px rgba(0, 0, 0, .6); }
   .vk .ks.nahore { top: 44px; bottom: auto; border-width: 0 0 3px; border-bottom-color: var(--me); box-shadow: 0 10px 30px rgba(0, 0, 0, .6); }

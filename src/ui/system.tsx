@@ -4,6 +4,7 @@ import { TRIDY } from '../jadro/data'
 import { SESTAVY } from '../jadro/sestavy'
 import { hodiny } from '../scena/system/texty'
 import { NABOJE, RYCHLOST } from '../system/cisla'
+import { cekajiCluny, vychody } from '../system'
 import type { PredpovedPlavby, RozkazPlavby, StavSystemu, Uskupeni } from '../system/typy'
 import { IkonaTridy, Preskocit, Velitelska, Zpet } from './ikony'
 import { sklonuj } from './pomoc'
@@ -17,6 +18,22 @@ export { vytvorOvladacSystemu, type OvladacSystemu } from './system.ovladac'
 const TEMPA: [string, number][] = [['Úsporně', 2.5], ['Běžně', RYCHLOST.let], ['Naplno', RYCHLOST.max]]
 const naseUskupeni = (s: StavSystemu) => s.uskupeni.filter(u => u.strana === 'hrac')
 const cas = (h: number) => `${String(Math.floor(h) % 24).padStart(2, '0')}:${String(Math.floor((h % 1) * 60 / 5) * 5).padStart(2, '0')}`
+
+/** Tři věci, které musí být vidět pořád: kudy ven, kdo nás honí a kolik zbývá času. */
+function Prehled({ o, zbyva }: { o: OvladacSystemu; zbyva: number }) {
+  const s = o.stav, st = s.system!, u = st.uskupeni.find(x => x.id === s.vybrane), v = vychody(st).map(t => ({ t, d: u ? vzdal(u.poloha, t.poloha) : 0 })).sort((a, b) => a.d - b.d), k = s.kontakty
+  const dalsi = (id: string | null, z: string[]) => z[(z.indexOf(id ?? '') + 1) % z.length]
+  return (
+    <span class="sy-prehled">
+      {v.length > 0 && <button onClick={() => o.akce.ukaz(dalsi(s.teleso, v.map(x => x.t.id)))} data-popis="Ukázat Maják, kterým se letí ven.">
+        <small>{v.length > 1 ? `${sklonuj(v.length, 'východ', 'východy', 'východů')}, nejblíž` : 'Východ'}</small><b>{v[0].t.jmeno}</b></button>}
+      <button class={k.length ? 'jejich' : ''} disabled={!k.length} onClick={() => o.akce.ukaz(dalsi(s.kontakt, k.map(x => x.id)))} data-popis="Ukázat, koho vidíme.">
+        <small>Soupeř</small><b>{k.length ? `vidíme ${sklonuj(k.length, 'uskupení', 'uskupení', 'uskupení')}` : 'zatím nevidíme'}</b></button>
+      <span class={'sy-lhuta' + (zbyva < 4 ? ' jejich' : '')} data-popis="Pak se za námi otevře průchod a přiletí to, čemu se silou neubráníme.">
+        <small>Hlavní síly</small><b>{zbyva > 0 ? zaHodin(zbyva) : 'jsou tady'}</b></span>
+    </span>
+  )
+}
 
 /** Zásoba: co je, a šrafovaně kolik z toho sebere rozkaz. */
 function Zasoba({ popis, je, max, ubude = 0 }: { popis: string; je: number; max: number; ubude?: number }) {
@@ -49,16 +66,19 @@ function Rozkaz({ o }: { o: OvladacSystemu }) {
   const s = o.stav, u = s.system!.uskupeni.find(x => x.id === s.vybrane)
   if (!u) return null
   const p = s.predpovedi[u.id], r = u.rozkaz, prvni = s.uvidi.filter(x => x.uvidi).sort((a, b) => a.zaHodin - b.zaHodin)[0], tempo = r?.typ === 'let' ? r.rychlost ?? RYCHLOST.let : 0
-  const manevr = r && r.typ !== 'tise'
+  const cluny = cekajiCluny(s.system!, u.id)
+  const manevr = r && r.typ !== 'tise', cil = r ? null : vychody(s.system!).filter(t => t.drzi !== 'souper').sort((a, b) => vzdal(u.poloha, a.poloha) - vzdal(u.poloha, b.poloha))[0] ?? null
   return (
     <div class="sy-rozkaz">
       <p class="veta">
         <b>{rozkazText(u, s.system!)}{p?.prilet != null && r?.typ !== 'stret' ? `, přílet ${zaHodin(p.prilet)}` : ''}.</b>{' '}
+        {cluny > 0 && <span class="nasi">Ve člunech čeká {sklonuj(cluny, 'posádka', 'posádky', 'posádek')}. Vylovíme je, když hodinu nesáhneme na motory. </span>}
         {r?.typ === 'let' && p && p.prilet == null && <span class="pozor">Na zabrzdění nezbude palivo. </span>}
-        {!r && s.system!.hodina === 0 && 'Vyber na mapě místo, kam má letět. '}
+        {!r && s.system!.hodina === 0 && 'Proleť východem dřív, než nás dostihnou. Vyber na mapě, kam letět. '}
         {manevr && prvni ? <span class="uvidi">Že jsme zatočili, uvidí {zaHodin(prvni.zaHodin)}.</span> : manevr && s.uvidi.length > 0 ? <span class="nasi">Odsud nás při tom nikdo neuvidí.</span> : null}
       </p>
       <div class="rada-tl">
+        {cil && <button class="k-vychodu" onClick={() => o.akce.rozkaz({ typ: 'majak', teleso: cil.id })}>Zamířit k východu</button>}
         {r?.typ === 'let' && (
           <span class="skupina" role="group" aria-label="Rychlost letu">
             {TEMPA.map(([j, v]) => <button aria-pressed={Math.abs(tempo - v) < 0.6} onClick={() => o.akce.tempo(v)}>{j}</button>)}
@@ -198,8 +218,8 @@ export function System({ o }: { o: OvladacSystemu }) {
     <>
       <header class="pruh sy-pruh">
         <b class="sy-jmeno">{st.jmeno}</b>
-        <span class="sy-cas"><b>{cas(6 + st.hodina + s.cas)}</b> {Math.floor(st.hodina + s.cas) + (hraje ? 0 : 1)}. hodina</span>
-        <span class={'sy-lhuta' + (zbyva < 4 ? ' jejich' : '')} data-popis="Pak se za námi otevře průchod a přiletí to, čemu se silou neubráníme.">{zbyva > 0 ? <>Hlavní síly {zaHodin(zbyva)}</> : 'Hlavní síly jsou tady'}</span>
+        <span class="sy-cas"><b>{cas(6 + st.hodina + s.cas)}</b> {Math.floor(st.hodina + s.cas) + 1}. hodina</span>
+        <Prehled o={o} zbyva={zbyva} />
         <button class="ikonove" onClick={() => o.akce.cely()} data-popis="Ukázat celou soustavu.">Celá mapa</button>
         <button class="ikonove" onClick={() => o.akce.menu()}>Menu</button>
       </header>

@@ -3,7 +3,7 @@
  * Stav drží v plochých polích, za snímek nic nealokuje.
  */
 import * as T from 'three'
-import { nahoda } from '../fyzika/nahoda'
+import { nahoda, nasej, otisk } from '../fyzika/nahoda'
 import { chladne } from '../fyzika/teplota'
 import { DELKA_KOLA, TRIDY } from '../../jadro/data'
 import type { Formace, Kousek, StavBitvy, Strana, Svaz, Trida, Vec3, ZaznamKola } from '../../jadro/typy'
@@ -489,7 +489,7 @@ export class Flotila {
     if (!this.zivy[j]) return
     this.umira[j] = 0; this.zivy[j] = 0; s.zivych = Math.max(0, s.zivych - 1)
     if (!vrak) return
-    this.poloha(j, v1)
+    nasej(otisk('lom', j)); this.poloha(j, v1)
     const k = j * 4
     const L = s.delka, velka = s.trida === 'bitevni' || s.trida === 'transporty', vlajka = i === 0 && !!this.sadySvazu(s).vlajka
     // bitevní loď se jednou rozpadne na hotové díly, podruhé praskne tam, kam dostala poslední ránu

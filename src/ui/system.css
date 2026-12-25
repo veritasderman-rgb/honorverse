@@ -12,7 +12,11 @@
 .vk .sy-pruh .sy-jmeno { font: 400 20px/1 'VA Anton', 'VA Fira', sans-serif; letter-spacing: .03em; overflow: hidden; text-overflow: ellipsis; }
 .vk .sy-cas { color: var(--tlum); }
 .vk .sy-cas b { color: var(--text); font-size: 17px; font-weight: 800; margin-right: 4px; }
-.vk .sy-lhuta { margin-right: auto; }
+.vk .sy-prehled { display: flex; align-items: center; gap: 4px; margin-right: auto; min-width: 0; }
+.vk .sy-prehled > * { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; min-height: 40px; padding: 0 10px; line-height: 1.15; border: 0; border-left: 1px solid var(--hrana); border-radius: 0; background: none; opacity: 1 !important; pointer-events: auto; }
+.vk .sy-prehled small { font-size: 11.5px; color: var(--tlum); }
+.vk .sy-prehled b { font-weight: 600; font-size: 14px; }
+.vk .rada-tl .k-vychodu { border-color: var(--text); }
 
 /* hlášení štábu: řádky pod horním pruhem, nejnovější dole */
 .vk .sy-hlaseni { position: absolute; top: 52px; left: 12px; width: min(420px, calc(100% - 24px)); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
@@ -83,10 +87,14 @@
 
 /* telefon */
 @media (max-width: 700px) {
-  .vk .sy-pruh { gap: 10px; }
-  .vk .sy-pruh .sy-jmeno { font-size: 16px; flex: 0 1 auto; min-width: 0; }
+  .vk .sy-pruh { gap: 8px; height: 84px; flex-wrap: wrap; align-content: center; row-gap: 0; }
+  .vk .sy-pruh .sy-jmeno { font-size: 17px; flex: 1 1 0; min-width: 0; }
   .vk .sy-cas { font-size: 0; }
   .vk .sy-cas b { font-size: 15px; }
+  .vk .sy-prehled { order: 5; width: 100%; margin-left: -10px; }
+  .vk .sy-prehled > * { flex: 1 1 auto; padding: 0 8px; border-left: 0; }
+  .vk .sy-prehled b { font-size: 13px; white-space: nowrap; }
+  .vk .sy-hlaseni { top: 92px; }
   .vk .sy-pruh .ikonove { padding: 0 6px; }
   .vk .sy-spodek { grid-template-columns: minmax(0, 1fr); }
   .vk button.uskupeni { min-width: 150px; padding: 4px 8px; }

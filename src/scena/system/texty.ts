@@ -14,7 +14,7 @@ export function hodiny(h: number): string {
 }
 export const lodiKontaktu = (k: Pick<Kontakt, 'lodi'>) => (!k.lodi ? 'neznámá síla' : k.lodi[0] === k.lodi[1] ? `${k.lodi[0]} lodí` : `${k.lodi[0]}–${k.lodi[1]} lodí`)
 export const stitekStari = (h: number) => `${hodiny(h)}<span>${stari(h)}</span>`
-export const stitekKontaktu = (k: Kontakt, uvidi?: number) => `<b>${lodiKontaktu(k)}</b><u>${hodiny(k.stari)}${k.ztraceny ? 'ztracen ' : 'viděno '}${stari(k.stari)}</u>${uvidi !== undefined ? `<em>uvidí nás za ${Math.max(1, Math.round(uvidi * 60))} min</em>` : ''}`
+export const stitekKontaktu = (k: Kontakt, uvidi?: number) => `<b>Soupeř, ${lodiKontaktu(k)}</b><u>${hodiny(k.stari)}${k.ztraceny ? 'ztracen ' : 'viděno '}${stari(k.stari)}</u>${uvidi !== undefined ? `<em>uvidí nás za ${Math.max(1, Math.round(uvidi * 60))} min</em>` : ''}`
 
 export const STYL = `
 .vp .ms-n{display:flex;align-items:baseline;gap:6px;padding:2px 7px 3px;border-bottom:2px solid #6cb4ff;background:rgba(6,10,19,.72);color:#dcecff;font-size:13px}
@@ -30,6 +30,9 @@ export const STYL = `
 .vp .ms-planeta{font-size:14px;color:#d6e1f3}
 .vp .ms-majak,.vp .ms-stanice{font-weight:600;color:#e8eef8}
 .vp .ms-t.hrac{color:#8fc6ff}.vp .ms-t.souper{color:#ff9f82}
+.vp .ms-vychod{font-size:13px;font-weight:600;color:#fff;background:rgba(6,10,19,.72);border-bottom:2px solid #e8eef8;padding:2px 7px 3px}
+.vp .ms-vychod.souper{border-bottom-color:#ff7a55}
+.vp .ms-cil{font-size:12px;font-weight:600;color:#ffe2a3;background:rgba(6,10,19,.72);padding:1px 6px 2px}
 .vp .ms-t.vyb{color:#fff;box-shadow:0 1px 0 #fff}
 .vp .ms-h{font-size:11px;font-weight:600;color:#8fc6ff;text-shadow:0 0 4px #02040a}
 .vp .ms-d{font-size:12px;font-weight:600;color:#a9d3ff;text-shadow:0 0 4px #02040a,0 0 2px #02040a}

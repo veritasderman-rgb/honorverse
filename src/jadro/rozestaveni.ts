@@ -1,5 +1,5 @@
 /** Rozestavení před bitvou: přesuny ve vlastním pásmu, formace a výzbroj. Čisté funkce. */
-import { FORMACE_START, vychoziVyzbroj } from './nova'
+import { FORMACE_START, rozestrkej, vychoziVyzbroj } from './nova'
 import { PASMO, VYSKA_HLADINY, VYZBROJ } from './data'
 import { polomerSvazu } from './geometrie'
 import { nahoda, smichej } from './nahoda'
@@ -7,7 +7,7 @@ import type { Formace, Hladina, StavBitvy, Strana, Svaz, Trida, Vec3 } from './t
 
 export interface Rozestaveni { svaz: string; x: number; z: number; hladina: Hladina; formace?: Formace; celo?: Vec3; vyzbroj?: string }
 
-/** Ořízne místo na pásmo strany (hráč z 470–700, soupeř zrcadlově). */
+/** Ořízne místo na pásmo strany (viz PASMO, soupeř zrcadlově). */
 export function doPasma(strana: Strana, x: number, z: number): { x: number; z: number } {
   const k = strana === 'hrac' ? 1 : -1
   return { x: Math.max(-PASMO.x, Math.min(PASMO.x, x)), z: k * Math.max(PASMO.od, Math.min(PASMO.do, k * z)) }
@@ -44,11 +44,12 @@ export function prekryv(stav: StavBitvy, strana: Strana): [string, string][] {
 /** Štáb: vyrovnané rozestavení a pestrá výzbroj podle seedu, bez jakékoli znalosti soupeře. */
 export function stabRozestavi(stav: StavBitvy, strana: Strana): Rozestaveni[] {
   const r = nahoda(smichej(stav.seed, strana === 'hrac' ? 61 : 67)), k = strana === 'hrac' ? 1 : -1, poradi: Partial<Record<Trida, number>> = {}
-  return stav.svazy.filter((s) => s.strana === strana && s.prilet <= 1).map((s) => {
+  const mista = stav.svazy.filter((s) => s.strana === strana && s.prilet <= 1).map((s) => {
     const p = poradi[s.trida] ?? 0
     poradi[s.trida] = p + 1
     const posun = Math.round((r() - 0.5) * 70), hloubka = Math.round((r() - 0.5) * 30)
     const m = doPasma(strana, s.poloha[0] + posun, s.poloha[2] + k * hloubka)
-    return { svaz: s.id, x: m.x, z: m.z, hladina: s.hladina, formace: FORMACE_START[s.trida], vyzbroj: vychoziVyzbroj(s.trida, p, r) }
+    return { ...s, poloha: [m.x, s.poloha[1], m.z] as Vec3, nova: vychoziVyzbroj(s.trida, p, r) }
   })
+  return rozestrkej(mista).map((s) => ({ svaz: s.id, x: s.poloha[0], z: s.poloha[2], hladina: s.hladina, formace: FORMACE_START[s.trida], vyzbroj: s.nova }))
 }

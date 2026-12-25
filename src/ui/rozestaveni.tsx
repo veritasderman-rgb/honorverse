@@ -12,7 +12,7 @@ import { lodi } from './pomoc'
 import { VyberSestavy } from './sestavy'
 import { VyberVyzbroje } from './vyzbroj'
 import { Okno } from './zaklad'
-import { Prirucka } from './prirucka'
+import { Karta } from './karta'
 import './rozestaveni.css'
 
 const VYSKY: Hladina[] = [1, 0, -1]
@@ -41,7 +41,7 @@ function Pruzkum({ stav }: { stav: StavBitvy }) {
 
 export function Rozestaveni({ hra }: { hra: Hra }) {
   const s = hra.stav, stav = s.bitva as StavBitvy
-  const [okno, setOkno] = useState<'sestava' | 'prirucka' | null>(null)
+  const [okno, setOkno] = useState<'sestava' | 'karta' | 'menu' | null>(null)
   const nasi = stav.svazy.filter((x) => x.strana === 'hrac' && x.prilet <= 1)
   const v: Svaz | undefined = nasi.find((x) => x.id === s.vybrany)
   const pres = prekryv(stav, 'hrac')[0]
@@ -67,7 +67,7 @@ export function Rozestaveni({ hra }: { hra: Hra }) {
         {v ? (
           <div class="r-vybrany">
             <p class="r-jmeno"><b>{v.jmeno}</b> {TRIDY[v.trida].jmeno.toLowerCase()}, {lodi(v.lode.length)}{v.vlajkova && ', vlajková loď'}
-              <button type="button" class="r-vic" onClick={() => setOkno('prirucka')}>Co je to za loď</button></p>
+              <button type="button" class="r-vic" onClick={() => setOkno('karta')}>Co je to za loď</button></p>
             <div class="volby r-vysky" role="group" aria-label="Hladina">
               {VYSKY.map((h) => (
                 <button type="button" class="volba" aria-pressed={v.hladina === h} data-popis={`${HLADINY_DATA[h].popis} ${HLADINY_DATA[h].slabina}`} onClick={() => hra.akce.hladina(v.id, h)}>
@@ -82,13 +82,23 @@ export function Rozestaveni({ hra }: { hra: Hra }) {
         )}
         {pres && <p class="r-varovani" role="status">{jmeno(pres[0])} a {jmeno(pres[1])} stojí přes sebe.</p>}
         <div class="r-akce">
-          <button type="button" class="tl" data-zpet onClick={() => hra.akce.doMenu()}>Do menu</button>
+          <button type="button" class="tl" data-zpet onClick={() => setOkno('menu')}>Do menu</button>
           <button type="button" class="tl" onClick={() => setOkno('sestava')}>Sestava</button>
           <button type="button" class="tl" onClick={() => hra.akce.stabRozestavi()} data-popis="Štáb rozmístí svazy a rozdá pestrou výzbroj.">Štáb rozestaví</button>
           <button type="button" class="zlate velke" data-dal onClick={() => hra.akce.zacitKola()}>Do boje</button>
         </div>
       </section>
-      {okno === 'prirucka' && <Prirucka zavrit={() => setOkno(null)} na={v?.trida} />}
+      {okno === 'karta' && v && <Karta hra={hra} svaz={v.id} zavrit={() => setOkno(null)} />}
+      {okno !== 'karta' && s.zkoumany && <Karta hra={hra} svaz={s.zkoumany} />}
+      {okno === 'menu' && (
+        <Okno nazev="Odejít do menu?" zavrit={() => setOkno(null)}>
+          <p>Tahle bitva se zruší. Uloží se až rozestavení, se kterým vyrazíš do boje.</p>
+          <div class="dvojice">
+            <button type="button" class="tl" onClick={() => hra.akce.doMenu()}>Do menu</button>
+            <button type="button" class="zlate" onClick={() => setOkno(null)}>Zůstat</button>
+          </div>
+        </Okno>
+      )}
       {okno === 'sestava' && (
         <Okno nazev="Sestava flotily" zavrit={() => setOkno(null)}>
           <VyberSestavy vybrana={stav.sestavy?.hrac} svazy={nasi} onVyber={(id) => { hra.akce.sestava(id); setOkno(null) }}

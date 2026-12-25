@@ -19,7 +19,7 @@ async function list(co: [DruhVzhledu, string][], v: Volby = {}) {
   const sl = v.sloupcu ?? Math.ceil(Math.sqrt(co.length)), rd = Math.ceil(co.length / sl), W = innerWidth / sl, H = innerHeight / rd
   r.autoClear = true
   const platno = document.createElement('canvas'); platno.width = innerWidth; platno.height = innerHeight; const c2 = platno.getContext('2d')!
-  r.setSize(W | 0, H | 0); post.velikost(W | 0, H | 0, kv as any)
+  r.setSize(W | 0, H | 0); post.velikost(W | 0, H | 0, kv as any); if (kv === 1) { post.optika.oko.set(0.9, 1.15); post.sila = 0.06 }
   const info: string[] = []
   for (const [i, [druh, id]] of co.entries()) {
     const sc = new T.Scene(), kam = new T.PerspectiveCamera(30, (W | 0) / (H | 0), 0.5, 20000), t0 = performance.now()

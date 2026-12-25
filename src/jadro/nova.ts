@@ -1,5 +1,6 @@
 /** Založení bitvy a mise: rozestavení, jména, stanice, pevnost, asteroidy. */
 import { BOJISTE, LODI_VE_SVAZU, MORALKA, PASMO, PEVNOST, PRULET, TRIDY, VELENI_ZA_KOLO, VELIKOSTI, VELITELE, VYSKA_HLADINY, VYZBROJ } from './data'
+import { polomerSvazu } from './geometrie'
 import { nahoda, smichej, type Nahoda } from './nahoda'
 import { rozestavPodle } from './sestavy'
 import { vyzbrojSvazu } from './vyzbroj'
@@ -28,26 +29,54 @@ export const pocetLodi = (trida: Trida, velikost: Velikost) => Math.max(3, Math.
 
 /** Místa v sestavě hráče: x, hladina, z v pásmu rozestavení. Soupeř je má otočená o 180°. */
 const MISTA: Record<Trida, [number, Hladina, number][]> = {
-  krizniky: [[-160, 0, 560], [160, 0, 560], [0, 1, 590], [0, -1, 590]],
-  bitevni: [[0, 0, 660], [-220, 0, 670]],
-  fregaty: [[0, 0, 540], [230, 0, 660], [-350, 0, 600]],
-  torpedovci: [[200, -1, 620], [-200, -1, 620], [0, 1, 670]],
-  transporty: [[0, 0, 680], [130, 0, 680]],
-  stihaci: [[-420, 1, 530], [420, 0, 530], [420, 1, 590], [-420, -1, 590]],
+  krizniky: [[-160, 0, 660], [160, 0, 660], [0, 1, 690], [0, -1, 690]],
+  bitevni: [[0, 0, 770], [-220, 0, 780]],
+  fregaty: [[0, 0, 640], [230, 0, 770], [-350, 0, 710]],
+  torpedovci: [[200, -1, 730], [-200, -1, 730], [0, 1, 780]],
+  transporty: [[0, 0, 790], [130, 0, 790]],
+  stihaci: [[-420, 1, 630], [420, 0, 630], [420, 1, 700], [-420, -1, 700]],
 }
+/** Větší svazy potřebují víc místa vedle sebe. */
+const SIRKA: Record<Velikost, number> = { sarvatka: 1, bitva: 1, velkobitva: 1.15, armagedon: 1.35 }
 export const FORMACE_START: Record<Trida, Formace> = { krizniky: 'stena', bitevni: 'stena', fregaty: 'koule', torpedovci: 'rozptyl', stihaci: 'kuzel', transporty: 'rozptyl' }
+
+/**
+ * Rozstrčí svazy téže strany, které by ve stejné hladině stály přes sebe (viz prekryv). Počítá se z pohledu strany,
+ * takže zrcadlové flotily zůstanou zrcadlové. Vlajkový svaz drží místo.
+ */
+export function rozestrkej<T extends Pick<Svaz, 'strana' | 'trida' | 'lode' | 'poloha' | 'hladina' | 'vlajkova'>>(svazy: T[]): T[] {
+  const z = svazy.length && svazy[0].strana === 'souper' ? -1 : 1
+  const m = svazy.map((s) => ({ x: z * s.poloha[0], z: z * s.poloha[2], r: polomerSvazu(s.trida, s.lode.length) }))
+  const mez = (v: number, od: number, po: number) => Math.min(po, Math.max(od, v))
+  for (let kolo = 0; kolo < 80; kolo++) {
+    let klid = true
+    for (let a = 0; a < m.length; a++) for (let b = a + 1; b < m.length; b++) {
+      if (svazy[a].hladina !== svazy[b].hladina) continue
+      const p = m[a], q = m[b], min = (p.r + q.r) * 0.75
+      let dx = q.x - p.x, dz = q.z - p.z
+      if (Math.hypot(dx, dz) >= min) continue
+      if (Math.abs(dx) < 1) dx = q.x >= 0 ? 1 : -1
+      const l = Math.hypot(dx, dz), t = (min - l) / l + 0.02, wa = svazy[a].vlajkova ? 0 : svazy[b].vlajkova ? 1 : 0.5
+      p.x = mez(p.x - dx * t * wa, -PASMO.x, PASMO.x); q.x = mez(q.x + dx * t * (1 - wa), -PASMO.x, PASMO.x)
+      p.z = mez(p.z - dz * t * wa, PASMO.od, PASMO.do); q.z = mez(q.z + dz * t * (1 - wa), PASMO.od, PASMO.do)
+      klid = false
+    }
+    if (klid) break
+  }
+  return svazy.map((s, i) => ({ ...s, poloha: [z * Math.round(m[i].x) || 0, s.poloha[1], z * Math.round(m[i].z) || 0] as Vec3 }))
+}
 
 function flotila(strana: Strana, sestava: Trida[], n: NastaveniBitvy, posun: (trida: Trida, poradi: number) => [number, number]): Svaz[] {
   const z = strana === 'hrac' ? 1 : -1
   const jmena = new Set<string>()
   const poradi: Partial<Record<Trida, number>> = {}
   const vlajka = ['bitevni', 'krizniky', 'fregaty', 'torpedovci', 'stihaci'].map((t) => sestava.indexOf(t as Trida)).find((i) => i >= 0)
-  return sestava.map((trida, i) => {
+  return rozestrkej(sestava.map((trida, i): Svaz => {
     const p = poradi[trida] ?? 0
     poradi[trida] = p + 1
     const mista = MISTA[trida]
     // křižníková vlajková začíná ve druhé řadě, aby malá bitva neskončila hned
-    const [mx, hladina, mz] = i === vlajka && trida === 'krizniky' ? [-60, 0 as Hladina, 660] : mista[p % mista.length]
+    const [mx, hladina, mz] = i === vlajka && trida === 'krizniky' ? [-60, 0 as Hladina, 770] : mista[p % mista.length]
     const [ox, oz] = posun(trida, p)
     const navic = Math.floor(p / mista.length) * 90
     const jmeno = volneJmeno(strana, trida, jmena)
@@ -55,10 +84,10 @@ function flotila(strana: Strana, sestava: Trida[], n: NastaveniBitvy, posun: (tr
     return {
       id: `${strana === 'hrac' ? 'h' : 's'}${i + 1}`, strana, jmeno, trida, vlajkova: i === vlajka,
       lode: new Array<number>(pocetLodi(trida, n.velikost)).fill(1),
-      poloha: [z * (mx + ox + navic), hladina * VYSKA_HLADINY, z * Math.max(PASMO.od, Math.min(PASMO.do, mz + oz + navic * 0.5))] as Vec3,
+      poloha: [z * (mx * SIRKA[n.velikost] + ox + navic), hladina * VYSKA_HLADINY, z * Math.max(PASMO.od, Math.min(PASMO.do, mz + oz + navic * 0.5))] as Vec3,
       hladina, celo: [0, 0, -z] as Vec3, formace: FORMACE_START[trida], moralka: MORALKA.start, stav: 'boj' as const, prilet: 0, urceny: false,
     }
-  })
+  }))
 }
 function asteroidy(r: Nahoda): Pole[] {
   const pary = r() < 0.5 ? 1 : 2

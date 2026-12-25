@@ -4,7 +4,7 @@ import type { Formace, Hladina, Kousek, Misto, Smer, Trida, Velikost, Zasah, Zbr
 export const DELKA_KOLA = 20
 export const KROK = 0.5
 export const VYSKA_HLADINY = 200
-export const BOJISTE = 720                 // |x|, |z| nejvýš
+export const BOJISTE = 880                 // |x|, |z| nejvýš
 export const JMENA_HLADIN: Record<string, string> = { '-1': 'Dole', '0': 'Střed', '1': 'Nahoře' }
 
 export interface DataTridy {
@@ -48,7 +48,7 @@ export const VYZBROJ: Record<Trida, DataVyzbroje[]> = {
   stihaci: [
     { id: 'prepadova', jmeno: 'Přepadová', popis: 'Kanóny naplno. Nejlepší na torpédovce a jiné stíhače.', zbrane: [{ zbran: 'delo', sila: 1, dosah: 1 }] },
     { id: 'bombardovaci', jmeno: 'Bombardovací', popis: 'Tři salvy lehkých torpéd na velké lodě. Letí pomaleji a v souboji stíhačů tahá za kratší konec.', zbrane: [{ zbran: 'torpedo', sila: 0.55, dosah: 1.7, zasoba: 3, odpor: 0.35 }, { zbran: 'delo', sila: 0.5, dosah: 1 }], let: 0.85 },
-    { id: 'pruzkumna', jmeno: 'Průzkumná', popis: 'Vidí o polovinu dál a letí o pětinu dál. Kanóny má slabší.', zbrane: [{ zbran: 'delo', sila: 0.7, dosah: 1 }], let: 1.2, rozhled: 1.5 },
+    { id: 'pruzkumna', jmeno: 'Průzkumná', popis: 'Vidí o polovinu dál a letí o pětinu dál. Kanóny má slabší.', zbrane: [{ zbran: 'delo', sila: 0.8, dosah: 1 }], let: 1.2, rozhled: 1.5 },
   ],
   fregaty: [
     { id: 'clona', jmeno: 'Clona', popis: 'Samý flak. Nejlepší deštník proti stíhačům a torpédům.', zbrane: [{ zbran: 'flak', sila: 1, dosah: 1 }] },
@@ -62,11 +62,11 @@ export const VYZBROJ: Record<Trida, DataVyzbroje[]> = {
   ],
   krizniky: [
     { id: 'paprskova', jmeno: 'Paprsková', popis: 'Kosí lehké a střední lodě. Na pancíř nestačí.', zbrane: [{ zbran: 'paprsek', sila: 1, dosah: 1 }] },
-    { id: 'delova', jmeno: 'Dělová', popis: 'Těžká děla dostřelí daleko a prorážejí pancíř. Pálí jen dopředu a po rychlých cílech je bezradná.', zbrane: [{ zbran: 'tezke', sila: 0.8, dosah: 1.22 }, { zbran: 'paprsek', sila: 0.2, dosah: 0.7 }] },
-    { id: 'smisena', jmeno: 'Smíšená', popis: 'Paprsky a tři salvy torpéd. Něco na každého, nic naplno.', zbrane: [{ zbran: 'paprsek', sila: 0.7, dosah: 0.95 }, { zbran: 'torpedo', sila: 0.6, dosah: 0.9, zasoba: 3 }] },
+    { id: 'delova', jmeno: 'Dělová', popis: 'Těžká děla dostřelí daleko a prorážejí pancíř. Pálí jen dopředu a po rychlých cílech je bezradná.', zbrane: [{ zbran: 'tezke', sila: 0.7, dosah: 1.2 }, { zbran: 'paprsek', sila: 0.2, dosah: 0.7 }] },
+    { id: 'smisena', jmeno: 'Smíšená', popis: 'Paprsky a tři salvy torpéd. Něco na každého, nic naplno.', zbrane: [{ zbran: 'paprsek', sila: 0.78, dosah: 0.95 }, { zbran: 'torpedo', sila: 0.8, dosah: 0.9, zasoba: 3 }] },
   ],
   bitevni: [
-    { id: 'ostrelovaci', jmeno: 'Ostřelovací', popis: 'Těžká děla s největším dostřelem ve hře. Pálí jen dopředu.', zbrane: [{ zbran: 'tezke', sila: 1, dosah: 1.1 }, { zbran: 'paprsek', sila: 0.15, dosah: 0.6 }] },
+    { id: 'ostrelovaci', jmeno: 'Ostřelovací', popis: 'Těžká děla s největším dostřelem ve hře. Pálí jen dopředu.', zbrane: [{ zbran: 'tezke', sila: 0.92, dosah: 1.1 }, { zbran: 'paprsek', sila: 0.15, dosah: 0.6 }] },
     { id: 'baterie', jmeno: 'Paprskové baterie', popis: 'Paprsky na všechny strany. Kratší dostřel, zato ji nejde obejít.', zbrane: [{ zbran: 'paprsek', sila: 1.1, dosah: 0.8, dokola: true }] },
     { id: 'pevnostni', jmeno: 'Pevnostní', popis: 'Slabší děla a k nim flak. Ubrání se torpédům i stíhačům sama.', zbrane: [{ zbran: 'tezke', sila: 0.75, dosah: 1 }, { zbran: 'flak', sila: 0.45, dosah: 0.5 }], odboj: 2.4 },
   ],
@@ -97,8 +97,10 @@ export const HLADINY_DATA: Record<Hladina, DataHladiny> = {
   0:  { jmeno: 'Střed', kCemu: 'Rychlost a kryt', popis: 'Letíš o 12 % dál. Jen tady je stanice a asteroidy.', slabina: 'Mimo asteroidy se není kam schovat.', rozhled: 1, dostrel: 1, let: 1.12, naMe: 1 },
   [-1]: { jmeno: 'Dole', kCemu: 'Úkryt', popis: 'Proti planetě se hůř zaměřuje: nepřátelé na tebe dostřelí o 15 % míň.', slabina: 'Žádný rozhled ani rychlost navíc.', rozhled: 1, dostrel: 1, let: 1, naMe: 0.85 },
 }
-/** Pásmo rozestavení hráče; soupeř má totéž na druhé straně. */
-export const PASMO = { od: 470, do: 700, x: 620 }
+/** Pásmo rozestavení hráče; soupeř má totéž na druhé straně. Flotily začínají asi 1 440 od sebe: ve 2. kole se dostanou na dostřel jen děla, torpéda a stíhači. */
+export const PASMO = { od: 560, do: 810, x: 700 }
+/** Mise, kde soupeř ustupuje: za touhle čarou (−z) je pryč. */
+export const KRAJ_USTUPU = 690
 /** Průlet: o kolik za kolo unáší setrvačnost každou stranu při nejvyšší rychlosti, při nejnižší, kolik trvá kol a oč klesne přesnost v nejrychlejším. */
 export const PRULET = { unasi: 270, nejmin: 130, kol: 4, presnost: 0.7 }
 

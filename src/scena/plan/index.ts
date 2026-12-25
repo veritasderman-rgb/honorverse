@@ -72,6 +72,10 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
   let vyhled: { klic: unknown; svaz: string; hladiny: Map<Hladina, Odhad | null>; utoci: Utocnik[]; /** kolik lodí by zničil, kdyby mířil na tenhle svaz */ cile: Map<string, number> } | null = null, vyhledZa = 0
   /** Nepřátelé, na které vybraný svaz po přeletu dostřelí. */
   let vDostrelu = new Set<string>()
+  /** Kde na obrazovce stojí svazy se štítky a už umístěné nápisy ploch (px): jim se další nápis vyhne. */
+  let obsazeno: { x: number; y: number; w: number; h: number }[] = []
+  /** Kolik nepřátel na který náš svaz v tomto kole dostřelí; přepočítá se s odhadem. */
+  let ohrozeniVse: { klic: unknown; n: Map<string, number> } | null = null
   const kresleno = new Map<string, { x: number; y: number; z: number; r: number }>()
 
   const zBoku = () => Math.abs(rizeni.je.sklon) < 0.2
@@ -261,6 +265,8 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     if (!plan) return
     spinavy = false
     const { stav, rezim } = plan, my = vybrany()
+    obsazeno = []
+    for (const q of stav.svazy) if (naScene(q)) { const { p, r: R } = kde(q), o = naObraz(p); if (o) obsazeno.push({ x: o.x, y: o.y - Math.min(R, 170) * o.mer * 0.6, w: 34, h: Math.min(R, 170) * o.mer * 0.6 + 12 }) }
     cary.zacni(); plochy.zacni(); seznam.length = 0
     const r = my ? rozkaz(my.id) : null, kam = my ? kamLeti(my) : null
     const kryty = my && koho(my)
@@ -296,6 +302,8 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     const mojeZbrane = my && !klid() && r?.zasah !== 'plnyTah' ? zbraneSvazu(my) : null
     if (mojeZbrane) for (const q of stav.svazy) if (q.strana === 'souper' && q.stav === 'boj' && naScene(q) && mojeZbrane.some((w) => dosahneNa(w, kdeBude(q)))) vDostrelu.add(q.id)
     const ohrozeni = cteCiziho ? plochyNepritele(cizi!) : new Set<string>()
+    const prehled = !my && !cteCiziho && rezim === 'pohyb' && !stavi() && !klid(), pocetHrozeb = prehled ? kolikHrozi() : null
+    if (prehled) hrozbaCelku()
     if (my && (tah || listek || stavi())) patra(hladina!)
     if (stavi()) pasmo(hladina ?? 0)
     miny(my, r, kon)
@@ -314,6 +322,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
       for (const q of stav.svazy) if (rozkaz(q.id)?.postoj === 'kryt' && rozkaz(q.id)?.kryje === my.id) dulezite.add(q.id)
     }
     const hodne = stav.svazy.filter(naScene).length > 11
+    const skupiny: Clen[] = []
 
     for (const s of stav.svazy) {
       if (!naScene(s)) continue
@@ -349,13 +358,17 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
       const tlumit = st === 0 && !vCili, jmenem = jeVyb || jeCil || s.id === zkoumam || s.id === najety || (!uzka && !tlumit && (nas || st === 2 || !hodne))
       const kou = s.kousek ? znakKousku(s.kousek, !!s.kousekPouzit, !!o?.kousek) : ''
       const zisk = zasah && vyhled?.svaz === my!.id ? vyhled.cile.get(s.id) : 0
-      const navic = `${zisk ? `<span class="zas">−${zisk}</span>` : ''}${ohrozeny ? VAROVANI : ''}`
+      const hrozi = pocetHrozeb?.get(s.id) ?? 0
+      const navic = `${zisk ? `<span class="zas">−${zisk}</span>` : ''}${ohrozeny ? VAROVANI : ''}${hrozi ? `${VAROVANI}<span class="hro">${hrozi}</span>` : ''}`
       // neurčený kontakt: jen to, co je vidět z dálky
       const telo = (jm: boolean) => kontakt ? `<span class="ot">?</span>${jm ? `<span>${cisty(s.jmeno)}</span>` : ''}<span>${velikostKontaktu(s)}</span>${vyska}${navic}` : `${s.vlajkova ? '<span class="hv">★</span>' : ''}${svg(IK_TRIDY[s.trida])}${jm ? `<span>${cisty(s.jmeno)}</span>` : ''}${jm ? svg(IK_FORMACE[nas && o ? o.formace : s.formace], 'f') : ''}<span>${zivych(s)}</span>${vyska}${kou}${utika ? '<span>prchá</span>' : ''}${!nas && z && !z.znamy && !utika ? '<span class="ot">?</span>' : ''}${navic}`
-      seznam.push({
+      const stitek: Stitek = {
         klic: s.id, svaz: s.id, bod: p.clone(), polomer: Math.min(R, 170) * 0.9, dulezitost: jeVyb ? 100 : s.id === najety ? 95 : jeCil ? 80 : tlumit ? 20 : st === 2 ? 70 : s.vlajkova ? 60 : nas ? 50 : 45,
         trida: `vp-sv vp-${s.strana}${jeVyb ? ' vyb' : ''}${jeCil ? ' cil' : ''}${utika ? ' utek' : ''}${tlumit ? ' tlum' : ''}${zasah && !jeCil ? ' dostrel' : ''}${ohrozeny ? ' ohrozeny' : ''}`, html: telo(jmenem), kratky: jeVyb || !jmenem ? undefined : telo(false),
-      })
+      }
+      // vedlejší svazy, které by se štítky kryly, půjdou do společného
+      if (!jeVyb && !jeCil && s.id !== najety && s.id !== zkoumam && !ohrozeny && !vCili && st < 2 && !utika) skupiny.push({ s, p: p.clone(), stitek, clen: `<span class="cl">${kontakt ? '<span class="ot">?</span>' : svg(IK_TRIDY[s.trida]) + zivych(s)}${vyska}${hrozi ? VAROVANI : ''}</span>`, tlumit, plny: jmenem })
+      else seznam.push(stitek)
 
       // plán ostatních vlastních svazů
       if (velim(s) && !jeVyb && o) {
@@ -382,6 +395,8 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
         if (t) usecka(konec, t.p, CERVENA, 0.5, 1.1, 0.12, 22)
       }
     }
+
+    seskup(skupiny)
 
     // sekce stanice: v režimu cíle všechny, jinak zadané misí, zvolená a ta pod prstem
     const zadane = sekceMise()
@@ -413,6 +428,25 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     }
     cary.hotovo(); plochy.hotovo(); stitky.nastav(seznam)
   }
+  interface Clen { s: Svaz; p: T.Vector3; stitek: Stitek; clen: string; tlumit: boolean; plny: boolean }
+  /** Štítky svazů jedné strany, které jsou na obrazovce u sebe, spojí do jednoho: ikona a počet za každý svaz. Jméno ukáže najetí. */
+  function seskup(vse: Clen[]) {
+    const kup: { x: number; y: number; cl: Clen[] }[] = []
+    for (const c of vse) {
+      const o = naObraz(c.p)
+      if (!o || o.x < 0 || o.x > rizeni.sirka || o.y < 0 || o.y > rizeni.vyska) { seznam.push(c.stitek); continue }
+      const dx = c.plny ? 92 : 66, dy = c.plny ? 30 : 40
+      const k = kup.find((q) => q.cl[0].s.strana === c.s.strana && q.cl.length < 5 && Math.abs(q.x - o.x) < dx && Math.abs(q.y - o.y) < dy)
+      if (k) { k.x = (k.x * k.cl.length + o.x) / (k.cl.length + 1); k.y = (k.y * k.cl.length + o.y) / (k.cl.length + 1); k.cl.push(c) } else kup.push({ x: o.x, y: o.y, cl: [c] })
+    }
+    for (const { cl } of kup) {
+      if (cl.length === 1) { seznam.push(cl[0].stitek); continue }
+      const b = new T.Vector3(); for (const c of cl) b.add(c.p)
+      // drží se nejvyššího svazu, ať čárka neukazuje do prázdna
+      const nej = cl.reduce((a, c) => (c.p.distanceTo(b.clone().divideScalar(cl.length)) < a.p.distanceTo(b.clone().divideScalar(cl.length)) ? c : a))
+      seznam.push({ klic: 'sk' + cl.map((c) => c.s.id).sort().join(), svaz: nej.s.id, bod: nej.p.clone(), polomer: nej.stitek.polomer, dulezitost: Math.max(...cl.map((c) => c.stitek.dulezitost)) + 1, trida: `vp-sv vp-${nej.s.strana} skup${cl.every((c) => c.tlumit) ? ' tlum' : ''}`, html: cl.map((c) => c.clen).join('') })
+    }
+  }
   const znamy = (s: Svaz) => s.strana === 'hrac' || s.urceny !== false
   const velikostKontaktu = (s: Svaz) => { const k = plan!.stav.kontakty[s.id]; return k ? JMENA_VELIKOSTI[k.velikost] : 'neurčený' }
   /** Výseče zbraní z místa a směru, kde svaz podle rozkazu skončí. */
@@ -433,12 +467,18 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
   }
   /** Nápis přímo na ploše: na kraji kruhu nebo výseče, v místě, které je v obraze a co nejblíž zadanému úhlu. */
   function popisPlochy(klic: string, html: string, trida: string, x: number, y: number, z: number, r: number, uhel: number, rozsah: number, dulezitost: number) {
-    const o = rizeni.okraje, vejde = (q: { x: number; y: number } | null) => !!q && q.x > 80 && q.x < rizeni.sirka - 80 && q.y > o.nahore + 14 && q.y < rizeni.vyska - o.dole - 10
-    let nej = uhel, nr = r
-    hledej: for (const k of [1, 0.7, 0.4]) for (const d of [0, 0.35, -0.35, 0.7, -0.7, 1.1, -1.1, 1.6, -1.6, 2.2, -2.2, Math.PI]) {
-      if (Math.abs(d) > rozsah * 0.8) continue
-      if (vejde(naObraz(A.set(x + Math.sin(uhel + d) * r * k, y, z + Math.cos(uhel + d) * r * k)))) { nej = uhel + d; nr = r * k; break hledej }
+    const o = rizeni.okraje, sir = Math.min(120, html.length * 4 + 10)
+    let nej = uhel, nr = r, nc = Infinity
+    for (const k of [1, 0.72]) for (let i = 0; i < 25; i++) {
+      const d = Math.ceil(i / 2) * (i % 2 ? 0.26 : -0.26); if (Math.abs(d) > rozsah * 0.86) continue
+      const q = naObraz(A.set(x + Math.sin(uhel + d) * r * k, y, z + Math.cos(uhel + d) * r * k))
+      if (!q || q.x < sir || q.x > rizeni.sirka - sir || q.y < o.nahore + 22 || q.y > rizeni.vyska - o.dole - 8) continue
+      // čím dál od svazů (a tedy i jejich štítků) a od jiných nápisů, tím líp; od kraje plochy se odchází nerado
+      let c = Math.abs(d) * 14 + (k < 1 ? 60 : 0)
+      for (const m of obsazeno) { const dx = Math.max(0, Math.abs(m.x - q.x) - sir - m.w), dy = Math.max(0, Math.abs(m.y - q.y) - 14 - m.h); if (!dx && !dy) c += 90; else if (Math.hypot(dx, dy) < 26) c += 25 }
+      if (c < nc) { nc = c; nej = uhel + d; nr = r * k }
     }
+    const kam = naObraz(A.set(x + Math.sin(nej) * nr, y, z + Math.cos(nej) * nr)); if (kam) obsazeno.push({ x: kam.x, y: kam.y, w: sir, h: 12 })
     popis(klic, html, 'vp-plocha ' + trida, A.set(x + Math.sin(nej) * nr, y, z + Math.cos(nej) * nr), dulezitost)
   }
   function vysecZbrane(klic: string, w: Dostrel, c: Barva, sila: number, napis: string, trida: string) {
@@ -472,6 +512,37 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
       }
     }
     return ven
+  }
+  /** Kam nepřítel po letu dosáhne: ze známého záměru výseče, jinak kruh kolem místa, kde je. */
+  function dosahNepritele(n: Svaz): { vysece: Dostrel[] } | { x: number; y: number; z: number; r: number } {
+    const zam = plan!.zamery.find((x) => x.svaz === n.id), r = zam?.znamy ? zam.rozkaz : null, d = kamDoleti(n, r)
+    if (r) { const p = bodKam(d.konec), c = celoPo(n, p, cilPalby(r.cil)?.p ?? null, !!r.kam); return { vysece: r.zasah === 'plnyTah' ? [] : dostrely(n, [p.x, p.y, p.z], d.hladina, [c.x, c.y, c.z]).filter((w) => w.nabito) } }
+    return { x: d.stred.x, y: d.hladina * VYSKA_HLADINY, z: d.stred.z, r: znamy(n) ? d.polomer[d.hladina] + Math.max(0, ...dostrely(n, n.poloha, d.hladina, n.celo).filter((w) => w.nabito).map((w) => w.dosah)) : 750 }
+  }
+  const nepratele = () => plan!.stav.svazy.filter((s) => s.strana === 'souper' && s.stav === 'boj' && naScene(s))
+  /** Bez vybraného svazu: jemná červená mapa, kam celá jejich flotila v tomto kole dostřelí. Kde se překrývají, je sytější. */
+  function hrozbaCelku() {
+    let kraj: { x: number; y: number; z: number; r: number; u: number } | null = null, nz = -Infinity
+    for (const n of nepratele()) {
+      const d = dosahNepritele(n)
+      const casti = 'vysece' in d ? d.vysece.filter((w) => w.hlavni).map((w) => ({ x: w.stred[0], y: w.stred[1], z: w.stred[2], r: w.dosah, u: Math.atan2(w.celo[0], w.celo[2]), p: (Math.min(360, w.uhel) * Math.PI) / 360 })) : [{ x: d.x, y: d.y, z: d.z, r: d.r, u: 0, p: Math.PI }]
+      for (const c of casti) {
+        plochy.vysec(c.x, c.y, c.z, c.r, c.u - c.p, c.u + c.p, CERVENA, 0.012, 0.05, BOJISTE * 1.2)
+        cary.kruh(c.x, c.y, c.z, c.r, CERVENA, 0.32, 1.1, 72, 0, c.p > 3.1 ? undefined : (u) => { let q = Math.abs(u - c.u) % (2 * Math.PI); if (q > Math.PI) q = 2 * Math.PI - q; return q <= c.p ? 1 : 0 })
+        if (c.z + c.r > nz) { nz = c.z + c.r; kraj = c }
+      }
+    }
+    if (kraj) popisPlochy('hrozi', 'Až sem dostřelí oni', 'vp-cerv', kraj.x, kraj.y, kraj.z, kraj.r, 0, 1.3, 61)
+  }
+  function kolikHrozi(): Map<string, number> {
+    if (ohrozeniVse?.klic === plan!.odhady) return ohrozeniVse.n
+    const n = new Map<string, number>(), oni = nepratele().map((q) => [q.id, dosahNepritele(q)] as const)
+    for (const s of plan!.stav.svazy) if (s.strana === 'hrac' && s.stav === 'boj' && naScene(s)) {
+      const p = konecLetu(s).p, mozne = new Set(hrozby(vstup!.stav, s, { x: p.x, z: p.z, hladina: hladinaVyska(p.y) }).map((h) => h.svaz))
+      n.set(s.id, oni.filter(([id, d]) => ('vysece' in d ? d.vysece.some((w) => dosahneNa(w, p)) : mozne.has(id))).length)
+    }
+    ohrozeniVse = { klic: plan!.odhady, n }
+    return n
   }
   /** Rozestavení: kam smí hráč svazy postavit. */
   function pasmo(h: Hladina) {

@@ -80,7 +80,7 @@ export class Boj {
 
   smaz(iUlomky = true) {
     this.castice?.smaz()
-    this.tikPozaru = 0; this.horiZa = 0
+    this.tikPozaru = 0; this.horiZa = 0; this.zasobnik = TOK[this.kvalita] * 0.6
     this.strely.z.smaz(); this.torpeda.z.smaz(); this.zablesky.z.smaz(); if (iUlomky) this.ulomky.smaz()
     this.blesky.length = 0; this.vlny.length = 0; this.fronta.length = 0; this.otres = 0; this.fl.umira.fill(0); this.obaly.smaz(); this.kousky.smaz(); this.nabito.clear()
   }
@@ -256,7 +256,7 @@ export class Boj {
             this.fl.zasahni(loc, p, 1.6); this.otres_(loc, p, s_, 190)
             // střela projde pancířem: na druhé straně vyletí kužel žhavých úlomků
             this.castice?.zrodit(JISKRY, 110, ven, 0.5, s_, 0.42, 12, 95, 0.5, 2.2, 2700, 0.06, 1, t); this.castice?.zrodit(PLYN, 10, ven, 0.6, s_, 0.35, 6, 24, 0.8, 2.2, 2600, 1.4, 0.45, t); this.zablesky.pridej(ven.x, ven.y, ven.z, t, 0.22, 1.5, 6, ZARE, 1, 0.7, 0.35, 0.9)
-            for (let n = 0; n < [0, 1, 3][this.kvalita]; n++) { nahSmer(d); d.multiplyScalar(0.35).add(s_).multiplyScalar(14 + nahoda() * 22); const o = 0.04 + nahoda() * 0.05; this.ulomky.pridej(-1, ven, d, 0.18 + nahoda() * 0.5, t, o, o, o, 1.2) }
+            for (let n = 0; n < [0, 1, 3][this.kvalita]; n++) { nahSmer(d); d.multiplyScalar(0.35).add(s_).multiplyScalar(14 + nahoda() * 22); const o = 0.04 + nahoda() * 0.05; this.ulomky.pridej(-1, ven, d, 0.18 + nahoda() * 0.5, t, o, o, o, 1.2, true) }
           })
         }
         continue
@@ -474,11 +474,11 @@ export class Boj {
       if (n.v > 6 && vel > 0.6) this.zablesky.pridej(n.x, n.y, n.z, t, 0.16, vel * 0.2, vel * (0.6 + sila), ZARE, 1, 0.72, 0.4, 0.8)
       if (vel > 2.5 && n.v > 6) { this.ohen(a.set(n.x, n.y, n.z), t, 0.8, vel * 0.5, k0.set(n.nx, n.ny, n.nz).multiplyScalar(2), 0.9); this.blesk(a, t, 0.4, 6 + 8 * sila, vel * 2.5) }
     },
-    ulomek: (lod, p, v, velikost, t, z, teplota) => { const o = 0.04 + nahoda() * 0.05; if (z < TELES[2].u) this.ulomky.barvaZ(z, barvaT); else barvaT.setRGB(o, o, o * 1.04); this.ulomky.pridej(lod, p, v, velikost, t, barvaT.r, barvaT.g, barvaT.b, teplota) },
+    ulomek: (lod, p, v, velikost, t, z, teplota) => { const o = 0.04 + nahoda() * 0.05; if (z < TELES[2].u) this.ulomky.barvaZ(z, barvaT); else barvaT.setRGB(o, o, o * 1.04); this.ulomky.pridej(lod, p, v, velikost, t, barvaT.r, barvaT.g, barvaT.b, teplota, true) },
   }
 
   private kusy(p: T.Vector3, v: T.Vector3, L: number, t0: number, lod: number, n: number) {
-    n = Math.ceil(n * [0.4, 0.75, 1][this.kvalita])
+    n = Math.ceil(n * [0.4, 0.75, 1][this.kvalita]); if (lod >= 0) nasej(otisk('kusy', lod))   // stejné kusy při každém přehrání, i při přetočení
     const hrac = this.fl.svazy[this.fl.svazLodi[lod]]?.strana === 'hrac'
     for (let k = 0; k < n; k++) {
       nahSmer(d); c.copy(p).addScaledVector(d, L * 0.18); d.multiplyScalar(L * (0.12 + nahoda() * 0.5)).addScaledVector(v, 0.35)

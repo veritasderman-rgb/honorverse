@@ -6,8 +6,8 @@
  */
 import { smichej } from '../jadro/nahoda'
 import type { Obtiznost, Strana, Vec3 } from '../jadro/typy'
-import { MINY, NABOJE, PALIVO, SOUPER } from './cisla'
-import { uTelesa, zrychleni } from './pohyb'
+import { MEZ, MINY, NABOJE, PALIVO, SOUPER } from './cisla'
+import { jeUTelesa, uTelesa, zrychleni } from './pohyb'
 import type { Kontakt, PoleMinSystemu, RozkazPlavby, StavSystemu, Teleso, Uskupeni } from './typy'
 import { delka, krat, minus, odUsecky, plus, skal, smer, vzdal } from './vektor'
 import type { Mysl, Poslani } from './vnitrek'
@@ -58,6 +58,7 @@ export interface Pamet {
   /** lodí na začátku */ zaklad: Record<string, number>
   /** od kdy Rada ví o kontaktu ve svém okrsku */ hlaseno: Record<string, number>
   /** z kterého uskupení jsme poslali oddělit návnadu */ navnadaZ: string | null
+  /** do které hodiny kdo nechá motory vypnuté, aby sběrači něco nabrali */ sbira: Record<string, number>
 }
 export type MyslSoupere = Mysl & { pamet?: Pamet }
 export interface RozhodnutiSoupere {
@@ -84,7 +85,7 @@ const jeZdroj = (t: Teleso) => !!t.zasoby && (t.zasoby.palivo ?? 0) > 0 && t.dru
 const stini = (t: Teleso) => t.druh === 'slunce' || t.druh === 'planeta' || t.druh === 'mesic'
 const myslZe = (s: StavSystemu) => (s as StavSystemu & { vnitrek?: { mysl?: MyslSoupere } }).vnitrek?.mysl
 
-const novaPamet = (): Pamet => ({ hodina: -1, sledovani: {}, triky: { kurz: 0, ticho: 0, zakryt: 0, navnada: 0 }, klam: {}, role: {}, zaklad: {}, hlaseno: {}, navnadaZ: null })
+const novaPamet = (): Pamet => ({ hodina: -1, sledovani: {}, triky: { kurz: 0, ticho: 0, zakryt: 0, navnada: 0 }, klam: {}, role: {}, zaklad: {}, hlaseno: {}, navnadaZ: null, sbira: {} })
 function vychoziPovaha(p: Pohled, u: Uskupeni): PovahaPlavby {
   const v = u.svazy.map((x) => x.velitel).find((x) => x && (POVAHY as string[]).includes(x))
   return (v as PovahaPlavby) ?? POVAHY[(smichej(p.seed, 91) + p.moje.indexOf(u)) % 4]
@@ -222,7 +223,7 @@ export function premyslej(stav: StavSystemu, strana: Strana, stara?: MyslSoupere
   rozdelUkoly(c, dom)
   const rozkazy: Record<string, RozkazPlavby | null> = {}
   for (const u of p.moje) {
-    rozkazy[u.id] = rozkazPro(c, u, dom)
+    rozkazy[u.id] = hlidejNadrz(c, u, rozkazPro(c, u, dom))
     const r = m.role[u.id].role, po = mysl.poslani[u.id]
     po.ukol = r === 'navnada' || r === 'hlidkuje' || r === 'ustup' ? r : r === 'zavira' || r === 'zaloha' || c.cekaji.has(u.id) ? 'hlida' : 'lovi'
   }
@@ -309,6 +310,16 @@ function radaSmi({ p, m, mysl, teleso }: Ctx, u: Uskupeni, dom: Domneni[]): bool
 }
 const nejblizsiZdroj = (c: Ctx, u: Uskupeni) => c.p.telesa.filter(jeZdroj).sort((a, b) => vzdal(a.poloha, u.poloha) - vzdal(b.poloha, u.poloha))[0]?.id ?? null
 
+/** Poslední slovo má strojovna: s prázdnou nádrží se tři hodiny jen sbírá palivo a z mapy se nevylétá, ani za kořistí. */
+function hlidejNadrz({ p, m }: Ctx, u: Uskupeni, r: RozkazPlavby | null): RozkazPlavby | null {
+  const sbira = (m.sbira ??= {}), za = plus(u.poloha, u.rychlost, 1.5), ven = Math.abs(za[0]) > MEZ || Math.abs(za[2]) > MEZ, tahne = r && r.typ !== 'tise' && r.typ !== 'miny'
+  if (sbira[u.id] > p.hodina) { if (tahne) { m.role[u.id].kam = null; return null } return r }
+  delete sbira[u.id]
+  if (u.palivo < 5 && tahne && !(r.typ === 'let' && vzdal(r.kam, u.poloha) < 0.5 && delka(u.rychlost) < 0.3) && !(r.typ === 'doplnit' && p.telesa.some((t) => t.id === r.teleso && jeUTelesa(u, t)))) { sbira[u.id] = p.hodina + (ven ? 2 : 3); return null }
+  if (!ven) return r
+  const uvnitr = (x: number) => Math.max(4 - MEZ, Math.min(MEZ - 4, x))
+  return { typ: 'let', kam: [uvnitr(u.poloha[0]), u.poloha[1], uvnitr(u.poloha[2])], rychlost: 3 }
+}
 type Let = (kam: Vec3, chce: number, brzdit?: boolean, presne?: boolean) => RozkazPlavby | null
 function rozkazPro(c: Ctx, u: Uskupeni, dom: Domneni[]): RozkazPlavby | null {
   const { p, m, mysl, um } = c, r = m.role[u.id], pov = c.pov(u), l = LETORY[pov], a = zrychleni(u), po = mysl.poslani[u.id]
