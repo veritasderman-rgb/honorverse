@@ -374,9 +374,9 @@ export class Boj {
     }
     // kusy rozlámaných lodí ještě chvíli hoří a dým se za nimi vine
     for (let k = fl.vraky.length - 1, n = 0; k >= 0 && n < 6; k--, n++) {
-      const w = fl.vraky[k], st = cas - w.t0; if (st > 9 || w.meritko < 12 || nahoda() > 0.5 - st * 0.05 || w.p.distanceTo(this.oko) > 700) continue
+      const w = fl.vraky[k], st = cas - w.t0; const hori = w.meritko > 30 ? 18 : 9; if (st > hori || w.meritko < 12 || nahoda() > 0.5 - st * 0.45 / hori || w.p.distanceTo(this.oko) > 700) continue
       if (this.castice && st < 6) { nahSmer(d); b.copy(w.p).addScaledVector(d, w.meritko * 0.1); this.castice.zrodit(JISKRY, 8, b, w.meritko * 0.06, d, 0.6, 1, w.meritko * 0.5, 0.3, 1.3, 2500, 0.05, 1, cas, w.v.x, w.v.y, w.v.z) }
-      if (this.castice) { nahSmer(d); b.copy(w.p).addScaledVector(d, w.meritko * 0.05); this.castice.zrodit(PLYN, 7, b, w.meritko * 0.05, d, 0.6, 1, w.meritko * 0.14, 0.8, 2.6, 2500 - st * 130, w.meritko * 0.03, 0.5, cas, w.v.x * 0.7, w.v.y * 0.7, w.v.z * 0.7); continue }
+      if (this.castice) { nahSmer(d); b.copy(w.p).addScaledVector(d, w.meritko * 0.05); this.castice.zrodit(PLYN, 7, b, w.meritko * 0.05, d, 0.6, 1, w.meritko * 0.14, 0.8, 2.6, 2700 - st * (w.meritko > 30 ? 70 : 130), w.meritko * 0.03, 0.5, cas, w.v.x * 0.7, w.v.y * 0.7, w.v.z * 0.7); continue }
       nahSmer(d); const r = w.meritko * (0.05 + nahoda() * 0.07) * (1 - st * 0.07)
       b.copy(w.p).addScaledVector(d, w.meritko * 0.12); this.zablesky.pridej(b.x, b.y, b.z, cas, 1.2 + nahoda(), r * 0.5, r * 1.7, OHEN, 1, 0.9, 0.8, 1, w.v.x * 0.45, w.v.y * 0.45, w.v.z * 0.45)
     }
@@ -448,7 +448,26 @@ export class Boj {
     this.blesk(p, t0, 1.5 * m, L > 30 ? 24 * m : 14, L * (L > 30 ? 3.6 : 2.2))
     this.vlny.push({ p: p.clone(), t0, trva: 0.9 + 0.5 * m, r: L * (L > 30 ? 6 : 3.5), sila: L > 30 ? 1 : 0.4 })
     this.fyzika.vlna(p, t0, 0.9 + 0.5 * m, L * (L > 30 ? 7 : 4.5), L * 0.8, (L > 30 ? 26 : 11) * m)
+    if (L > 30) this.hori(p, v, L, t0, m)
     if (L > 12) this.meteory(p, t0, L > 30 ? Math.round(4 * m) : 1)
+  }
+  /** Reaktor velké lodi: oblak žhne ještě několik sekund, uvnitř dobíhají druhotné výbuchy a z něj prší roztavený kov. */
+  private hori(p: T.Vector3, v: T.Vector3, L: number, t0: number, m: number) {
+    const h = this.castice, S = p.clone(), n = [2, 4, 8][this.kvalita]
+    // žhnoucí jádro, pomalejší tmavší obal a prstenec plynu v rovině kolmé k trupu
+    h?.zrodit(PLYN, 900 * m, S, L * 0.22, null, 10, L * 0.05, L * 0.42, 3.5, 7.5, 3900, L * 0.12, 0.34, t0, v.x, v.y, v.z)
+    h?.zrodit(PLYN, 420 * m, S, L * 0.3, null, 10, L * 0.35, L * 1.25, 3, 8.5, 2500, L * 0.10, 0.36, t0 + 0.08, v.x, v.y, v.z)
+    h?.zrodit(JISKRY, 1500 * m, S, L * 0.25, null, 10, L * 0.08, L * 1.5, 2.5, 9, 2700, 0.13, 1, t0, v.x, v.y, v.z)
+    this.zablesky.pridej(S.x, S.y, S.z, t0, 4.2, L * 1.1, L * 3.4 * m, ZARE, 1, 0.52, 0.2, 0.55, v.x, v.y, v.z)
+    this.blesk(S, t0 + 0.25, 5.5, 11 * m, L * 3.2)
+    for (let k = 0; k < n; k++) {
+      const t = t0 + 0.35 + 3.6 * Math.pow((k + nahoda() * 0.7) / n, 0.85)
+      this.za(t, () => {
+        nahSmer(d); const q = S.clone().addScaledVector(v, t - t0).addScaledVector(d, L * (0.25 + 0.5 * nahoda())), w = v.clone().addScaledVector(d, L * 0.2), r = L * (0.16 + 0.16 * nahoda())
+        this.ohen(q, t, 1.4 + nahoda(), r * 1.5, w, 1.25); this.zablesky.pridej(q.x, q.y, q.z, t, 0.3, r * 0.6, r * 3.2, ZARE, 1, 0.76, 0.42, 1); this.jiskry(q, t, 9, L * 1.3, L * 0.01); this.blesk(q, t, 0.8, 14, L * 1.5)
+        this.castice?.zrodit(PLYN, 130, q, r * 0.3, null, 10, r * 0.3, r * 1.5, 1.8, 4.5, 3300, r * 0.3, 0.42, t, w.x, w.y, w.z)
+      })
+    }
   }
   /** Kusy vržené k planetě za chvíli vletí do ovzduší a shoří: čára, která se rozsvítí, praskne a zhasne. */
   private meteory(p: T.Vector3, t0: number, n: number) {

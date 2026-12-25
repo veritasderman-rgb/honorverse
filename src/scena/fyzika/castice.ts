@@ -70,7 +70,7 @@ void main(){
     float s=c.y, m=.11/(1.+s*.25); vec3 u=viry(p*m)*5.5+viry(p*m*2.7+9.)*2.6; u*=(.35+s*.22)*smoothstep(0.,.9,vek);
     for(int i=0;i<uNPr;i++){ vec3 d=p-uPr[i].xyz; float x=dot(d,uPrS[i].xyz); if(x<0.||x>uPrS[i].w) continue; float w=uPrS[i].w*(.06+.16*x/uPrS[i].w), r2=dot(d,d)-x*x; u+=uPrS[i].xyz*uPr[i].w*exp(-r2/(w*w))*(1.-x/uPrS[i].w); }
     v+=(u-v)*(1.-exp(-h*1.5)); v+=uTize*h*.5;
-    b.w=max(250.,b.w*exp(-h*(1.1+.35/(.3+s))));               // rozpínající se plyn chladne rychle
+    b.w=max(250.,b.w*exp(-h*(.26+1.05/(.45+s))));             // rozpínající se plyn chladne; velká oblaka drží žár déle
   } else {
     v=(v+uTize*h*3.)*exp(-h*.22); b.w=chladne(b.w,h,.10/max(c.y,.02)*.1);
   }
@@ -139,7 +139,8 @@ void main(){
   float h=c.z*smoothstep(0.,.05,s)*pow(1.-s,1.3)*smoothstep(r*.4,r*1.8,da); if(h<.003||da<2.){ gl_Position=vec4(2.,2.,2.,1.); return; }
   float u=c.w*6.283+a.w*(c.w-.5)*.9; vU=position.xy; vec2 q=mat2(cos(u),sin(u),-sin(u),cos(u))*position.xy; v.xy+=q*r; vV=da; vR=r;
   // teplý plyn svítí sám, studený kouř jen odráží slunce, planetu a okolní výbuchy
-  vZ=zar(T)*.62; vO=okoli(vec3(0.,1.,0.))+bodovaMlha(a.xyz)*.5; vec3 L=(viewMatrix*vec4(uSlunce,0.)).xyz; vS=vec3(cos(u)*L.x+sin(u)*L.y,-sin(u)*L.x+cos(u)*L.y,L.z);
+  vZ=zar(T)*.62; vZ/=1.+.55*dot(vZ,vec3(.3,.55,.15));   // desítky vrstev přes sebe by jinak vypálily střed do bíla
+  vO=okoli(vec3(0.,1.,0.))+bodovaMlha(a.xyz)*.5; vec3 L=(viewMatrix*vec4(uSlunce,0.)).xyz; vS=vec3(cos(u)*L.x+sin(u)*L.y,-sin(u)*L.x+cos(u)*L.y,L.z);
   vG=vec4(h,c.w,s,smoothstep(1500.,600.,T)); gl_Position=projectionMatrix*v;
 }`,
       fragmentShader: /* glsl */ `uniform sampler2D uSum; uniform highp sampler2D uHl; uniform vec2 uNF,uPP; uniform vec3 uSlunceBarva; varying vec2 vU; varying vec4 vG; varying vec3 vZ,vS,vO; varying float vV,vR;

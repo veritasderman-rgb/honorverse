@@ -130,9 +130,9 @@ void main(){
 void main(){
   float r=kapsle(); if(r>1.) discard;
   if(vT>1.5){ float y=clamp(vXY.y/max(vL,.001),0.,1.), hl=smoothstep(1.-4./(vL+4.),1.,y), st=y*y*exp(-r*r*7.); gl_FragColor=vec4((vec3(1.,.93,.78)*(exp(-r*r*3.)*hl*5.)+mix(vC.rgb,vec3(1.,.42,.08),.45)*st*1.5)*vC.a*mix(1.,vZes,.4),1.); ${GLSL_KONEC} return; }
-  float vl=1.-vZes*.14*(.5+.5*sin(vXY.y*.55-uCas*85.));
+  // plynulý svazek: žhavé jádro a měkký plášť, podél čáry žádný vzor (při pohybu kamery by z něj byly pruhy)
   float j=exp(-r*r*26.), h=exp(-r*r*5.)*(1.-r*r);
-  gl_FragColor=vec4((vC.rgb*(h*.8+j*3.4)*vl+vec3(1.)*j*j*vJ*1.1)*vC.a*mix(1.,vZes,.62),1.); ${GLSL_KONEC}}`,
+  gl_FragColor=vec4((vC.rgb*(h*.75+j*3.3)+vec3(1.)*j*j*vJ*1.1)*vC.a*mix(1.,vZes,.62),1.); ${GLSL_KONEC}}`,
     }))
     this.sit.frustumCulled = false; this.sit.renderOrder = 6
   }
