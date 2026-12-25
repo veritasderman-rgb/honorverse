@@ -22,6 +22,7 @@ const DUVODY = {
   vlajkova: { hrac: 'Jejich vlajková loď padla.', souper: 'Padla naše vlajková loď.', nikdo: 'Padly obě vlajkové lodě.' },
   rozprasen: { hrac: 'Jejich flotila se rozprchla.', souper: 'Naše flotila se rozprchla.', nikdo: 'Obě flotily se rozprchly.' },
   cas: { hrac: 'Čas vypršel a na body vedeme.', souper: 'Čas vypršel a na body vedou oni.', nikdo: 'Čas vypršel, body jsou vyrovnané.' },
+  cile: { hrac: 'Úkol je splněný.', souper: 'Úkol se nepodařil.', nikdo: 'Úkol zůstal nedokončený.' },
   vzdal: { hrac: 'Soupeř to vzdal.', souper: 'Bitvu jsi vzdal.', nikdo: 'Bitva skončila bez vítěze.' },
 }
 

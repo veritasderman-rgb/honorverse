@@ -6,12 +6,12 @@ import type { Formace, Hladina, NastaveniBitvy, Pole, Sekce, StavBitvy, Strana, 
 const JMENA: Record<Strana, Record<Trida | 'posily', string[]>> = {
   hrac: {
     bitevni: ['Hradba', 'Bašta', 'Opuka'], krizniky: ['Kovárna', 'Závora', 'Kladivo', 'Pluh'], fregaty: ['Ježci', 'Hlídači', 'Pastýři'],
-    torpedovci: ['Krtci', 'Sršni', 'Rybáři'], stihaci: ['Jestřábi', 'Rorýsi', 'Vlaštovky'],
+    torpedovci: ['Krtci', 'Sršni', 'Rybáři'], stihaci: ['Jestřábi', 'Rorýsi', 'Vlaštovky'], transporty: ['Karavana', 'Archa'],
     posily: ['Záloha', 'Druhá směna', 'Dobrovolníci', 'Veteráni', 'Poslední hlídka', 'Učni'],
   },
   souper: {
     bitevni: ['Kolos', 'Monolit', 'Žernov'], krizniky: ['Kleště', 'Sekera', 'Svěrák', 'Kyvadlo'], fregaty: ['Trny', 'Šupiny', 'Ostny'],
-    torpedovci: ['Zmije', 'Štíři', 'Úhoři'], stihaci: ['Kavky', 'Netopýři', 'Luňáci'],
+    torpedovci: ['Zmije', 'Štíři', 'Úhoři'], stihaci: ['Kavky', 'Netopýři', 'Luňáci'], transporty: ['Náklad', 'Splátka'],
     posily: ['Odveta', 'Úrok', 'Penále', 'Dluh', 'Exekuce', 'Dražba'],
   },
 }
@@ -30,11 +30,12 @@ const MISTA: Record<Trida, [number, Hladina, number][]> = {
   bitevni: [[0, 0, 470], [-200, 0, 490]],
   fregaty: [[0, 0, 330], [210, 0, 480], [-330, 0, 400]],
   torpedovci: [[190, -1, 420], [-190, -1, 420], [0, 1, 500]],
+  transporty: [[0, 0, 560], [120, 0, 580]],
   stihaci: [[-400, 1, 330], [400, 0, 330], [400, 1, 420], [-400, -1, 420]],
 }
 /** O kolik blíž začínají flotily, aby se v 1. kole už bojovalo (naměřeno, viz docs/DUKAZ.md). */
 const BLIZ: Record<Velikost, number> = { sarvatka: 135, bitva: 90, velkobitva: 55, armagedon: 95 }
-const FORMACE_START: Record<Trida, Formace> = { krizniky: 'stena', bitevni: 'stena', fregaty: 'koule', torpedovci: 'rozptyl', stihaci: 'kuzel' }
+const FORMACE_START: Record<Trida, Formace> = { krizniky: 'stena', bitevni: 'stena', fregaty: 'koule', torpedovci: 'rozptyl', stihaci: 'kuzel', transporty: 'rozptyl' }
 
 function flotila(strana: Strana, sestava: Trida[], n: NastaveniBitvy, posun: (trida: Trida, poradi: number) => [number, number]): Svaz[] {
   const z = strana === 'hrac' ? 1 : -1

@@ -1,7 +1,9 @@
 /** Stav celé hry pro UI. UI čte `hra.stav`, volá akce, přihlásí se přes `hra.odber`. Vlastní hlavní vlákno. */
+import type { Replika, Rozhodnuti, StavTazeni, Volba, ZpravaPoMisi } from '../tazeni/typy'
 import type { Odhad, Rozkaz, StavBitvy, Udalost, Zamer, ZaznamKola, NastaveniBitvy, Formace, Postoj, Zasah } from '../jadro/typy'
 
-export type Faze = 'menu' | 'nahravani' | 'planovani' | 'prehravani' | 'shrnuti' | 'konec'
+/** rozhovor…epilog jsou obrazovky tažení mezi bitvami */
+export type Faze = 'rozhovor' | 'mapa' | 'brifink' | 'lodenice' | 'zprava' | 'epilog' | 'menu' | 'nahravani' | 'planovani' | 'prehravani' | 'shrnuti' | 'konec'
 export interface HraStav {
   faze: Faze
   nahrano: number                       // 0..1 při fázi nahravani
@@ -22,8 +24,33 @@ export interface HraStav {
   hlasky: { klic: number; udalost: Udalost }[] // čerstvé události, UI z nich dělá hlášky
   napoveda: number | null               // krok průvodce, null = vypnuto
   zvuk: { hudba: number; efekty: number; ticho: boolean }
+  /** null = skirmish */
+  tazeni: StavTazeni | null
+  ulozene: StavTazeni | null            // uložené tažení k pokračování (menu)
+  /** co se právě vypráví: pořadí obrazovek řídí hra, UI jen kreslí */
+  rozhovor: null | { klic: 'prolog' | 'uvod' | 'pred' | 'poVyhre' | 'poProhre' | 'po' | 'konec'; repliky: Replika[]; volby: Volba[]; rozhodnuti: Rozhodnuti | null }
+  vybrane: string[]                     // svazy tažení vybrané do mise
+  zprava: ZpravaPoMisi | null
+  /** hlášky velitelů v boji: kdo mluví a co */
+  vysilacka: { klic: number; kdo: string; text: string; strana: 'hrac' | 'souper' }[]
 }
 export interface HraAkce {
+  kousek(id: string, ano: boolean): void
+  noveTazeni(o: { obtiznost: StavTazeni['obtiznost']; osloveni: StavTazeni['osloveni'] }): void
+  pokracovat(): void
+  /** další krok vyprávění po přečtení replik (i přeskočení) */
+  dal(): void
+  rozhodni(volba: string): void
+  /** z mapy do brífinku, loděnice a zpět */
+  naBrifink(): void
+  naMapu(): void
+  doLodenice(): void
+  prepniSvaz(id: string): void
+  zacitMisi(): Promise<void>
+  oprav(svaz: string, lodi: number): void
+  vylepsi(svaz: string, vylepseni: string): void
+  /** po prohrané misi zkusit znovu se stejnou flotilou */
+  znovuMisi(): void
   nastavit(n: Partial<NastaveniBitvy>): void
   zacit(): Promise<void>
   vybrat(id: string | null): void

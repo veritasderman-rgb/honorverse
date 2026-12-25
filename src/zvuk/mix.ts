@@ -106,6 +106,8 @@ export function zvukyUdalosti(u: Udalost, bitva: StavBitvy, rychlost: number): P
     case 'sekce': return [{ druh: 'vybuchVelky', za: 0, sila: 1 }]
     case 'stanice': return [{ druh: 'stanice', za: 0, sila: 1 }]
     case 'posily': return [{ druh: 'posily', za: 0, sila: 1 }]
+    case 'kousek': return [{ druh: 'posily', za: 0, sila: 1 }]
+    case 'odlet': return [{ druh: 'stanice', za: 0, sila: 0.7 }]
     case 'zasah': return [{ druh: 'klikRozkaz', za: 0, sila: 0.8 }]
   }
 }

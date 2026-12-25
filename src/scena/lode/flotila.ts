@@ -14,7 +14,7 @@ import type { Cary } from '../boj/cary'
 
 /** Jak moc loď natáčí příď do směru vlastního letu a jak rychle dohání své místo. */
 const OBRATNOST: Record<Trida, [smer: number, dohon: number, houpani: number]> = {
-  stihaci: [0.07, 3.4, 0.5], fregaty: [0.03, 2.6, 0.12], torpedovci: [0.03, 2.4, 0.1], krizniky: [0.014, 2.0, 0.05], bitevni: [0.008, 1.5, 0.022],
+  stihaci: [0.07, 3.4, 0.5], fregaty: [0.03, 2.6, 0.12], torpedovci: [0.03, 2.4, 0.1], krizniky: [0.014, 2.0, 0.05], bitevni: [0.008, 1.5, 0.022], transporty: [0.009, 1.6, 0.03],
 }
 
 export interface SvazScena {
@@ -37,9 +37,9 @@ const v1 = new T.Vector3(), v2 = new T.Vector3(), q1 = new T.Quaternion(), m4 = 
 const PRAH = [170, 44, 13]                  // px délky lodi pro LOD0, 1, 2; pod BOD jen světlo
 const BOD = 3.2
 /** dlaždic plechu na délku lodi */
-const DLAZDIC: Record<Trida, number> = { stihaci: 2.2, fregaty: 2.6, torpedovci: 2.6, krizniky: 4, bitevni: 6 }
+const DLAZDIC: Record<Trida, number> = { stihaci: 2.2, fregaty: 2.6, torpedovci: 2.6, krizniky: 4, bitevni: 6, transporty: 5 }
 /** velké lodě stojí těsněji, zvětšují se méně, aby se neprotnuly */
-const ZVETSENI: Record<Trida, number> = { stihaci: 1, fregaty: 0.95, torpedovci: 0.95, krizniky: 0.8, bitevni: 0.45 }
+const ZVETSENI: Record<Trida, number> = { stihaci: 1, fregaty: 0.95, torpedovci: 0.95, krizniky: 0.8, bitevni: 0.45, transporty: 0.5 }
 const STROP = [[2, 34, 260], [5, 90, 520], [16, 230, 1100]] as const   // podle kvality: nejvýš lodí v LOD0, 1, 2
 
 export class Flotila {

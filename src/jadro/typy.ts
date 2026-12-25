@@ -6,7 +6,10 @@ export type Strana = 'hrac' | 'souper'
 export type StranaPevnosti = Strana | null
 export type Vec3 = [number, number, number]
 export type Hladina = -1 | 0 | 1
-export type Trida = 'stihaci' | 'fregaty' | 'torpedovci' | 'krizniky' | 'bitevni'
+/** transporty: neozbrojené, jen v misích (doprovod, evakuace) */
+export type Trida = 'stihaci' | 'fregaty' | 'torpedovci' | 'krizniky' | 'bitevni' | 'transporty'
+/** Mistrovský kousek velitele svazu: jednou za bitvu, nestojí body velení. */
+export type Kousek = 'prulet' | 'zed' | 'salva' | 'navnada' | 'oprava' | 'ruseni' | 'lov' | 'slib'
 export type Formace = 'stena' | 'kuzel' | 'koule' | 'rozptyl'
 /** Odkud přišel zásah vůči natočení svazu. */
 export type Smer = 'celo' | 'bok' | 'zad' | 'shora' | 'zdola'
@@ -34,6 +37,16 @@ export interface Svaz {
   stav: 'boj' | 'utek' | 'pryc' // utek = zlomený, letí pryč a neposlouchá; pryc = mimo bitvu nebo zničený
   /** Kolo, ve kterém dorazí (posily); do té doby se nekreslí. 0 = od začátku. */
   prilet: number
+  /** id velitele (postava příběhu nebo generovaný); bez velitele není kousek */
+  velitel?: string
+  kousek?: Kousek
+  kousekPouzit?: boolean
+  /** 0 nováčci … 3 legendy: drobná výhoda v morálce a přesnosti */
+  zkusenost?: 0 | 1 | 2 | 3
+  /** trvalá vylepšení z tažení, viz VYLEPSENI v data.ts */
+  vylepseni?: string[]
+  /** doletěl do cíle doprovodu nebo se spořádaně stáhl z bojiště: v bezpečí, nepočítá se jako ztráta */
+  odletel?: boolean
 }
 
 export interface Rozkaz {
@@ -48,6 +61,8 @@ export interface Rozkaz {
   kryje: string | null
   /** Kam natočit čelo: id cíle/svazu nebo null = na cíl, jinak ve směru letu */
   zasah: Zasah | null
+  /** použít v tomto kole mistrovský kousek velitele */
+  kousek?: boolean
 }
 
 export interface Sekce { id: string; druh: 'baterie' | 'dok' | 'jadro' | 'reaktor' | 'stit'; jmeno: string; poloha: Vec3; trup: number; max: number }
@@ -57,6 +72,8 @@ export interface Stanice {
   /** −100 (soupeř) … +100 (hráč); přetahovaná, drzi se změní při dosažení kraje */
   obsazeni: number
   sekce: Sekce[]
+  /** sporna = přetahovaná jako ve skirmishi; pevnost = patří jedné straně, dobývá se po sekcích; zadna = stanice tu není */
+  rezim?: 'sporna' | 'pevnost' | 'zadna'
 }
 /** Kryt: mrak asteroidů. Svaz uvnitř dostává méně zásahů a letí pomaleji. */
 export interface Pole { id: string; poloha: Vec3; polomer: number }
@@ -75,10 +92,11 @@ export interface StavBitvy {
   /** Body velení na zásahy v tomto kole */
   veleni: Record<Strana, number>
   konec: null | Vysledek
+  mise?: StavMise
 }
 export interface Vysledek {
   vitez: Strana | 'nikdo'
-  duvod: 'vlajkova' | 'rozprasen' | 'cas' | 'vzdal'
+  duvod: 'vlajkova' | 'rozprasen' | 'cas' | 'vzdal' | 'cile'
   ztraty: Record<Strana, number>       // zničené lodě
   celkem: Record<Strana, number>
   body: Record<Strana, number>
@@ -98,6 +116,8 @@ export type Udalost =
   | { typ: 'sekce'; t: number; sekce: string }
   | { typ: 'posily'; t: number; svaz: string }
   | { typ: 'zasah'; t: number; svaz: string; zasah: Zasah }
+  | { typ: 'kousek'; t: number; svaz: string; kousek: Kousek }
+  | { typ: 'odlet'; t: number; svaz: string }                      // svaz dosáhl cíle a zmizel do bezpečí
 export interface ZaznamKola {
   kolo: number
   delka: number         // s (DELKA_KOLA)
@@ -107,6 +127,8 @@ export interface ZaznamKola {
   snimky: Snimek[]      // po KROK sekundách, první t=0, poslední t=delka
   udalosti: Udalost[]   // seřazené podle t
   /** Rozpad: kolik lodí komu svaz zničil a odkud dostával. Pro shrnutí kola a výsledek. */
+  /** zvraty scénáře, které nastaly po tomto kole (už promítnuté do `po`); UI ukáže řeči, scéna přílety */
+  zvraty?: Zvrat[]
   bilance: Record<string, { znicil: number; ztratil: number; zeSmeru: Record<Smer, number> }>
 }
 
@@ -126,3 +148,41 @@ export interface Odhad {
 export interface Zamer { svaz: string; znamy: boolean; rozkaz: Rozkaz | null }
 
 export interface NastaveniBitvy { velikost: Velikost; obtiznost: Obtiznost; seed: number; /** jinak podle seedu */ misto?: Misto; /** sestava hráče, jinak výchozí */ sestava?: Trida[] }
+
+/** ---- Mise: bitva se zadáním. Jádro ji umí rozehrát, vyhodnotit cíle a spouštět zvraty. ---- */
+export interface SestavaSvazu {
+  id?: string; jmeno: string; trida: Trida; lodi: number
+  poloha: [number, number]; hladina: Hladina; formace?: Formace
+  velitel?: string; kousek?: Kousek; vlajkova?: boolean; prilet?: number; moralka?: number
+  zkusenost?: 0 | 1 | 2 | 3; vylepseni?: string[]
+}
+export type DruhCile =
+  | { druh: 'znicit'; svazy: string[] | 'vlajkova' | 'vse' }      // zničit nebo zahnat
+  | { druh: 'prezit'; kol: number; svazy?: string[] }             // vydržet do konce kola N (svazy = kdo musí přežít)
+  | { druh: 'udrzet'; kol: number }                               // držet stanici na konci N kol celkem
+  | { druh: 'obsadit' }                                           // získat stanici
+  | { druh: 'sekce'; sekce: string[] }                            // zničit sekce pevnosti
+  | { druh: 'dovest'; svazy: string[]; kam: { x: number; z: number; hladina: Hladina; polomer: number }; lodi: number } // aspoň tolik lodí celkem
+  | { druh: 'ztraty'; nejvys: number }                            // ztratit nejvýš tolik vlastních lodí (vedlejší)
+export interface Cil { id: string; text: string; /** hlavní: bez něj není výhra; vedlejší: odměna */ hlavni: boolean; cil: DruhCile }
+export interface StavCile extends Cil { stav: 'bezi' | 'splnen' | 'nesplnen'; /** 0..1 */ postup: number }
+export type Podminka = { kolo: number } | { pryc: string } | { sekce: string } | { cil: string } | { ztratyHrace: number } | { stanice: StranaPevnosti }
+export type AkceZvratu =
+  | { typ: 'rec'; kdo: string; text: string }
+  | { typ: 'posily'; strana: Strana; svaz: SestavaSvazu }
+  | { typ: 'zkaza'; svaz: string; /** podíl lodí */ podil: number }
+  | { typ: 'moralka'; strana: Strana; o: number }
+  | { typ: 'prebeh'; svaz: string; ke: Strana }
+  | { typ: 'cil'; cil: Cil }
+  | { typ: 'konec'; vitez: Strana }
+export interface Zvrat { id: string; kdy: Podminka; akce: AkceZvratu[] }
+export interface ZadaniMise {
+  id: string; nazev: string; misto: Misto; obtiznost: Obtiznost; seed: number; maxKol: number
+  hrac: SestavaSvazu[]; souper: SestavaSvazu[]
+  stanice: { rezim: 'sporna' | 'pevnost' | 'zadna'; drzi: StranaPevnosti }
+  pole?: { poloha: [number, number]; hladina: Hladina; polomer: number }[]
+  cile: Cil[]; zvraty: Zvrat[]
+  /** co dělá soupeř: podle toho plánuje */
+  zamer: 'utok' | 'obrana' | 'lov' | 'ustup'
+}
+export interface StavMise { id: string; nazev: string; cile: StavCile[]; zvraty: Zvrat[]; hotove: string[]; zamer: ZadaniMise['zamer'] }

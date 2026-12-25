@@ -1,5 +1,5 @@
 /** Čísla hry na jednom místě. Ladí je jádro/vyvážení, ostatní jen čtou. */
-import type { Formace, Hladina, Misto, Smer, Trida, Velikost, Zasah, Zbran, Postoj } from './typy'
+import type { Formace, Hladina, Kousek, Misto, Smer, Trida, Velikost, Zasah, Zbran, Postoj } from './typy'
 
 export const DELKA_KOLA = 20
 export const KROK = 0.5
@@ -27,6 +27,7 @@ export const TRIDY: Record<Trida, DataTridy> = {
   torpedovci: { jmeno: 'Torpédovci', jednotne: 'torpédovec', popis: 'Křehcí zabijáci velkých lodí. Salva letí několik sekund a dá se sestřelit.', let: 300, dosah: 400, zbran: 'torpedo', sila: 5.5, trup: 13, odboj: 0.2, delka: 9, rozestup: 14, otaceni: 12, interval: 5.5, model: { hrac: 'sokol', souper: 'sevilla' } },
   krizniky:   { jmeno: 'Křižníky', jednotne: 'křižník', popis: 'Páteř linie. Umí všechno, nic nejlíp.', let: 230, dosah: 420, zbran: 'paprsek', sila: 1.6, trup: 19, odboj: 1, delka: 16, rozestup: 21, otaceni: 9, interval: 1.5, model: { hrac: 'praporec', souper: 'burgos' } },
   bitevni:    { jmeno: 'Bitevní lodě', jednotne: 'bitevní loď', popis: 'Pomalé pevnosti s největším dostřelem. Boky a záda musí někdo hlídat.', let: 140, dosah: 560, zbran: 'paprsek', sila: 5.7, trup: 80, odboj: 3, delka: 34, rozestup: 46, otaceni: 5, interval: 2, model: { hrac: 'vladar', souper: 'aragon' } },
+  transporty: { jmeno: 'Transporty', jednotne: 'transport', popis: 'Neozbrojené lodě s lidmi a nákladem. Samy se neubrání.', let: 170, dosah: 0, zbran: 'delo', sila: 0, trup: 34, odboj: 0, delka: 26, rozestup: 34, otaceni: 6, interval: 2, model: { hrac: 'transport', souper: 'tanker' } },
 }
 
 /** ---- Tempo a pravidla boje ---- */
@@ -50,11 +51,12 @@ export const ROZPRASENI = 0.25
 
 /** útočník → cíl */
 export const UCINNOST: Record<Trida, Record<Trida, number>> = {
-  stihaci:    { stihaci: 1.0, fregaty: 0.6, torpedovci: 2.5, krizniky: 0.65, bitevni: 0.8 },
-  fregaty:    { stihaci: 2.4, fregaty: 1.0, torpedovci: 1.3, krizniky: 0.5, bitevni: 0.25 },
-  torpedovci: { stihaci: 0.1, fregaty: 0.6, torpedovci: 0.7, krizniky: 1.4, bitevni: 2.4 },
-  krizniky:   { stihaci: 0.4, fregaty: 1.1, torpedovci: 1.2, krizniky: 1.0, bitevni: 0.8 },
-  bitevni:    { stihaci: 0.15, fregaty: 0.8, torpedovci: 0.8, krizniky: 1.3, bitevni: 1.0 },
+  stihaci:    { stihaci: 1.0, fregaty: 0.6, torpedovci: 2.5, krizniky: 0.65, bitevni: 0.8, transporty: 1.6 },
+  fregaty:    { stihaci: 2.4, fregaty: 1.0, torpedovci: 1.3, krizniky: 0.5, bitevni: 0.25, transporty: 1.0 },
+  torpedovci: { stihaci: 0.1, fregaty: 0.6, torpedovci: 0.7, krizniky: 1.4, bitevni: 2.4, transporty: 1.6 },
+  krizniky:   { stihaci: 0.4, fregaty: 1.1, torpedovci: 1.2, krizniky: 1.0, bitevni: 0.8, transporty: 1.2 },
+  bitevni:    { stihaci: 0.15, fregaty: 0.8, torpedovci: 0.8, krizniky: 1.3, bitevni: 1.0, transporty: 1.0 },
+  transporty: { stihaci: 0, fregaty: 0, torpedovci: 0, krizniky: 0, bitevni: 0, transporty: 0 },
 }
 
 export interface DataFormace { jmeno: string; popis: string; rychlost: number; palba: Record<Smer, number>; dostava: Record<Smer, number>; /** odstrašení: úbytek morálky cíle při útoku zblízka */ prulom: number; /** násobek sestřelování torpéd */ odboj: number; /** násobek ztráty morálky */ drzi: number }
@@ -87,7 +89,7 @@ export const VELIKOSTI: Record<Velikost, { jmeno: string; popis: string; maxKol:
   velkobitva: { jmeno: 'Velkobitva', popis: '9 svazů na stranu', maxKol: 12, nasobek: 1.3, sestava: ['bitevni', 'krizniky', 'krizniky', 'krizniky', 'fregaty', 'fregaty', 'torpedovci', 'torpedovci', 'stihaci'] },
   armagedon:  { jmeno: 'Armagedon',  popis: '9 svazů na stranu a tisíce lodí na obloze', maxKol: 12, nasobek: 2.6, sestava: ['bitevni', 'bitevni', 'krizniky', 'krizniky', 'krizniky', 'fregaty', 'torpedovci', 'stihaci', 'stihaci'] },
 }
-export const LODI_VE_SVAZU: Record<Trida, number> = { stihaci: 80, fregaty: 36, torpedovci: 36, krizniky: 30, bitevni: 8 }
+export const LODI_VE_SVAZU: Record<Trida, number> = { stihaci: 80, fregaty: 36, torpedovci: 36, krizniky: 30, bitevni: 8, transporty: 12 }
 export const HLADINY: Hladina[] = [-1, 0, 1]
 
 export const MISTA: Record<Misto, { jmeno: string; popis: string }> = {
@@ -95,4 +97,25 @@ export const MISTA: Record<Misto, { jmeno: string; popis: string }> = {
   mars:    { jmeno: 'Mars',    popis: 'Nad Údolími Marineru' },
   jupiter: { jmeno: 'Jupiter', popis: 'Ve stínu Velké skvrny' },
   saturn:  { jmeno: 'Saturn',  popis: 'Mezi prstenci' },
+}
+
+export const KOUSKY: Record<Kousek, { jmeno: string; popis: string }> = {
+  prulet:  { jmeno: 'Průlet',        popis: 'Svaz proletí skrz nepřítele: dvojnásobný let a pálí celou dobu.' },
+  zed:     { jmeno: 'Zeď',           popis: 'V tomto kole nemá svaz slabou stranu.' },
+  salva:   { jmeno: 'Jedna rána',    popis: 'První salva dá dvojnásobek.' },
+  navnada: { jmeno: 'Návnada',       popis: 'Přitáhne palbu od sousedů a polovina jí mine.' },
+  oprava:  { jmeno: 'Za letu',       popis: 'Posádky opraví trupy a vrátí do boje část poškozených lodí.' },
+  ruseni:  { jmeno: 'Ticho v éteru', popis: 'Nepřátelé poblízku míří naslepo.' },
+  lov:     { jmeno: 'Lov',           popis: 'Zlomený nebo oslabený cíl neuteče a ztratí dvojnásob.' },
+  slib:    { jmeno: 'Slib',          popis: 'Flotila slyší hlas velitele: morálka všech svazů stoupne.' },
+}
+export const HODNOSTI = ['Nováčci', 'Ostřílení', 'Veteráni', 'Legendy'] as const
+/** Trvalá vylepšení svazu v tažení; účinek počítá jádro. */
+export const VYLEPSENI: Record<string, { jmeno: string; popis: string; cena: number; tridy?: Trida[] }> = {
+  pancir:  { jmeno: 'Silnější pláty',  popis: 'Trup vydrží o 15 % víc.', cena: 60 },
+  motory:  { jmeno: 'Nové motory',     popis: 'Let o 15 % delší, obrat rychlejší.', cena: 45 },
+  zamerovace: { jmeno: 'Zaměřovače',   popis: 'Palba o 12 % silnější.', cena: 60 },
+  clony:   { jmeno: 'Clony',           popis: 'Slabá strana dostane o čtvrtinu míň.', cena: 70 },
+  hlasnice: { jmeno: 'Vlastní frekvence', popis: 'Morálka klesá o pětinu pomaleji.', cena: 40 },
+  torpeda: { jmeno: 'Rychlá torpéda',  popis: 'Torpéda letí o třetinu rychleji.', cena: 50, tridy: ['torpedovci'] },
 }

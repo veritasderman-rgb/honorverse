@@ -56,3 +56,19 @@ Místo lodi `i` ve formaci počítá sdílené `src/scena/lode/formace.ts`: `mis
 - Každá třída, formace i zásah má situaci, kde je nejlepší; žádná není nejlepší vždy.
 - Útok z vedlejší hladiny musí proti stěně prokazatelně vyplatit.
 - Bitva skončí nejčastěji mezi 5. a 10. kolem.
+
+# Druhé kolo: tažení, velitelé, hloubka
+
+Příběh: `docs/PRIBEH.md`. Typy misí, kousků a vylepšení: `src/jadro/typy.ts`, `src/jadro/data.ts`. Smlouva tažení: `src/tazeni/typy.ts`. Obrazovky a akce: `src/hra/hra.ts`.
+
+| Část | Složka |
+|---|---|
+| Mise v jádru: cíle, zvraty, doprovod, pevnost, kousky, zkušenost, vylepšení | `src/jadro/`, `tests/jadro*`, `tests/mise*` |
+| Soupeř v misích, kousky, povahy, důkaz | `src/souper/`, `mereni/`, `docs/DUKAZ.md` |
+| Příběh: postavy, dialogy, 12 zadání, rozhodnutí, konce, hlášky | `src/pribeh/` |
+| Řízení tažení a ukládání | `src/tazeni/` |
+| Obrazovky tažení, vysílačka, vylepšení bitvy | `src/ui/` |
+| Scéna: mise, pevnost, transporty, kousky, filmové úvody, další stupeň obrazu | `src/scena/` |
+| Modely: transporty, Maják, pevnost, vlajkové lodě | `tools/`, `public/modely/` |
+| Zvuk: motivy, rádio, kousky | `src/zvuk/`, `public/audio/` |
+| Spojení | `src/hra/`, `src/main.ts` |

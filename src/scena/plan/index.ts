@@ -22,6 +22,7 @@ const IK_TRIDY: Record<Trida, string> = {
   torpedovci: 'M9 3h6v12l-3 3-3-3zM4 8h2v10H4zM18 8h2v10h-2zM11 20h2v3h-2z',
   krizniky: 'M12 1l3 6v5l4 3v5h-4l-1 3h-4l-1-3H5v-5l4-3V7z',
   bitevni: 'M9 2h6l1 5 5 4v9l-4 2H7l-4-2v-9l5-4z',
+  transporty: 'M7 4h10v4H7zM5 9h14v5H5zM7 15h10v5H7z',
 }
 const tecky = (b: number[][]) => b.map(([x, y]) => `M${x - 2} ${y}a2 2 0 104 0a2 2 0 10-4 0`).join('')
 const IK_FORMACE: Record<Formace, string> = {

@@ -23,7 +23,7 @@ export function prehled(stav: StavBitvy, strana: Strana, povaha: Povaha, cizi: R
 }
 export const domnenky = (stav: StavBitvy, strana: Strana) => stav.svazy.filter((s) => s.strana === druha(strana) && vBoji(s, stav.kolo)).map((s) => domnenka(stav, s))
 
-const FORMACE_ROLE: Record<Svaz['trida'], Formace> = { bitevni: 'stena', krizniky: 'stena', fregaty: 'koule', torpedovci: 'rozptyl', stihaci: 'kuzel' }
+const FORMACE_ROLE: Record<Svaz['trida'], Formace> = { bitevni: 'stena', krizniky: 'stena', fregaty: 'koule', torpedovci: 'rozptyl', stihaci: 'kuzel', transporty: 'rozptyl' }
 const HL: Hladina[] = [-1, 0, 1]
 
 /** Jak moc se svazu vyplatí daný cíl. */

@@ -20,6 +20,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     bitva: null, vybrany: null, najety: null, rozkazy: {}, zamery: [], odhady: {}, veleniZbyva: 0, rezim: 'pohyb',
     zaznam: null, historie: [], cas: 0, rychlost: 1, film: u.film ?? true, hlasky: [], napoveda: null,
     zvuk: u.zvuk ?? { hudba: 0.6, efekty: 0.8, ticho: false },
+    tazeni: null, ulozene: null, rozhovor: null, vybrane: [], zprava: null, vysilacka: [],
   }
   const odberatele = new Set<(s: HraStav) => void>()
   let souperovy: Rozkaz[] = []
@@ -101,7 +102,10 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     zvuk.faze(s.faze, z.po)
   }
 
+  // TODO tažení: doplní hlavní vlákno, až bude src/tazeni a src/pribeh
+  const zatim = { kousek() {}, noveTazeni() {}, pokracovat() {}, dal() {}, rozhodni() {}, naBrifink() {}, naMapu() {}, doLodenice() {}, prepniSvaz() {}, async zacitMisi() {}, oprav() {}, vylepsi() {}, znovuMisi() {} }
   const akce: HraAkce = {
+    ...zatim,
     nastavit: (n) => { zmen({ nastaveni: { ...s.nastaveni, ...n } }); uloz({ velikost: s.nastaveni.velikost, obtiznost: s.nastaveni.obtiznost, misto: s.nastaveni.misto }); if (n.misto && s.faze === 'menu') scena.menu(true, n.misto) },
     async zacit() {
       const muj = ++beh
