@@ -24,7 +24,11 @@ export interface Scena {
   poslech?(u: Udalost): { dalka: number; pan: number } | undefined
   /** jak blízko je kamera nejbližšímu svazu, 0 daleko … 1 u trupu (hlasitost motorů) */
   blizkost?(): number
+  /** živá flotila: jména na trupech, jizvy, štítky; prázdné pole = nic */
+  lode?(l: import('../flotila/typy').Lod[]): void
   /** mapa systému; sdílí plátno, vznikne až napoprvé */
+  /** kód mapy se nahrává zvlášť: nejdřív počkat na nactiSystem() */
+  nactiSystem?(): Promise<void>
   system?(): MapaSystemu
   mereni(): { fps: number; volani: number; trojuhelniky: number; kvalita: string }
   znicit(): void
