@@ -15,6 +15,7 @@ import {
   provedBitvu, rozhodniKorist, sesrotuj, silaStrany, trasa, uroven, ustupPredBojem, uzavriMir, vidi, vlastni, volniLide,
   vyzkoumej, zadejLod, zadejStavbu, zasobovane, zbourej,
 } from '../../pomezi/pravidla'
+import { utoky } from '../../pomezi/hrozby'
 import { KONCESE, novaHra, udelKoncesi, type Koncese } from '../../pomezi/svet'
 import { bezVelitele, KOLO_POSIL, stylSoupere, tahovaBitva, vysledekTahove, ztraceno, type Odstup } from '../../pomezi/tahova'
 import type { Bitva, Budova, Lod, Majitel, Modul, Obtiznost, Soustava, StavPomezi, Strana, Tech, Velikost, VysledekBitvy, Zprava } from '../../pomezi/typy'
@@ -202,7 +203,7 @@ class Obrazovka {
     const tel = document.body.classList.contains('phone')
     const naVysku = h > w
     const pan = this.panel.getBoundingClientRect()
-    this.p = tel && naVysku ? { w, h, l: 0, r: 0, t: 44, b: pan.height } : { w, h, l: 0, r: pan.width, t: 44, b: 0 }
+    this.p = tel && naVysku ? { w, h, l: 0, r: 0, t: 44, b: pan.height } : { w, h, l: 0, r: pan.width, t: 44, b: 64 }
     const k = Math.min(2, devicePixelRatio || 1)
     this.znacky.width = w * k
     this.znacky.height = h * k
@@ -328,6 +329,7 @@ class Obrazovka {
   }
 
   private popis(q: { x: number; y: number; m: number }[], zn: Set<number>, vid: Set<number>): void {
+    const cile = new Map(this.s.faze === 'tah' ? utoky(this.s).map(h => [h.kde, h.vyhled]) : [])
     this.s.soustavy.forEach((x, i) => {
       const b = this.popisky[i], a = q[i]
       const mimo = a.m <= 0 || a.x < -60 || a.x > this.p.w - this.p.r + 40 || a.y < 20 || a.y > this.p.h + 40
@@ -343,6 +345,8 @@ class Obrazovka {
       b.style.setProperty('--c', x.vlastnik && zn.has(i) ? BARVY[x.vlastnik] : '#c5d4dc')
       b.setAttribute('aria-label', zn.has(i) ? `${x.jmeno}, ${x.vlastnik ? strana(x.vlastnik) : t('pomezi.volna')}` : t('pomezi.neznama'))
       b.classList.toggle('vybrany', i === this.vyber)
+      const hr = cile.get(i) ?? ''
+      if (b.dataset.hrozi !== hr) b.dataset.hrozi = hr
     })
   }
 
@@ -523,12 +527,16 @@ class Obrazovka {
 
   /** jedna nejdůležitější připomínka; hráč tak ví, čím může pohnout */
   private rada(): string {
-    const s = this.s, f = frakce(s, 'hrac'), moje = vlastni(s, 'hrac'), vid = vidi(s, 'hrac')
+    const s = this.s, f = frakce(s, 'hrac'), moje = vlastni(s, 'hrac')
     const r = (k: string, v: Record<string, string | number> = {}, kde?: number): string =>
       `<b>${t('pomezi.rada.titul')}</b> ${kde === undefined ? esc(tf(`pomezi.rada.${k}`, v)) : `<button data-a="kde" data-h="${kde}">${esc(tf(`pomezi.rada.${k}`, v))}</button>`}`
     if (s.konec) return ''
-    const h = s.lode.find(l => l.cil !== null && vid.has(l.kde) && nepratele(s, 'hrac', l.strana) && s.soustavy[trasa(s, l.strana, l.kde, l.cil)[0] ?? l.kde].vlastnik === 'hrac')
-    if (h) { const x = s.soustavy[trasa(s, h.strana, h.kde, h.cil!)[0]]; return r('hrozba', { s: x.jmeno }, x.id) }
+    const u = utoky(s)
+    if (u.length) {
+      return `<b>${t('pomezi.rada.utok')}</b>` + u.slice(0, 3).map(h => `<div class="pz-hrozba ${h.vyhled}"><button data-a="kde" data-h="${h.kde}">${esc(tf('pomezi.rada.hrozba', { k: strana(h.strana), s: s.soustavy[h.kde].jmeno }))}</button>`
+        + `<i title="${esc(tf('pomezi.sily', { a: Math.round(h.nase), b: Math.round(h.jejich) }))}"><u style="width:${Math.round(100 * h.nase / Math.max(1e-6, h.nase + h.jejich))}%"></u></i><em>${t(`pomezi.vyhled.${h.vyhled}`)}</em></div>`).join('')
+        + (u[0].vyhled === 'ubranis' ? '' : `<small>${t('pomezi.rada.odpoved')}</small>`)
+    }
     const o = s.lode.find(l => l.strana === 'hrac' && !s.soustavy[l.kde].vlastnik)
     if (o && f.ruda >= CENA_OSADY && volniLide(s, 'hrac') >= SPRAVA) return r('osad', {}, o.kde)
     if (volniLide(s, 'hrac') < 4) return r('lide')
@@ -657,6 +665,7 @@ class Obrazovka {
 
   private akce(): void {
     const s = this.s
+    const padne = !this.pracuje && s.faze === 'tah' ? utoky(s).find(h => h.vyhled === 'neubranis') : undefined
     let info = this.hlaska ? `<span class="bad">${esc(this.hlaska)}</span>` : ''
     if (this.mirim) {
       info = `<span class="amber">${t('pomezi.vyberCil')}</span>`
@@ -667,7 +676,7 @@ class Obrazovka {
       }
     }
     this.el.querySelector('.pz-akce')!.innerHTML = info + (this.mirim ? `<button data-a="zrusit">${t('pomezi.zrusit')}</button>`
-      : `<button class="pz-kon" data-a="kolo" ${this.pracuje || s.faze !== 'tah' || s.konec ? 'disabled' : ''}>${t(this.pracuje ? 'pomezi.letime' : 'pomezi.konecKola')}</button>`)
+      : `<button class="pz-kon" data-a="kolo" ${this.pracuje || s.faze !== 'tah' || s.konec ? 'disabled' : ''}>${t(this.pracuje ? 'pomezi.letime' : 'pomezi.konecKola')}${padne ? `<small>${esc(tf('pomezi.padne', { s: s.soustavy[padne.kde].jmeno }))}</small>` : ''}</button>`)
   }
 
   // ---------- rozhodnutí ----------

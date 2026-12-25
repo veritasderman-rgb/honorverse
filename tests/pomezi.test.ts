@@ -6,6 +6,7 @@ import { ID_STANICE } from '../src/bitva/svet'
 import { bezVelitele, tahovaBitva, vysledekTahove } from '../src/pomezi/tahova'
 import { BUDOVY, JMENA_SOUSTAV, LODE, TRIDY } from '../src/pomezi/data'
 import * as P from '../src/pomezi/pravidla'
+import { utoky } from '../src/pomezi/hrozby'
 import { KONCESE, novaHra, novaLod, skoky, udelKoncesi } from '../src/pomezi/svet'
 import type { Bitva, StavPomezi } from '../src/pomezi/typy'
 import { UDALOSTI, zvol } from '../src/pomezi/udalosti'
@@ -197,5 +198,21 @@ describe('Pomezí: podklady', () => {
       return [P.vlastni(s, 'hrac').length, s.lode.filter(l => l.strana === 'hrac').length, f.tech.tezba].join()
     })
     expect(new Set(otisky).size).toBe(3)
+  })
+
+  it('ohlášený útok: sčítá síly, které v soustavě po kole budou, a posily ho změní', () => {
+    const s = novaHra(7), doma = P.vlastni(s, 'hrac')[0], vedle = doma.sousedi[0]
+    s.lode = s.lode.filter(l => l.strana === 'hrac')
+    expect(utoky(s)).toEqual([])
+    for (let i = 0; i < 3; i++) novaLod(s, 'dorada', 'dd-cadiz', vedle).cil = doma.id
+    const [h] = utoky(s)
+    expect(h).toMatchObject({ kde: doma.id, strana: 'dorada', vyhled: 'neubranis' })
+    // odlétající loď už soustavu nebrání, nové posily ano
+    s.lode.find(l => l.strana === 'hrac')!.cil = vedle
+    expect(utoky(s)[0].nase).toBeLessThan(h.nase)
+    for (let i = 0; i < 6; i++) novaLod(s, 'hrac', 'dd-vichr', doma.id)
+    expect(utoky(s)[0].vyhled).toBe('ubranis')
+    s.mir.dorada = s.kolo + 5
+    expect(utoky(s)).toEqual([])
   })
 })
