@@ -288,7 +288,11 @@ export class UIController {
     if (!own || own.destroyed) return
     if (act.startsWith('plan:')) {
       const p = act.slice(5), cil = cilPlanu(s, this.lodePlanu(s), this.targetId)
-      if (jePlan(p) && cil !== null) this.spustPlan(p, cil, true)
+      if (jePlan(p) && cil !== null) {
+        this.spustPlan(p, cil, true)
+        // kleště shora nejsou vidět: kamera se nakloní a ukáže nás i cíl
+        if (p === 'kleste') { this.plot.selectedId = cil; this.plot.vyramuj() }
+      }
       this.refresh()
       return
     }
