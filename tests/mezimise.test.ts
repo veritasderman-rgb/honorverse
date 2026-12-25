@@ -254,6 +254,28 @@ describe('výzvy', () => {
   })
 })
 
+describe('odveta', () => {
+  it('výzvu počítá od začátku, započítaný pokus už ne', async () => {
+    const { bitvaBezi, bitvaSkoncila, novaBitva, odvetaBitvy, sledujBitvu } = await import('../src/ui/mezimise/bitva')
+    const b = denniBitva('2026-12-23')
+    const sc = novaBitva(denniScenar(b), { bitva: b, vyzva: 'pasivni', zapocitany: false })
+    bitvaBezi(sc.id)
+    const s = sim.create(sc)
+    s.ships.find(x => x.side === 'player')!.activeSensors = true
+    sledujBitvu(s)
+    s.outcome = 'win'
+    expect(bitvaSkoncila(s, 100).skore, 'porušená výzva').toBe(100)
+    odvetaBitvy()
+    bitvaBezi(sc.id)
+    const s2 = sim.create(sc)
+    sledujBitvu(s2)
+    s2.outcome = 'win'
+    const k = bitvaSkoncila(s2, 100)
+    expect(k.skore, 'odveta výzvu splnila').toBeGreaterThan(100)
+    expect(k.zapocitany).toBe(false)
+  })
+})
+
 describe('převaha', () => {
   const stav = () => sim.create(buildSkirmish({
     player: { 'ca-bastion': 1 }, enemy: { 'ca-burgos': 1 }, rangeKm: 1_500_000, seed: 1,

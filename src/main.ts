@@ -66,7 +66,7 @@ import { denniScenar, jeDenni, jeVolnaBitva } from './ui/mezimise/denniScenar'
 import { POSLEDNI_MISE, ukazZaver } from './ui/mezimise/zaver'
 import { ukazDenni, type StartDenni } from './ui/mezimise/denniObrazovka'
 import { prectiVyzvu } from './ui/vyzva'
-import { bitvaBezi, bitvaSkoncila, novaBitva, sledujBitvu, vyzvyVolneBitvy } from './ui/mezimise/bitva'
+import { bitvaBezi, bitvaSkoncila, novaBitva, odvetaBitvy, sledujBitvu, vyzvyVolneBitvy } from './ui/mezimise/bitva'
 
 // Initialize Vercel Web Analytics
 inject()
@@ -1334,6 +1334,7 @@ function showOutcome(state: SimState, talk: AfterScene | null = null): void {
     if (!sc) return
     el.remove()
     skipBriefing = true
+    odvetaBitvy()
     bridge.startScenario(sc)
     track('mission_start', { odveta: 1 }, 'skirmish')
   })

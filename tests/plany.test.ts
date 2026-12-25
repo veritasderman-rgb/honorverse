@@ -4,7 +4,7 @@ import { SIM_DT } from '../src/sim/constants'
 import { sim } from '../src/sim/engine'
 import type { SimState } from '../src/sim/types'
 import { HRANE, prehraj, serad, shrn } from '../src/ui/coKdyby'
-import { cilPlanu, dalsiCil, jdePlan, nabizetPlany, PLANY, rozkazyPlanu } from '../src/ui/plany'
+import { cilPlanu, dalsiCil, lodeBeziciho, jdePlan, nabizetPlany, PLANY, rozkazyPlanu } from '../src/ui/plany'
 import { TEXTY } from '../src/ui/texty/plany'
 
 const cfg = { player: { 'ca-bastion': 1, 'dd-vichr': 2 }, enemy: { 'ca-burgos': 1, 'cl-sevilla': 1 }, rangeKm: 6e6, seed: 11 }
@@ -43,6 +43,12 @@ describe('bojové plány', () => {
     const novy = dalsiCil(plan, s, l)
     expect(novy).not.toBeNull()
     expect(novy).not.toBe(cil)
+  })
+  it('běžící plán drží lodě, kterým byl zadán, i jejich pořadí', () => {
+    const s = bitva(), l = nase(s), ids = [l[2].id, l[0].id]
+    const plan = { p: 'odstup', cil: cilPlanu(s, l, null)!, t: 0, lode: ids } as const
+    expect(lodeBeziciho(plan, l).map(x => x.id)).toEqual(ids)
+    expect(lodeBeziciho(plan, l.filter(x => x.id !== ids[0])).map(x => x.id)).toEqual([ids[1]])
   })
   it('v prvních misích se nenabízejí', () => {
     const s = bitva()

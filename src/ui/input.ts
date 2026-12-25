@@ -16,7 +16,7 @@ import {
 import { spreadPodTargets } from '../sim/firecontrol'
 import { localizeEventText } from '../data/localizeEvent'
 import { dist, vec3, zOf } from '../sim/vec'
-import { cilPlanu, dalsiCil, jePlan, rozkazyPlanu, type BeziciPlan, type Plan } from './plany'
+import { cilPlanu, dalsiCil, jePlan, lodeBeziciho, rozkazyPlanu, type BeziciPlan, type Plan } from './plany'
 import { jeRozkazVysky, mimoRovinu, rozkazyVysky, type RozkazVysky } from './plot3d/vyska'
 
 const COMP_LADDER = [0, 1, 10, 100, 1000, 10000]
@@ -236,13 +236,13 @@ export class UIController {
     const l = vyb.length > 1 ? vyb : controllableShips(s)
     return [...l].sort((a, b) => Number(b.id === this.ownShipId) - Number(a.id === this.ownShipId) || a.id - b.id)
   }
-  private spustPlan(p: Plan, cil: number, ozvat: boolean): void {
+  private spustPlan(p: Plan, cil: number, ozvat: boolean, lode: readonly ShipState[]): void {
     const s = this.state
     if (!s) return
-    const rozkazy = rozkazyPlanu(p, s, this.lodePlanu(s), cil)
+    const rozkazy = rozkazyPlanu(p, s, lode, cil)
     if (rozkazy.length === 0) return
     for (const o of rozkazy) this.send(o)
-    this.plan = { p, cil, t: s.t }
+    this.plan = { p, cil, t: s.t, lode: lode.map(l => l.id) }
     if (ozvat) this.targetId = cil
   }
   /** cíl padl → další cíl; odstup se srovnává průběžně, protože se nepřítel hýbe */
@@ -250,8 +250,10 @@ export class UIController {
     const plan = this.plan
     if (!plan) return
     if (s.outcome !== 'running' || s.t < plan.t) { this.plan = null; return }
-    const cil = dalsiCil(plan, s, this.lodePlanu(s))
-    if (cil !== null) this.spustPlan(plan.p, cil, cil !== plan.cil)
+    const lode = lodeBeziciho(plan, controllableShips(s))
+    if (lode.length === 0) { this.plan = null; return }
+    const cil = dalsiCil(plan, s, lode)
+    if (cil !== null) this.spustPlan(plan.p, cil, cil !== plan.cil, lode)
   }
 
   private doOrder(act: string, shift = false): void {
@@ -284,9 +286,9 @@ export class UIController {
     const own = s.ships.find(sh => sh.id === this.ownShipId)
     if (!own || own.destroyed) return
     if (act.startsWith('plan:')) {
-      const p = act.slice(5), cil = cilPlanu(s, this.lodePlanu(s), this.targetId)
+      const p = act.slice(5), lode = this.lodePlanu(s), cil = cilPlanu(s, lode, this.targetId)
       if (jePlan(p) && cil !== null) {
-        this.spustPlan(p, cil, true)
+        this.spustPlan(p, cil, true, lode)
         // kleště shora nejsou vidět: kamera se nakloní a ukáže nás i cíl
         if (p === 'kleste') { this.plot.selectedId = cil; this.plot.vyramuj() }
       }

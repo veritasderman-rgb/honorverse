@@ -92,7 +92,11 @@ export function rozkazyPlanu(p: Plan, s: SimState, lode: readonly ShipState[], c
   return out
 }
 
-export interface BeziciPlan { p: Plan; cil: number; t: number }
+export interface BeziciPlan { p: Plan; cil: number; t: number; /** lodě, kterým se plán zadal, v pořadí rolí */ lode?: readonly number[] }
+
+/** lodě běžícího plánu, které ještě poslouchají; výběr na obrazovce na ně nemá vliv */
+export const lodeBeziciho = (plan: BeziciPlan, ovladatelne: readonly ShipState[]): ShipState[] =>
+  plan.lode ? plan.lode.flatMap(id => ovladatelne.find(l => l.id === id) ?? []) : [...ovladatelne]
 
 /** má se plán zadat znovu? cíl padl → další cíl; odstup se srovnává, protože se nepřítel hýbe */
 export function dalsiCil(plan: BeziciPlan, s: SimState, lode: readonly ShipState[]): number | null {
