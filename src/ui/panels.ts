@@ -22,6 +22,7 @@ import { estimatePenetration } from '../sim/estimate'
 import { moraleFor, surrenderChance, weaponsOut } from '../sim/surrender'
 import { autoDriveMode, fireSolution, poweredEnvelope } from '../sim/weapons'
 import { crewLogText } from './posadka/podpis'
+import { cilPlanu, jdePlan, nabizetPlany, PLANY, type Plan } from './plany'
 import { controllableShips, fleetShips, isControllable, rosterVisible } from './roster'
 import type { Contact, ShipClassDef, ShipState, SimEvent, SimState, Subsystems, Vec2 } from '../sim/types'
 import type { AudioManager } from './audio'
@@ -51,6 +52,8 @@ export interface UiState {
   autonomousMode: boolean
   /** další salvy s eskortní rušičkou (+rušička: 1 raketa se obětuje, PDLC ×0.75) */
   escortJammerMode: boolean
+  /** běžící bojový plán flotily */
+  plan?: Plan | null
   /** auto-zpomalování času u důležitých událostí (toggle ⚠ v topbaru) */
   autoSlowEnabled: boolean
   /** režim hromadného výběru (mobil — tap = toggle, tažení = box výběr) */
@@ -1309,8 +1312,22 @@ export class Panels implements HudView {
       ? tf('ord.cdReload', { s: Math.ceil(own.tubeCooldown) }) : t('ord.cdReady')
     const cdLine = `<div class="ob-cd ${ready >= 1 ? '' : 'amber'}" title="${esc(cdTip)}">`
       + `<i style="width:${Math.round(ready * 100)}%"></i></div>`
+    // od mise 4 je napřed plán pro celou flotilu, jednotlivé rozkazy pod ním jdou rozbalit
+    const plany = nabizetPlany(state)
+    const lodiPlanu = selN > 1 ? selN : fleetCount
+    const cilPl = plany ? cilPlanu(state, controllableShips(state), ui.targetId) : null
+    const cilK = cilPl === null ? undefined : state.contacts.player.find(c => c.shipId === cilPl)
+    const cilJm = cilK ? esc(popisKontaktu(state, cilK)) : ''
+    const planSeg = plany
+      ? `<div class="ob-plany"><span class="ob-plan-h">${t('plan.h')}${cilJm ? `<b>${cilJm}</b>` : ''}</span>`
+        + PLANY.filter(p => p !== 'kleste' || fleetCount > 1).map(p =>
+          `<button data-act="plan:${p}" class="${ui.plan === p ? 'active' : ''}" title="${esc(t(`plan.tip.${p}`))}"${dis(!noShip && jdePlan(p, lodiPlanu, cilPl, true))}>`
+          + `<b>${t(`plan.${p}`)}</b><small>${t(`plan.kr.${p}`)}</small></button>`).join('')
+        + `</div><div class="ob-vic" data-fold="detailOpen"><span class="fold-mark">${this.folds.detailOpen ? '▾' : '▸'}</span> ${t('plan.detail')}</div>`
+      : ''
+    if (plany && !this.folds.detailOpen) return this.panel('orders', t('panel.orders'), planSeg + cdLine, t('ord.footer'))
     return this.panel('orders', t('panel.orders'),
-      `<div class="ob">`
+      planSeg + `<div class="ob">`
       + `<span class="obg">`
       + this.challengeOrder(state, ui.targetId)
       + `<button data-act="intercept" title="${esc(tip.intercept)}"${dis(canFire)}>${lbl(t('order.intercept'), t('order.interceptShort'))}${xN}</button>`

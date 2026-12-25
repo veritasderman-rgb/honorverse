@@ -12,6 +12,7 @@ import { TEXTY as ZAVER } from './texty/zaver'
 import { TEXTY as MAPA } from './texty/mapa'
 import { TEXTY as TAZENI } from './texty/tazeni'
 import { TEXTY as PLOT3D } from './texty/plot3d'
+import { TEXTY as PLANY } from './texty/plany'
 
 export type Lang = 'cs' | 'en'
 
@@ -48,7 +49,7 @@ export function toggleLang(): Lang {
 
 /** slovník: klíč → { cs, en } */
 const DICT: Record<string, { cs: string; en: string }> = {
-  ...KAMERA, ...MANEVRY, ...MEZIMISE, ...MAPA, ...PLOT3D, ...ZAVER, ...TAZENI,
+  ...KAMERA, ...MANEVRY, ...MEZIMISE, ...MAPA, ...PLOT3D, ...PLANY, ...ZAVER, ...TAZENI,
   // posádka
   'menu.crew': { cs: '👥 POSÁDKA', en: '👥 CREW' },
   'crew.title': { cs: 'POSÁDKA', en: 'CREW' },

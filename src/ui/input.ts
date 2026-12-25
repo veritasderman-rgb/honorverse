@@ -16,6 +16,7 @@ import {
 import { spreadPodTargets } from '../sim/firecontrol'
 import { localizeEventText } from '../data/localizeEvent'
 import { dist, vec3, zOf } from '../sim/vec'
+import { cilPlanu, jePlan, rozkazyPlanu, type Plan } from './plany'
 import { jeRozkazVysky, mimoRovinu, rozkazyVysky, type RozkazVysky } from './plot3d/vyska'
 
 const COMP_LADDER = [0, 1, 10, 100, 1000, 10000]
@@ -80,6 +81,7 @@ export class UIController {
 
   handleSnapshot(state: SimState, compression: number): void {
     this.state = state
+    this.hlidejPlan(state)
     this.compression = compression
 
     // výchozí vlastní loď (nebo náhrada za zničenou) — preferuj ovladatelné
@@ -225,6 +227,36 @@ export class UIController {
       .filter((sh): sh is ShipState => !!sh && !sh.destroyed)
   }
 
+  /** běžící bojový plán: drží se, dokud hráč nedá vlastní rozkaz k pohybu */
+  private plan: { p: Plan; cil: number; t: number } | null = null
+
+  /** lodě pro plán: hromadný výběr, jinak celá flotila s vlastní lodí v čele */
+  private lodePlanu(s: SimState): ShipState[] {
+    const vyb = this.selectedShips()
+    const l = vyb.length > 1 ? vyb : controllableShips(s)
+    return [...l].sort((a, b) => Number(b.id === this.ownShipId) - Number(a.id === this.ownShipId) || a.id - b.id)
+  }
+  private spustPlan(p: Plan, cil: number, ozvat: boolean): void {
+    const s = this.state
+    if (!s) return
+    const rozkazy = rozkazyPlanu(p, s, this.lodePlanu(s), cil)
+    if (rozkazy.length === 0) return
+    for (const o of rozkazy) this.send(o)
+    this.plan = { p, cil, t: s.t }
+    if (ozvat) this.targetId = cil
+  }
+  /** cíl padl → další cíl; odstup se srovnává průběžně, protože se nepřítel hýbe */
+  private hlidejPlan(s: SimState): void {
+    const plan = this.plan
+    if (!plan) return
+    if (s.outcome !== 'running' || s.t < plan.t) { this.plan = null; return }
+    if (s.t - plan.t < 20) return
+    const c = s.ships.find(x => x.id === plan.cil), zije = c && !c.destroyed && !c.surrendered
+    if (zije && !(plan.p === 'odstup' && s.t - plan.t > 240)) return
+    const cil = zije ? plan.cil : cilPlanu(s, this.lodePlanu(s), null)
+    if (cil !== null) this.spustPlan(plan.p, cil, !zije)
+  }
+
   private doOrder(act: string, shift = false): void {
     const s = this.state
     if (!s) return
@@ -254,6 +286,14 @@ export class UIController {
     }
     const own = s.ships.find(sh => sh.id === this.ownShipId)
     if (!own || own.destroyed) return
+    if (act.startsWith('plan:')) {
+      const p = act.slice(5), cil = cilPlanu(s, this.lodePlanu(s), this.targetId)
+      if (jePlan(p) && cil !== null) this.spustPlan(p, cil, true)
+      this.refresh()
+      return
+    }
+    // vlastní rozkaz k pohybu plán ukončí, palbu a obranu jde ladit i za běhu
+    if (act === 'intercept' || act === 'course' || act.startsWith('formation:') || jeRozkazVysky(act)) this.plan = null
     const t = this.targetId
     // stupňovitý výkon pohonu (20–120 %) — platí pro celý výběr
     if (act.startsWith('throttle:')) {
@@ -706,6 +746,7 @@ export class UIController {
       selectedSalvoId: this.selectedSalvoId,
       autonomousMode: this.autonomousMode,
       escortJammerMode: this.escortJammerMode,
+      plan: this.plan?.p ?? null,
       autoSlowEnabled: this.autoSlow,
       selectMode: this.plot.multiSelectMode,
       report: this.stats.report,
