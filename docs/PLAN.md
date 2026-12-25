@@ -37,7 +37,12 @@ Konec: zničená nebo zlomená vlajková loď, rozprášená flotila, nebo vypr�
 Místo lodi `i` ve formaci počítá sdílené `src/scena/lode/formace.ts`: `misto(formace, i, pocet, rozestup): Vec3` v osách svazu (−z = čelo, +y = nahoru). Používají ho lodě, plánovací vrstva (obrys) i efekty.
 
 ## Modely
-`public/modely/index.json`: `{ "vladar": { "delka": 1, "lod": ["vladar-0.glb","vladar-1.glb","vladar-2.glb","vladar-3.glb"] } }`. Loď má délku 1, příď na −z, nahoru +y, střed v počátku. Jedna geometrie, jeden materiál, `COLOR_0`: rgb = barva, a = svit (0 nic, 1 naplno; okna a motory). Trojúhelníky: LOD0 do 20 000, LOD1 kolem 2 500, LOD2 kolem 350, LOD3 kolem 60.
+`public/modely/index.json`: `{ "vladar": { "delka": 1, "lod": ["vladar-0.glb","vladar-1.glb","vladar-2.glb","vladar-3.glb"] } }`. Loď má délku 1, příď na −z, nahoru +y, střed v počátku. Jedna geometrie, jeden materiál, komprese EXT_meshopt_compression.
+- `COLOR_0`: rgb = barva lineárně, a = svit (0 nic, 1 naplno; okna a motory).
+- `COLOR_1`: r = maska barvy strany, g = zastínění (1 otevřené), b = holý kov, a = motor.
+- Trojúhelníky lodí: LOD0 13–42 tisíc, LOD1 1,2–4,1 tisíce, LOD2 250–930, LOD3 110–220. Stanice 158 a 14 tisíc, kameny 3 000 a 200.
+- Vše se staví skripty: `node tools/modely.mjs [jména]` (návrhy v `lode.mjs`), `node tools/stanice.mjs`, `node tools/kameny.mjs <skeny>`, `python3 tools/povrch.py <ambientCG> <Poly Haven>`. Společné díly jsou ve `stavebnice.mjs`. Zdroje a licence v `public/modely/LICENCE.txt`.
+- `public/povrch/`: `panel-a.jpg` hráč a stanice, `panel-b.jpg` soupeř (R,G normála, B tón plátu × spáry), `kamen.jpg`, `kamen-n.jpg`.
 
 ## Pravidla práce pro agenty
 - Necommitovat, neměnit cizí složky ani smlouvy (`typy.ts`, `smlouva.ts`, `hra.ts`). Chybí-li něco, napsat hlavnímu vláknu.

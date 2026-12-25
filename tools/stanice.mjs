@@ -12,7 +12,7 @@ import { Stavba, latka, mat4, mich, rozdel, zastin } from './stavebnice.mjs'
 
 const ik = process.argv.indexOf('--kam'), VEN = ik > 0 ? process.argv[ik + 1] : join(dirname(fileURLToPath(import.meta.url)), '../public/modely')
 const L = {
-  trup: latka([0.31, 0.315, 0.32]), trup2: latka([0.185, 0.19, 0.2]), tma: latka([0.06, 0.063, 0.07], { k: 0.35 }), kov: latka([0.19, 0.19, 0.195], { k: 1 }), spara: latka([0.022, 0.024, 0.028]),
+  trup: latka([0.225, 0.23, 0.235]), trup2: latka([0.13, 0.135, 0.145]), tma: latka([0.06, 0.063, 0.07], { k: 0.35 }), kov: latka([0.15, 0.15, 0.155], { k: 1 }), spara: latka([0.022, 0.024, 0.028]),
   znak: latka([0.40, 0.40, 0.40], { m: 1 }), zluta: latka([0.42, 0.27, 0.05]), okna: latka([1, 0.74, 0.42], { s: 0.6 }), oknaDalka: latka([0.95, 0.68, 0.38], { s: 0.25 }), svetlo: latka([1, 0.09, 0.04], { s: 0.7 }), hala: latka([1, 0.86, 0.66], { s: 0.55 }),
   zhav: latka([0.55, 0.2, 0.07], { s: 0.4, t: 1 }), motor: latka([1, 0.52, 0.16], { s: 0.9, t: 1 }), motorStred: latka([1, 0.85, 0.6], { s: 1, t: 1 }), jadro: latka([0.45, 0.92, 1], { s: 1, t: 1 }), uzel: latka([0.4, 0.85, 1], { s: 0.55, m: 0 }),
 }

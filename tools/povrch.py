@@ -41,6 +41,6 @@ PH = sys.argv[2] if len(sys.argv) > 2 else None
 if PH:
     b, m = cti(f'{PH}/rock_boulder_dry_Diffuse.jpg'), cti(f'{PH}/moon_01_Diffuse.jpg')
     j = b.mean(2, keepdims=True); b = j + (b - j) * .3; b = b / rozmaz(j[..., 0], 120)[..., None]; m = m / m.mean((0, 1))
-    uloz(np.clip((b ** 1.25) * m * np.array([.415, .395, .375]), .03, .8), 'kamen.jpg', 84)
+    uloz(np.clip((b ** 1.25) * m * np.array([.345, .332, .322]), .03, .8), 'kamen.jpg', 84)
     a, c = cti(f'{PH}/rock_boulder_dry_nor_gl.jpg') - .5, cti(f'{PH}/moon_01_nor_gl.jpg') - .5
     n = a[..., :2] * 1.25 + c[..., :2] * .8; n -= n.mean((0, 1)); uloz(np.dstack([n[..., 0] + .5, n[..., 1] + .5, np.ones(n.shape[:2])]), 'kamen-n.jpg', 80)

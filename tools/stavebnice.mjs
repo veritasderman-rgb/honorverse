@@ -264,7 +264,7 @@ export class Stavba {
   /** Tryska vystupující na záď (+z). r poloměr ústí. */
   tryska(p, r, o = {}) {
     const S = this, L = S.L, d = (o.d ?? 1.5) * r, n = o.stran ?? 24, sy = o.sy ?? 1
-    if (S.u > 2) return S.otocne([p[0], p[1], p[2] + d * 0.7], [[0, r, L.motor], [0.012, r * 0.85, L.motor], [0.012, 0]], 4, L.motor, { nejmin: 4, sy, faze: 0.5 })
+    if (S.u > 2) return S.otocne([p[0], p[1], p[2] + 0.018], [[0, r, L.motor], [0.012, r * 0.85, L.motor], [0.012, 0]], 4, L.motor, { nejmin: 4, sy, faze: 0.5 })
     if (S.u > 1) return S.otocne([p[0], p[1], p[2] + d * 0.3], [[0, r], [d * 0.7, r, L.motor], [d * 0.7, 0, L.motor]], S.u > 2 ? 16 : 16, L.tma, { nejmin: S.u > 2 ? 4 : 6, sy })
     if (S.u) return S.otocne(p, [[0, r * 0.9], [d * 0.5, r * 1.02], [d, r], [d, r * 0.88, L.zhav], [d * 0.83, r * 0.74, L.motor], [d * 0.8, 0]], n * 0.8, L.kov, { nejmin: S.u > 1 ? 6 : 10, sy })
     S.otocne(p, [[0, r * 0.94], [d * 0.18, r * 1.1], [d * 0.24, r * 1.1], [d * 0.28, r * 0.98], [d * 0.5, r * 1.04], [d * 0.53, r * 1.12], [d * 0.6, r * 1.12], [d * 0.64, r * 1.03], [d, r], [d, r * 0.91, L.tma], [d * 0.95, r * 0.87, L.zhav], [d * 0.8, r * 0.76, L.motor], [d * 0.76, r * 0.42, L.motorStred], [d * 0.75, 0]], Math.min(n, 20), L.kov, { sy })

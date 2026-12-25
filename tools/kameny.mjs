@@ -12,7 +12,7 @@ import { zastin } from './stavebnice.mjs'
 
 await S.ready
 const VEN = join(dirname(fileURLToPath(import.meta.url)), '../public/modely'), cesta = join(VEN, 'index.json'), index = JSON.parse(readFileSync(cesta, 'utf8'))
-const KAMENY = [['moon_rock_05', [1, 1, 1]], ['moon_rock_03', [1, 1.25, 1]], ['namaqualand_boulder_04', [1, 0.9, 1.15]]]
+const KAMENY = [['moon_rock_05', [1, 1, 1]], ['moon_rock_03', [1, 1.25, 1]], ['moon_rock_06', [1, 1.35, 1]]]
 for (const [i, [jm, tah]] of KAMENY.entries()) {
   const doc = await new NodeIO().read(join(process.argv[2], jm, jm + '.gltf')), pos = [], idx = [], mapa = new Map()
   for (const uzel of doc.getRoot().listNodes()) for (const pr of uzel.getMesh()?.listPrimitives() ?? []) {

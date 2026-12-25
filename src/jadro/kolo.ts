@@ -146,7 +146,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
       sila *= s.r.postoj === 'utok' ? UTOK.palba : s.r.postoj === 'ustup' ? 0.35 : s.r.postoj === 'kryt' ? 0.85 : 1
       if (s.rozevrit) sila *= 0.5
       if (s.soustredit && (!s.r.cil || s.cil?.v.id === s.r.cil || (s.sekce >= 0 && sekce[s.sekce].id === s.r.cil))) sila *= SOUSTREDIT
-      if (!o.odhad) sila *= 0.94 + rnd() * 0.12
+      if (!o.odhad) sila *= 0.96 + rnd() * 0.08
       if (torp) {
         const u: Torpeda['u'] = o.zaznam ? { typ: 'palba', t: tp, od: s.v.id, na: s.cil ? s.cil.v.id : sekce[s.sekce].id, zbran: 'torpedo', pocet: s.n, zasah: 0, smer: 'celo', let: Math.round(let_ * 100) / 100, sestreleno: 0 } : null
         if (u) udalosti.push(u)

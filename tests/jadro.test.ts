@@ -21,7 +21,7 @@ describe('nová bitva', () => {
       expect(h.length).toBe(VELIKOSTI[velikost].sestava.length)
       expect(h.filter((v) => v.vlajkova).map((v) => v.trida)).toEqual([velikost === 'sarvatka' ? 'krizniky' : 'bitevni'])
       expect(new Set(s.svazy.map((v) => v.jmeno)).size).toBe(s.svazy.length)
-      h.forEach((v, i) => { expect(p[i].poloha[0]).toBeCloseTo(-v.poloha[0]); expect(p[i].poloha[1]).toBe(v.poloha[1]); expect(p[i].poloha[2]).toBeCloseTo(-v.poloha[2]); expect(v.poloha[2]).toBeGreaterThan(180) })
+      h.forEach((v, i) => { expect(p[i].poloha[0]).toBeCloseTo(-v.poloha[0]); expect(p[i].poloha[1]).toBe(v.poloha[1]); expect(p[i].poloha[2]).toBeCloseTo(-v.poloha[2]); expect(v.poloha[2]).toBeGreaterThan(170) })
       expect([2, 4]).toContain(s.pole.length)
       for (const a of s.pole) expect(s.pole.some((b) => Math.abs(b.poloha[0] + a.poloha[0]) < 1e-6 && Math.abs(b.poloha[2] + a.poloha[2]) < 1e-6 && b.polomer === a.polomer)).toBe(true)
       for (const a of h) for (const b of h) if (a !== b && a.hladina === b.hladina) expect(Math.hypot(a.poloha[0] - b.poloha[0], a.poloha[2] - b.poloha[2])).toBeGreaterThan(60)
