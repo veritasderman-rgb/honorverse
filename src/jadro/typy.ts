@@ -52,6 +52,8 @@ export interface Svaz {
   zasoba?: Partial<Record<Zbran, number>>
   /** druhá strana už ví, co je zač (průzkum); false = jen kontakt */
   urceny?: boolean
+  /** vlastní lidé na druhé straně: naše zbraně si je samy za cíl nevyberou, jen na výslovný rozkaz */
+  vlastni?: boolean
   /** průlet: o kolik svaz za kolo unáší setrvačnost [x, z]; rozkaz k ní jen přidává */
   unasi?: [number, number]
   /** doletěl do cíle doprovodu nebo se spořádaně stáhl z bojiště: v bezpečí, nepočítá se jako ztráta */
@@ -91,6 +93,20 @@ export interface Miny { id: string; strana: Strana; poloha: Vec3; polomer: numbe
 /** Kryt: mrak asteroidů. Svaz uvnitř dostává méně zásahů a letí pomaleji. */
 export interface Pole { id: string; poloha: Vec3; polomer: number }
 
+/**
+ * Pozadí bitvy v generovaném systému: totéž nejbližší těleso, měsíce a hvězda jako na mapě. Nastavuje ho jen src/system/stret.ts,
+ * čte ho jen scéna; jádro ho předává dál a do výpočtu kola nesahá. Bez něj se kreslí `misto`.
+ */
+export interface NebeBitvy {
+  /** hlavní těleso; pas = žádné těleso, kolem dokola kamení */
+  druh: 'plynny' | 'ledovy' | 'poustni' | 'oceansky' | 'lavovy' | 'mrtvy' | 'pas'
+  /** semínko vzhledu, stejné jako na mapě */ id: string
+  /** 0 daleko … 1 těsně u něj */ blizko: number
+  /** bez pole žlutá hvězda */ slunce?: { druh: 'zlute' | 'cerveny' | 'bile' | 'dvojhvezda'; /** 0..1 jak velká je na obloze */ velikost: number }
+  /** nejvýš dva měsíce v dálce: semínko vzhledu a úhlový poloměr ve stupních */ mesice?: { id: string; velikost: number }[]
+  /** semínko mlhoviny, ve které se bojuje */ mlhovina?: string
+}
+
 export interface StavBitvy {
   verze: 1
   seed: number
@@ -109,6 +125,7 @@ export interface StavBitvy {
   veleni: Record<Strana, number>
   konec: null | Vysledek
   mise?: StavMise
+  /** jen pro scénu */ nebe?: NebeBitvy
 }
 export interface Vysledek {
   vitez: Strana | 'nikdo'
@@ -177,6 +194,8 @@ export interface SestavaSvazu {
   zkusenost?: 0 | 1 | 2 | 3; vylepseni?: string[]
   /** id z VYZBROJ, jinak výchozí pro třídu */ vyzbroj?: string
   /** 0..1, kolik munice omezených zbraní svaz veze; bez pole plná */ zasoba?: number
+  /** známe ho od začátku, není to neurčený kontakt */ znamy?: boolean
+  /** vzbouřený vlastní svaz: je známý a sami po něm nepálíme */ vlastni?: boolean
 }
 export type DruhCile =
   | { druh: 'znicit'; svazy: string[] | 'vlajkova' | 'vse' }      // zničit nebo zahnat
@@ -210,5 +229,6 @@ export interface ZadaniMise {
   /** rozestavit podle sestavy (id ze SESTAVY); polohy u svazů jsou pak jen záloha */ sestavy?: Partial<Record<Strana, string>>
   /** co dělá soupeř: podle toho plánuje */
   zamer: 'utok' | 'obrana' | 'lov' | 'ustup'
+  /** pozadí v generovaném systému, jen pro scénu */ nebe?: NebeBitvy
 }
 export interface StavMise { id: string; nazev: string; cile: StavCile[]; zvraty: Zvrat[]; hotove: string[]; zamer: ZadaniMise['zamer']; /** hráčovy lodě padlé scénářem (akce zkaza); nepočítají se do cíle 'ztraty' */ zkaza?: number; prulet?: { rychlost: number }; prekvapeny?: Strana }

@@ -63,3 +63,13 @@ Každý průchod: jiná část hry, hrané na RTX 5070 v Chromu (pokud není uve
 - Minové pole u průchodu bez popisku stálo 5 lodí, palivo spadlo na 4 bez varování.
 - Přehled cesty psal po soustavě „ztráty 0“.
 - Podobizny vedlejších postav: první verze působily jako loutky, předělávají se do protisvětla.
+
+## 7. Tažení, mise 8 Kdo velí, střední
+**Funguje:** nejsilnější rozhovory tažení (Moll s formulářem, Roth odlétá), jeho vlastní svaz stojí proti nám, panel „Co jsme rozhodli dřív“.
+**Opraveno**
+- Mise stojí na tom, že nestřílíme po svých, ale vzbouřené svazy byly anonymní kontakty a zbraně si je braly za cíl samy. Teď jsou známé od začátku a naše lodě po nich samy nepálí. Známý je i Dohled, vždyť se nám představil.
+- Rada k misi neplatila pro velení po křídlech, přepsaná.
+- Kdo už je zničený, nepřeběhne a nikdo o tom nemluví; epilog Haase počítá i se ztracenou Baštou.
+- „Naši lidi z drbů“ → „naši lidé z drbů“; bílý posuvník v tmavém panelu.
+**Předáno**
+- Štáb útočil přímo na vzbouřené svazy.

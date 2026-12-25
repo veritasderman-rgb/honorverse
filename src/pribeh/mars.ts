@@ -148,7 +148,7 @@ const veleni: MisePribehu = {
       ['haas', 'Kluci to dočetli a vypnuli kotle. Chtějí domů. Dal jsem jim klíče, tak se zlobte na mě.'],
       ['varga', 'Moll jim slíbila odvoz k Zemi. Zadarmo. Rada ještě nikdy nic nedala zadarmo.']),
     pro('archivKrahe', 'roth',
-      ['roth', 'Nepřítel to dostal poštou a naši lidi z drbů. Pro takové velení mířit nebudu.'],
+      ['roth', 'Nepřítel to dostal poštou a naši lidé z drbů. Pro takové velení mířit nebudu.'],
       ['varga', 'Odletěl k Moll, a tu nemůže ani vidět. Tak moc jsme ho naštvali.']),
     dorn(scena(
       ['dorn', 'Půlka mola přestala poslouchat. Moll jim slíbila, že bude klid. Já… taky bych chtěl klid.'],
@@ -165,7 +165,7 @@ const veleni: MisePribehu = {
     ],
   },
   ukol: ['Zničit nebo zahnat Dohled, svaz komisařky Moll.', 'Vzbouřené svazy jsou naši lidé. Jakmile Dohled padne, vrátí se.'],
-  rada: 'Každému svazu zadejte cíl ručně, jinak bude pálit po našich. Dohled stojí vzadu, hladina Nahoře.',
+  rada: 'Po našich lidech nikdo sám nevystřelí. Oni po nás ano. Dohled stojí vzadu, hladina Nahoře. Obleťte je.',
   zadani(s, vybrane) {
     const kdo = vzbourenec(s)
     // vzbouřencův vlastní svaz letí proti nám pod svým jménem, takže se po bitvě vrátí i se ztrátami
@@ -174,16 +174,16 @@ const veleni: MisePribehu = {
     const celkem = silaSoupere(s, nasi, 4.2, 0.86)
     const vzb = jeho ? jeho.id : 'odmitnuti'
     const prvni = jeho
-      ? svaz(jeho.id, jeho.jmeno, jeho.trida, jeho.lodi, [40, 0, -90], { velitel: kdo, zkusenost: jeho.zkusenost, vylepseni: jeho.vylepseni, vyzbroj: jeho.vyzbroj, moralka: 65 })
-      : svaz(vzb, 'Odmítnutí', 'krizniky', Math.max(6, Math.round(celkem * 5)), [40, 0, -90], { velitel: kdo, zkusenost: 1, moralka: 65 })
+      ? svaz(jeho.id, jeho.jmeno, jeho.trida, jeho.lodi, [40, 0, -90], { velitel: kdo, zkusenost: jeho.zkusenost, vylepseni: jeho.vylepseni, vyzbroj: jeho.vyzbroj, moralka: 65, vlastni: true })
+      : svaz(vzb, 'Odmítnutí', 'krizniky', Math.max(6, Math.round(celkem * 5)), [40, 0, -90], { velitel: kdo, zkusenost: 1, moralka: 65, vlastni: true })
     const nejvys = Math.ceil(pocet(nasi) * 0.4)
     return bitva(s, {
       id: 'veleni', nazev: 'Kdo velí', misto: 'mars', maxKol: 10, zamer: 'obrana', stanice: { rezim: 'zadna', drzi: null },
       hrac: nasi,
       souper: [prvni, ...soupere(celkem, [
-        { id: 'sedma', jmeno: 'Sedmá směna', trida: 'krizniky', dil: 0.2, kde: [-210, 0, -130], moralka: 60 },
-        { id: 'nocni', jmeno: 'Noční směna', trida: 'fregaty', dil: 0.15, kde: [250, 0, -150], moralka: 60 },
-        { id: 'dohled', jmeno: 'Dohled', trida: 'bitevni', dil: 0.27, kde: [0, 1, -470], velitel: 'moll', vlajkova: true, zkusenost: 1 },
+        { id: 'sedma', jmeno: 'Sedmá směna', trida: 'krizniky', dil: 0.2, kde: [-210, 0, -130], moralka: 60, vlastni: true },
+        { id: 'nocni', jmeno: 'Noční směna', trida: 'fregaty', dil: 0.15, kde: [250, 0, -150], moralka: 60, vlastni: true },
+        { id: 'dohled', jmeno: 'Dohled', trida: 'bitevni', dil: 0.27, kde: [0, 1, -470], velitel: 'moll', vlajkova: true, zkusenost: 1, znamy: true },
         { id: 'eskorta', jmeno: 'Eskorta', trida: 'fregaty', dil: 0.16, kde: [-120, 1, -420] },
         { id: 'razitko', jmeno: 'Razítko', trida: 'stihaci', dil: 0.14, kde: [470, 1, -560], prilet: 4 },
       ])],

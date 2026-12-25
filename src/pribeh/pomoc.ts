@@ -53,7 +53,7 @@ export function silaSoupere(s: StavTazeni, nasi: Lodstvo, ceka: number, pomer: n
 export interface Nepritel {
   id: string; jmeno: string; trida: Trida; /** podíl na celkové síle soupeře */ dil: number
   kde: [x: number, hladina: Hladina, z: number]; prilet?: number; formace?: Formace
-  velitel?: string; vlajkova?: boolean; zkusenost?: 0 | 1 | 2 | 3; moralka?: number; vylepseni?: string[]; vyzbroj?: string
+  velitel?: string; vlajkova?: boolean; zkusenost?: 0 | 1 | 2 | 3; moralka?: number; vylepseni?: string[]; vyzbroj?: string; znamy?: boolean; vlastni?: boolean
 }
 const NEJMIN: Record<Trida, number> = { stihaci: 10, fregaty: 6, torpedovci: 5, krizniky: 5, bitevni: 2, transporty: 3 }
 export function soupere(celkem: number, n: Nepritel[]): SestavaSvazu[] {
@@ -65,7 +65,7 @@ export function svaz(id: string, jmeno: string, trida: Trida, lodi: number, kde:
   return {
     id, jmeno, trida, lodi, poloha: [kde[0], kde[2]], hladina: kde[1],
     ...(o.formace && { formace: o.formace }), ...(o.velitel && { velitel: o.velitel }), ...(kousek && { kousek }), ...(o.vlajkova && { vlajkova: true }),
-    ...(o.prilet && { prilet: o.prilet }), ...(o.moralka !== undefined && { moralka: o.moralka }), ...(o.zkusenost !== undefined && { zkusenost: o.zkusenost }), ...(o.vylepseni && { vylepseni: o.vylepseni }), ...(o.vyzbroj && { vyzbroj: o.vyzbroj }),
+    ...(o.prilet && { prilet: o.prilet }), ...(o.moralka !== undefined && { moralka: o.moralka }), ...(o.zkusenost !== undefined && { zkusenost: o.zkusenost }), ...(o.vylepseni && { vylepseni: o.vylepseni }), ...(o.vyzbroj && { vyzbroj: o.vyzbroj }), ...(o.znamy && { znamy: true }), ...(o.vlastni && { vlastni: true }),
   }
 }
 
