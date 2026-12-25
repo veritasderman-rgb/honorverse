@@ -327,6 +327,7 @@ export class BojovaKamera {
   private spust(k: Kandidat, duvod: Duvod): void {
     try {
       this.obal!.classList.add('on')
+      document.body.classList.add('bk-bezi')
       this.rozvrzeni()
       this.nastavZaber(k)
       this.renderuj(0)
@@ -453,6 +454,7 @@ export class BojovaKamera {
     }
     this.bezi = null
     this.obal?.classList.remove('on', 'prehravka')
+    document.body.classList.remove('bk-bezi')
     if (this.zvuk) {
       this.zvuk.konec()
       this.zvuk = null

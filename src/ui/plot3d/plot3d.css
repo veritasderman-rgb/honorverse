@@ -35,3 +35,5 @@ body.phone #p3-vyska button { min-height: 28px; padding: 2px 6px; font-size: 11p
   body.phone:not(.tablet) #mobile-hud { width: 96px; left: 4px; }
   body.phone:not(.tablet) #mobile-hud svg { width: 96px; height: 96px; }
 }
+/* ovládání mapy nemá co dělat přes záběr bojové kamery */
+body.bk-bezi #p3-pohled, body.bk-bezi #p3-vyska, body.bk-bezi #p3-tip, body.bk-bezi #prevaha { visibility: hidden; }

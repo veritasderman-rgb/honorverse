@@ -232,6 +232,9 @@ const dobaCteni = (el: HTMLElement): number =>
 /** localStorage klíč sbalených panelů ({klíč panelu: true}) */
 const FOLDS_KEY = 'wob-hud-folds'
 
+/** při velení bojovými plány jsou podrobnosti sbalené, ať je vidět na mapu; co si hráč rozbalí, zůstane */
+const PODROBNOSTI: ReadonlySet<string> = new Set(['own', 'stats', 'target', 'log'])
+
 const loadFolds = (): Record<string, boolean> => {
   try {
     const raw = localStorage.getItem(FOLDS_KEY)
@@ -255,6 +258,9 @@ export class Panels implements HudView {
   private hudBr: HTMLElement
   /** sbalené panely (per panel, persistentní) */
   private folds: Record<string, boolean> = loadFolds()
+  /** velí se plány: podrobnosti jsou bez zásahu hráče sbalené */
+  private jenMapa = false
+  private jeSbaleny(key: string): boolean { return this.folds[key] ?? (this.jenMapa && PODROBNOSTI.has(key)) }
   /** režim nápovědy (ⓘ v topbaru): klepnutí ukazuje tooltipy místo akcí */
   private infoMode = false
   /** rozbalené detaily třídy lodi ('own' / 'tgt') — jen v paměti UI */
@@ -318,7 +324,7 @@ export class Panels implements HudView {
 
   /** sbalení/rozbalení panelu (▾/▸ v hlavičce) + persist + přerender */
   private toggleFold(key: string): void {
-    this.folds[key] = !this.folds[key]
+    this.folds[key] = !this.jeSbaleny(key)
     try { localStorage.setItem(FOLDS_KEY, JSON.stringify(this.folds)) } catch { /* noop */ }
     this.rerender()
   }
@@ -338,7 +344,7 @@ export class Panels implements HudView {
 
   /** obal panelu se sbalitelnou hlavičkou (stav per panel v localStorage) */
   private panel(key: string, title: string, body: string, titleAttr = ''): string {
-    const folded = !!this.folds[key]
+    const folded = this.jeSbaleny(key)
     return `<div class="panel"><h3 data-fold="${key}"${titleAttr ? ` title="${esc(titleAttr)}"` : ''}>`
       + `<span class="fold-mark">${folded ? '▸' : '▾'}</span> ${title}</h3>`
       + (folded ? '' : body)
@@ -603,6 +609,7 @@ export class Panels implements HudView {
   /** přerender všech čtyř HUD vrstev (místo bývalého sidebaru) */
   private renderHud(state: SimState, ui: UiState): void {
     const own = state.ships.find(s => s.id === ui.ownShipId) ?? null
+    this.jenMapa = nabizetPlany(state) && !document.body.classList.contains('phone')
     this.hudTl.innerHTML =
       this.panelFleet(state, ui)
       + this.panelOwnShip(own, state)
