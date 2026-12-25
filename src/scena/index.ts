@@ -178,11 +178,11 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
 
   // ---- ztráta kontextu ----
   platno.addEventListener('webglcontextlost', (e) => { e.preventDefault(); ztraceno = true })
-  platno.addEventListener('webglcontextrestored', () => { ztraceno = false; velikost(); void obloha.nastav(obloha.tema.obloha - 1, kvalita) })
+  platno.addEventListener('webglcontextrestored', () => { ztraceno = false; velikost(); void obloha.nastav(obloha.misto, kvalita) })
 
   async function postav(st: StavBitvy, muj: number, postup?: (p: number) => void) {
     boj.smaz(true)
-    const svet = Promise.all([obloha.nastav(st.seed, kvalita), asteroidy.nastav(st.pole, kvalita)])
+    const svet = Promise.all([obloha.nastav(st.misto, kvalita), asteroidy.nastav(st.pole, kvalita)])
     const zadna = st.stanice.sekce.length === 0
     stanice.viditelna(!zadna)
     let a = 0, b = 0; const hlas = () => { if (muj === beh) postup?.(0.8 * a + 0.2 * b) }

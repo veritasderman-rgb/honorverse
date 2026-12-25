@@ -94,7 +94,7 @@ export function novaBitva(n: NastaveniBitvy): StavBitvy {
   const souper = flotila('souper', v.sestava, n, posun)
   const hrac = flotila('hrac', n.sestava?.length ? n.sestava : v.sestava, n, posun)
   return {
-    verze: 1, seed: n.seed, velikost: n.velikost, obtiznost: n.obtiznost, kolo: 1, maxKol: v.maxKol,
+    verze: 1, seed: n.seed, velikost: n.velikost, obtiznost: n.obtiznost, misto: n.misto ?? (['zeme', 'jupiter', 'saturn', 'mars'] as const)[Math.abs(n.seed) % 4]!, kolo: 1, maxKol: v.maxKol,
     svazy: [...hrac, ...souper],
     stanice: { poloha: [0, 0, 0], drzi: null, obsazeni: 0, sekce: sekce(v.nasobek) },
     pole, veleni: { hrac: VELENI_ZA_KOLO, souper: VELENI_ZA_KOLO }, konec: null,

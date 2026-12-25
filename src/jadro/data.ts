@@ -1,5 +1,5 @@
 /** Čísla hry na jednom místě. Ladí je jádro/vyvážení, ostatní jen čtou. */
-import type { Formace, Hladina, Smer, Trida, Velikost, Zasah, Zbran, Postoj } from './typy'
+import type { Formace, Hladina, Misto, Smer, Trida, Velikost, Zasah, Zbran, Postoj } from './typy'
 
 export const DELKA_KOLA = 20
 export const KROK = 0.5
@@ -87,3 +87,10 @@ export const VELIKOSTI: Record<Velikost, { jmeno: string; popis: string; maxKol:
 }
 export const LODI_VE_SVAZU: Record<Trida, number> = { stihaci: 80, fregaty: 36, torpedovci: 36, krizniky: 30, bitevni: 8 }
 export const HLADINY: Hladina[] = [-1, 0, 1]
+
+export const MISTA: Record<Misto, { jmeno: string; popis: string }> = {
+  zeme:    { jmeno: 'Země',    popis: 'Nad noční Evropou, za úsvitu' },
+  mars:    { jmeno: 'Mars',    popis: 'Nad Údolími Marineru' },
+  jupiter: { jmeno: 'Jupiter', popis: 'Ve stínu Velké skvrny' },
+  saturn:  { jmeno: 'Saturn',  popis: 'Mezi prstenci' },
+}

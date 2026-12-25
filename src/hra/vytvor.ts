@@ -176,7 +176,7 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk): Hra {
     if (e.typ === 'najeti') { if (e.svaz !== s.najety) zmen({ najety: e.svaz }); return }
     if (s.faze !== 'planovani') return
     if (e.typ === 'vybrat') akce.vybrat(e.svaz)
-    else if (e.typ === 'pohyb') { if (s.vybrany !== e.svaz) akce.vybrat(e.svaz); uprav(e.svaz, { kam: e.kam }, e.hotovo) }
+    else if (e.typ === 'pohyb') { if (s.vybrany !== e.svaz) akce.vybrat(e.svaz); const r = s.rozkazy[e.svaz]; uprav(e.svaz, { kam: e.kam, ...(r?.postoj === 'kryt' ? { postoj: 'drzet' as const, kryje: null } : {}) }, e.hotovo) }
     else if (e.typ === 'cil') akce.cil(e.svaz, e.cil)
     else akce.kryt(e.svaz, e.kryje)
   })

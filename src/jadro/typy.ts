@@ -15,6 +15,8 @@ export type Zasah = 'soustredit' | 'rozevrit' | 'plnyTah' | 'vzpruha'
 export type Zbran = 'paprsek' | 'torpedo' | 'delo' | 'flak'
 export type Velikost = 'sarvatka' | 'bitva' | 'velkobitva' | 'armagedon'
 export type Obtiznost = 'lehka' | 'stredni' | 'tezka'
+/** Kde se bojuje: určuje planetu, oblohu a světlo. Na pravidla nemá vliv. */
+export type Misto = 'zeme' | 'mars' | 'jupiter' | 'saturn'
 
 export interface Svaz {
   id: string            // 'h1'…, 's1'…
@@ -64,6 +66,7 @@ export interface StavBitvy {
   seed: number
   velikost: Velikost
   obtiznost: Obtiznost
+  misto: Misto
   kolo: number          // 1…
   maxKol: number
   svazy: Svaz[]
@@ -122,4 +125,4 @@ export interface Odhad {
 /** Co hráč vidí z plánu soupeře (soupeř plánuje dřív a nekouká na rozkazy hráče). */
 export interface Zamer { svaz: string; znamy: boolean; rozkaz: Rozkaz | null }
 
-export interface NastaveniBitvy { velikost: Velikost; obtiznost: Obtiznost; seed: number; /** sestava hráče, jinak výchozí */ sestava?: Trida[] }
+export interface NastaveniBitvy { velikost: Velikost; obtiznost: Obtiznost; seed: number; /** jinak podle seedu */ misto?: Misto; /** sestava hráče, jinak výchozí */ sestava?: Trida[] }

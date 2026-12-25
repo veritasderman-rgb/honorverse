@@ -74,12 +74,12 @@ export class Rezie {
     return v > 17 ? nej : null
   }
 
-  private novy(t: number, r: number) {
+  private novy(t: number, r: number, nahrada = 0): void {
     const zbyva = (this.delkaKola - t) / r
-    let n = this.zaber === null || (this.akci >= 2 && zbyva > 3) ? null : this.vyber(t, r)
-    if (this.akci >= 2 && !n) { const q = this.vyber(t, r); if (q && q.vaha > 70) n = q }
+    let n = nahrada > 0 || this.zaber === null || (this.akci >= 2 && zbyva > 3) ? null : this.vyber(t, r)
+    if (this.akci >= 2 && !n && !nahrada) { const q = this.vyber(t, r); if (q && q.vaha > 70) n = q }
     // celkový pohled jen na úvod; jinak střet dvou největších svazů z boku, palba jde přes celý obraz
-    if (!n && this.zaber !== null) n = this.stret(t, r)
+    if (!n && this.zaber !== null && nahrada < 2) n = this.stret(t, r)
     const stary = this.zaber, akce = n !== null && n.druh !== 'stret'
     let delka = n ? (n.vaha > 70 ? 5.2 : 4.2) : this.zaber === null ? 3 : 3.6
     if (zbyva < delka + 3) delka = Math.max(delka, zbyva + 1)   // ke konci už nestříhat
@@ -88,8 +88,8 @@ export class Rezie {
     this.akteri(z, 1)
     if (n) { // z několika postavení vyber to, kde nic nestojí v cestě
       let nejV = -Infinity, sS = 1, vV = 1, sK = 0
-      for (const st of [1, -1]) for (const vy of [1, -0.8, 2.2, 3.2]) for (const uh of [0, 0.55]) {
-        z.strana = st; z.vyska = vy; z.uhel = uh; this.postav(z, 0.3, P, L)
+      for (const st of [1, -1]) for (const vy of [1, -0.8, 2.2, 3.2]) for (const uh of [0, 0.55, 1.1]) {
+        z.strana = st; z.vyska = vy; z.uhel = uh; this.postavZ(z, 0.3, P, L)
         const b = Math.min(4, this.fl.nejblizsi(P, O)); D.copy(L).sub(P); const d = D.length(); D.divideScalar(d)
         let v = b * 6 + (vy === 1 ? 2 : 0) + Math.random() * 3
         O.copy(this.st.stred).sub(P); const pod = O.dot(D), kol = Math.sqrt(Math.max(0, O.lengthSq() - pod * pod))
@@ -100,9 +100,11 @@ export class Rezie {
         if (v > nejV) { nejV = v; sS = st; vV = vy; sK = uh }
       }
       z.strana = sS; z.vyska = vV; z.uhel = sK
+      // všude překáží stanice: raději střet jinde nebo celkový pohled
+      if (nejV < -14 && n.vaha < 70 && nahrada < 2) { this.nedavno.push(n.na, n.od); return this.novy(t, r, nahrada + 1) }
     }
     this.zaber = z; this.uhyb.set(0, 0, 0)
-    this.postav(z, 0, P, L)
+    this.postavZ(z, 0, P, L)
     // blízký záběr přejede, vzdálený se střihne
     if (stary === null || P.distanceTo(this.poloha) < 380) { this.odPol.copy(this.poloha); this.odPoh.copy(this.pohled); this.prolnuti = 0 } else this.prolnuti = 1
   }
@@ -139,6 +141,12 @@ export class Rezie {
     this.podA.lerp(A, k); this.podB.lerp(B, k)
   }
 
+  /** Postavení i s pootočením kolem cíle a s couvnutím kvůli spodní liště. */
+  private postavZ(z: Zaber, u: number, p: T.Vector3, l: T.Vector3) {
+    this.postav(z, u, p, l)
+    if (z.uhel && z.druh !== 'stret' && z.druh !== 'zlom') p.sub(l).applyAxisAngle(N, z.uhel * z.strana).add(l)
+    p.sub(l).multiplyScalar(1 + this.posun * 1.7).add(l)   // volná část obrazu nad lištou je nižší
+  }
   /** Postavení kamery záběru v jeho čase u (s). */
   private postav(z: Zaber, u: number, p: T.Vector3, l: T.Vector3) {
     const n = z.n, r = z.strana, e = u / z.delka
@@ -210,9 +218,7 @@ export class Rezie {
     const velka = z.cas > 3 && z.n && z.n.vaha < 70 ? this.namety.some((n) => n.vaha >= 75 && n.t > t && n.t < t + 1.2 * r) : false
     if ((z.cas >= z.delka || velka) && t < this.delkaKola - 0.5 * r) { this.novy(t, r); z = this.zaber! }
     this.akteri(z, 1 - Math.exp(-dt * 2.2))
-    this.postav(z, z.cas, P, L)
-    // volná část obrazu nad lištou je nižší, kamera proto couvne
-    P.sub(L).multiplyScalar(1 + this.posun * 1.7).add(L)
+    this.postavZ(z, z.cas, P, L)
     // nikdy uvnitř lodi
     const b = this.fl.nejblizsi(P, O)
     if (b < 2.1) { const j = O.length() || 1; Q.copy(O).multiplyScalar((2.1 - b) * (j / Math.max(0.2, b)) / j) } else Q.set(0, 0, 0)

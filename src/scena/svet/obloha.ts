@@ -1,17 +1,22 @@
 /** Pozadí: mlhovina, hvězdy, slunce s odleskem a planeta s atmosférou. Textury z public/svet, náhradou výpočet. */
 import * as T from 'three'
+import type { Misto } from '../../jadro/typy'
 import { GLSL_KONEC, type Sdilene } from '../sdilene'
 
 const ZAKLAD = (import.meta.env?.BASE_URL ?? '/') + 'svet/'
-export interface Tema { obloha: number; planeta: number; slunce: T.Vector3; barvaSlunce: number; stred: T.Vector3; polomer: number; atmosfera: number; c: [number, number, number]; druh: number }
+export interface Tema { obloha: number; planeta: number; slunce: T.Vector3; barvaSlunce: number; stred: T.Vector3; polomer: number; atmosfera: number; odstin: number; prstence: boolean; c: [number, number, number]; druh: number }
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z)
 /** Slunce leží v nejjasnějším místě oblohy. Planeta je malá, dole u pravého okraje přehledu a k hráči noční stranou: svítí jen srpek. */
 const DOLE = V(0.30, -0.70, -0.65).normalize()
-export const TEMATA: Tema[] = [
-  { obloha: 1, planeta: 1, slunce: V(0.90, 0.10, 0.42), barvaSlunce: 0xfff0da, stred: DOLE.clone().multiplyScalar(9000), polomer: 2050, atmosfera: 0x4a98ff, c: [0x1d3f7a, 0x3a2a66, 0x0f5a62], druh: 0 },
-  { obloha: 2, planeta: 2, slunce: V(0.76, -0.07, -0.64), barvaSlunce: 0xffe2c0, stred: DOLE.clone().multiplyScalar(9000), polomer: 2150, atmosfera: 0xff9a5a, c: [0x6a341d, 0x3a2a66, 0x4a1d2a], druh: 1 },
-  { obloha: 3, planeta: 3, slunce: V(0.56, 0.17, 0.81), barvaSlunce: 0xf2f4ff, stred: DOLE.clone().multiplyScalar(9000), polomer: 1950, atmosfera: 0x7ac4ff, c: [0x14505a, 0x24306a, 0x2a4a5a], druh: 2 },
-]
+const S1 = V(0.90, 0.10, 0.42), S2 = V(0.76, -0.07, -0.64), S3 = V(0.56, 0.17, 0.81)
+const dal = (km: number) => DOLE.clone().multiplyScalar(km)
+export const TEMATA: Record<Misto, Tema> = {
+  zeme: { obloha: 1, planeta: 1, slunce: S1, barvaSlunce: 0xfff0da, stred: dal(9000), polomer: 2050, atmosfera: 0x4a98ff, odstin: 0xffffff, prstence: false, c: [0x1d3f7a, 0x3a2a66, 0x0f5a62], druh: 0 },
+  jupiter: { obloha: 2, planeta: 2, slunce: S2, barvaSlunce: 0xffe2c0, stred: dal(9000), polomer: 2150, atmosfera: 0xff9a5a, odstin: 0xffffff, prstence: false, c: [0x6a341d, 0x3a2a66, 0x4a1d2a], druh: 1 },
+  // Mars a Saturn zatím nemají vlastní textury: přebarvená ledová planeta a plynný obr
+  mars: { obloha: 3, planeta: 3, slunce: S3, barvaSlunce: 0xf2f4ff, stred: dal(9000), polomer: 1950, atmosfera: 0xe8804a, odstin: 0xd0683c, prstence: false, c: [0x14505a, 0x24306a, 0x2a4a5a], druh: 2 },
+  saturn: { obloha: 1, planeta: 2, slunce: S1, barvaSlunce: 0xfff0da, stred: dal(9600), polomer: 1500, atmosfera: 0xe8c88a, odstin: 0xf0dcae, prstence: true, c: [0x1d3f7a, 0x3a2a66, 0x0f5a62], druh: 1 },
+}
 
 const GLSL_SUM = /* glsl */ `
 float h3(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
@@ -47,9 +52,10 @@ const GLSL_UV = /* glsl */ `vec2 rozvin(vec3 d){ return vec2(atan(d.x,-d.z)*.159
 
 export class Obloha {
   readonly skupina = new T.Group()
-  tema: Tema = TEMATA[0]
+  tema: Tema = TEMATA.zeme
+  misto: Misto = 'zeme'
   private nebe: T.Mesh; private hvezdy: T.Points; private slunce: T.Mesh; private odlesky: T.Mesh
-  private planeta: T.Mesh; private atmo: T.Mesh
+  private prstenec: T.Mesh; private planeta: T.Mesh; private atmo: T.Mesh
   private uN = { uM: { value: null as T.Texture | null }, uJas: { value: 1 }, uOdm: { value: 0 } }
   private uP: Record<string, T.IUniform>
   private rt: T.WebGLRenderTarget[] = []
@@ -94,18 +100,18 @@ void main(){ vec3 d=normalize(vD); vec2 u=rozvin(d); vec3 c=textureLod(uM,u,0.).
     }))
     this.odlesky.renderOrder = 20
     this.uP = {
-      uSlunce: { value: new T.Vector3(1, 0, 0) }, uSlunceBarva: sd.uSlunceBarva, uMapa: { value: null }, uMraky: { value: null }, uMaMraky: { value: 0 }, uOdm: { value: 0 }, uAtm: { value: new T.Color() }, uOtoc: { value: 0 }, uVoda: { value: 0 },
+      uSlunce: { value: new T.Vector3(1, 0, 0) }, uSlunceBarva: sd.uSlunceBarva, uMapa: { value: null }, uMraky: { value: null }, uMaMraky: { value: 0 }, uOdm: { value: 0 }, uAtm: { value: new T.Color() }, uOtoc: { value: 0 }, uVoda: { value: 0 }, uOdstin: { value: new T.Color(1, 1, 1) },
     }
     this.planeta = new T.Mesh(new T.SphereGeometry(1, kvalita ? 128 : 80, kvalita ? 80 : 48), new T.ShaderMaterial({
       uniforms: this.uP,
       vertexShader: 'varying vec3 vN,vW; void main(){ vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
-      fragmentShader: /* glsl */ `uniform sampler2D uMapa,uMraky; uniform float uMaMraky,uOdm,uOtoc,uVoda; uniform vec3 uSlunce,uSlunceBarva,uAtm; varying vec3 vN,vW; ${GLSL_UV}
+      fragmentShader: /* glsl */ `uniform sampler2D uMapa,uMraky; uniform float uMaMraky,uOdm,uOtoc,uVoda; uniform vec3 uSlunce,uSlunceBarva,uAtm,uOdstin; varying vec3 vN,vW; ${GLSL_UV}
 vec2 uvO(vec3 n,float o){ float c=cos(o),s=sin(o); return rozvin(vec3(n.x*c-n.z*s,n.y*.94+n.z*.0,n.x*s+n.z*c)); }
 vec4 ctiM(sampler2D t, vec2 u){ // bez švu na poledníku
   vec2 dx=dFdx(u),dy=dFdy(u); dx.x-=floor(dx.x+.5); dy.x-=floor(dy.x+.5); return textureGrad(t,u,dx,dy); }
 void main(){
   vec3 N=normalize(vN), V=normalize(cameraPosition-vW);
-  vec2 u=uvO(N,uOtoc); vec4 m=ctiM(uMapa,u); vec3 b=m.rgb; if(uOdm>.5) b*=b;
+  vec2 u=uvO(N,uOtoc); vec4 m=ctiM(uMapa,u); vec3 b=m.rgb; if(uOdm>.5) b*=b; b*=uOdstin;
   float l=dot(N,uSlunce), den=smoothstep(-.12,.45,l);
   float mr=0., st=0.;
   if(uMaMraky>.5){ mr=ctiM(uMraky,uvO(N,uOtoc*1.3)).r; vec3 T1=normalize(uSlunce-N*l); st=ctiM(uMraky,uvO(normalize(N+T1*.006),uOtoc*1.3)).r; }
@@ -127,19 +133,30 @@ void main(){
       fragmentShader: `uniform vec3 uSlunce,uAtm; varying vec3 vN,vW; void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vW); float k=max(0.,-dot(N,V)); float d=smoothstep(-.35,.5,dot(N,uSlunce)); float a=pow(clamp(k*3.6,0.,1.),2.4); gl_FragColor=vec4(uAtm*a*d*.55,1.); ${GLSL_KONEC}}`,
     }))
     this.atmo.renderOrder = -6
-    this.skupina.add(this.nebe, this.hvezdy, this.slunce, this.odlesky, this.planeta, this.atmo)
+    this.prstenec = new T.Mesh(new T.RingGeometry(1.22, 2.3, kvalita ? 160 : 96, 1), new T.ShaderMaterial({
+      uniforms: this.uP, side: T.DoubleSide, transparent: true, depthWrite: false,
+      vertexShader: 'varying float vR; varying vec3 vP,vS; void main(){ vR=length(position.xy); vP=mat3(modelMatrix)*position/length(modelMatrix[0].xyz); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+      fragmentShader: `uniform vec3 uSlunce,uSlunceBarva; varying float vR; varying vec3 vP; float p(float x){ return fract(sin(floor(x)*91.7)*4375.5); }
+void main(){ float x=(vR-1.22)/1.08; float h=.55+.25*p(x*46.)+.2*p(x*131.); h*=smoothstep(0.,.10,x)*smoothstep(1.,.93,x)*(1.-.92*smoothstep(.62,.635,x)*smoothstep(.70,.685,x))*mix(.55,1.,smoothstep(.22,.30,x));
+ float b=dot(vP,uSlunce), d=length(vP-uSlunce*b), stin=b<0.?smoothstep(.96,1.04,d):1.; gl_FragColor=vec4(vec3(.34,.28,.20)*uSlunceBarva*.34*stin,h*.72); ${GLSL_KONEC}}`,
+    }))
+    this.prstenec.rotation.set(-1.05, 0.42, 0); this.prstenec.renderOrder = -5
+    this.skupina.add(this.nebe, this.hvezdy, this.slunce, this.odlesky, this.planeta, this.atmo, this.prstenec)
     this.skupina.traverse((o) => { o.frustumCulled = false })
   }
 
-  async nastav(seed: number, kvalita: number) {
+  async nastav(misto: Misto, kvalita: number) {
     this.kvalita = kvalita
-    const t = (this.tema = TEMATA[Math.abs(seed) % TEMATA.length])
+    this.misto = misto
+    const t = (this.tema = TEMATA[misto] ?? TEMATA.zeme)
     this.sd.uSlunce.value.copy(t.slunce).normalize()
     const b = new T.Color(t.barvaSlunce); this.sd.uSlunceBarva.value.copy(b).multiplyScalar(2.1); this.uS.uB.value.copy(b); this.uO.uB.value.copy(b)
-    this.uP.uAtm.value.setHex(t.atmosfera)
+    this.uP.uAtm.value.setHex(t.atmosfera); this.uP.uOdstin.value.setHex(t.odstin); this.prstenec.visible = t.prstence
+    this.prstenec.position.copy(t.stred); this.prstenec.scale.setScalar(t.polomer); this.prstenec.updateMatrixWorld()
     for (const [m, k] of [[this.planeta, 1], [this.atmo, 1.055]] as const) { m.position.copy(t.stred); m.scale.setScalar(t.polomer * k) }
     // vlastní světlo planety: skoro proti pohledu z bojiště, ať je vidět jen srpek
-    this.uP.uSlunce.value.copy(t.slunce).normalize().addScaledVector(this.v.copy(t.stred).normalize(), 1.7).normalize()
+    this.v.copy(t.stred).normalize(); const sl = this.uP.uSlunce.value as T.Vector3
+    sl.copy(t.slunce).normalize(); sl.addScaledVector(this.v, -sl.dot(this.v)).normalize().multiplyScalar(0.87).addScaledVector(this.v, 0.5)
     this.planeta.updateMatrixWorld(); this.atmo.updateMatrixWorld()
     this.upecNahradu()
     const m = kvalita < 2 ? '-m' : ''

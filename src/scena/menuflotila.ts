@@ -7,7 +7,7 @@ export function flotilaMenu(kvalita: number): StavBitvy {
     id, strana, jmeno: id, trida, vlajkova: false, lode: new Array(Math.round(trida === 'bitevni' ? n : n * k)).fill(1), poloha, hladina: 0, celo, formace, moralka: 100, stav: 'boj', prilet: 0,
   })
   return {
-    verze: 1, seed: 0, velikost: 'bitva', obtiznost: 'stredni', kolo: 1, maxKol: 1, konec: null, veleni: { hrac: 0, souper: 0 },
+    verze: 1, seed: 0, velikost: 'bitva', obtiznost: 'stredni', misto: 'zeme', kolo: 1, maxKol: 1, konec: null, veleni: { hrac: 0, souper: 0 },
     stanice: { poloha: [0, 0, 0], drzi: null, obsazeni: 0, sekce: [] }, pole: [{ id: 'm', poloha: [470, -90, -380], polomer: 150 }],
     svazy: [
       s('h1', 'hrac', 'bitevni', 13, [0, 0, 120], 'kuzel'), s('h2', 'hrac', 'krizniky', 54, [-150, 40, 20], 'stena'), s('h3', 'hrac', 'krizniky', 40, [190, -20, 40], 'stena'),

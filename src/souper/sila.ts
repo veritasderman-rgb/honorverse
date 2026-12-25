@@ -27,7 +27,7 @@ export function tlak(a: Svaz, na: number, b: Svaz): number {
 }
 
 /** Váhy ocenění, vyladěné soubojem plánovače se sebou samým. */
-export const VAHY = { vlajka: 2600, moralka: 0.55, postaveni: 0.45, stanice: 0.06, drzeni: 0.03 }
+export const VAHY = { vlajka: 2000, moralka: 0.6, postaveni: 1, stanice: 0.1, drzeni: 0.06 }
 /** Hodnota stavu pro stranu: kladná = vede. Jednotka je zhruba bod trupu. */
 export function hodnota(po: StavBitvy, strana: Strana, posledni: boolean, w: typeof VAHY = VAHY): number {
   const h: Record<Strana, number> = { hrac: 0, souper: 0 }
