@@ -540,7 +540,7 @@
 .vk .munice small { font-size: 11px; color: var(--tlum); }
 .vk .munice.dosla small { color: var(--jejich); }
 .vk .neznamy { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--zlato); color: #1b1204; font-weight: 800; font-size: 12px; }
-.vk .kdo-je { position: absolute; left: 8px; bottom: calc(100% + 8px); background: var(--sklo); gap: 8px; min-height: 44px; border-left: 3px solid var(--nasi); }
+.vk .kdo-je { position: absolute; right: 8px; bottom: calc(100% + 8px); background: var(--sklo); gap: 8px; min-height: 44px; border-left: 3px solid var(--nasi); }
 .vk .kdo-je.jejich { border-left-color: var(--jejich); }
 .vk .kdo-je span { text-align: left; line-height: 1.15; font-weight: 600; color: var(--text); }
 .vk .kdo-je small { display: block; font-weight: 400; color: var(--tlum); }
@@ -562,3 +562,11 @@
 .vk .dosahy li b { color: var(--text); }
 .vk .dosahy .iko { width: 14px; height: 14px; }
 @media (max-width: 599px) { .vk .dosahy { grid-template-columns: 1fr; } }
+
+/* skupiny rozkazů v bitvě: mapa systému má pod stejným jménem slepená tlačítka, tady zůstávají samostatná */
+.vk .rady > .skupina:not(.zasahy) { display: flex; align-items: stretch; }
+.vk .rady > .skupina > button.prik { border-radius: 4px; margin-left: 0; }
+@media (max-width: 759px) {
+  .vk .rady > .skupina:not(.zasahy) { display: contents; }
+  .vk .rady > .hladiny > button.prik:first-child { margin-left: 8px; }
+}

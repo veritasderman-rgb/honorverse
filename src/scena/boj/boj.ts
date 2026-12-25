@@ -376,6 +376,7 @@ export class Boj {
     for (let k = fl.vraky.length - 1, n = 0; k >= 0 && n < 6; k--, n++) {
       const w = fl.vraky[k], st = cas - w.t0; if (st > 9 || w.meritko < 12 || nahoda() > 0.5 - st * 0.05 || w.p.distanceTo(this.oko) > 700) continue
       if (this.castice && st < 6) { nahSmer(d); b.copy(w.p).addScaledVector(d, w.meritko * 0.1); this.castice.zrodit(JISKRY, 8, b, w.meritko * 0.06, d, 0.6, 1, w.meritko * 0.5, 0.3, 1.3, 2500, 0.05, 1, cas, w.v.x, w.v.y, w.v.z) }
+      if (this.castice) { nahSmer(d); b.copy(w.p).addScaledVector(d, w.meritko * 0.05); this.castice.zrodit(PLYN, 7, b, w.meritko * 0.05, d, 0.6, 1, w.meritko * 0.14, 0.8, 2.6, 2500 - st * 130, w.meritko * 0.03, 0.5, cas, w.v.x * 0.7, w.v.y * 0.7, w.v.z * 0.7); continue }
       nahSmer(d); const r = w.meritko * (0.05 + nahoda() * 0.07) * (1 - st * 0.07)
       b.copy(w.p).addScaledVector(d, w.meritko * 0.12); this.zablesky.pridej(b.x, b.y, b.z, cas, 1.2 + nahoda(), r * 0.5, r * 1.7, OHEN, 1, 0.9, 0.8, 1, w.v.x * 0.45, w.v.y * 0.45, w.v.z * 0.45)
     }

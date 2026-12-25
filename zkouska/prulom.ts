@@ -40,6 +40,7 @@ function dal() {
 }
 function jdi(kam: Obrazovka) {
   if (kam === 'porada' || kam === 'hlaseni') {
+    p.akce.vzdat() // po letu bez soupeře by nebylo s kým se střetnout
     while (p.stav.obrazovka !== 'plavba') dal()
     kestretu()
     if (kam === 'hlaseni') {

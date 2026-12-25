@@ -527,7 +527,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
       const d = dosahNepritele(n)
       const casti = 'vysece' in d ? d.vysece.filter((w) => w.hlavni).map((w) => ({ x: w.stred[0], y: w.stred[1], z: w.stred[2], r: w.dosah, u: Math.atan2(w.celo[0], w.celo[2]), p: (Math.min(360, w.uhel) * Math.PI) / 360 })) : [{ x: d.x, y: d.y, z: d.z, r: d.r, u: 0, p: Math.PI }]
       for (const c of casti) {
-        plochy.vysec(c.x, c.y, c.z, c.r, c.u - c.p, c.u + c.p, CERVENA, 0.02, 0.085, BOJISTE * 1.2)
+        plochy.vysec(c.x, c.y, c.z, c.r, c.u - c.p, c.u + c.p, CERVENA, 0.012, 0.055, BOJISTE * 1.2)
         cary.kruh(c.x, c.y, c.z, c.r, CERVENA, 0.32, 1.1, 72, 0, c.p > 3.1 ? undefined : (u) => { let q = Math.abs(u - c.u) % (2 * Math.PI); if (q > Math.PI) q = 2 * Math.PI - q; return q <= c.p ? 1 : 0 })
         if (c.z + c.r > nz) { nz = c.z + c.r; kraj = c }
       }

@@ -85,6 +85,7 @@
   .vk .menu.hlavni .nazev { font-size: 40px; }
   .vk .rozc { width: min(560px, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
   .vk .rozc .pata { grid-column: 1 / -1; }
+  .vk .rozc > :nth-last-child(2):nth-child(odd) { grid-column: 1 / -1; }
   .vk .volba-hl > button.hl { min-height: 72px; grid-template-columns: minmax(0, 1fr); align-content: center; }
   .vk .hl em { grid-column: 1; grid-row: auto; text-align: left; font-size: 12px; }
   .vk .hl em small { display: inline; margin-left: 6px; }

@@ -1,7 +1,7 @@
 /**
  * Měření plavby: čtyři jednoduší hráči proti soupeři z src/system/souper.ts, na skutečných pravidlech plavby.
  *   npx esbuild mereni/plavba.mts --bundle --platform=node --format=esm --outfile=/tmp/plavba.mjs && nice node /tmp/plavba.mjs [běhů=20] [kdo=primy,vyhybavy,bojovny,chytry] [systemy=vse|saturn,gen:pas] [--obtiznost=stredni] [--od=1] [--stopa] [--kratce] [--bitvy] [--sila=1.2]
- * Hráči vidí jen své kontakty, stejně jako soupeř. Bitvy odhaduje rychlaBitva() podle skutečného jádra, s --bitvy je hraje jádro samo. --sila přebije sílu soupeře v cisla.ts.
+ * Hráči vidí jen své kontakty, stejně jako soupeř. Bitvy odhaduje rychlaBitva() podle skutečného jádra, s --bitvy je hraje jádro samo. --sila přebije sílu soupeře v cisla.ts, --tlak=0.55 zeslabí generované systémy jako Průlom.
  * Prošel = vlajková loď je za Majákem a s ní aspoň třetina síly flotily.
  */
 import type { Obtiznost } from '../src/jadro/typy'
@@ -14,7 +14,8 @@ import { rychlaBitva, skutecnaBitva, vychoziFlotila, ztraceno } from './system-s
 
 const arg = process.argv.slice(2), poz = arg.filter((x) => !x.startsWith('--')), vol = (j: string, d: string) => arg.find((x) => x.startsWith(`--${j}=`))?.split('=')[1] ?? d
 const N = Number(poz[0]) || 20, KDO = (poz[1] ?? 'primy,vyhybavy,bojovny,chytry').split(','), VSE = [...Object.keys(RUCNI), ...Object.keys(TYPY).map((t) => `gen:${t}`)]
-const SYSTEMY = !poz[2] || poz[2] === 'vse' ? VSE : poz[2].split(','), OBT = vol('obtiznost', 'stredni') as Obtiznost, OD = Number(vol('od', '1')), STOPA = arg.includes('--stopa')
+const TLAK = vol('tlak', '')
+const SYSTEMY = !poz[2] || poz[2] === 'vse' ? VSE.map((x) => (TLAK && x.startsWith('gen:') ? `${x}:domu,domu:${TLAK}` : x)) : poz[2].split(','), OBT = vol('obtiznost', 'stredni') as Obtiznost, OD = Number(vol('od', '1')), STOPA = arg.includes('--stopa')
 const SKUTECNE = arg.includes('--bitvy')
 if (vol('sila', '')) SOUPER[OBT].sila = Number(vol('sila', '1'))
 const R = vytvorSystem()
@@ -45,8 +46,8 @@ const kMajaku = (s: StavSystemu, u: Uskupeni, g: Teleso): RozkazPlavby => {
 }
 const HRACI: Record<string, Hrac> = {
   primy: (s) => Object.fromEntries(moje(s).map((u) => [u.id, dopln(s, u, 5) ?? kMajaku(s, u, kBrane(s, u))])),
-  vyhybavy: (s) => Object.fromEntries(moje(s).map((u) => { const n = nejblizsi(s, u); return [u.id, n && n.d < 4 && u.palivo > 22 ? { typ: 'vyhnout', koho: n.k.id } : dopln(s, u, 14) ?? kMajaku(s, u, kBrane(s, u))] })),
-  bojovny: (s) => Object.fromEntries(moje(s).map((u) => { const n = nejblizsi(s, u); return [u.id, n && n.d < 14 && u.palivo > PALIVO.zaRychlost * delka(u.rychlost) + 22 && u.naboje >= 20 ? { typ: 'stret', cil: n.k.id } : dopln(s, u, 20) ?? kMajaku(s, u, kBrane(s, u))] })),
+  vyhybavy: (s) => Object.fromEntries(moje(s).map((u) => { const n = nejblizsi(s, u); return [u.id, n && n.d < 4 && u.palivo > 22 && vzdal(u.poloha, kBrane(s, u).poloha) > 9 ? { typ: 'vyhnout', koho: n.k.id } : dopln(s, u, 14) ?? kMajaku(s, u, kBrane(s, u))] })),
+  bojovny: (s) => Object.fromEntries(moje(s).map((u) => { const n = nejblizsi(s, u); return [u.id, n && s.hodina < 12 && n.d < 14 && u.palivo > PALIVO.zaRychlost * delka(u.rychlost) + 22 && u.naboje >= 20 ? { typ: 'stret', cil: n.k.id } : dopln(s, u, 20) ?? kMajaku(s, u, kBrane(s, u))] })),
   /** Pošle stíhače napřed k bližšímu Majáku jako světlo, hlavní síly zatočí jinam, mlčí a letí tam, kde podle kontaktů nikdo nestihne být. */
   chytry: (s, m) => {
     const vse = vychody(s), ven: Rozkazy = {}

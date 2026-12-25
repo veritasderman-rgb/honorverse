@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { KLIC, popisPrulomu, sinPrulomu, ulozenyPrulom, vytvorPlavbu, type PlavbaStav } from '../src/hra/plavba'
+import { KLIC, popisPrulomu, sinPrulomu, ulozenyPrulom, vytvorPlavbu, zasoby, type PlavbaStav } from '../src/hra/plavba'
 import type { StavBitvy } from '../src/jadro/typy'
 import { vychody, vytvorSystem } from '../src/system'
 import { volbyUdalosti, udalost } from '../src/system/udalosti'
@@ -116,6 +116,26 @@ describe('průběh Průlomu', () => {
     }
     h.a.dal()
     expect(['plavba', 'udalost', 'pribeh', 'konec']).toContain(h.s.obrazovka)
+  })
+
+  it('spodní řádek bere lodě, palivo a náboje z mapy, ne ze stavu před vstupem', () => {
+    const h = naMape()
+    const pred = zasoby(h.p.stav.v!)
+    for (let i = 0; i < 2; i++) if (h.p.stav.obrazovka === 'plavba') hodina(h)
+    const u = h.m.uskupeni.find((x) => x.strana === 'hrac')!
+    expect(zasoby(h.p.stav.v!, u.id).palivo).toBe(Math.round(u.palivo))
+    expect(zasoby(h.p.stav.v!, u.id).palivo).toBeLessThan(pred.palivo)
+    h.a.vzdat()
+    const d = naMape(), start = zasoby(d.p.stav.v!)
+    d.mapa.uloz({ ...d.m, uskupeni: d.m.uskupeni.map((x) => (x.strana === 'hrac' ? { ...x, palivo: 41 } : x)) })
+    kestretu(d); d.a.boj(); d.p.poBitve(vyhra(d.bitva))
+    const x = d.s.hlaseni!, ztraty = x.svazy.reduce((a, s) => a + s.pred - s.po, 0)
+    const po = zasoby(d.p.stav.v!, d.s.porada!.hrac), n = d.m.uskupeni.find((x) => x.strana === 'hrac')!
+    expect(ztraty).toBeGreaterThan(0)
+    expect(po.lode).toBe(start.lode - ztraty)
+    expect([po.palivo, po.naboje]).toEqual([Math.round(n.palivo), Math.round(n.naboje)])
+    expect(po.palivo).toBeLessThanOrEqual(41)
+    expect(po.naboje).toBeLessThan(start.naboje)
   })
 
   it('výsledek cizí nebo nedohrané bitvy nic nezmění', () => {

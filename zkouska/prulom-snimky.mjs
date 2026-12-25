@@ -15,9 +15,9 @@ for (const [jm, width, height] of [['pc', 1280, 720], ['vyska', 360, 740], ['sir
     const z = await p.evaluate(() => {
       const r = []
       for (const e of document.querySelectorAll('.vk button')) { const x = e.getBoundingClientRect(); if (x.width && (x.width < 40 || x.height < 40)) r.push(`malé tlačítko ${e.textContent} ${x.width | 0}x${x.height | 0}`) }
-      for (const e of document.querySelectorAll('.vk .prulom, .vk .prulom .pr-telo, .vk .okno')) if (e.scrollWidth > e.clientWidth + 1) r.push(`přetéká do šířky ${e.className} ${e.scrollWidth}>${e.clientWidth}`)
+      for (const e of document.querySelectorAll('.vk .prulom, .vk .prulom .pl-telo, .vk .okno')) if (e.scrollWidth > e.clientWidth + 1) r.push(`přetéká do šířky ${e.className} ${e.scrollWidth}>${e.clientWidth}`)
       for (const e of document.querySelectorAll('.vk .ob-pata, .vk .ob-hlava')) for (const k of e.children) { const x = k.getBoundingClientRect(); if (x.right > innerWidth + 1 || x.bottom > innerHeight + 1) r.push(`mimo obraz ${k.textContent.slice(0, 40)}`) }
-      const t = document.querySelector('.pr-telo')
+      const t = document.querySelector('.pl-telo')
       return { r, telo: t && `${t.clientHeight}/${t.scrollHeight}`, text: document.querySelector('.vk h1')?.textContent }
     })
     console.log(jm, n, z.text, z.telo, z.r.join('; '))
@@ -35,7 +35,7 @@ for (const [jm, width, height] of [['pc', 1280, 720], ['vyska', 360, 740], ['sir
   await p.keyboard.press('Escape'); await p.getByRole('button', { name: 'Zavřít' }).first().click({ timeout: 2000 }).catch(() => {})
   await p.evaluate(() => window.jdi('hlaseni')); await snim('9hlaseni')
   await p.evaluate(() => window.jdi('konec')); await snim('10konec')
-  await p.evaluate(() => { const t = document.querySelector('.pr-telo'); t.scrollTop = t.scrollHeight }); await snim('11skore')
+  await p.evaluate(() => { const t = document.querySelector('.pl-telo'); t.scrollTop = t.scrollHeight }); await snim('11skore')
   await c.close()
 }
 console.log(chyby.length ? [...new Set(chyby)].join('\n') : 'bez chyb')

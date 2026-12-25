@@ -208,7 +208,10 @@ export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
       const muj = ++beh; odhlas ??= mapa.on(zMapy); historie = []; zaznam = predTahem = null
       Object.assign(s, { faze: 'nahravani', nahrano: 0, system: n, kontakt: null, teleso: null, zpet: 0, cas: 0, hlaseni: [] }); srovnejVyber(); hlas()
       await mapa.otevrit(n, p => { s.nahrano = p; hlas() })
-      if (muj === beh) { s.faze = 'plan'; dosad() }
+      if (muj !== beh) return
+      s.faze = 'plan'; dosad()
+      // teprve teď je vidět spodní lišta, záběr se srovná podle ní
+      if (!n.stret) setTimeout(() => { if (muj === beh) mapa.kamera.cely() }, 60)
     },
     nastav(n) { if (s.faze === 'zavreno') return; historie = []; s.zpet = 0; s.system = n; s.faze = 'plan'; dosad() },
     zavri() { beh++; s.faze = 'zavreno'; s.dokud = false; zaznam = null; odhlas?.(); odhlas = null; mapa.zavrit(); hlas() },

@@ -234,7 +234,7 @@ const PALETY: Record<Svet, number[][]> = {
   oceansky: [[0x06132e, 0x0e3a62, 0x4a6b34, 0xb49a66], [0x041c2a, 0x0c4a54, 0x3e5c2c, 0x8a6a44], [0x10123a, 0x1d2f6e, 0x6a5a36, 0xa8865a]],
   lavovy: [[0x17100e, 0x2c201c, 0x4a3830, 0xff5a10], [0x120f12, 0x262026, 0x42383c, 0xff7a18], [0x1c0e0a, 0x3a1c12, 0x5c3420, 0xffa028]],
   mrtvy: [[0x3a3836, 0x76726c, 0xb4afa6, 0x5a4a3e], [0x40342c, 0x7c6a5a, 0xb8a692, 0x3c3c40], [0x2a2a2e, 0x5a5a60, 0x98989c, 0x6a5a4a]],
-  deimos: [[0x5a4c40, 0x8a7a68, 0xb0a08a, 0x6a5448]],
+  deimos: [[0x6c6054, 0x82766a, 0x968a7c, 0x6a5448]],
 }
 const PALETA_U = 'uniform vec3 uA,uB,uC,uD; uniform float uZ;'
 const PECENI: Record<Svet, string> = {
@@ -319,10 +319,10 @@ vec4 mapa(vec3 n){
  vec3 w=vec3(fbm(n*2.+uZ,4),fbm(n*2.+uZ+9.,4),fbm(n*2.+uZ+21.,4))-.5;
  float a=fbm(n*1.9+w+uZ,6), jem=fbm(n*26.,4);
  float more=smoothstep(.50,.44,a); // tmavé lávové pláně
- vec3 col=mix(uB,uC,smoothstep(.5,.68,a+(jem-.5)*.3)); col=mix(col,uA,more*.85); col=mix(col,uD,smoothstep(.55,.7,fbm(n*3.+uZ+40.,4))*.45);
+ vec3 col=mix(uB,uC,smoothstep(.5,.68,a+(jem-.5)*.3)); col=mix(col,uA,more*.45); col=mix(col,uD,smoothstep(.55,.7,fbm(n*3.+uZ+40.,4))*.25);
  float h=(a-.5)*.2+(jem-.5)*.07;
- vec2 k=krat(n+w*.02,3.2,.22,uZ)+krat(n+w*.015,7.,.34,uZ+3.)*.6+krat(n,16.,.45,uZ+7.)*.36+krat(n,38.,.5,uZ+11.)*.2;
- h+=k.x*.34*(1.-more*.55); col*=1.+(k.y*.45+k.x*.10)*(1.-more*.4)+(jem-.5)*.35;
+ vec2 k=krat(n+w*.02,3.2,.45,uZ)+krat(n+w*.015,7.,.65,uZ+3.)*.65+krat(n,16.,.75,uZ+7.)*.45+krat(n,38.,.8,uZ+11.)*.28;
+ h+=k.x*.42*(1.-more*.55); col*=1.+(k.y*.4+k.x*.32)*(1.-more*.4)+(jem-.5)*.35;
  return vec4(sqrt(clamp(col,0.,1.)),clamp(.5+h,0.,1.));
 }`,
   deimos: `${PALETA_U}
@@ -468,11 +468,11 @@ function skutecna(r: T.WebGLRenderer, misto: Skutecna, polomer: number, kv: Kval
 
 /* ───────────────────────── slunce ───────────────────────── */
 
-interface Hvezda { okraj: Trojice; stred: Trojice; korona: Trojice; svetlo: number; skvrny: number; zrno: number; vybezky: number }
+interface Hvezda { okraj: Trojice; stred: Trojice; korona: Trojice; svetlo: number; skvrny: number; zrno: number; vybezky: number; jas: number }
 const HVEZDY: Record<'zlute' | 'cerveny' | 'bile', Hvezda> = {
-  zlute: { okraj: [1, 0.36, 0.05], stred: [1, 0.80, 0.46], korona: [1, 0.62, 0.30], svetlo: 0xfff0da, skvrny: 0.55, zrno: 16, vybezky: 1 },
-  cerveny: { okraj: [0.55, 0.05, 0.01], stred: [1, 0.30, 0.08], korona: [1, 0.24, 0.08], svetlo: 0xff9a68, skvrny: 1, zrno: 9, vybezky: 1.6 },
-  bile: { okraj: [0.38, 0.55, 1], stred: [0.90, 0.94, 1], korona: [0.55, 0.70, 1], svetlo: 0xdce8ff, skvrny: 0.12, zrno: 22, vybezky: 0.3 },
+  zlute: { okraj: [1, 0.36, 0.05], stred: [1, 0.80, 0.46], korona: [1, 0.62, 0.30], svetlo: 0xfff0da, skvrny: 0.7, zrno: 9, vybezky: 1, jas: 2.1 },
+  cerveny: { okraj: [0.55, 0.05, 0.01], stred: [1, 0.30, 0.08], korona: [1, 0.24, 0.08], svetlo: 0xff9a68, skvrny: 1, zrno: 6, vybezky: 1.6, jas: 1.5 },
+  bile: { okraj: [0.38, 0.55, 1], stred: [0.90, 0.94, 1], korona: [0.55, 0.70, 1], svetlo: 0xdce8ff, skvrny: 0.2, zrno: 12, vybezky: 0.3, jas: 2.3 },
 }
 /** granule a skvrny: R = zrnitost povrchu, G = skvrny, B = vlákna */
 const PECENI_SLUNCE = `uniform float uZ,uF;
@@ -484,7 +484,7 @@ vec4 mapa(vec3 n){ vec3 w=vec3(fbm(n*4.+uZ,4),fbm(n*4.+uZ+9.,4),fbm(n*4.+uZ+21.,
  return vec4(clamp(g*.75,0.,1.),clamp(sk*.8+pen*.35,0.,1.),smoothstep(.55,.75,fbm(n*11.+w*5.+uZ,4)),1.); }`
 function hvezda(r: T.WebGLRenderer, h: Hvezda, polomer: number, kv: Kvalita, zrno: number, sum: T.Texture) {
   const mapa = upec(r, kv ? 1024 : 512, PECENI_SLUNCE, { uZ: { value: zrno }, uF: { value: h.zrno } })
-  const u = { uCas: { value: 0 }, uMapa: { value: mapa.texture }, uSum: { value: sum }, uJas: { value: kv ? 6.5 : 1.5 }, uO: { value: new T.Vector3(...h.okraj) }, uS: { value: new T.Vector3(...h.stred) }, uK: { value: new T.Vector3(...h.korona) }, uSk: { value: h.skvrny }, uV: { value: h.vybezky }, uR: { value: polomer }, uKor: { value: kv ? 1 : 0.8 } }
+  const u = { uCas: { value: 0 }, uMapa: { value: mapa.texture }, uSum: { value: sum }, uJas: { value: kv ? h.jas : h.jas * 0.6 }, uO: { value: new T.Vector3(...h.okraj) }, uS: { value: new T.Vector3(...h.stred) }, uK: { value: new T.Vector3(...h.korona) }, uSk: { value: h.skvrny }, uV: { value: h.vybezky }, uR: { value: polomer }, uKor: { value: kv ? 0.62 : 0.6 } }
   const g = new T.Group()
   const telo = new T.Mesh(new T.SphereGeometry(1, kv ? 64 : 40, kv ? 44 : 28), new T.ShaderMaterial({
     uniforms: u, vertexShader: VS,
@@ -493,7 +493,7 @@ void main(){ vec3 n=normalize(vL),V=normalize(cameraPosition-vW); float mu=max(0
  vec2 p=texture2D(uSum,u*vec2(8.,4.)+vec2(uCas*.006,0.)).rg-.5, q=texture2D(uSum,u*vec2(14.,7.)-vec2(0.,uCas*.009)).ba-.5;
  vec4 m=cti(uMapa,u+vec2(uCas*.0004,0.)+(p+q)*.006);
  float g=m.r*(1.+(p.x+q.y)*.5);
- vec3 c=mix(uO,uS,smoothstep(.1,.85,g*.7+mu*.35)); c*=.55+.75*g;
+ vec3 c=mix(uO,uS,smoothstep(.2,.95,g*.85+mu*.25)); c*=.3+1.2*g;
  c*=1.-m.g*uSk*.85; c+=uS*m.b*(1.-mu)*.5;
  // okrajové ztemnění: červená méně než modrá
  c*=vec3(.34,.24,.16)+vec3(.66,.76,.84)*pow(mu,.55);
@@ -578,7 +578,7 @@ function kameny(r: T.WebGLRenderer, id: string, polomer: number, kv: Kvalita, ko
 vec3 ot(vec3 p,vec3 k,float a){ float c=cos(a); return p*c+cross(k,p)*sin(a)+k*dot(k,p)*(1.-c); }
 void main(){ float a=uCas*iO.w+iT.w*30.; vec3 p=ot(position*iT.xyz,iO.xyz,a)*iP.w+iP.xyz; vec4 w=modelMatrix*vec4(p,1.); vW=w.xyz; vN=mat3(modelMatrix)*ot(normalize(normal/iT.xyz),iO.xyz,a); vT=iT.w; gl_Position=projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `uniform vec3 uSl; uniform float uLed; varying vec3 vW,vN; varying float vT;
-void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vW); vec3 b=mix(mix(vec3(.085,.070,.058),vec3(.22,.18,.14),vT),mix(vec3(.30,.28,.26),vec3(.62,.62,.62),vT),uLed);
+void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vW); vec3 b=mix(mix(vec3(.085,.070,.058),vec3(.22,.18,.14),vT),mix(vec3(.20,.185,.17),vec3(.42,.41,.40),vT),uLed);
  b*=.8+.4*fract(sin(dot(floor(N*3.),vec3(12.9,78.2,37.7)))*43758.5);
  float l=max(0.,dot(N,uSl)); vec3 c=b*(l*1.45+.02+.05*max(0.,dot(N,-uSl)*.5+.5))+vec3(.5,.55,.65)*pow(1.-max(0.,dot(N,V)),4.)*max(0.,dot(-V,uSl))*.12; gl_FragColor=vec4(c,1.); ${GLSL_KONEC}}`,
   }))
@@ -590,7 +590,7 @@ void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vW); vec3 b=mix(mix
     // z dálky drží tvar shluku; zblízka se vytrácí, ať nejsou vidět kolečka
     vertexShader: `attribute float iA; uniform float uPx,uR,uLed; uniform vec3 uSl; varying vec4 vC;
 void main(){ vec4 w=modelMatrix*vec4(position,1.), mv=viewMatrix*w; gl_Position=projectionMatrix*mv; float s=uR*(.008+.022*iA*iA)*uPx/max(1.,-mv.z); gl_PointSize=clamp(s,1.6,10.);
- float proti=pow(max(0.,dot(normalize(w.xyz-cameraPosition),uSl)),4.); vec3 b=mix(vec3(.24,.20,.165),vec3(.55,.55,.56),uLed);
+ float proti=pow(max(0.,dot(normalize(w.xyz-cameraPosition),uSl)),4.); vec3 b=mix(vec3(.24,.20,.165),vec3(.40,.38,.35),uLed);
  vC=vec4(b*(.45+.75*iA+proti*1.2),(.30+.35*iA)*min(1.,s*s*.35+.45)*(1.-smoothstep(5.,26.,s))); }`,
     fragmentShader: `varying vec4 vC; void main(){ vec2 q=gl_PointCoord*2.-1.; float r=dot(q,q); if(r>1.) discard; gl_FragColor=vec4(vC.rgb,vC.a*(1.-r)); ${GLSL_KONEC}}`,
   }))
@@ -621,12 +621,12 @@ function mlhovina(r: T.WebGLRenderer, id: string, kv: Kvalita): Teleso3D {
   const n = nahoda(cislo('mlha:' + id))
   const sady: Trojice[] = [[0x8a2440, 0x1f5a78, 0xe89a6a], [0x243a8a, 0x6a2a7a, 0x8ad0e0], [0x1a6a5a, 0x7a4a20, 0xe8d89a], [0x7a3018, 0x3a2a6a, 0xf0b070]]
   const sada = sady[cislo(id) % sady.length], v = (h: number) => { const c = new T.Color(h); return new T.Vector3(c.r, c.g, c.b) }
-  const mapa = upec(r, kv ? 2048 : 1024, PECENI_MLHOVINA, { uZ: { value: n() * 90 }, uA: { value: v(sada[0]) }, uB: { value: v(sada[1]) }, uC: { value: v(sada[2]) }, uK: { value: smer((n() - 0.5) * 70, n() * 360) } })
+  const mapa = upec(r, kv === 2 ? 2048 : 1024, PECENI_MLHOVINA, { uZ: { value: n() * 90 }, uA: { value: v(sada[0]) }, uB: { value: v(sada[1]) }, uC: { value: v(sada[2]) }, uK: { value: smer((n() - 0.5) * 70, n() * 360) } })
   const u = { uM: { value: mapa.texture }, uInvP: { value: new T.Matrix4() } }
   const m = new T.Mesh(troj(), new T.ShaderMaterial({
     transparent: true, blending: T.AdditiveBlending, depthWrite: false, uniforms: u,
     vertexShader: 'uniform mat4 uInvP; varying vec3 vR; void main(){ vec4 v=uInvP*vec4(position.xy,1.,1.); vR=transpose(mat3(viewMatrix))*(v.xyz/v.w); gl_Position=vec4(position.xy,1.,1.); }',
-    fragmentShader: `uniform sampler2D uM; varying vec3 vR; void main(){ vec3 d=normalize(vR); vec3 c=textureLod(uM,vec2(atan(d.x,d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989),0.).rgb; c=c*c*.55;
+    fragmentShader: `uniform sampler2D uM; varying vec3 vR; void main(){ vec3 d=normalize(vR); vec3 c=textureLod(uM,vec2(atan(d.x,d.z)*.15915494+.5,.5-asin(clamp(d.y,-1.,1.))*.31830989),0.).rgb; c=c*c*2.2;
  c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)*.0007; gl_FragColor=vec4(max(c,0.),1.); ${GLSL_KONEC}}`,
   }))
   m.frustumCulled = false; m.renderOrder = -9.5

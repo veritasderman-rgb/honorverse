@@ -21,14 +21,14 @@ const cas = (h: number) => `${String(Math.floor(h) % 24).padStart(2, '0')}:${Str
 
 /** Tři věci, které musí být vidět pořád: kudy ven, kdo nás honí a kolik zbývá času. */
 function Prehled({ o, zbyva }: { o: OvladacSystemu; zbyva: number }) {
-  const s = o.stav, st = s.system!, u = st.uskupeni.find(x => x.id === s.vybrane), v = vychody(st).map(t => ({ t, d: u ? vzdal(u.poloha, t.poloha) : 0 })).sort((a, b) => a.d - b.d), k = s.kontakty
+  const s = o.stav, st = s.system!, u = st.uskupeni.find(x => x.id === s.vybrane), v = vychody(st).map(t => ({ t, d: u ? vzdal(u.poloha, t.poloha) : 0 })).sort((a, b) => a.d - b.d), k = s.kontakty, videt = k.filter(x => !x.ztraceny).length
   const dalsi = (id: string | null, z: string[]) => z[(z.indexOf(id ?? '') + 1) % z.length]
   return (
     <span class="sy-prehled">
       {v.length > 0 && <button onClick={() => o.akce.ukaz(dalsi(s.teleso, v.map(x => x.t.id)))} data-popis="Ukázat Maják, kterým se letí ven.">
         <small>{v.length > 1 ? `${sklonuj(v.length, 'východ', 'východy', 'východů')}, nejblíž` : 'Východ'}</small><b>{v[0].t.jmeno}{s.prilety[v[0].t.id] != null && `, ${zaHodin(s.prilety[v[0].t.id]!)}`}</b></button>}
       <button class={k.length ? 'jejich' : ''} disabled={!k.length} onClick={() => o.akce.ukaz(dalsi(s.kontakt, k.map(x => x.id)))} data-popis="Ukázat, koho vidíme.">
-        <small>Soupeř</small><b>{k.length ? `vidíme ${sklonuj(k.length, 'uskupení', 'uskupení', 'uskupení')}` : 'zatím nevidíme'}</b></button>
+        <small>Soupeř</small><b>{videt ? `vidíme ${sklonuj(videt, 'uskupení', 'uskupení', 'uskupení')}` : k.length ? 'ztratil se nám' : 'zatím nevidíme'}</b></button>
       <span class={'sy-lhuta' + (zbyva < 4 ? ' jejich' : '')} data-popis="Pak se za námi otevře průchod a přiletí to, čemu se silou neubráníme.">
         <small>Hlavní síly</small><b>{zbyva > 0 ? zaHodin(zbyva) : 'jsou tady'}</b></span>
     </span>
@@ -93,7 +93,7 @@ function Rozkaz({ o }: { o: OvladacSystemu }) {
         <button aria-pressed={r?.typ === 'miny'} aria-disabled={u.naboje < NABOJE.miny} onClick={() => { if (u.naboje >= NABOJE.miny) o.akce.rozkaz(r?.typ === 'miny' ? null : { typ: 'miny' }) }} data-popis={`Zabrzdit a položit pole min. Stojí ${NABOJE.miny} nábojů.`}>Miny</button>
         <button onClick={() => setOkno('sestava')} data-popis="Jak uskupení letí a jak vstoupí do boje.">Sestava <b class="nasi">{SESTAVY[u.sestava]?.jmeno ?? 'vlastní'}</b></button>
         {u.svazy.length > 1 && naseUskupeni(s.system!).length < 4 && <button onClick={() => setOkno('rozdelit')}>Rozdělit</button>}
-        {s.spojit.map(id => <button onClick={() => o.akce.spoj(id)}>Spojit s {s.system!.uskupeni.find(x => x.id === id)?.jmeno}</button>)}
+        {s.spojit.map(id => <button onClick={() => o.akce.spoj(id)}>Spojit: {s.system!.uskupeni.find(x => x.id === id)?.jmeno}</button>)}
         {r && <button onClick={() => o.akce.rozkaz(null)}>Zrušit rozkaz</button>}
         <button class="ikonove" aria-label="Vrátit poslední změnu" aria-disabled={!s.zpet} onClick={() => o.akce.zpet()}><Zpet /></button>
       </div>
@@ -177,12 +177,12 @@ function KartaStretu({ o }: { o: OvladacSystemu }) {
     <section class="sy-stret" role="dialog" aria-label={p.nadpis} data-spodek>
       <div>
         <h2>{p.nadpis}</h2>
-        <p class="sy-kdo"><b class="nasi">{u?.jmeno} {u ? pocetLodi(u) : ''}</b> proti <b class="jejich">{k ? sila(k).toLowerCase() : 'neznámé síle'}</b></p>
+        <p class="sy-kdo"><b class="nasi">{u?.jmeno} {u ? pocetLodi(u) : ''}</b><b class="jejich">Soupeř {k?.lodi ? (k.lodi[0] === k.lodi[1] ? k.lodi[0] : `${k.lodi[0]} až ${k.lodi[1]}`) : 'neznámé síly'}</b></p>
       </div>
       <ul>{p.vety.map(v => <li>{v}</li>)}</ul>
       <div class="dvojice">
         {o.stav.smiUhnout && <button class="velke" onClick={() => o.akce.uhnout()} data-popis="Rozhodit kurz a minout je. Jde to jen u průletu a stojí to palivo.">Uhnout</button>}
-        <button class="zlate velke" data-dal onClick={() => o.akce.doBoje()}>Do boje</button>
+        <button class="zlate velke" data-dal onClick={() => o.akce.doBoje()}>Na poradu</button>
       </div>
     </section>
   )
@@ -226,7 +226,7 @@ export function System({ o }: { o: OvladacSystemu }) {
       <Hlaseni o={o} />
       <Karta o={o} />
       {s.faze === 'stret' && st.stret ? <KartaStretu o={o} /> : (
-        <footer data-spodek class="lista sy-lista">
+        <footer data-spodek class={'lista sy-lista' + (s.faze === 'plan' && naseUskupeni(st).length < 3 ? ' vedle' : '')}>
           {s.faze === 'plan' && <Rozkaz o={o} />}
           <div class="sy-spodek">
             <div class="sy-karty">{naseUskupeni(st).map(u => <KartaUskupeni o={o} u={u} />)}</div>

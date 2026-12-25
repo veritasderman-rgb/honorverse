@@ -74,7 +74,7 @@
 /* střet: rozhodnutí přes celou šířku dole, nahoře zůstává vidět, kde se to stalo */
 .vk .sy-stret { pointer-events: auto; position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto; align-items: center; gap: 12px 32px; padding: 18px max(20px, calc(50% - 590px)) max(18px, env(safe-area-inset-bottom)); background: var(--sklo); border-top: 3px solid var(--jejich); animation: vk-objevit .25s ease-out; }
 .vk .sy-stret h2 { font: 400 clamp(34px, 5vw, 58px)/1.05 'VA Anton', 'VA Fira', sans-serif; letter-spacing: .03em; }
-.vk .sy-kdo { font-size: 16px; }
+.vk .sy-kdo { display: flex; gap: 20px; font-size: 17px; }
 .vk .sy-stret ul { list-style: none; padding: 0; font-size: 16px; line-height: 1.5; }
 .vk .sy-stret .dvojice { display: flex; gap: 8px; }
 .vk .sy-stret .zlate { min-width: 150px; }
@@ -85,6 +85,16 @@
 .vk .sy-nahravani { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 18px; background: var(--noc); pointer-events: auto; }
 .vk .sy-nahravani h1 { font: 400 clamp(34px, 7vw, 64px)/1.1 'VA Anton', 'VA Fira', sans-serif; letter-spacing: .03em; }
 .vk .sy-nahravani .drazka { width: min(320px, 70vw); }
+
+/* na širokém monitoru leží rozkaz mezi kartami a tlačítkem, mapa tím získá čtvrtinu výšky */
+@media (min-width: 1180px) {
+  .vk .sy-lista.vedle { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; padding-inline: 16px; }
+  .vk .sy-lista.vedle .sy-spodek { display: contents; }
+  .vk .sy-lista.vedle .sy-karty { order: 1; }
+  .vk .sy-lista.vedle .sy-karty button { width: 236px; flex: none; }
+  .vk .sy-lista.vedle .sy-rozkaz { order: 2; }
+  .vk .sy-lista.vedle .sy-letet { order: 3; align-self: stretch; }
+}
 
 /* telefon */
 @media (max-width: 700px) {
@@ -99,6 +109,7 @@
   .vk .sy-pruh .ikonove { padding: 0 6px; }
   .vk .sy-spodek { grid-template-columns: minmax(0, 1fr); }
   .vk button.uskupeni { min-width: 150px; padding: 4px 8px; }
+  .vk button.uskupeni:only-child { max-width: none; }
   .vk .sy-letet { grid-template: auto / 1fr 1fr; }
   .vk .sy-letet button:not(.zlate) { order: -1; min-height: 48px; line-height: 1.15; padding: 0 8px; }
   .vk .rada-tl { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; margin: 0 -8px; padding: 0 8px; }
@@ -118,10 +129,11 @@
   .vk .rada-tl { flex-wrap: nowrap; justify-content: safe center; overflow-x: auto; scrollbar-width: none; }
   .vk .rada-tl > * { flex: none; }
   .vk .rada-tl button, .vk .skupina .udaj { min-height: 36px; }
-  .vk button.uskupeni { padding: 3px 10px; }
-  .vk .us-rozkaz { display: none; }
-  .vk .sy-letet .zlate { min-height: 38px; font-size: 16px; }
-  .vk .sy-letet button:not(.zlate) { min-height: 30px; }
+  .vk button.uskupeni { padding: 1px 10px 2px; align-content: center; }
+  .vk .us-rozkaz, .vk .us-hlava + .us-tridy, .vk .zasoba + .zasoba { display: none; }
+  .vk .sy-letet { grid-template: auto / auto auto; }
+  .vk .sy-letet .zlate { min-height: 40px; font-size: 16px; }
+  .vk .sy-letet button:not(.zlate) { order: -1; min-height: 40px; }
   .vk .sy-karta { top: 48px; right: 8px; width: 300px; max-height: calc(100% - 56px); overflow-y: auto; font-size: 13.5px; gap: 5px; padding: 6px 12px 10px; z-index: 3; }
   .vk .sy-stret { padding-block: 10px; gap: 4px 20px; }
   .vk .sy-stret ul { font-size: 14px; }

@@ -47,9 +47,9 @@ export class KameraMapy {
     c.vzdal = n; this.omez()
   }
   /** Nejmenší vzdálenost, ze které se koule vejdou do volné plochy, a střed, který ji vyplní. */
-  zaramuj(koule: { p: T.Vector3; r: number }[], az = this.chci.az, sklon = this.chci.sklon): Partial<Pohled> & { vzdal: number } {
+  zaramuj(koule: { p: T.Vector3; r: number }[], az = this.chci.az, sklon = this.chci.sklon, karta?: { vpravo: number; dole: number }): Partial<Pohled> & { vzdal: number } {
     this.osy({ ...this.chci, az, sklon }); const { r, u, d } = this, ty = this.tg, tx = (ty * this.sirka) / this.vyska, h = this.vyska, w = this.sirka
-    const bok = Math.min(90, w * 0.1), L = -1 + (2 * bok) / w, R = -L, D = -1 + (2 * (this.okraje.dole + 34)) / h, H = 1 - (2 * (this.okraje.nahore + 40)) / h
+    const bok = Math.min(90, w * 0.1), m = Math.min(1, h / 700), L = -1 + (2 * bok) / w, R = 1 - (2 * (bok + (karta?.vpravo ?? 0))) / w, D = -1 + (2 * (Math.max(this.okraje.dole, karta?.dole ?? 0) + 34 * m)) / h, H = 1 - (2 * (this.okraje.nahore + 40 * m)) / h
     const b = koule.map((k) => ({ x: k.p.dot(r), y: k.p.dot(u), z: k.p.dot(d), r: k.r })); if (!b.length) return { vzdal: this.chci.vzdal }
     const zkus = (c: number): [number, number] | null => {
       let xl = -1e9, xh = 1e9, yl = -1e9, yh = 1e9

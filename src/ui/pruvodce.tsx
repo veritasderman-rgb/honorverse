@@ -65,7 +65,7 @@ export function Pruvodce({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
   useEffect(() => { const f = () => obnov(v => v + 1); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
   useEffect(() => {
     const d = karta.current, z = zvyraz.current
-    if (!krok || !d || !z) return
+    if (!krok || !d || !z) return undefined
     const r0 = koren.getBoundingClientRect(), sel = krok.cil?.(s) ?? '', el = sel ? koren.querySelector(sel.replace(/^\.vk /, '')) : null
     // na telefonu má skupina display: contents, obrys se skládá z jejích tlačítek
     const casti = el ? [el, ...el.children].map(e => e.getBoundingClientRect()).filter(c => c.width > 0) : []
@@ -75,8 +75,12 @@ export function Pruvodce({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
       Object.assign(z.style, { display: 'block', left: `${l - r0.left - 3}px`, top: `${t - r0.top - 3}px`, width: `${Math.max(...c.map(x => x.right)) - l + 6}px`, height: `${Math.max(...c.map(x => x.bottom)) - t + 6}px` })
     } else z.style.display = 'none'
     // bublina sedí nad lištou vlevo: nezakrývá svazy uprostřed ani ovládání
-    const lista = koren.querySelector('.lista')?.getBoundingClientRect()
-    d.style.bottom = `${r0.bottom - (lista?.top ?? r0.bottom) + 10}px`
+    // otevřená nabídka cílů a krytí patří nad lištu taky, bublina jde nad ni (nabídka se vykreslí až po tomhle)
+    const posad = () => {
+      const lista = koren.querySelector('.lista')?.getBoundingClientRect(), nab = koren.querySelector('.nabidka')?.getBoundingClientRect()
+      d.style.bottom = `${r0.bottom - Math.min(lista?.top ?? r0.bottom, nab && nab.left < d.offsetWidth + 16 ? nab.top : Infinity) + 10}px`
+    }
+    posad(); const c = requestAnimationFrame(posad); return () => cancelAnimationFrame(c)
   })
   if (!krok) return null
   // v první misi mluví starý admirál, dokud žije; jinde náčelnice štábu

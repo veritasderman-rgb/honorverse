@@ -33,9 +33,9 @@ const mapa = () => ceka(() => window.hra.stav.plavba?.ovladac?.stav.faze === 'pl
 try {
   await p.goto(url, { timeout: T }); await ceka(() => window.hra)
   await klik('[data-hl="prulom"]'); await snim('1vyber')
-  await klik('.pr-karty .zlate'); await snim('2uvod')
+  await klik('.pl-karty .zlate'); await snim('2uvod')
   await klik('.prulom [data-dal]'); await snim('3cesta')
-  await klik('.pr-karty.cesty button'); await udalosti(); await mapa(); await snim('4mapa')
+  await klik('.pl-karty.cesty button'); await udalosti(); await mapa(); await snim('4mapa')
   await klik('.sy-hodina'); await p.waitForTimeout(1500)
   if (await p.locator('.sy-prehravac button', { hasText: 'Přeskočit' }).count()) await klik('.sy-prehravac button:has-text("Přeskočit")')
   await mapa(); await snim('5hodina')
@@ -48,7 +48,7 @@ try {
     localStorage.setItem('velkoadmiral-prulom-1', JSON.stringify(z))
   })
   await p.reload({ timeout: T }); await ceka(() => window.hra)
-  await klik('[data-hl="prulom"]'); await klik('.pr-pokracovat'); await udalosti(); await mapa()
+  await klik('[data-hl="prulom"]'); await klik('.pl-pokracovat'); await udalosti(); await mapa()
   for (let i = 0; i < 4; i++) {
     if (await p.evaluate(() => window.hra.stav.plavba.ovladac?.stav.faze === 'stret')) break
     await klik('.sy-hodina'); await p.waitForTimeout(1500)
@@ -56,7 +56,7 @@ try {
     await mapa(); await udalosti()
   }
   await snim('6stret')
-  await klik('button.zlate:has-text("Do boje")'); await ceka(() => window.hra.stav.plavba.obrazovka === 'porada'); await snim('7porada')
+  await klik('button.zlate:has-text("Na poradu")'); await ceka(() => window.hra.stav.plavba.obrazovka === 'porada'); await snim('7porada')
   await klik('.prulom [data-dal]'); await ceka(() => window.hra.stav.faze === 'planovani'); await snim('8bitva')
   for (let k = 0; k < 14; k++) {
     await p.evaluate(() => { void window.hra.akce.provest() })
@@ -71,7 +71,7 @@ try {
     await ceka(() => window.hra.stav.faze === 'planovani')
   }
   await ceka(() => window.hra.stav.plavba?.obrazovka === 'hlaseni'); await snim('10hlaseni')
-  if (await p.locator('.pr-cluny button.zlate').count()) { await klik('.pr-cluny button.zlate'); await snim('11cluny') }
+  if (await p.locator('.pl-cluny button.zlate').count()) { await klik('.pl-cluny button.zlate'); await snim('11cluny') }
   await klik('.prulom [data-dal]'); await p.waitForTimeout(1000); await udalosti()
   if (await p.evaluate(() => window.hra.stav.faze === 'plavba')) await mapa()
   await snim('12zpet')

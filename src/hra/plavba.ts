@@ -141,6 +141,17 @@ export function replikyPribehu(z: Pick<Zaznam, 'v' | 'pribeh'>): Replika[] {
 }
 const vzdalenost = (a: readonly number[], b: readonly number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 const pocet = (z: { lode: number[] }[]) => z.reduce((a, x) => a + x.lode.filter((l) => l <= 0).length, 0)
+/** Lodě, palivo a náboje pro spodní řádek. Uvnitř systému podle mapy: lodě všech uskupení, palivo a náboje toho, kterého se věc týká. */
+export function zasoby(v: StavVypravy, uskupeni?: string | null): { lode: number; palivo: number; naboje: number } {
+  const lodi = (f: { lodi: number }[]) => f.reduce((a, x) => a + x.lodi, 0)
+  const m = v.faze === 'system' ? v.stavSystemu : null
+  if (!m) return { lode: lodi(v.flotila), palivo: Math.round(v.palivo), naboje: Math.round(v.naboje) }
+  const nasi = m.uskupeni.filter((u) => u.strana === 'hrac')
+  const u = nasi.find((x) => x.id === uskupeni) ?? nasi.find((x) => x.svazy.some((y) => y.vlajkova)) ?? nasi[0]
+  // co už prošlo Majákem, na mapě není, ale k flotile patří
+  const prosle = (m as { vnitrek?: { prosle?: typeof nasi } }).vnitrek?.prosle ?? []
+  return { lode: [...prosle, ...nasi].reduce((a, x) => a + lodi(x.svazy), 0), palivo: Math.round(u?.palivo ?? 0), naboje: Math.round(u?.naboje ?? 0) }
+}
 /** Kolik ze ztracených lodí jde vylovit a co to stojí. */
 export const CLUNY = { dil: 0.25, hodin: 1, moralka: 5, nechat: -4 }
 

@@ -9,7 +9,7 @@ import { cena, hodnota, VAHY, zivych } from './sila'
 import { doktrina, domnenky, mista, moznost, prehled, raneny, sKouskem, ZASAHY_ZKUS, type Povaha, type Prehled, type Styl } from './taktika'
 import { letoraFlotily, obecna, povaha } from './velitele'
 export { povaha }
-import { priblizuje } from './priblizeni'
+import { mimoMiny, priblizuje } from './priblizeni'
 export { rozestavSoupere, volbaRozestaveni } from './priblizeni'
 
 /** pokusu = kolik nanečisto přehraných kol; chyby = podíl svazů s náhodným nápadem */
@@ -105,6 +105,7 @@ function* uvazuj(skutecny: StavBitvy, strana: Strana, o: Volby): Generator<void,
     const kousek = umi.includes(i) && r() < 0.2 ? sKouskem(p, s, plan[i], r) : null
     zkus[i] = f(kousek ?? (u.zasahy && r() < 0.25 ? sZasahem(s.moralka, plan[i], r) : moznost(p, s, plan[i], r)))
     if (cenaPlanu(zkus) > stav.veleni[strana]) continue
+    zkus[i] = mimoMiny(p, s, zkus[i])
     if (zkus[i].kam) zkus[i] = { ...zkus[i], kam: orizniKam(s, zkus[i].kam!, zkus[i].formace, zkus[i].zasah, letiPruletem(s, zkus[i])) }
     const v = ohodnot(zkus)
     yield

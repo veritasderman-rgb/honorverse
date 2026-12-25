@@ -275,6 +275,11 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
     // hloubkové efekty bojiště tu nemají co dělat, stačí záře a oko
     if (kvalita > 0) { post ??= new Post(o.renderer, sd); post.velikost(W, H, 1); post.optika.oko.set(0.9, 1.15); post.sila = 0.06 } else post?.uvolni()
   }
+  /** Co z obrazu zakrývá rozhraní. */
+  function zmerOkraje() {
+    const k = o.kontejner.getBoundingClientRect(), spodek = document.querySelector('[data-spodek]')?.getBoundingClientRect(), hlava = document.querySelector('.sy-pruh')?.getBoundingClientRect()
+    kam.okraje.dole = spodek?.height ? Math.min(kam.vyska * 0.6, k.bottom - spodek.top) : 40; if (hlava?.height) kam.okraje.nahore = hlava.bottom - k.top + 8
+  }
   let zaPopis = 0, minule = 0
   function snimek(dt: number, kresli = true) {
     if (!aktivni || !zije) return
@@ -287,15 +292,14 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
       pr?.o.onCas?.(pr.t); if (pr && !pr.stoji && pr.t >= 1 && pr.i >= u.length) dohraj()
     }
     prepocti(); srovnejFlotily()
-    const spodek = document.querySelector('[data-spodek]')?.getBoundingClientRect(), k = o.kontejner.getBoundingClientRect(); kam.okraje.dole = spodek?.height ? Math.min(kam.vyska * 0.6, k.bottom - spodek.top) : 40
-    kam.snimek(d); krokVln(d); posadFlotily(d); kresliCary(); popisDosah()
+    zmerOkraje(); kam.snimek(d); krokVln(d); posadFlotily(d); kresliCary(); popisDosah()
     const v = vybrane() ?? nasi[0]; if (v) { const s = rovina.u.uStred.value, q = 1 - Math.exp(-d * 5); s.x += (v.p.x - s.x) * q; s.y += (v.p.z - s.y) * q }
     rovina.u.uCas.value = cas; rovina.u.uSila.value = T.MathUtils.smoothstep(kam.je.vzdal, 60, 420); pod.u.uCas.value = nad.u.uCas.value = cas
     spol.uPx.value = kam.meritko * px; if (svet) { spol.uSlPoz.value.copy(svet.slunce); sd.uSlunce.value.copy(svet.slunce).sub(kam.je.cil).normalize() }
     { const s = st(); if (s) svet?.nastav(s) } svet?.snimek(d, kamera, cas, kam.meritko); nebe?.snimek(kamera, px)
     zaPopis -= d; if (zaPopis <= 0) { zaPopis = 0.1; popis() }
     stitky?.sleduj((id, b) => { const n = nasi.find((x) => x.id === id), c = !n && kontakty.find((x) => x.id === id); if (n) b.copy(n.p); else if (c) b.copy(c.kde) })
-    stitky?.snimek(kamera, kam.sirka, kam.vyska, { x0: 8, y0: 52, x1: kam.sirka - 8, y1: kam.vyska - kam.okraje.dole - 6 }, d)
+    stitky?.snimek(kamera, kam.sirka, kam.vyska, { x0: 8, y0: kam.okraje.nahore, x1: kam.sirka - 8, y1: kam.vyska - kam.okraje.dole - 6 }, d)
     if (!kresli) return
     const r = o.renderer; r.info.reset(); snimku++
     if (kvalita > 0 && post) post.vykresli(scena, kamera, snimku, d); else { r.setRenderTarget(null); r.render(scena, kamera) }
@@ -353,12 +357,12 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
     pozastav(a) { if (pr) pr.stoji = a },
     kamera: {
       cely() {
-        const s = z?.stav; if (!s) return; prepocti()
-        const ven = new Set(z?.vychody ?? s.telesa.filter((t) => t.druh === 'majak' && t.vede).map((t) => t.id)), k = s.telesa.filter((t) => t.druh === 'planeta' || ven.has(t.id)).map((t) => ({ p: v3(t.poloha), r: Math.min(70, t.polomer * M) }))
+        const s = z?.stav; if (!s) return; prepocti(); zmerOkraje()
+        const ven = new Set(z?.vychody ?? s.telesa.filter((t) => t.druh === 'majak' && t.vede).map((t) => t.id)), k = s.telesa.filter((t) => t.druh === 'planeta' || ven.has(t.id)).map((t) => ({ p: v3(t.poloha), r: Math.min(150, t.polomer * M * (/saturn/i.test(t.jmeno) ? 1.9 : 1)) }))
         for (const n of nasi) k.push({ p: n.p, r: 40 }); for (const c of kontakty) if (c.nejistota <= MOC_VELKY) k.push({ p: c.ted, r: 40 })
         kam.leti(nejlepsiZaber(k))
       },
-      ramec(id) { prepocti(); const c = kontakty.find((x) => x.id === id), v = vybrane() ?? nasi[0]; if (c && v) kam.leti(kam.zaramuj([{ p: v.p, r: 60 }, { p: c.kde, r: 60 }, { p: c.ted, r: 40 }])) },
+      ramec(id) { prepocti(); const c = kontakty.find((x) => x.id === id), v = vybrane() ?? nasi[0]; if (c && v) kam.leti(kam.zaramuj([{ p: v.p, r: 60 }, { p: c.kde, r: 60 }, { p: c.ted, r: 40 }], kam.chci.az, kam.chci.sklon, kam.sirka > 700 ? { vpravo: 320, dole: 0 } : { vpravo: 0, dole: 280 })) },
       na(co, blizko) {
         const najdi = (): T.Vector3 | null => co.bod ? v3(co.bod) : nasi.find((n) => n.id === co.uskupeni)?.p ?? kontakty.find((c) => c.id === co.kontakt)?.kde ?? null
         const t = co.teleso && z?.stav.telesa.find((x) => x.id === co.teleso); if (t) return kam.leti({ cil: v3(t.poloha), vzdal: Math.max(70, t.polomer * M * 6) })

@@ -1,7 +1,7 @@
 /** Průlom mimo mapu: výběr výpravy, příběh, cesta, událost, porada před střetem, hlášení po něm a konec. */
 import type { ComponentChildren } from 'preact'
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { replikyPribehu, sinPrulomu, type AkcePlavby, type PlavbaStav } from '../hra/plavba'
+import { replikyPribehu, sinPrulomu, zasoby, type AkcePlavby, type PlavbaStav } from '../hra/plavba'
 import { sestavaPodleId } from '../hra/rozestaveni'
 import { HODNOSTI, TRIDY, VYLEPSENI } from '../jadro/data'
 import type { Obtiznost } from '../jadro/typy'
@@ -25,6 +25,11 @@ const OBTIZNOSTI: [Obtiznost, string][] = [['lehka', 'Lehká'], ['stredni', 'St�
 const KDO_HONI = { krahe: 'Honí vás Krahe', ragna: 'Honí vás Ragna', rada: 'Honí vás Rada' }
 const VYSLEDEK = { doma: 'doma', zniceni: 'zničeni', odrizli: 'odříznuti' }
 const ZNAME: Record<ZnalostMapy, string> = { majak: 'kde je příští Maják', hlidky: 'příští hlídky', zasoby: 'kde nabrat zásoby', miny: 'příští miny' }
+const JAK_SE_HRAJE: Record<IdVypravy, string> = {
+  zadnivoj: 'Obrněná: bitevní lodě dávají největší rány, ale na mapě je nejpomalejší a paliva má málo.',
+  konvoj: 'Konvoj: nejvíc lodí a hejno stíhačů, zato tři svazy neozbrojených transportů, které je potřeba krýt.',
+  kamna: 'Bez bitevních lodí: fregaty, zkušená vlajka, nejvíc oceli na opravy a jeden transport, na kterém záleží.',
+}
 const SLIBY: [string, string | null, string][] = [
   ['sekyra', 'futraVyrizena', 'Jsme napsaní na futrech u Kvapilů.'],
   ['lekarka', null, 'Slíbili jsme doktorce Říhové loď.'],
@@ -33,21 +38,28 @@ const hodin = (n: number) => sklonuj(n, 'hodina', 'hodiny', 'hodin')
 const pocet = (f: { lodi: number }[]) => f.reduce((a, x) => a + x.lodi, 0)
 const nazev = (id: string) => VYPRAVY.find(x => x.id === id)?.nazev ?? ''
 
-function Kostra({ nadpis, menu, pata, cls, children }: { nadpis: string; menu: () => void; pata?: ComponentChildren; cls?: string; children: ComponentChildren }) {
+/** Na široké obrazovce velký portrét vedle textu: kdo v něm mluví první. */
+function Mluvci({ r }: { r: Replika[] }) {
+  const p = r.map(x => (x.kdo === 'vypravec' ? null : postavaCesty(x.kdo))).find(x => x?.portret)
+  return p ? <figure class={'pl-mluvci s-' + p.strana} aria-hidden="true"><Portret p={p} /><figcaption>{p.jmeno}</figcaption></figure> : null
+}
+
+function Kostra({ nadpis, menu, pata, cls, mluvi, children }: { nadpis: string; menu: () => void; pata?: ComponentChildren; cls?: string; mluvi?: Replika[]; children: ComponentChildren }) {
   const telo = useRef<HTMLDivElement>(null)
   useEffect(() => { telo.current?.scrollTo(0, 0) }, [nadpis, cls])
   return (
     <div class={'obrazovka prulom ' + (cls ?? '')}>
       <header class="ob-hlava"><h1>{nadpis}</h1><button class="tl" data-zpet onClick={menu}>Menu</button></header>
-      <div class="pr-telo" ref={telo}>{children}</div>
+      <div class="pl-telo" ref={telo}>{children}</div>
       {pata && <footer class="ob-pata">{pata}</footer>}
+      {mluvi && <Mluvci r={mluvi} />}
     </div>
   )
 }
 
 function Scena({ r }: { r: Replika[] }) {
   return (
-    <ul class="pr-scena">
+    <ul class="pl-scena">
       {r.map((x) => {
         const p = x.kdo === 'vypravec' ? null : postavaCesty(x.kdo)
         return p
@@ -62,7 +74,7 @@ function Sin() {
   const s = sinPrulomu()
   if (!s.length) return null
   return (
-    <section class="pr-sin">
+    <section class="pl-sin">
       <h2>Síň slávy</h2>
       <ol>{s.slice(0, 5).map(x => <li><b>{x.body}</b><span>{nazev(x.vyprava)}, {VYSLEDEK[x.vysledek]}</span><small>{new Date(x.datum).toLocaleDateString('cs-CZ')}</small></li>)}</ol>
     </section>
@@ -82,22 +94,23 @@ function Vyber({ plavba, akce }: Vlastnosti) {
   const vyplout = (id: IdVypravy) => akce.nova(id, obtiznost)
   return (
     <Kostra nadpis="Průlom" menu={akce.doMenu} cls="vyber">
-      <p class="pr-uvod">Tři hvězdné systémy, jedna flotila a domácí Maják na konci. Co ztratíš cestou, to už nemáš.</p>
+      <p class="pl-uvod">Tři hvězdné systémy, jedna flotila a domácí Maják na konci. Co ztratíš cestou, to už nemáš.</p>
       {u && (
-        <button class="zlate velke pr-pokracovat" data-dal onClick={() => akce.pokracovat()}>
+        <button class="zlate velke pl-pokracovat" data-dal onClick={() => akce.pokracovat()}>
           Pokračovat<small>{u.nazev}, {u.system}. systém ze {SYSTEMU}</small>
         </button>
       )}
       <div class="volby" role="group" aria-label="Obtížnost">
         {OBTIZNOSTI.map(([o, j]) => <button class="volba" aria-pressed={obtiznost === o} onClick={() => setObtiznost(o)}>{j}</button>)}
       </div>
-      <ul class="pr-karty">
+      <ul class="pl-karty">
         {VYPRAVY.map(v => (
           <li>
             <h2>{v.nazev}</h2>
             <p>{v.popisek}</p>
+            <p class="pl-jak">{JAK_SE_HRAJE[v.id]}</p>
             <p class="tlum">{KDO_HONI[v.pronasleduje]}. Cíl: {v.cil}.</p>
-            <ul class="pr-flotila">{v.flotila.map(x => <li data-popis={`${x.jmeno}: ${TRIDY[x.trida].popis}`} tabIndex={0}><IkonaTridy t={x.trida} />{x.lodi}</li>)}</ul>
+            <ul class="pl-flotila">{v.flotila.map(x => <li data-popis={`${x.jmeno}: ${TRIDY[x.trida].popis}`} tabIndex={0}><IkonaTridy t={x.trida} />{x.lodi}</li>)}</ul>
             <p class="tlum">Palivo {v.palivo}, náboje {v.naboje}, ocel {v.ocel}</p>
             {u ? <Dvakrat cls="tl" jiste="Smazat rozehranou a vyplout" ano={() => vyplout(v.id)}>Vyplout</Dvakrat>
               : <button class="zlate" onClick={() => vyplout(v.id)}>Vyplout</button>}
@@ -111,22 +124,23 @@ function Vyber({ plavba, akce }: Vlastnosti) {
 
 function Pribeh({ plavba, akce }: Vlastnosti) {
   const v = plavba.v!, p = VYPRAVY.find(x => x.id === v.vyprava)!
-  const uvod = plavba.pribeh === 'uvod'
+  const uvod = plavba.pribeh === 'uvod', r = replikyPribehu({ v, pribeh: plavba.pribeh })
   return (
-    <Kostra nadpis={uvod ? p.nazev : `Po ${v.system - 1}. systému`} menu={akce.doMenu} cls={'pribeh-' + v.system}
+    <Kostra nadpis={uvod ? p.nazev : `Po ${v.system - 1}. systému`} menu={akce.doMenu} cls={'pribeh-' + v.system} mluvi={r}
       pata={<><p>{p.duvod}</p><button class="zlate velke" data-dal onClick={() => akce.dal()}>{uvod ? 'Vyplout' : 'Dál'}</button></>}>
-      <Scena r={replikyPribehu({ v, pribeh: plavba.pribeh })} />
+      <Scena r={r} />
     </Kostra>
   )
 }
 
 /** Co výprava veze. */
-function Zasoby({ v }: { v: StavVypravy }) {
+function Zasoby({ v, uskupeni }: { v: StavVypravy; uskupeni?: string | null }) {
+  const z = zasoby(v, uskupeni)
   return (
-    <dl class="stavy pr-stavy">
-      <div><dt>Lodě</dt><dd>{pocet(v.flotila)}</dd></div>
-      <div class={v.palivo < 25 ? 'malo' : ''}><dt>Palivo</dt><dd>{Math.round(v.palivo)}</dd></div>
-      <div class={v.naboje < 25 ? 'malo' : ''}><dt>Náboje</dt><dd>{Math.round(v.naboje)}</dd></div>
+    <dl class="stavy pl-stavy">
+      <div><dt>Lodě</dt><dd>{z.lode}</dd></div>
+      <div class={z.palivo < 25 ? 'malo' : ''}><dt>Palivo</dt><dd>{z.palivo}</dd></div>
+      <div class={z.naboje < 25 ? 'malo' : ''}><dt>Náboje</dt><dd>{z.naboje}</dd></div>
       <div class={v.moralka < 40 ? 'malo' : ''}><dt>Morálka</dt><dd>{Math.round(v.moralka)}</dd></div>
       <div><dt>Ocel</dt><dd>{v.ocel}</dd></div>
     </dl>
@@ -137,7 +151,7 @@ function Dluhy({ v }: { v: StavVypravy }) {
   if (v.zdrzeni > 0) r.push(`Zdrželi jsme se. Hlavní síly budou o ${hodin(v.zdrzeni)} blíž.`)
   if (v.zdrzeni < 0) r.push(`Získali jsme ${hodin(-v.zdrzeni)} náskoku.`)
   if (v.mapa.length) r.push(`Víme: ${v.mapa.map(x => ZNAME[x]).join(', ')}.`)
-  return r.length ? <ul class="pr-dluhy">{r.map(x => <li>{x}</li>)}</ul> : null
+  return r.length ? <ul class="pl-dluhy">{r.map(x => <li>{x}</li>)}</ul> : null
 }
 
 function Radek({ x }: { x: SvazTazeni }) {
@@ -160,15 +174,15 @@ function Dilna({ v, akce, zavrit }: { v: StavVypravy; akce: AkcePlavby; zavrit: 
   const [kam, setKam] = useState<string | null>(null)
   return (
     <Okno nazev={`Dílna. Ocel ${v.ocel}`} zavrit={zavrit}>
-      <ul class="pr-dok">
+      <ul class="pl-dok">
         {v.flotila.map(x => {
           const chybi = x.maxLodi - x.lodi, cena = CENA_LODI[x.trida], kolik = Math.min(chybi, Math.floor(v.ocel / cena))
           const nabidka = Object.entries(VYLEPSENI).filter(([id, n]) => !x.vylepseni.includes(id) && (!n.tridy || n.tridy.includes(x.trida)))
           return (
             <li>
-              <div class="pr-radek"><Radek x={x} /></div>
+              <div class="pl-radek"><Radek x={x} /></div>
               {x.vylepseni.length > 0 && <p class="tlum">{x.vylepseni.map(id => VYLEPSENI[id]?.jmeno ?? id).join(', ')}</p>}
-              <div class="pr-tlacitka">
+              <div class="pl-tlacitka">
                 {chybi > 0 && <button class="tl" aria-disabled={kolik < 1} onClick={() => akce.oprav(x.id, 1)}>+1 loď<small>{cena} oceli</small></button>}
                 {kolik > 1 && <button class="tl" onClick={() => akce.oprav(x.id, kolik)}>+{lodi(kolik)}<small>{kolik * cena} oceli</small></button>}
                 {x.vylepseni.length < MAX_VYLEPSENI && <button class="tl" aria-expanded={kam === x.id} onClick={() => setKam(kam === x.id ? null : x.id)}>Vylepšit</button>}
@@ -198,7 +212,7 @@ function Cesta({ plavba, akce }: Vlastnosti) {
   return (
     <Kostra nadpis={`Cesta: ${p.cil}`} menu={akce.doMenu} cls="cesta-pr"
       pata={<><Dvakrat cls="tl" jiste="Opravdu zahodit" ano={() => akce.vzdat()}>Vzdát výpravu</Dvakrat><p /><button class="tl" onClick={() => setDilna(true)}>Dílna a flotila</button></>}>
-      <ol class="pr-useky" aria-label="Tři systémy na cestě">
+      <ol class="pl-useky" aria-label="Tři systémy na cestě">
         {Array.from({ length: SYSTEMU }, (_, i) => {
           const u = v.useky[i], tady = i === v.system - 1
           return (
@@ -210,13 +224,13 @@ function Cesta({ plavba, akce }: Vlastnosti) {
           )
         })}
       </ol>
-      <ul class="pr-karty cesty">
+      <ul class="pl-karty cesty">
         {v.nabidka.map((c, i) => (
           <li>
             <h2>{c.jmeno}</h2>
             <p>{c.popis}</p>
             <p class="tlum">{c.rada}</p>
-            <dl class="pr-mira">
+            <dl class="pl-mira">
               <div><dt>Nebezpečí</dt><dd class="jejich" aria-label={`${c.nebezpeci} ze 3`}>{[1, 2, 3].map(k => <i class={k <= c.nebezpeci ? 'plny' : ''} />)}</dd></div>
               <div><dt>Zásoby</dt><dd class="nasi" aria-label={`${c.zasoby} ze 3`}>{[1, 2, 3].map(k => <i class={k <= c.zasoby ? 'plny' : ''} />)}</dd></div>
             </dl>
@@ -236,14 +250,15 @@ function Udalost({ plavba, akce }: Vlastnosti) {
   const v = plavba.v!, x = plavba.udalost!, u = udalost(x.id)!, po = x.vysledek
   // dvojklep na předchozí obrazovce nesmí rovnou rozhodnout
   const od = useRef(performance.now())
+  const r = po ? po.repliky : repliky(v, u.text)
   return (
-    <Kostra nadpis={u.nazev} menu={akce.doMenu} cls={po ? 'po' : ''}
+    <Kostra nadpis={u.nazev} menu={akce.doMenu} cls={po ? 'po' : ''} mluvi={r}
       pata={po && <><p /><button class="zlate velke" data-dal onClick={() => akce.dal()}>Dál</button></>}>
-      <Scena r={po ? po.repliky : repliky(v, u.text)} />
+      <Scena r={r} />
       {po ? (
-        <ul class="pr-stitky">{po.stitky.map(s => <li>{s}</li>)}</ul>
+        <ul class="pl-stitky">{po.stitky.map(s => <li>{s}</li>)}</ul>
       ) : (
-        <div class="pr-volby" role="group" aria-label="Rozhodnutí">
+        <div class="pl-volby" role="group" aria-label="Rozhodnutí">
           {volbyUdalosti(v, u).map((o, i) => (
             <button class="r-volba" data-volba={i + 1} aria-disabled={!o.jde} onClick={() => { if (o.jde && performance.now() - od.current > 350) akce.volba(o.id) }}>
               <kbd>{i + 1}</kbd>
@@ -252,7 +267,7 @@ function Udalost({ plavba, akce }: Vlastnosti) {
           ))}
         </div>
       )}
-      <Zasoby v={v} />
+      <Zasoby v={v} uskupeni={x.uskupeni} />
     </Kostra>
   )
 }
@@ -273,14 +288,14 @@ function Porada({ plavba, akce }: Vlastnosti) {
         {uhnout && <button class="velke" onClick={() => akce.vyhnout()} data-popis="Rozhodit kurz a minout je. Stojí to palivo.">Vyhnout se</button>}
         <button class="zlate velke" data-dal disabled={jdeme} onClick={() => { setJdeme(true); akce.boj() }}>Do boje</button>
       </>}>
-      <p class="pr-proti"><b class="nasi">{u.jmeno}, {lodi(pocet(u.svazy))}</b> proti <b class="jejich">{c?.jmeno ?? 'neznámým'}{k ? `, ${sila(k).toLowerCase()}` : ''}</b></p>
-      <ul class="pr-proc">{p.vety.map(x => <li>{x}</li>)}</ul>
-      {(u.naboje < 20 || u.rozhazene > 0) && <ul class="pr-dluhy">
+      <p class="pl-proti"><b class="nasi">{u.jmeno}, {lodi(pocet(u.svazy))}</b> proti <b class="jejich">{c?.jmeno ?? 'neznámým'}{k ? `, ${sila(k).toLowerCase()}` : ''}</b></p>
+      <ul class="pl-proc">{p.vety.map(x => <li>{x}</li>)}</ul>
+      {(u.naboje < 20 || u.rozhazene > 0) && <ul class="pl-dluhy">
         {u.naboje < 20 && <li class="jejich">Náboje docházejí, posádky to vědí.</li>}
         {u.rozhazene > 0 && <li class="jejich">Ještě jsme se po minulém střetu nesrovnali.</li>}
       </ul>}
-      <ul class="pr-nasi">{u.svazy.map(x => <li class="pr-radek"><Radek x={x} /></li>)}</ul>
-      <div class="pr-sestava">
+      <ul class="pl-nasi">{u.svazy.map(x => <li class="pl-radek"><Radek x={x} /></li>)}</ul>
+      <div class="pl-sestava">
         <p>Náboje <b>{Math.round(u.naboje)}</b>. {prekvapeni ? 'Na rozestavení není čas, letíme, jak jsme letěli.' : <>Sestava <b>{sestava?.jmeno ?? 'výchozí'}</b>{sestava && !sestava.vlastni ? `: ${sestava.vyhoda}` : ''}</>}</p>
         <button class="tl" aria-disabled={prekvapeni} onClick={() => { if (!prekvapeni) setOkno(true) }}>Změnit sestavu</button>
       </div>
@@ -307,7 +322,7 @@ function Hlaseni({ plavba, akce }: Vlastnosti) {
       </table>
       {h.padli.length > 0 && <p class="jejich">Padli: {h.padli.map(k => postavaCesty(k)?.jmeno ?? k).join(', ')}.</p>}
       {c && (
-        <section class="pr-cluny">
+        <section class="pl-cluny">
           <h2>Čluny v prostoru</h2>
           {!c.volba ? <>
             <p>Posádky ve člunech vysílají. Sebrat je zabere hodinu a vrátí {lodi(c.lodi)}.</p>
@@ -318,7 +333,7 @@ function Hlaseni({ plavba, akce }: Vlastnosti) {
           </> : <p>{c.volba === 'posbirali' ? `Posbírali jsme je. Zpátky ve službě: ${lodi(c.lodi)}. Stálo to hodinu.` : 'Letíme dál. Ve flotile se o tom nemluví.'}</p>}
         </section>
       )}
-      <Zasoby v={v} />
+      <Zasoby v={v} uskupeni={plavba.porada?.hrac} />
     </Kostra>
   )
 }
@@ -326,15 +341,15 @@ function Hlaseni({ plavba, akce }: Vlastnosti) {
 function Konec({ plavba, akce }: Vlastnosti) {
   const v = plavba.v!, k = konecVypravy(v, v.vysledek === 'doma'), s = skore(v)
   return (
-    <Kostra nadpis={k.nazev} menu={akce.doMenu} cls="konec-pr"
+    <Kostra nadpis={k.nazev} menu={akce.doMenu} cls="konec-pr" mluvi={k.text}
       pata={<><button class="tl" onClick={() => akce.vzdat()}>Nová výprava</button><p /><button class="zlate velke" data-dal onClick={() => akce.doMenu()}>Do menu</button></>}>
       <Scena r={k.text} />
       <Scena r={k.epilog.map(e => ({ kdo: e.kdo, text: e.text }))} />
-      <section class="pr-skore">
+      <section class="pl-skore">
         <h2>Skóre <b>{s.celkem}</b></h2>
         <dl>{s.radky.map(r => <div><dt>{r.text}</dt><dd>{r.body < 0 ? `−${-r.body}` : `+${r.body}`}</dd></div>)}</dl>
       </section>
-      {v.useky.length > 0 && <ol class="pr-dluhy">{v.useky.map(u => <li>{u.jmeno}: {hodin(u.hodin)}, ztráty {u.ztraty}{u.vychod ? '' : ', neprošli jsme'}</li>)}</ol>}
+      {v.useky.length > 0 && <ol class="pl-dluhy">{v.useky.map(u => <li>{u.jmeno}: {hodin(u.hodin)}, ztráty {u.ztraty}{u.vychod ? '' : ', neprošli jsme'}</li>)}</ol>}
       <Sin />
     </Kostra>
   )
