@@ -17,7 +17,7 @@
 .pz-uzly { position: absolute; inset: 0; pointer-events: none; }
 #pomezi .pz-uzel { position: absolute; left: 0; top: 0; pointer-events: auto; background: none; border: 0; padding: 0 6px; min-width: 44px; min-height: 58px; display: flex; flex-direction: column; align-items: center; text-shadow: 0 0 4px #000, 0 0 8px #000; white-space: nowrap; }
 .pz-uzel i { display: block; width: 44px; height: 40px; }
-.pz-uzel .pz-jm { color: var(--c); font-size: 12px; letter-spacing: .4px; }
+.pz-uzel .pz-jm { color: color-mix(in srgb, var(--c) 45%, #fff); font-size: 12.5px; font-weight: 600; letter-spacing: .3px; margin-top: 6px; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 1px 6px #000; }
 .pz-uzel.vybrany .pz-jm { font-weight: 700; }
 .pz-uzel .pz-fl { display: flex; gap: 5px; font-size: 12px; font-weight: 700; } .pz-uzel em { font-style: normal; }
 

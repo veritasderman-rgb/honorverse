@@ -67,19 +67,19 @@ export function balvan(): T.BufferGeometry {
 const PALETY = [[0x050a18, 0x0f5a6e, 0xc4602c], [0x0a0618, 0x51308a, 0xc8537a], [0x0c0806, 0x8a5a22, 0x2a6a80], [0x040d0c, 0x146a52, 0xb8933a], [0x0f0508, 0x7e2030, 0x3a4c9a], [0x04081a, 0x1c3a86, 0x3f6fb8]] as const
 
 /** mlhoviny a hvězdy; skupina jde s kamerou. `seed` = malovaná obloha soustavy, bez něj střídmá obloha sektoru */
-export function postavOblohu(telefon: boolean, zahodit: { dispose(): void }[], seed?: number): T.Group {
+export function postavOblohu(telefon: boolean, zahodit: { dispose(): void }[], seed?: number, jas = 1): T.Group {
   const pal = PALETY[Math.floor(hash(`${seed}obloha`) * PALETY.length)], maluj = seed !== undefined
   const nebe = new T.Group()
   const g = new T.SphereGeometry(4500, 32, 20)
   const m = new T.ShaderMaterial({
-    side: T.BackSide, depthWrite: false, uniforms: { x: { value: new T.Color(pal[0]) }, y: { value: new T.Color(pal[1]) }, z: { value: new T.Color(pal[2]) }, o: { value: hash(`${seed}o`) * 40 } },
+    side: T.BackSide, depthWrite: false, uniforms: { x: { value: new T.Color(pal[0]) }, y: { value: new T.Color(pal[1]) }, z: { value: new T.Color(pal[2]) }, o: { value: hash(`${seed}o`) * 40 }, jas: { value: jas } },
     vertexShader: 'varying vec3 D;void main(){D=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 D;uniform vec3 x,y,z;uniform float o;float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+    fragmentShader: `varying vec3 D;uniform vec3 x,y,z;uniform float o,jas;float h(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float f(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p*=2.1;a*=.5;}return s;}
 ${maluj ? `void main(){vec3 p=D*1.15+o;vec3 w=vec3(f(p+3.),f(p*1.1+17.),f(p*.9+29.));float a=f(p*1.3+w*2.1),b=f(p*1.9+w.zxy*2.6+11.),j=f(p*5.5+w*3.);
 float pas=exp(-pow(dot(D,normalize(vec3(.35,.85,-.3)))*2.1+(w.x-.5)*1.6,2.));
-vec3 c=x*.7+y*(.10+1.05*smoothstep(.34,.78,a))*pas*.62+z*smoothstep(.5,.82,b)*pas*(.35+.9*j)*.75;c+=(y+z)*.5*pow(max(0.,a*b*2.6-.35),2.)*1.4*pas;c*=.62+.5*j;gl_FragColor=vec4(c,1.);}` : `void main(){vec3 p=D*2.2+7.;float a=f(p+f(p*1.7)*1.1),b=f(p*2.3+4.);
+vec3 c=x*.7+y*(.10+1.05*smoothstep(.34,.78,a))*pas*.62+z*smoothstep(.5,.82,b)*pas*(.35+.9*j)*.75;c+=(y+z)*.5*pow(max(0.,a*b*2.6-.35),2.)*1.4*pas;c*=(.62+.5*j)*jas;gl_FragColor=vec4(c,1.);}` : `void main(){vec3 p=D*2.2+7.;float a=f(p+f(p*1.7)*1.1),b=f(p*2.3+4.);
 vec3 c=vec3(.006,.010,.018)+vec3(.022,.060,.075)*smoothstep(.42,.8,a)+vec3(.12,.055,.03)*smoothstep(.55,.85,a*b*2.);gl_FragColor=vec4(c,1.);}`}`,
   })
   const n = telefon ? 1400 : 3600, p: number[] = [], b: number[] = []

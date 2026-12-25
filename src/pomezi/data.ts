@@ -50,7 +50,7 @@ export const TECHY: Tech[] = ['rakety', 'obrana', 'pohon', 'tezba', 'pruzkum']
 export const CENA_TECHU = [20, 45, 80]
 
 /** příjmy soupeřů */
-export const NASKOK: Record<Obtiznost, number> = { lehka: 0.75, stredni: 1, tezka: 1.45 }
+export const NASKOK: Record<Obtiznost, number> = { lehka: 0.75, stredni: 1.15, tezka: 1.8 }
 export const POCET_SOUSTAV: Record<Velikost, number> = { mala: 12, velka: 18 }
 export const SOUPERI: Record<Velikost, Strana[]> = { mala: ['dorada', 'korzari'], velka: ['dorada', 'korzari', 'liga'] }
 

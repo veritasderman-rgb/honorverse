@@ -163,7 +163,7 @@ class Obrazovka {
     try {
       const { Sektor3D } = await import('./scena')
       if (this.zavreno) return
-      this.scena = new Sektor3D(this.platno, this.s, this.poloha, jeTelefon())
+      this.scena = new Sektor3D(this.platno, this.s, this.poloha, jeTelefon(), BARVY)
       this.scena.velikost(this.p, STUPNE[this.kvalita.stupen].rozliseni)
       this.srovnej()
       this.el.classList.add('ve3d')
@@ -244,7 +244,7 @@ class Obrazovka {
         g.setLineDash([])
         g.beginPath(); g.ellipse(dole.x, dole.y, 9 * dole.m, 9 * dole.m * Math.sin(this.ted.sklon), 0, 0, 7); g.stroke()
       }
-      for (const j of x.sousedi) {
+      for (const j of this.scena ? [] : x.sousedi) {
         if (j < x.id || q[j].m <= 0 || (!zn.has(x.id) && !zn.has(j))) continue
         const y = s.soustavy[j], nase = x.vlastnik && x.vlastnik === y.vlastnik
         g.strokeStyle = nase ? BARVY[x.vlastnik!] : '#6f8f9f'
@@ -265,7 +265,7 @@ class Obrazovka {
         gr.addColorStop(0, `${c}38`); gr.addColorStop(1, `${c}00`)
         g.globalAlpha = blizko
         g.fillStyle = gr
-        g.beginPath(); g.ellipse(a.x, a.y, R, R * Math.sin(this.ted.sklon), 0, 0, 7); g.fill()
+        if (!this.scena) { g.beginPath(); g.ellipse(a.x, a.y, R, R * Math.sin(this.ted.sklon), 0, 0, 7); g.fill() }
         g.strokeStyle = c
         g.lineWidth = 1.5
         // odříznutá soustava má přetržený kruh
