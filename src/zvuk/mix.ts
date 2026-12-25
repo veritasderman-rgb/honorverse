@@ -188,6 +188,8 @@ export function zvukyUdalosti(u: Udalost, bitva: StavBitvy, rychlost: number): P
     case 'kousek': return [{ druh: `k-${u.kousek}`, za: 0, sila: 1 }]
     case 'odlet': return [{ druh: 'odlet', za: 0, sila: 0.9 }]
     case 'zasah': return [{ druh: 'klikRozkaz', za: 0, sila: 0.8 }]
+    case 'miny': return u.co === 'vybuch' ? [{ druh: 'vybuchVelky', za: 0, sila: 0.7 }] : u.co === 'zniceno' ? [{ druh: 'vybuchMaly', za: 0, sila: 0.5 }] : []
+    case 'urcen': return [{ druh: 'klikVyber', za: 0, sila: 0.6 }]
   }
 }
 
@@ -203,6 +205,7 @@ export function hudbaFaze(f: Exclude<Faze, 'prehravani'>, o: { bitva?: StavBitvy
   switch (f) {
     case 'menu': return 'menu'
     case 'nahravani': return null
+    case 'rozestaveni':
     case 'planovani': return stopaPlanu(o.bitva?.misto)
     case 'shrnuti': return o.bitva?.konec ? (o.bitva.konec.vitez === 'hrac' ? 'vitezstvi' : 'porazka') : stopaPlanu(o.bitva?.misto)
     case 'konec': return o.bitva?.konec?.vitez === 'hrac' ? 'vitezstvi' : 'porazka'
