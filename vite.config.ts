@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 /**
  * Vícestránkový build: hra (index.html) + analytický dashboard
  * (analytika.html → /analytika přes rewrite ve vercel.json).
@@ -27,7 +28,7 @@ function swBuildInfo(): Plugin {
         '/', '/index.html', '/analytika.html', '/manifest.webmanifest',
         // 3D bojové kamery se stahuje až při prvním záběru, ne s instalací
         ...readdirSync(resolve(outDir, 'assets'))
-          .filter((file) => !file.startsWith('bojkamera-'))
+          .filter((file) => !/^(bojkamera|scena|telesa)/.test(file))
           .map((file) => `/assets/${file}`),
       ]
       let source = readFileSync(swPath, 'utf8')
@@ -46,6 +47,8 @@ function swBuildInfo(): Plugin {
 }
 
 export default defineConfig({
+  // dlouhé simulace misí se na sdíleném stroji do výchozích pěti sekund nevejdou
+  test: { testTimeout: 30_000 },
   plugins: [swBuildInfo()],
   build: {
     // three.js má přes 500 kB záměrně: je v samostatném líném balíku
