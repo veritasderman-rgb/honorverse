@@ -1,14 +1,12 @@
 /** Seznam operací, rychlá bitva a zápis hvězd. Bitvu hraje obrazovka tahové bitvy. */
 import { bitvaOperace, hvezdy, OPERACE, type Operace } from '../../bitva/operace'
-import { STYL } from '../../bitva/souper'
-import { postavBitvu, type VolbyBitvy } from '../../bitva/svet'
-import type { Povaha } from '../../bitva/typy'
 import { track } from '../analytics'
 import { t, tf } from '../i18n'
 import { avatarHtml, esc } from '../panels'
 import type { UiDeps } from '../posadka/rozhovor'
 import '../pomezi/pomezi.css'
 import { hrajBitvu } from './obrazovka'
+import { rychla } from './rychlaBitva'
 
 const KLIC = 'wob-operace-v1'
 export function nactiHvezdy(): Record<string, number> {
@@ -20,7 +18,7 @@ export function nactiHvezdy(): Record<string, number> {
 const zapis = (id: string, n: number): void => { const h = nactiHvezdy(); if ((h[id] ?? 0) >= n) return; h[id] = n; try { localStorage.setItem(KLIC, JSON.stringify(h)) } catch { /* plno */ } }
 const hv = (n: number): string => `<span class="op-hv" aria-label="${n}/3">${'★'.repeat(n)}<i>${'★'.repeat(3 - n)}</i></span>`
 
-interface Volby { ui: UiDeps; zpet: () => void }
+export interface Volby { ui: UiDeps; zpet: () => void }
 let velikost = 1, obtiznost = 1
 
 export function ukazOperace(v: Volby): void {
@@ -40,7 +38,7 @@ export function ukazOperace(v: Volby): void {
     b.parentElement!.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b))
   })
   v.ui.onTap(el.querySelector('#op-zpet'), () => { el.remove(); v.zpet() })
-  v.ui.onTap(el.querySelector('#op-rychla'), () => { el.remove(); rychla(v) })
+  v.ui.onTap(el.querySelector('#op-rychla'), () => { el.remove(); rychla({ ...v, zpet: () => ukazOperace(v) }, velikost, obtiznost) })
 }
 
 function uvod(v: Volby, i: number): void {
@@ -70,26 +68,5 @@ function hraj(v: Volby, i: number, o: Operace): void {
       v.ui.onTap(el.querySelector('#op-znovu'), () => { el.remove(); hraj(v, i, o) })
       v.ui.onTap(el.querySelector('#op-seznam'), () => { el.remove(); ukazOperace(v) })
     },
-  })
-}
-
-const MY = [[['cl-sokol'], ['dd-vichr', 'dd-vichr']], [['ca-bastion', 'dd-vichr'], ['cl-sokol', 'cl-sokol', 'dd-vichr'], ['ca-bastion', 'cl-sokol']], [['bc-praporec', 'cl-sokol', 'dd-vichr', 'dd-vichr'], ['ca-bastion', 'ca-bastion', 'cl-sokol', 'dd-vichr'], ['bc-praporec', 'ca-bastion', 'cl-sokol', 'dd-vichr', 'dd-vichr']]]
-const ONI: Record<string, string> = { 'dd-vichr': 'dd-cadiz', 'cl-sokol': 'cl-sevilla', 'ca-bastion': 'ca-burgos', 'bc-praporec': 'bc-aragon' }
-const JM = ['Naděje', 'Rorýs', 'Kormorán', 'Ledňáček', 'Bludička'], JO = ['Toledo', 'Granada', 'León', 'Murcia', 'Navarra'], PO: Povaha[] = ['palebna', 'utocna', 'lstiva', 'opatrna']
-/** vyrovnané síly na náhodném bojišti */
-export function rychlaBitva(seed: number, vel: number): VolbyBitvy {
-  const z = MY[vel][seed % MY[vel].length]
-  return {
-    seed, utocnik: seed % 2 ? 'my' : 'oni', asteroidy: seed % 4 === 0, mlha: seed % 4 === 1, ...(seed % 4 === 2 ? { boure: [3, 6] } : {}), bedny: 0,
-    my: z.map((trida, i) => ({ id: i + 1, trida, jmeno: JM[i] })), oni: z.map((trida, i) => ({ id: 50 + i, trida: ONI[trida], jmeno: JO[i], povaha: PO[(seed + i) % 4] })),
-  }
-}
-function rychla(v: Volby): void {
-  const seed = Math.floor(Math.random() * 1e6), H = ['#ffd9a0', '#ffb070', '#bcd4ff', '#fff1d6', '#ff9a78', '#dfe8ff'], zivot = seed % 4, plyn = zivot === 0 && seed % 3 === 0
-  track('mission_start', { op: 'rychla' }, 'skirmish')
-  hrajBitvu({
-    bitva: postavBitvu(rychlaBitva(seed, velikost)), styl: [STYL.snadny, STYL.bezny, STYL.tvrdy][obtiznost], titul: t('op.rychla'), barvaOni: '#ff8d78', ui: v.ui,
-    vzhled: { hvezda: H[seed % 6], planeta: plyn ? '#b98a55' : ['#7d7468', '#8f5f43', '#4b7a78', '#2f6f9f'][zivot], plyn, zivot, seed, zarOni: 'imperium' },
-    konec: s => { track('mission_end', { win: s.vysledek?.vitez === 'my', op: 'rychla' }, 'skirmish'); ukazOperace(v) },
   })
 }

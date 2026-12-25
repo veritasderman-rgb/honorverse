@@ -15,6 +15,7 @@ import { updateCrew } from './crew'
 import { collectAIOrders } from './ai'
 import { demandSurrender, updatePendingComms } from './surrender'
 import { spawnShip, updateTriggers } from './scenario'
+import { updateStraz } from './straz'
 import { updateFormations } from './formation'
 import { noteFireOn, updateMechanics } from './mechaniky'
 import { updateCrossing } from './manevry'
@@ -165,6 +166,11 @@ function applyOrder(state: SimState, order: Order): void {
     case 'roll':
       if ((ship.wedgeSpinUp ?? 0) > 0) break // bez klínu se není čím krýt
       ship.rolledTo = order.towards
+      delete ship.straz // vlastní rozkaz má přednost
+      break
+    case 'setStraz':
+      if (order.on) ship.straz = true
+      else if (ship.straz) { delete ship.straz; ship.rolledTo = null }
       break
     case 'launchSalvo':
       if (liveTarget(state, order.targetId)) {
@@ -318,6 +324,8 @@ export const sim: SimApi = {
     updateSensors(state, dt)
     // (6) AI — rozkazy přes stejnou validaci jako UI
     for (const order of collectAIOrders(state)) applyOrder(state, order)
+    // (6b) stráž na klíně: krytí před dopadem salvy
+    updateStraz(state)
     // (7) řízení palby: AUTO salvy + druhé vlny vrstvených salv
     updateFireControl(state)
     // (8) posádka: polní opravy + náhodné události za boje

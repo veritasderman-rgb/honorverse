@@ -170,7 +170,7 @@ export function presHranu(svet: Svet, ship: ShipState, p: Vec2): boolean {
 }
 
 /** kryje odvalenou loď klín proti útoku z bodu p? */
-function rollBlocks(ship: ShipState, p: Vec2): boolean {
+export function rollBlocks(ship: ShipState, p: Vec2): boolean {
   if (ship.rolledTo === null) return false
   const d = sub(p, ship.pos)
   if (!vProstoru(ship, p)) return Math.abs(angleDiff(angleOf(d), ship.rolledTo)) < 1.2

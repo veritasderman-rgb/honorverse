@@ -245,6 +245,11 @@ export class UIController {
     this.plan = { p, cil, t: s.t, lode: lode.map(l => l.id) }
     if (ozvat) this.targetId = cil
   }
+  /** hráč převzal řízení: lodě přestanou samy hlídat klínem */
+  private zrusPlan(s: SimState): void {
+    if (this.plan) for (const l of lodeBeziciho(this.plan, controllableShips(s))) if (l.straz) this.send({ kind: 'setStraz', shipId: l.id, on: false })
+    this.plan = null
+  }
   /** cíl padl → další cíl; odstup se srovnává průběžně, protože se nepřítel hýbe */
   private hlidejPlan(s: SimState): void {
     const plan = this.plan
@@ -296,7 +301,7 @@ export class UIController {
       return
     }
     // vlastní rozkaz k pohybu plán ukončí, palbu a obranu jde ladit i za běhu
-    if (act === 'intercept' || act === 'course' || act.startsWith('formation:') || jeRozkazVysky(act)) this.plan = null
+    if (act === 'intercept' || act === 'course' || act.startsWith('formation:') || jeRozkazVysky(act)) this.zrusPlan(s)
     const t = this.targetId
     // stupňovitý výkon pohonu (20–120 %) — platí pro celý výběr
     if (act.startsWith('throttle:')) {
@@ -687,7 +692,7 @@ export class UIController {
         break
       case 'v': case 'V':
         if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) break
-        if (this.plot.jeShora) this.plot.pohledSikmo(); else this.plot.pohledShora()
+        document.querySelector<HTMLElement>(`#p3-pohled [data-p3=${this.plot.jeShora ? 'sikmo' : 'shora'}]`)?.click()
         break
       case 'f': case 'F':
         if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) this.plot.vyramuj()
