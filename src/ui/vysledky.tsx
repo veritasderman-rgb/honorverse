@@ -1,7 +1,10 @@
 /** Shrnutí kola a konec bitvy. */
+import { cesky, denniZadani } from '../hra/denni'
 import type { Hra } from '../hra/hra'
 import type { StavBitvy } from '../jadro/typy'
 import { shrnuti, souhrnBitvy, zajimavosti } from './pomoc'
+import { Body, Kopirovat, NoveMedaile, Prubeh } from './zaznamy'
+import { hlaseni, nacti } from './zaznamy.uloziste'
 
 export function Shrnuti({ hra }: { hra: Hra }) {
   const z = hra.stav.zaznam
@@ -51,13 +54,20 @@ export function Konec({ hra }: { hra: Hra }) {
   const s = souhrnBitvy(b, hra.stav.historie)
   const x = zajimavosti(b, hra.stav.historie)
   const vitez = k?.vitez ?? 'nikdo'
+  const denni = hra.stav.denni
+  const zapsano = denni && hlaseni.vysledek?.oficialni ? nacti().denni[denni.datum] : undefined
+  const odveta = () => { hra.akce.nastavit({ seed: (Math.random() * 2 ** 31) | 0 }); void hra.akce.zacit() }
   return (
     <div class="zaves konec">
       <section class="okno" aria-label="Konec bitvy">
+        {denni && <p class="nadpisek">Denní bitva {cesky(denni.datum)}, {denniZadani(denni.datum).pravidlo.nazev}. {hlaseni.vysledek?.oficialni ? 'Započtený pokus.' : 'Trénink.'}</p>}
         <h2 class={'vysledek ' + (vitez === 'hrac' ? 'vyhra' : vitez === 'souper' ? 'prohra' : '')}>
           {vitez === 'hrac' ? 'Vítězství' : vitez === 'souper' ? 'Porážka' : 'Nerozhodně'}
         </h2>
         {k && <p>{DUVODY[k.duvod][vitez]}</p>}
+        {k && <Body hra={hra} />}
+        {zapsano && <Prubeh p={zapsano.prubeh} />}
+        <NoveMedaile ids={hlaseni.medaile} />
         {k && (
           <div class="ztraty">
             <div class="nasi"><b>{k.ztraty.hrac}</b><span>naše ztráty z {k.celkem.hrac}</span></div>
@@ -75,9 +85,19 @@ export function Konec({ hra }: { hra: Hra }) {
           </ul>
         )}
         {s.sily.length > 1 && <Graf sily={s.sily} />}
-        <div class="dvojice">
+        <div class="dvojice tlacitka">
           <button class="tl" onClick={() => hra.akce.doMenu()}>Do menu</button>
-          <button class="zlate velke" data-dal onClick={() => { void hra.akce.zacit() }}>Hrát znovu</button>
+          {denni ? (
+            <>
+              {zapsano && <Kopirovat datum={denni.datum} v={zapsano} />}
+              <button class="zlate velke" data-dal onClick={() => { void hra.akce.denni(denni.datum) }}>Trénovat znovu</button>
+            </>
+          ) : (
+            <>
+              <button class="tl" data-popis="Stejná bitva ještě jednou: stejná místa, stejní velitelé." onClick={() => { void hra.akce.zacit() }}>Znovu tutéž</button>
+              <button class="zlate velke" data-dal data-popis="Stejné nastavení, nové rozestavení a velitelé." onClick={odveta}>Odveta</button>
+            </>
+          )}
         </div>
       </section>
     </div>

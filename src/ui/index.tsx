@@ -5,7 +5,10 @@ import type { Hra } from '../hra/hra'
 import './styl.css'
 import { Menu, Nahravani } from './menu'
 import { Akce, Cile, Vysilacka, Hlasky, Karty, Prehravac, Pruh, Rozkazy } from './bitva'
-import { Konec, Shrnuti } from './vysledky'
+import { Konec } from './vysledky'
+import { Shrnuti } from './kolo'
+import { Oznameni } from './zaznamy'
+import { sledujZaznamy } from './zaznamy.uloziste'
 import { Pruvodce } from './pruvodce'
 import { Bublina } from './zaklad'
 import { zeZaznamu } from './pomoc'
@@ -48,6 +51,7 @@ function UI({ hra, koren }: { hra: Hra; koren: HTMLElement }) {
       {vBitve && s.faze === 'prehravani' && <Hlasky hra={hra} />}
       {vBitve && s.faze === 'shrnuti' && <Shrnuti hra={hra} />}
       {s.faze === 'konec' && s.bitva && <Konec hra={hra} />}
+      <Oznameni hra={hra} />
       {s.faze === 'planovani' && s.napoveda !== null && <Pruvodce hra={hra} koren={koren} />}
       <Bublina koren={koren} />
     </>
@@ -84,7 +88,7 @@ function klavesy(hra: Hra, koren: HTMLElement) {
     } else if (e.code === 'Space') {
       e.preventDefault()
       if (e.repeat) return
-      if (s.faze === 'planovani') { if (s.napoveda !== null) hra.akce.napoveda(null); void hra.akce.provest() } else hra.akce.preskocit()
+      if (s.faze === 'planovani') void hra.akce.provest(); else hra.akce.preskocit()
     } else if (/^[1-9]$/.test(e.key) && (s.faze === 'planovani' || s.faze === 'prehravani')) {
       const sv = s.bitva?.svazy.filter(x => x.strana === 'hrac')[+e.key - 1]
       if (sv) hra.akce.vybrat(sv.id)
@@ -98,6 +102,8 @@ export function pripojUI(koren: HTMLElement, hra: Hra): () => void {
   el.className = 'vk'
   el.lang = 'cs'
   koren.appendChild(el)
+  // před vykreslením: záznamy musí stav dostat dřív než obrazovky
+  const odhlasZaznamy = sledujZaznamy(hra)
   render(<UI hra={hra} koren={el} />, el)
   const k = klavesy(hra, el)
   // mezerník na zaostřeném tlačítku by ho jinak ještě stiskl při puštění (Firefox)
@@ -106,5 +112,5 @@ export function pripojUI(koren: HTMLElement, hra: Hra): () => void {
   const nahoru = (e: KeyboardEvent) => { if (e.code === 'Space' && drzim) { drzim = false; e.preventDefault() } }
   window.addEventListener('keydown', dolu)
   window.addEventListener('keyup', nahoru)
-  return () => { window.removeEventListener('keydown', dolu); window.removeEventListener('keyup', nahoru); render(null, el); el.remove() }
+  return () => { odhlasZaznamy(); window.removeEventListener('keydown', dolu); window.removeEventListener('keyup', nahoru); render(null, el); el.remove() }
 }

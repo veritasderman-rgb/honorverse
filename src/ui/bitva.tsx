@@ -2,18 +2,21 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Hra } from '../hra/hra'
 import { DELKA_KOLA, FORMACE, HODNOSTI, JMENA_HLADIN, KOUSKY, POSTOJE, TRIDY, VELENI_ZA_KOLO, ZASAHY, HLADINY } from '../jadro/data'
-import type { Formace, Postoj, StavBitvy, Svaz, Zasah } from '../jadro/typy'
+import type { Formace, Hladina as CisloHladiny, Odhad, Postoj, Rozkaz, StavBitvy, Svaz, Zasah } from '../jadro/typy'
 import { Cil, Film, Hladina, IkonaFormace, IkonaPostoje, IkonaTridy, IkonaZasahu, Nabidka, Preskocit, Sipka, Stab, Velitelska, Zpet } from './ikony'
-import { hlaska, jmeno, lodi, ODKRYTY, stred, vetaOdhadu, zeZaznamu, zivych, type Hlaska } from './pomoc'
+import { hlaska, jmeno, lodi, ODKRYTY, SMER, stred, vetaOdhadu, zeZaznamu, zivych, type Hlaska } from './pomoc'
+import { coKdyby, jineHladiny, kdoTrefi, stredOdhadu, type Utocnik } from '../scena/plan/predpoved'
 import { NastaveniZvuku, Okno } from './zaklad'
 import { osloveni, postava } from './data'
 import { Portret, Prymky } from './lide'
+import { VSE_OD_ZACATKU } from './pruvodce'
 
 type Zive = ReturnType<typeof zeZaznamu> | null
 
 export function Pruh({ hra, zive }: { hra: Hra; zive: Zive }) {
   const s = hra.stav, b = s.bitva!
   const [menu, setMenu] = useState(false)
+  const [ovladani, setOvladani] = useState(false)
   const [jisto, setJisto] = useState<'vzdat' | 'menu' | null>(null)
   useEffect(() => { setJisto(null) }, [menu])
   const pevnost = b.stanice.rezim === 'pevnost'
@@ -51,13 +54,36 @@ export function Pruh({ hra, zive }: { hra: Hra; zive: Zive }) {
           </div>
           <NastaveniZvuku hra={hra} />
           <div class="dvojice">
-            <button class="tl" onClick={() => { setMenu(false); hra.akce.napoveda(0) }}>Průvodce</button>
+            <button class="tl" onClick={() => { setMenu(false); setOvladani(true) }}>Ovládání</button>
             <button class={'tl' + (jisto === 'vzdat' ? ' potvrdit' : '')} onClick={() => { if (jisto !== 'vzdat') return setJisto('vzdat'); setMenu(false); hra.akce.vzdat() }}>{jisto === 'vzdat' ? 'Opravdu vzdát?' : 'Vzdát bitvu'}</button>
             <button class={'tl' + (jisto === 'menu' ? ' potvrdit' : '')} onClick={() => { if (jisto !== 'menu') return setJisto('menu'); setMenu(false); hra.akce.doMenu() }}>{jisto === 'menu' ? 'Opustit bitvu?' : 'Do menu'}</button>
           </div>
         </Okno>
       )}
+      {ovladani && <Ovladani hra={hra} zavrit={() => setOvladani(false)} />}
     </header>
+  )
+}
+
+const GESTA: [string, string][] = [
+  ['Táhni svaz', 'kam má letět'], ['Klikni na nepřítele', 'cíl vybraného svazu'], ['Dvojklik na nepřítele', 'přiletět na dostřel a zaútočit'],
+  ['Kolečko nad svazem', 'hladina, jinde přiblížení'], ['Pravé tlačítko na vlastní svaz', 'krýt ho'], ['Dvojklik na vlastní svaz', 'kamera k němu'],
+]
+const GESTA_PRST: [string, string][] = [
+  ['Táhni svaz prstem', 'kam má letět'], ['Ťukni na nepřítele', 'cíl vybraného svazu'], ['Dvakrát ťukni na nepřítele', 'přiletět na dostřel a zaútočit'],
+  ['Ťukni na zlatou hladinu', 'přesun nahoru nebo dolů'], ['Dva prsty', 'kamera'], ['Podrž tlačítko', 'vysvětlení'],
+]
+const KLAVESY: [string, string][] = [
+  ['1 až 9', 'vybrat svaz'], ['N', 'další svaz bez rozkazu'], ['E, Q', 'hladina nahoru, dolů'], ['A, D, U, K', 'útok, držet, ústup, krýt'], ['R', 'další formace'], ['C', 'vybrat cíl'],
+  ['G', 'kousek velitele'], ['S', 'poradit štábem'], ['X', 'zrušit rozkaz svazu'], ['Z', 'vrátit změnu'], ['Mezerník', 'provést kolo'],
+]
+function Ovladani({ hra, zavrit }: { hra: Hra; zavrit: () => void }) {
+  const prst = matchMedia('(pointer: coarse)').matches
+  return (
+    <Okno nazev="Ovládání" zavrit={zavrit}>
+      <dl class="ovladani">{[...(prst ? GESTA_PRST : GESTA), ...(prst ? [] : KLAVESY)].map(([a, b]) => <div><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
+      {hra.stav.faze === 'planovani' && <button class="tl" onClick={() => { zavrit(); hra.akce.napoveda(hra.stav.napoveda === null ? VSE_OD_ZACATKU : null) }}>{hra.stav.napoveda === null ? 'Projít výuku' : 'Vypnout výuku'}</button>}
+    </Okno>
   )
 }
 
@@ -122,6 +148,65 @@ export function Karty({ hra, zive }: { hra: Hra; zive: Zive }) {
   )
 }
 
+/** Co by se stalo v jiné hladině a formaci a kdo svaz trefí. Dopočítává se po kouskách, až se rozkaz chvíli nemění. */
+function useVyhled(hra: Hra, id: string | null) {
+  const s = hra.stav
+  const [v, setV] = useState<{ klic: object; hladiny: Partial<Record<CisloHladiny, Odhad>>; formace: Partial<Record<Formace, Odhad>>; utoci: Utocnik[] } | null>(null)
+  useEffect(() => {
+    if (!id || !s.bitva || !s.rozkazy[id]) return
+    const vstup = { stav: s.bitva, rozkazy: s.rozkazy, zamery: s.zamery, odhady: s.odhady }, r = s.rozkazy[id]
+    const ven: NonNullable<typeof v> = { klic: s.odhady, hladiny: {}, formace: {}, utoci: [] }
+    const prace = [() => { ven.utoci = kdoTrefi(vstup, id) },
+      ...jineHladiny(vstup, id).map(x => () => { ven.hladiny[x.hladina] = coKdyby(vstup, id, x.zmena) ?? undefined }),
+      ...(Object.keys(FORMACE) as Formace[]).filter(f => f !== r.formace).map(f => () => { ven.formace[f] = coKdyby(vstup, id, { formace: f }) ?? undefined })]
+    let c = 0
+    const dal = () => { prace.shift()?.(); if (prace.length) c = window.setTimeout(dal, 8); else setV({ ...ven }) }
+    c = window.setTimeout(dal, 160)
+    return () => clearTimeout(c)
+  }, [s.odhady, id])
+  return v && v.klic === s.odhady ? v : null
+}
+/** Dvojice čísel pod tlačítkem: ztráty a zásahy, barva říká, jestli lepší než teď. */
+function Dopad({ o, ted, tady }: { o: Odhad | undefined; ted: Odhad | undefined; tady?: boolean }) {
+  if (!ted) return null
+  const x = tady ? ted : o
+  if (!x) return <span class="dopad" aria-hidden="true">&nbsp;</span>
+  const z = stredOdhadu(x.ztratim), n = stredOdhadu(x.znicim), z0 = stredOdhadu(ted.ztratim), n0 = stredOdhadu(ted.znicim)
+  return <span class="dopad" aria-label={`Ztratíš ${z}, zničíš ${n}.`}><i class={z < z0 ? 'lep' : z > z0 ? 'hor' : ''}>−{z}</i><i class={n > n0 ? 'lep' : n < n0 ? 'hor' : ''}>+{n}</i></span>
+}
+
+/** Klávesy plánování: rozkaz vybranému svazu bez myši. */
+function useKlavesy(hra: Hra, cilovani: (v: 'cil' | 'kryt') => void) {
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+      if ((e.target as Element).closest?.('input, textarea, select') || document.querySelector('.vk .okno[role="dialog"]')) return
+      const s = hra.stav, b = s.bitva, id = s.vybrany, r = id ? s.rozkazy[id] : undefined
+      if (s.faze !== 'planovani' || !b) return
+      const k = e.code
+      if (k === 'KeyN') {
+        const moje = b.svazy.filter(x => s.rozkazy[x.id]), od = moje.findIndex(x => x.id === id)
+        const rada = [...moje.slice(od + 1), ...moje.slice(0, od + 1)]
+        const dalsi = rada.find(x => bezRozkazu(s.rozkazy[x.id])) ?? rada[0]
+        if (dalsi) hra.akce.vybrat(dalsi.id)
+        return
+      }
+      if (k === 'KeyS') { hra.akce.poradit(); return }
+      if (!id || !r) return
+      if (k === 'KeyA') hra.akce.postoj(id, 'utok')
+      else if (k === 'KeyD') hra.akce.postoj(id, 'drzet')
+      else if (k === 'KeyU') hra.akce.postoj(id, 'ustup')
+      else if (k === 'KeyK') cilovani('kryt')
+      else if (k === 'KeyC') cilovani('cil')
+      else if (k === 'KeyR') { const f = Object.keys(FORMACE) as Formace[]; hra.akce.formace(id, f[(f.indexOf(r.formace) + 1) % f.length]) }
+      else if (k === 'KeyG') { const sv = b.svazy.find(x => x.id === id); if (sv?.kousek && !sv.kousekPouzit) hra.akce.kousek(id, !r.kousek) }
+      else if (k === 'KeyX' || k === 'Backspace') hra.akce.zrusit(id)
+    }
+    addEventListener('keydown', f); return () => removeEventListener('keydown', f)
+  })
+}
+const bezRozkazu = (r: Rozkaz | undefined) => !!r && !r.kam && !r.cil && !(r.postoj === 'kryt' && r.kryje)
+
 const KRATCE: Record<Zasah, string> = { soustredit: 'Terč', rozevrit: 'Úhyb', plnyTah: 'Tah', vzpruha: 'Duch' }
 
 /** Řádek rozkazů vybraného svazu s větou odhadu. */
@@ -133,10 +218,12 @@ export function Rozkazy({ hra }: { hra: Hra }) {
   useEffect(() => { setVolby(null); setNestaci(false) }, [s.vybrany])
   useEffect(() => { if (!nestaci) return; const c = setTimeout(() => setNestaci(false), 2200); return () => clearTimeout(c) }, [nestaci])
   useEffect(() => { if (s.rezim === 'pohyb') setVolby(v => (v === 'zasah' ? v : null)) }, [s.rezim])
+  const vyhled = useVyhled(hra, sv?.strana === 'hrac' ? sv.id : null)
+  useKlavesy(hra, v => { if (volby === v) { setVolby(null); hra.akce.rezim('pohyb') } else { setVolby(v); hra.akce.rezim(v) } })
   if (!sv) {
-    const bez = b.svazy.filter(x => x.strana === 'hrac' && x.stav === 'boj' && x.prilet <= b.kolo && s.rozkazy[x.id] && !s.rozkazy[x.id].kam && !s.rozkazy[x.id].cil).length
+    const bez = b.svazy.filter(x => bezRozkazu(s.rozkazy[x.id])).length
     return (
-      <div class="rozkazy bez-vyberu"><p class="veta">Vyber svaz kartou nebo ve scéně.{bez > 0 && <span class="tlum"> Bez kurzu a cíle: {bez}.</span>}</p></div>
+      <div class="rozkazy bez-vyberu"><p class="veta">{bez > 0 ? <>Vezmi svaz a táhni ho. <span class="tlum">Bez rozkazu: {bez}.</span></> : 'Rozkazy mají všichni.'}</p></div>
     )
   }
   if (sv.strana === 'souper') return (
@@ -148,7 +235,11 @@ export function Rozkazy({ hra }: { hra: Hra }) {
   )
   const id = sv.id
   const hl = r.kam?.hladina ?? sv.hladina
-  const veta = vetaOdhadu(b, s.odhady[id], r.zasah === 'plnyTah')
+  const ted = s.odhady[id]
+  const veta = vetaOdhadu(b, ted, r.zasah === 'plnyTah')
+  // kdo tenhle tah trefí a kolik to bude stát, nejhorší první
+  const utoci = vyhled?.utoci.filter(u => u.lodi >= 0.5).slice(0, 2) ?? []
+  const kdo = utoci.length ? <> Trefí tě {utoci.map((u, i) => <>{i > 0 && ', '}<span class={u.smer !== 'celo' ? 'pozor' : ''}>{jmeno(b, u.od)} {SMER[u.smer]} −{Math.max(1, Math.round(u.lodi))}</span></>)}.</> : veta.pozor ? <span class="pozor"> {veta.pozor}</span> : null
   const zavri = () => { setVolby(null); hra.akce.rezim('pohyb') }
   const otevri = (v: 'cil' | 'kryt') => { if (volby === v) zavri(); else { setVolby(v); hra.akce.rezim(v) } }
   const muze = (z: Zasah) => r.zasah === z || ZASAHY[z].cena <= s.veleniZbyva + (r.zasah ? ZASAHY[r.zasah].cena : 0)
@@ -167,47 +258,47 @@ export function Rozkazy({ hra }: { hra: Hra }) {
       <p class="veta" data-pr="odhad" aria-live="polite">
         {nestaci ? <span class="pozor">Na tenhle zásah už nezbývá velení.</span>
           : r.kousek && sv.kousek ? <><span class="zlaty">{KOUSKY[sv.kousek].jmeno}: {KOUSKY[sv.kousek].popis}</span> {veta.pozor && <span class="pozor">{veta.pozor}</span>}</>
-          : <>{veta.text}{veta.pozor && <span class="pozor"> {veta.pozor}</span>}</>}
+          : <>{veta.text}{kdo}</>}
       </p>
       <div class="rady">
         <div class="skupina formace" data-pr="formace" role="group" aria-label="Formace">
           {(Object.keys(FORMACE) as Formace[]).map(f => (
-            <button class="prik" aria-pressed={r.formace === f} data-popis={`${FORMACE[f].jmeno}. ${FORMACE[f].popis}`} onClick={() => hra.akce.formace(id, f)}>
-              <IkonaFormace f={f} /><small>{FORMACE[f].jmeno}</small>
+            <button class="prik" aria-pressed={r.formace === f} data-popis={`${FORMACE[f].jmeno}. ${FORMACE[f].popis} (R)`} onClick={() => hra.akce.formace(id, f)}>
+              <IkonaFormace f={f} /><small>{FORMACE[f].jmeno}</small><Dopad ted={ted} o={vyhled?.formace[f]} tady={r.formace === f} />
             </button>
           ))}
         </div>
         <div class="skupina hladiny" data-pr="hladina" role="group" aria-label="Hladina">
           {[...HLADINY].reverse().map(h => (
-            <button class="prik" aria-pressed={hl === h} onClick={() => hra.akce.hladina(id, h)}
-              data-popis={h === 0 ? 'Střední hladina.' : `${JMENA_HLADIN[h]}. Na svaz v jiné hladině míříš do slabé strany.`}>
-              <Hladina h={h} /><small>{JMENA_HLADIN[h]}</small>
+            <button class="prik" aria-pressed={hl === h} onClick={() => { if (r.postoj === 'kryt') hra.akce.postoj(id, 'drzet'); hra.akce.hladina(id, h) }}
+              data-popis={h === 0 ? 'Střední hladina (E, Q).' : `${JMENA_HLADIN[h]}. Na svaz v jiné hladině míříš do slabé strany (${h > 0 ? 'E' : 'Q'}).`}>
+              <Hladina h={h} /><small>{JMENA_HLADIN[h]}</small><Dopad ted={ted} o={vyhled?.hladiny[h]} tady={hl === h} />
             </button>
           ))}
         </div>
         <div class="zlom" />
-        <div class="skupina postoje" role="group" aria-label="Postoj">
+        <div class="skupina postoje" data-pr="kryt" role="group" aria-label="Postoj">
           {(Object.keys(POSTOJE) as Postoj[]).map(p => (
-            <button class="prik" aria-pressed={r.postoj === p} data-popis={`${POSTOJE[p].jmeno}. ${POSTOJE[p].popis}`}
+            <button class="prik" aria-pressed={r.postoj === p} data-popis={`${POSTOJE[p].jmeno}. ${POSTOJE[p].popis} (${{ utok: 'A', drzet: 'D', kryt: 'K', ustup: 'U' }[p]})`}
               onClick={() => { hra.akce.postoj(id, p); if (p === 'kryt') { setVolby('kryt'); hra.akce.rezim('kryt') } else zavri() }}>
               <IkonaPostoje x={p} /><small>{POSTOJE[p].jmeno}</small>
             </button>
           ))}
         </div>
         <button class={'prik cil' + (r.cil || (r.postoj === 'kryt' && r.kryje) ? ' zadany' : '')} aria-expanded={volby === 'cil' || volby === 'kryt'}
-          data-popis={r.postoj === 'kryt' ? 'Koho svaz kryje.' : 'Na koho svaz pálí. Bez volby si vybere sám.'}
+          data-popis={r.postoj === 'kryt' ? 'Koho svaz kryje.' : 'Na koho svaz pálí. Bez volby si vybere sám. Stačí kliknout na nepřítele ve scéně (C).'}
           onClick={() => otevri(r.postoj === 'kryt' ? 'kryt' : 'cil')}>
           {r.postoj === 'kryt' ? <IkonaPostoje x="kryt" /> : <Cil />}
           <small>{r.postoj === 'kryt' ? (r.kryje ? jmeno(b, r.kryje) : 'Koho krýt') : (r.cil ? jmeno(b, r.cil) : 'Cíl: sám')}</small>
         </button>
-        <div class="skupina zasahy" role="group" aria-label="Zásahy velení">{zasahy}</div>
+        <div class="skupina zasahy" data-pr="zasah" role="group" aria-label="Zásahy velení">{zasahy}</div>
         <button class={'prik zasah-sbaleny' + (r.zasah ? ' zadany' : '')} aria-expanded={volby === 'zasah'}
           onClick={() => setVolby(volby === 'zasah' ? null : 'zasah')}>
           {r.zasah ? <IkonaZasahu z={r.zasah} /> : <span class="kosoctverec">◆</span>}<small>{r.zasah ? KRATCE[r.zasah] : 'Zásah'}</small>
         </button>
         {sv.kousek && (
           <button class={'prik kousek' + (sv.kousekPouzit ? ' pouzity' : '')} data-pr="kousek" aria-pressed={!!r.kousek} aria-disabled={!!sv.kousekPouzit}
-            data-popis={`${KOUSKY[sv.kousek].jmeno}. ${KOUSKY[sv.kousek].popis} Jednou za bitvu, bez bodů velení.`}
+            data-popis={`${KOUSKY[sv.kousek].jmeno}. ${KOUSKY[sv.kousek].popis} Jednou za bitvu, bez bodů velení (G).`}
             aria-label={`Kousek ${KOUSKY[sv.kousek].jmeno}${sv.kousekPouzit ? ', použito' : ''}`}
             onClick={() => { if (!sv.kousekPouzit) hra.akce.kousek(id, !r.kousek) }}>
             {sv.velitel ? <Portret p={postava(sv.velitel)} cls="hlava" /> : <span class="kosoctverec">★</span>}
@@ -239,8 +330,8 @@ export function Akce({ hra }: { hra: Hra }) {
   return (
     <div class="akce">
       <button class="zlate provest" data-pr="provest" aria-keyshortcuts="Space"
-        onClick={() => { if (hra.stav.napoveda !== null) hra.akce.napoveda(null); void hra.akce.provest() }}>Provést kolo</button>
-      <button class="tl poradit" data-pr="poradit" data-popis="Štáb zadá rozkazy svazům, které ještě žádný nemají." onClick={() => hra.akce.poradit()}><Stab /><span>Poradit štábem</span></button>
+        onClick={() => { void hra.akce.provest() }}>Provést kolo</button>
+      <button class="tl poradit" data-pr="poradit" data-popis="Štáb zadá rozkazy svazům, které ještě žádný nemají (S)." onClick={() => hra.akce.poradit()}><Stab /><span>Poradit štábem</span></button>
       <button class="tl vratit" data-popis="Vrátí poslední změnu rozkazu (Z)." aria-label="Vrátit" onClick={() => hra.akce.zpet()}><Zpet /><span>Vrátit</span></button>
     </div>
   )
@@ -313,11 +404,11 @@ export function Cile({ hra }: { hra: Hra }) {
   const hotovo = hlavni.filter(c => c.stav === 'splnen').length
   return (
     <aside class={'cile' + (otevreno ? ' otevrene' : '')}>
-      <button class="tl cile-hlava" data-pr="cile" aria-expanded={otevreno} onClick={() => setOtevreno(!otevreno)}>
+      <button class="tl cile-hlava" data-prekazka data-pr="cile" aria-expanded={otevreno} onClick={() => setOtevreno(!otevreno)}>
         {cile.length ? <>Cíle <b>{hotovo}/{hlavni.length}</b></> : 'Pevnost'}<i aria-hidden="true" />
       </button>
       {otevreno && (
-        <div class="cile-telo">
+        <div class="cile-telo" data-prekazka>
           <ul>
             {cile.map(c => (
               <li class={c.stav + (c.hlavni ? '' : ' vedlejsi')}>
@@ -359,7 +450,7 @@ export function Vysilacka({ hra }: { hra: Hra }) {
       {zive.slice(-2).map(x => {
         const p = postava(x.kdo)
         return (
-          <div class={'hlas ' + (x.strana === 'souper' ? 'jejich' : 'nasi')} key={x.klic}>
+          <div class={'hlas ' + (x.strana === 'souper' ? 'jejich' : 'nasi')} data-prekazka key={x.klic}>
             <Portret p={p} cls="hlava" />
             <p><b>{p.jmeno}</b>{osloveni(x.text, s.tazeni)}</p>
           </div>

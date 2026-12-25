@@ -8,6 +8,10 @@ import { NastaveniZvuku, Okno } from './zaklad'
 import { KROKY } from './pruvodce'
 import { PRIBEH, rizeni } from './data'
 import type { StavTazeni } from '../tazeni/typy'
+import { datumPraha, denniZadani } from '../hra/denni'
+import { MEDAILE } from '../hra/medaile'
+import { OBTIZNOST, OknoDenni, SinSlavy, dniPoSobe, stavDne } from './zaznamy'
+import { nacti as nactiZaznamy, serie } from './zaznamy.uloziste'
 
 const OBTIZNOSTI: [Obtiznost, string, string][] = [
   ['lehka', 'Lehká', 'Soupeř chybuje a své plány neskrývá.'],
@@ -18,7 +22,7 @@ const RADA: Trida[] = ['bitevni', 'krizniky', 'fregaty', 'torpedovci', 'stihaci'
 
 export function Menu({ hra }: { hra: Hra }) {
   const n = hra.stav.nastaveni
-  const [okno, setOkno] = useState<'sestava' | 'jak' | 'zvuk' | 'nove' | null>(null)
+  const [okno, setOkno] = useState<'sestava' | 'jak' | 'zvuk' | 'nove' | 'rychla' | 'denni' | 'sin' | null>(null)
   const u = hra.stav.ulozene
   const [volba, setVolba] = useState<{ obtiznost: Obtiznost; osloveni: StavTazeni['osloveni'] }>({ obtiznost: u?.obtiznost ?? 'stredni', osloveni: u?.osloveni ?? 'Admirále' })
   const mise = u ? rizeni.mise(u) : null
@@ -29,22 +33,52 @@ export function Menu({ hra }: { hra: Hra }) {
     s[i] = RADA[(RADA.indexOf(s[i]) + 1) % RADA.length]
     hra.akce.nastavit({ sestava: s })
   }
+  const dnes = datumPraha(), zaznamy = nactiZaznamy()
+  const pravidlo = denniZadani(dnes).pravidlo, sada = serie(zaznamy, dnes)
+  const medaili = MEDAILE.filter((m) => zaznamy.medaile[m.id]).length
   return (
-    <div class="menu">
-      <h1 class="nazev">Velkoadmirál</h1>
-      <div class="deska">
-        <section class="m-tazeni" aria-label="Tažení">
-          <h2>{PRIBEH.nazev ?? 'Dlouhý návrat'}</h2>
-          <p>{u ? (mise ? `Mise ${mise.cislo}: ${mise.nazev}` : 'Cesta je dokončená.') : 'Tažení: dvanáct misí od Saturnu domů.'}</p>
-          {u ? (
-            <div class="dvojice">
-              <button class="tl" onClick={() => setOkno('nove')}>Nové tažení</button>
-              <button class="zlate velke" data-dal onClick={() => hra.akce.pokracovat()}>Pokračovat</button>
-            </div>
-          ) : <button class="zlate velke" data-dal onClick={() => setOkno('nove')}>Začít tažení</button>}
-        </section>
-        <section class="m-bitva" aria-label="Rychlá bitva">
-          <h2>Rychlá bitva</h2>
+    <>
+      <div class="menu hlavni">
+        <h1 class="nazev">Velkoadmirál</h1>
+        <nav class="rozc" aria-label="Hlavní nabídka">
+          <div class="volba-hl">
+            <button class="hl zlate" data-dal data-hl="tazeni" onClick={() => (u ? hra.akce.pokracovat() : setOkno('nove'))}>
+              <b>Tažení</b>
+              <span>{u ? (mise ? `Mise ${mise.cislo}: ${mise.nazev}` : 'Cesta je dokončená') : 'Dvanáct misí od Saturnu domů'}</span>
+              <em>{u ? 'Pokračovat' : 'Začít'}</em>
+            </button>
+            {u && <button class="vedle" onClick={() => setOkno('nove')}>Nové tažení</button>}
+          </div>
+          <div class="volba-hl">
+            <button class="hl" data-hl="denni" onClick={() => setOkno('denni')}>
+              <b>Denní bitva</b>
+              <span>{pravidlo.nazev}</span>
+              <em>{stavDne(zaznamy.denni[dnes])}{sada > 0 && <small>série {dniPoSobe(sada)}</small>}</em>
+            </button>
+          </div>
+          <div class="volba-hl">
+            <button class="hl" data-hl="rychla" onClick={() => setOkno('rychla')}>
+              <b>Rychlá bitva</b>
+              <span>{VELIKOSTI[n.velikost].jmeno}, {OBTIZNOST[n.obtiznost].toLowerCase()}, {MISTA[n.misto ?? 'zeme'].jmeno}</span>
+            </button>
+          </div>
+          <div class="volba-hl">
+            <button class="hl" data-hl="sin" onClick={() => setOkno('sin')}>
+              <b>Síň slávy</b>
+              <span>Medaile {medaili} z {MEDAILE.length}</span>
+            </button>
+          </div>
+          <div class="pata">
+            <button class="tl" onClick={() => setOkno('jak')}>Jak se hraje</button>
+            <button class="tl" onClick={() => setOkno('zvuk')}><Zvuk ticho={hra.stav.zvuk.ticho} />Zvuk</button>
+          </div>
+        </nav>
+      </div>
+
+      {okno === 'denni' && <Okno nazev="Denní bitva" zavrit={() => setOkno(null)}><OknoDenni hra={hra} /></Okno>}
+      {okno === 'sin' && <div class="sin-obal"><Okno nazev="Síň slávy" zavrit={() => setOkno(null)}><SinSlavy /></Okno></div>}
+      {okno === 'rychla' && (
+        <Okno nazev="Rychlá bitva" zavrit={() => setOkno(null)}>
           <div class="volby velikosti" role="group" aria-label="Velikost bitvy">
             {(Object.keys(VELIKOSTI) as Velikost[]).map(v => (
               <button class="volba" aria-pressed={n.velikost === v} data-popis={`${VELIKOSTI[v].popis}. ${lodi(lodiSestavy(VELIKOSTI[v].sestava, v))} na stranu.`}
@@ -71,12 +105,8 @@ export function Menu({ hra }: { hra: Hra }) {
             </button>
             <button class="tl bojuj" onClick={() => { void hra.akce.zacit() }}>Do boje</button>
           </div>
-        </section>
-        <div class="dvojice m-pata">
-          <button class="tl" onClick={() => setOkno('jak')}>Jak se hraje</button>
-          <button class="tl" onClick={() => setOkno('zvuk')}><Zvuk ticho={hra.stav.zvuk.ticho} />Zvuk</button>
-        </div>
-      </div>
+        </Okno>
+      )}
 
       {okno === 'nove' && (
         <Okno nazev="Nové tažení" zavrit={() => setOkno(null)}>
@@ -95,7 +125,7 @@ export function Menu({ hra }: { hra: Hra }) {
         </Okno>
       )}
       {okno === 'sestava' && (
-        <Okno nazev="Sestava flotily" zavrit={() => setOkno(null)}>
+        <Okno nazev="Sestava flotily" zavrit={() => setOkno('rychla')}>
           <p>Klepnutím na svaz změníš jeho třídu. Máš {lodi(lodiSestavy(sestava, n.velikost))}.</p>
           <div class="sloty">
             {sestava.map((t, i) => (
@@ -107,7 +137,7 @@ export function Menu({ hra }: { hra: Hra }) {
           </div>
           <div class="dvojice">
             <button class="tl" onClick={() => hra.akce.nastavit({ sestava: undefined })}>Výchozí sestava</button>
-            <button class="zlate" onClick={() => setOkno(null)}>Hotovo</button>
+            <button class="zlate" onClick={() => setOkno('rychla')}>Hotovo</button>
           </div>
         </Okno>
       )}
@@ -121,7 +151,7 @@ export function Menu({ hra }: { hra: Hra }) {
         </Okno>
       )}
       {okno === 'zvuk' && <Okno nazev="Zvuk" zavrit={() => setOkno(null)}><NastaveniZvuku hra={hra} /></Okno>}
-    </div>
+    </>
   )
 }
 

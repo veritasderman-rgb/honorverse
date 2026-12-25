@@ -1,0 +1,97 @@
+/* Rozcestník, denní bitva, síň slávy a výsledek bitvy. */
+.vk .rozc { pointer-events: auto; width: min(420px, 100%); display: flex; flex-direction: column; gap: 6px; padding: 8px; background: var(--sklo); border: 1px solid var(--hrana); border-radius: 6px; }
+.vk .volba-hl { position: relative; display: flex; }
+.vk .volba-hl > button.hl {
+  flex: 1; min-width: 0; min-height: 68px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 0 10px;
+  padding: 8px 12px; text-align: left; justify-content: stretch;
+}
+.vk .hl b { font-size: 19px; font-weight: 800; }
+.vk .hl span { grid-column: 1; color: var(--tlum); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vk .hl em { grid-column: 2; grid-row: 1 / span 2; align-self: center; text-align: right; font-weight: 600; white-space: nowrap; }
+.vk .hl em small { display: block; font-weight: 400; color: var(--tlum); }
+.vk button.hl.zlate span { color: #4a3606; }
+.vk .volba-hl > button.vedle { flex: none; margin-left: 4px; width: 72px; padding: 0 6px; font-size: 13px; line-height: 16px; }
+.vk .rozc .pata { display: flex; gap: 4px; }
+.vk .rozc .pata button { flex: 1; }
+
+.vk .okno h3 { margin: 4px 0 0; font-size: 15px; font-weight: 800; }
+.vk .sin-obal .okno { width: min(760px, 100%); }
+.vk .sin-obal .okno-hlava { position: sticky; top: -12px; margin: -16px -16px 0; padding: 12px 16px 8px; background: var(--stul); }
+.vk .okno .m-spustit .bojuj { background: var(--zlato); border-color: var(--zlato); color: #1b1204; font-size: 17px; }
+
+.vk .d-pravidlo { border-left: 3px solid var(--zlato); padding-left: 10px; }
+.vk .d-pravidlo h3 { margin: 0; color: var(--text); font: 400 26px/1.15 'VA Anton', 'VA Fira', sans-serif; text-transform: uppercase; letter-spacing: .03em; }
+.vk .d-flotily { display: flex; flex-direction: column; gap: 4px; }
+.vk .d-strana { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.vk .d-strana > span { width: 46px; color: var(--tlum); }
+.vk .d-strana > b { pointer-events: auto; display: flex; flex-direction: column; align-items: center; font-weight: 400; min-width: 24px; }
+.vk .d-strana > b.pozdeji { opacity: .45; }
+.vk .d-strana small { font-size: 11px; color: var(--tlum); }
+.vk .d-vysledek { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.vk .d-vysledek b { font-size: 26px; font-weight: 800; }
+.vk .prubeh { display: flex; gap: 3px; }
+.vk .prubeh i { width: 11px; height: 11px; border: 1.5px solid var(--tlum); }
+.vk .prubeh i.nase { background: var(--nasi); border-color: var(--nasi); }
+.vk .k-rucne { pointer-events: auto; user-select: text; -webkit-user-select: text; width: 100%; background: var(--noc); color: var(--text); border: 1px solid var(--hrana); border-radius: 4px; padding: 6px; font: inherit; resize: none; }
+
+.vk .souhrn { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.vk .souhrn dt { color: var(--tlum); font-size: 12px; }
+.vk .souhrn dd { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.1; }
+.vk .souhrn small { display: block; font-size: 11px; font-weight: 400; color: var(--tlum); }
+.vk .nej-tab { width: 100%; border-collapse: collapse; }
+.vk .nej-tab th { font-weight: 400; color: var(--tlum); text-align: right; padding: 2px 4px; }
+.vk .nej-tab th[scope='row'] { text-align: left; }
+.vk .nej-tab td { pointer-events: auto; text-align: right; padding: 3px 4px; border-top: 1px solid var(--hrana); font-weight: 600; }
+.vk .dny, .vk .konce, .vk .medaile-sit, .vk .nove-medaile, .vk .body-bitvy ul { list-style: none; padding: 0; }
+.vk .dny li, .vk .konce li { display: flex; align-items: center; gap: 10px; padding: 3px 0; border-top: 1px solid var(--hrana); }
+.vk .dny li > span { flex: 1; min-width: 0; }
+.vk .dny li > b { min-width: 4.5ch; text-align: right; }
+.vk .konce li b { flex: 1; }
+.vk .medaile-sit { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.vk .medaile { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border: 1px solid var(--hrana); border-radius: 4px; color: var(--tlum); }
+.vk .medaile b { font-weight: 800; font-size: 13px; }
+.vk .medaile span { font-size: 12px; line-height: 1.3; }
+.vk .medaile small { margin-top: auto; font-size: 11px; }
+.vk .medaile small i { display: block; height: 3px; background: var(--nasi); }
+.vk .medaile.ziskana { color: var(--text); border-color: var(--nasi); background: #1d3357; }
+
+.vk .body-bitvy { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
+.vk .body-bitvy .soucet b { display: block; font: 400 40px/1 'VA Anton', 'VA Fira', sans-serif; letter-spacing: .03em; }
+.vk .body-bitvy .soucet span { display: block; max-width: 12ch; color: var(--tlum); font-size: 12px; }
+.vk .body-bitvy li { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.vk .body-bitvy li span { color: var(--tlum); }
+.vk .nove-medaile { display: flex; flex-direction: column; gap: 4px; }
+.vk .nove-medaile li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding: 5px 10px; border: 1px solid var(--nasi); border-radius: 4px; background: #1d3357; text-align: left; }
+.vk .nove-medaile small { color: var(--nasi); font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+.vk .nove-medaile b { font-weight: 800; }
+.vk .nove-medaile span { width: 100%; font-size: 12px; color: var(--tlum); }
+.vk .nadpisek { color: var(--tlum); margin-bottom: 0; }
+/* tlačítka na konci bitvy zůstávají po ruce i na telefonu */
+.vk .konec .okno > .tlacitka { position: sticky; bottom: -12px; margin: 0 -16px -16px; padding: 8px 16px 16px; background: var(--stul); }
+.vk .konec .okno > .tlacitka > button { padding: 0 8px; }
+.vk .konec .okno > .tlacitka > button.zlate { flex-grow: 1.3; }
+
+.vk button.oznameni { position: absolute; z-index: 9; top: 8px; right: 8px; width: min(340px, calc(100% - 16px)); display: block; padding: 0; border: 0; background: var(--stul); }
+
+/* telefon na výšku */
+@media (max-width: 599px) {
+  .vk .souhrn { grid-template-columns: 1fr 1fr; }
+  .vk .hl b { font-size: 17px; }
+  .vk .volba-hl > button.hl { min-height: 60px; }
+}
+/* telefon na šířku: hlavní volby dvě vedle sebe */
+@media (max-height: 500px) {
+  .vk .menu.hlavni { justify-content: center; align-items: flex-start; gap: 8px; padding: 8px max(12px, env(safe-area-inset-left)); }
+  .vk .menu.hlavni .nazev { font-size: 40px; }
+  .vk .rozc { width: min(560px, 100%); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .vk .rozc .pata { grid-column: 1 / -1; }
+  .vk .volba-hl > button.hl { min-height: 72px; grid-template-columns: minmax(0, 1fr); align-content: center; }
+  .vk .hl em { grid-column: 1; grid-row: auto; text-align: left; font-size: 12px; }
+  .vk .hl em small { display: inline; margin-left: 6px; }
+  .vk .volba-hl > button.vedle { width: 60px; }
+}
+
+/* telefon na šířku: nové medaile vedle bodů, ať nejsou schované pod tlačítky */
+@media (max-height: 500px) {
+  .vk .konec .okno > .nove-medaile { grid-column: 2; grid-row: 6 / span 6; align-self: start; }
+}

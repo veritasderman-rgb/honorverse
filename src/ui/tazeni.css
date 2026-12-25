@@ -90,7 +90,7 @@
 .vk .padli-seznam span { display: block; color: var(--tlum); font-size: 13px; }
 
 /* brífink */
-.vk .ob-telo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px 32px; width: min(1180px, 100%); margin: 0 auto; flex: 1; min-height: 0; }
+.vk .ob-telo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: 'zadani svazy' 'planek svazy'; gap: 8px 32px; width: min(1180px, 100%); margin: 0 auto; flex: 1; min-height: 0; }
 .vk .ob-telo > section { overflow-y: auto; min-height: 0; }
 .vk .zadani { font-size: 16px; line-height: 1.5; }
 .vk .zadani h2, .vk .vyber-svazu h2 { font-size: 15px; font-weight: 800; margin: 16px 0 6px; }
@@ -399,4 +399,122 @@
   .vk .rady > div { display: contents; }
   .vk .rady button.prik { width: auto; min-width: 0; flex: 1 1 50px; padding-inline: 1px; }
   .vk .rady button.prik.cil, .vk .rady button.prik.kousek { flex: 1.3 1 62px; }
+}
+
+/* dopad volby pod tlačítkem formace a hladiny */
+.vk .dopad { display: flex; gap: 4px; font-size: 11px; line-height: 12px; font-weight: 600; color: var(--tlum); letter-spacing: 0; }
+.vk .dopad i { font-style: normal; }
+.vk .dopad .lep { color: #7ff0a8; }
+.vk .dopad .hor { color: var(--jejich); }
+
+/* ovládání */
+.vk .ovladani { margin: 0; display: grid; gap: 2px; max-height: 60vh; overflow-y: auto; }
+.vk .ovladani div { display: grid; grid-template-columns: 11em 1fr; gap: 12px; padding: 3px 0; border-bottom: 1px solid rgba(42, 58, 90, .6); }
+.vk .ovladani dt { font-weight: 600; }
+.vk .ovladani dd { margin: 0; color: var(--tlum); }
+
+/* shrnutí kola */
+.vk .lista.shrnuti { width: min(620px, calc(100% - 16px)); }
+.vk .shrnuti header { display: flex; align-items: baseline; gap: 4px 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.vk .shrnuti header h2 { margin: 0; font-size: 20px; }
+.vk .shrnuti header p b { font-size: 18px; font-weight: 800; }
+.vk .cil-zmena { font-weight: 600; margin-bottom: 8px; }
+.vk .shrnuti > .tlum { margin-bottom: 12px; }
+.vk .chvile { list-style: none; padding: 0; margin-bottom: 12px; display: grid; gap: 6px; }
+.vk .shrnuti .chvile li { border: 0; padding: 0; }
+.vk .chvile button { width: 100%; justify-content: flex-start; gap: 12px; padding: 7px 12px 7px 10px; text-align: left; border-left: 3px solid var(--nasi); }
+.vk .chvile .jejich button { border-left-color: var(--jejich); }
+.vk .chvile time { min-width: 3em; color: var(--tlum); }
+.vk .chvile span { flex: 1; min-width: 0; color: var(--text); }
+.vk .chvile b { display: block; font-weight: 600; }
+.vk .chvile small { display: block; color: var(--tlum); font-size: 13px; }
+.vk .chvile em { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--tlum); }
+.vk .chvile em .iko { width: 13px; height: 13px; }
+.vk .chvile button:hover em { color: var(--text); }
+
+/* výuka: velitel vlevo nad lištou */
+.vk .pruvodce { left: max(8px, env(safe-area-inset-left)); width: min(400px, calc(100% - 16px)); display: flex; gap: 12px; padding: 10px 12px 8px 10px; }
+.vk .pruvodce .p-telo { flex: 1; min-width: 0; display: block; }
+.vk .pruvodce .p-telo p b { display: block; font-size: 13px; color: var(--nasi); }
+.vk .pruvodce .p-telo > div { display: flex; justify-content: space-between; margin-top: 4px; }
+.vk .pruvodce button { min-height: 36px; }
+.vk .pruvodce button.odkaz { padding: 0; border: 0; color: var(--tlum); font-size: 13px; }
+.vk .pruvodce button.odkaz:hover { color: var(--text); text-decoration: underline; }
+@media (max-width: 599px), (max-height: 500px) {
+  .vk .dopad { font-size: 10px; line-height: 10px; }
+  .vk .pruvodce { gap: 8px; padding: 6px 8px; width: min(360px, calc(100% - 16px)); }
+  .vk .pruvodce .portret.maly { width: 30px; height: 38px; }
+  .vk .pruvodce p { font-size: 13.5px; line-height: 1.3; margin-bottom: 0; }
+  .vk .chvile em { font-size: 0; gap: 0; }
+  .vk .chvile em .iko { width: 16px; height: 16px; }
+  .vk .chvile button { padding: 5px 10px; gap: 8px; }
+}
+
+/* dřívější rozhodnutí */
+.vk .drive { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.vk .okno .drive { max-height: 60vh; overflow-y: auto; }
+.vk .drive li { border-left: 2px solid var(--hrana); padding-left: 10px; line-height: 1.35; }
+.vk .drive small { display: block; color: var(--tlum); font-size: 12px; }
+.vk .drive b { display: block; font-weight: 600; }
+.vk .drive span { color: var(--tlum); font-size: 13px; }
+.vk .drive em { color: var(--text); }
+.vk .r-drive { position: absolute; z-index: 2; top: 10px; right: 84px; cursor: default; }
+.vk .r-drive > button b { color: var(--zlato); }
+.vk .r-drive > div { display: none; position: absolute; top: 46px; right: -74px; width: min(360px, calc(100vw - 20px)); max-height: 46vh; overflow-y: auto; padding: 10px 14px 14px; background: var(--sklo); border: 1px solid var(--hrana); border-radius: 6px; }
+.vk .r-drive.otevrene > div { display: block; }
+.vk .r-drive h3 { margin: 0 0 8px; }
+
+/* brífink: úkol, plánek, svazy */
+.vk .ob-telo > .zadani { grid-area: zadani; }
+.vk .ob-telo > .planek { grid-area: planek; margin: 0; display: flex; gap: 14px; align-items: flex-end; }
+.vk .ob-telo > .planek figcaption { flex-direction: column; }
+.vk .ob-telo > .vyber-svazu { grid-area: svazy; }
+
+/* široký monitor */
+@media (min-width: 1500px) and (min-height: 700px) {
+  .vk .ob-hlava, .vk .cesta, .vk .deska-mise, .vk .ob-telo, .vk .ob-pata, .vk .dok { width: min(2200px, 100%); }
+  .vk .ob-telo { grid-template-columns: minmax(340px, 1fr) minmax(0, 1.05fr) minmax(0, 1.5fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'zadani planek svazy'; gap: 32px clamp(32px, 3vw, 72px); }
+  .vk .ob-telo > .planek { flex-direction: column; align-items: center; justify-content: center; }
+  .vk .ob-telo > .planek svg { width: min(100%, 62vh); }
+  .vk .ob-telo > .planek figcaption { flex-direction: row; justify-content: center; font-size: 14px; }
+  .vk .zadani { font-size: 18px; }
+  .vk .brifink { background: linear-gradient(rgba(6, 10, 19, .9), rgba(6, 10, 19, .78)); }
+  .vk .planeta { width: clamp(96px, 7vw, 190px); }
+  .vk .svet h2 { font-size: 19px; margin-bottom: 26px; }
+  .vk .svet li > span { font-size: 14.5px; }
+  .vk .deska-mise { padding: 20px 24px; }
+  .vk .deska-mise .mise-popis h2 { font-size: 26px; }
+  .vk .deska-mise p { font-size: 17px; }
+  .vk .r-scena { width: min(980px, 60vw); }
+  .vk .r-text { font-size: 24px; }
+  .vk .vypravec .r-text { font-size: 25px; }
+  .vk .r-volba b { font-size: 19px; }
+  .vk .r-volba small { font-size: 15px; }
+  .vk .zprava .list { width: min(1240px, 100%); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px 64px; align-items: start; }
+  .vk .zprava .list > h1, .vk .zprava .list > .dvojice { grid-column: 1 / -1; }
+  .vk .zprava .list > .cile-vysledek, .vk .zprava .list > .soucty, .vk .zprava .list > .kdo-padl, .vk .zprava .list > p { grid-column: 1; }
+  .vk .zprava .list > .ztraty-svazu { grid-column: 2; grid-row: 2 / span 4; }
+  .vk .zprava .list > .dvojice { width: min(560px, 100%); justify-self: end; }
+}
+@media (min-width: 1900px) and (min-height: 700px) {
+  .vk .vyber-svazu ul { grid-template-columns: 1fr 1fr; }
+}
+/* vedle volby zbývá místo: dřívější rozhodnutí jsou vidět rovnou */
+@media (min-width: 1500px) {
+  .vk .r-drive { top: auto; bottom: 24px; right: max(16px, calc(50vw - min(490px, 30vw) - 32px - 360px)); }
+  .vk .r-drive > button { display: none; }
+  .vk .r-drive > div { display: block; position: static; width: min(320px, 19vw); max-height: 52vh; }
+}
+@media (max-width: 899px) {
+  .vk .ob-telo > .planek figcaption { flex-direction: row; }
+}
+@media (max-width: 699px) and (min-height: 501px) {
+  .vk .ob-telo > .planek { margin: 14px 0 0; flex-direction: column; align-items: flex-start; }
+}
+@media (max-height: 500px) {
+  .vk .ob-telo { grid-template-columns: minmax(0, 1.1fr) 132px minmax(0, 1.2fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: 'zadani planek svazy'; gap: 6px 14px; }
+  .vk .ob-telo > .planek { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; }
+  .vk .ob-telo > .planek svg { width: 100%; }
+  .vk .ob-telo > .planek figcaption { flex-flow: row wrap; font-size: 11px; }
+  .vk .r-drive > div { max-height: calc(100vh - 70px); }
 }

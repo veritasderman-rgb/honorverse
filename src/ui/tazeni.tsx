@@ -10,6 +10,7 @@ import { IkonaTridy, Velitelska } from './ikony'
 import { Portret } from './lide'
 import { lodi, sklonuj } from './pomoc'
 import { Okno } from './zaklad'
+import { Drive, minuleVolby } from './volby'
 
 const SVETY: Misto[] = ['saturn', 'jupiter', 'mars', 'zeme']
 const svazu = (n: number) => sklonuj(n, 'svaz', 'svazy', 'svazů')
@@ -29,6 +30,8 @@ function cesta(t: StavTazeni, dalsi: MisePribehu | null) {
 
 function Stav({ t }: { t: StavTazeni }) {
   const [padli, setPadli] = useState(false)
+  const [volby, setVolby] = useState(false)
+  const voleb = minuleVolby(t).length
   const n = t.flotila.reduce((a, x) => a + x.lodi, 0), max = t.flotila.reduce((a, x) => a + x.maxLodi, 0)
   return (
     <>
@@ -36,8 +39,10 @@ function Stav({ t }: { t: StavTazeni }) {
         <div><dt>Lodě</dt><dd>{n}<small> z {max}</small></dd></div>
         <div><dt>Ocel</dt><dd>{t.ocel}</dd></div>
         <div><dt>Padlí</dt><dd><button class="odkaz" onClick={() => setPadli(true)} aria-label={`Padlí: ${t.padli.length}. Ukázat jména`}>{t.padli.length}</button></dd></div>
+        {voleb > 0 && <div><dt>Rozhodnutí</dt><dd><button class="odkaz" onClick={() => setVolby(true)} aria-label={`Rozhodnutí: ${voleb}. Ukázat, co přinesla`}>{voleb}</button></dd></div>}
       </dl>
       {t.moralka !== 0 && <p class={'moralka-dal ' + (t.moralka < 0 ? 'jejich' : 'nasi')}>Morálka {t.moralka > 0 ? `+${t.moralka}` : `−${-t.moralka}`} pro příští misi</p>}
+      {volby && <Okno nazev="Co jsme rozhodli" zavrit={() => setVolby(false)}><Drive t={t} /></Okno>}
       {padli && (
         <Okno nazev="Padlí" zavrit={() => setPadli(false)}>
           {t.padli.length === 0 ? <p>Zatím nikdo.</p> : (
@@ -184,12 +189,12 @@ export function Brifink({ hra }: { hra: Hra }) {
             <h2>Navíc za odměnu</h2>
             <ul class="ukoly vedlejsi">{vedlejsi.map(c => <li>{osloveni(c.text, t)}{m.odmena.zaCil?.[c.id]?.ocel ? <em> +{m.odmena.zaCil[c.id].ocel} oceli</em> : null}</li>)}</ul>
           </>}
-          <Planek t={t} vybrane={s.vybrane} />
           <div class="rada">
             <Portret p={postava('varga')} cls="maly" />
             <p><b>{postava('varga').jmeno} radí</b>{osloveni(m.rada, t)}</p>
           </div>
         </section>
+        <Planek t={t} vybrane={s.vybrane} />
         <section class="vyber-svazu">
           <h2>Kdo poletí <span>{vybrane.length} z {svazu(m.mist)}</span></h2>
           <ul>

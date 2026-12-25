@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Hra } from '../hra/hra'
 import { PRIBEH, postava, rizeni } from './data'
 import { Portret } from './lide'
+import { Drive, minuleVolby } from './volby'
 
 const klid = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -44,6 +45,9 @@ export function Rozhovor({ hra }: { hra: Hra }) {
     else { napsano.current = 1e6; setPoloha({ r: roz, i: repliky.length - 1, n: 1e6 }) }
   }
   const vypravec = !p
+  // u volby se hodí vidět, co hráč rozhodl dřív: na široké obrazovce vedle, jinak na tlačítko
+  const [drive, setDrive] = useState(false)
+  const minule = rozhodnuti && s.tazeni ? minuleVolby(s.tazeni).length : 0
   const mise = s.tazeni && (roz.klic === 'uvod' || roz.klic === 'pred') ? rizeni.mise(s.tazeni) : null
   const nadpis = mise ? `${mise.cislo}. ${mise.nazev}` : roz.klic === 'prolog' ? PRIBEH.nazev ?? 'Dlouhý návrat' : ''
 
@@ -51,6 +55,12 @@ export function Rozhovor({ hra }: { hra: Hra }) {
     <div class={'rozhovor' + (roz.volby.length && posledni ? ' rozhoduje' : '')} onClick={dal}>
       {nadpis && <h2 class="r-nadpis">{nadpis}</h2>}
       <button class="tl r-menu" data-zpet onClick={e => { e.stopPropagation(); hra.akce.doMenu() }}>Menu</button>
+      {minule > 0 && (
+        <aside class={'r-drive' + (drive ? ' otevrene' : '')} onClick={e => e.stopPropagation()}>
+          <button class="tl" aria-expanded={drive} onClick={() => setDrive(!drive)}>Co jsme rozhodli dřív <b>{minule}</b></button>
+          <div><h3>Co jsme rozhodli dřív</h3><Drive t={s.tazeni!} /></div>
+        </aside>
+      )}
       <div class="r-pas">
         <div class="r-scena">
           <div class={'r-replika' + (vypravec ? ' vypravec' : ' s-' + p!.strana)} key={i}>

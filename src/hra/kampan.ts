@@ -21,6 +21,8 @@ export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
   let predMisi: StavTazeni | null = null
   let dalsiKrok: () => void = () => {}
   let poZprave: null | (() => void) = null
+  /** do loděnice se šlo z brífinku: výběr svazů platí. Z mapy ne, tam brífink začíná od úvodu. */
+  let zBrifinku = false
   const t = () => p.stav().tazeni!
   /** akce z obrazovek platí jen na nich: dvojité ťuknutí ani opožděný klik nesmí skočit jinam */
   const ve = (...f: HraStav['faze'][]) => !!p.stav().tazeni && f.includes(p.stav().faze)
@@ -83,7 +85,7 @@ export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
     naBrifink() {
       const m = mise()
       if (!m || !ve('mapa', 'brifink', 'lodenice')) return
-      if (p.stav().faze === 'brifink' || p.stav().faze === 'lodenice') { p.zmen({ faze: 'brifink' }); return }
+      if (p.stav().faze === 'brifink' || (p.stav().faze === 'lodenice' && zBrifinku)) { p.zmen({ faze: 'brifink' }); return }
       p.zaber('rozhovor', m.misto)
       const brifink = () => { p.zmen({ faze: 'brifink', rozhovor: null, vybrane: vychoziVyber(t(), m) }); p.zvukFaze() }
       // bez vlastní otázky se ptá poslední věta úvodu, volby tedy patří rovnou pod ni
@@ -91,7 +93,7 @@ export function vytvorKampan(pribeh: Pribeh, r: RizeniTazeni, p: Propojeni) {
       else vypravej('uvod', m.uvod, undefined, () => vypravej('pred', [], m.pred, brifink))
     },
     naMapu() { if (ve('brifink', 'lodenice')) mapa() },
-    doLodenice() { if (!ve('mapa', 'brifink')) return; p.zmen({ faze: 'lodenice' }); p.zvukFaze() },
+    doLodenice() { if (!ve('mapa', 'brifink')) return; zBrifinku = p.stav().faze === 'brifink'; p.zmen({ faze: 'lodenice' }); p.zvukFaze() },
     prepniSvaz(id) {
       const m = mise(), v = p.stav().vybrane, s = t().flotila.find((x) => x.id === id)
       if (!m || !s || s.lodi <= 0) return
