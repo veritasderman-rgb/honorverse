@@ -83,6 +83,7 @@ export class Sektor3D {
     this.trasy = this.postavTrasy()
     const cil = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: telefon ? 0 : 4 })
     this.skladac = new EffectComposer(this.r, cil)
+    void (this.nebe.userData.pec as (r: T.WebGLRenderer) => Promise<void>)(this.r).then(() => { this.spinave = true })
     this.skladac.addPass(new RenderPass(this.scena, this.kamera))
     this.skladac.addPass(new UnrealBloomPass(new T.Vector2(4, 4), 0.5, 0.65, 0.85))
     this.skladac.addPass(new OutputPass())

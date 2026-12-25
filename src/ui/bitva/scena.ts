@@ -12,6 +12,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { lodId } from '../../bitva/pravidla'
 import type { Bitva, BLod, Bod, Salva, Udalost } from '../../bitva/typy'
 import { HVEZDA, OHEN, PRSTENEC, Stuhy, VLNA, Zare } from '../bojkamera/efekty'
+import { prelozNaPozadi } from '../bojkamera/sum'
 import { klinCas, nactiSablonu, nastavKlin, postavLod, vzhledModelu, zrusLod, type Lod3D, type Sablona } from '../bojkamera/lode'
 import { Povrchy } from '../bojkamera/materialy'
 import { STUPNE } from '../bojkamera/kvalita'
@@ -122,7 +123,7 @@ export class Bojiste3D {
     slunce.position.set(-1, 0.55, -0.75)
     const druhe = new T.DirectionalLight(0x5f93d8, 1.1)
     druhe.position.set(0.8, 0.5, 1)
-    this.pod = new PlanetaPod(this.r, v, slunce.position, telefon, this.zahodit)
+    this.pod = new PlanetaPod(v, slunce.position, telefon, this.zahodit)
     if (this.pod.noc) { slunce.position.y = 0.12; druhe.intensity = 1.5 }
     this.scena.add(this.pod.skupina, slunce, druhe, this.nebe, this.zare.mesh, this.stuhy.mesh)
     this.mista()
@@ -234,7 +235,13 @@ export class Bojiste3D {
       } catch { this.sablony.set(m, null) }
     }))
     if (this.v.brana) await this.postavBranu(this.v.brana)
-    if (!this.konec) this.stav(this.s)
+    if (this.konec) return
+    this.stav(this.s)
+    // překlad shaderů běží vedle, stránka mezitím žije; kreslí se, až je všechno hotové
+    await this.pod.pec(this.r)
+    await (this.nebe.userData.pec as (r: T.WebGLRenderer) => Promise<void>)(this.r)
+    if (this.konec) return
+    await prelozNaPozadi(this.r, this.scena, this.kamera, this.skladac.renderTarget1)
   }
 
   /** tři žebra za okrajem desky; otevřená má v hrdle vír, zavřená jen stojí tmavá za námi */

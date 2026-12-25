@@ -5,6 +5,7 @@
  */
 import * as T from 'three'
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { prelozNaPozadi, SUM_GLSL, sumTextura } from '../bojkamera/sum'
 import { hash } from '../pomezi/geometrie'
 import type { VzhledMista } from './scena'
 
@@ -23,29 +24,41 @@ export function druhPlanety(v: Pick<VzhledMista, 'plyn' | 'zivot' | 'seed'>): Dr
 const CISLO: Record<DruhPlanety, number> = { ocean: 0, poust: 1, skala: 2, lava: 3, plyn: 4, led: 5 }
 const VZDUCH: Record<DruhPlanety, number> = { ocean: 0x5aa8ff, poust: 0xe0a070, skala: 0x8fa3b8, lava: 0xff6a3a, plyn: 0xf0c08a, led: 0x9fd8ff }
 
-const SUM = `float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
-float n3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*f*(f*(f*6.-15.)+10.);
-return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+const SUM = `${SUM_GLSL}
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float fbm(vec3 p,int o){float a=.5,s=0.;for(int i=0;i<12;i++){if(i>=o)break;s+=a*n3(p);p=p*2.03+vec3(17.3,9.1,3.7);a*=.5;}return s;}
 float hreben(vec3 p,int o){float a=.5,s=0.,w=1.;for(int i=0;i<12;i++){if(i>=o)break;float n=1.-abs(n3(p)*2.-1.);n*=n*w;w=clamp(n*2.,0.,1.);s+=a*n;p=p*2.07+vec3(5.2,1.3,8.1);a*=.5;}return s;}
 float kratery(vec2 p){float v=0.;for(int k=0;k<4;k++){float m=pow(2.1,float(k));vec2 q=p*m+float(k)*13.7,i=floor(q);for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 b=i+vec2(x,y);vec3 z=vec3(b,float(k)*7.+3.);float r=.12+.36*h3(z);if(h3(z+9.)>.5)continue;vec2 c=b+.5+(vec2(h3(z+1.),h3(z+2.))-.5)*.5;float d=length(q-c)/r;v+=(d<1.?(d*d-.75)*.5:exp(-(d-1.)*4.)*.18)*r/m*2.;}}return v;}`
 
 /** povrch → barva + lesk (co 0), výška + mraky + světla (co 1); xz = místo na mapě v jednotkách světa */
-const PEC = `varying vec2 U;uniform float co,druh,seme;uniform vec3 odstin;${SUM}
+const PEC = (druh: number): string => `#define DRUH ${druh}
+varying vec2 U;uniform float co,seme;uniform vec3 odstin;${SUM}
 void main(){vec2 q=U*2.-1.;float r=length(q);vec2 w=r<1e-4?vec2(0.):q/r*pow(r,1./.6)*${DOSAH.toFixed(1)};
 vec3 p=vec3(w/520.,seme);float v=0.,mrak=0.,svetla=0.,lesk=0.;vec3 b=vec3(.3);
 vec3 vir=vec3(fbm(p*1.3+3.,5),fbm(p*1.3+31.,5),0.)*1.6;
-if(druh<.5){float zem=fbm(p*1.15+vir*.35,9);float hory=hreben(p*3.2+4.,8);float more=smoothstep(.505,.49,zem);v=mix(.35+(zem-.5)*1.4+hory*.35*smoothstep(.5,.62,zem),.3,more);
+
+#if DRUH==0
+{float zem=fbm(p*1.15+vir*.35,9);float hory=hreben(p*3.2+4.,8);float more=smoothstep(.505,.49,zem);v=mix(.35+(zem-.5)*1.4+hory*.35*smoothstep(.5,.62,zem),.3,more);
 float sucho=fbm(p*2.1+50.,5);vec3 lesy=vec3(.05,.115,.045),step_=vec3(.23,.19,.095),sk=vec3(.24,.21,.18);b=mix(lesy,step_,smoothstep(.42,.6,sucho));b=mix(b,sk,smoothstep(.32,.6,hory*smoothstep(.5,.6,zem)));b=mix(b,vec3(.8),smoothstep(.62,.8,hory)*smoothstep(.56,.66,zem));b*=.75+.5*fbm(p*22.,4);
 float melko=smoothstep(.44,.503,zem);b=mix(b,mix(vec3(.006,.026,.065),vec3(.02,.13,.17),melko*melko),more);b=mix(b,vec3(.36,.31,.2),(1.-more)*smoothstep(.513,.505,zem)*.7);lesk=more;
 mrak=smoothstep(.55,.86,fbm(p*1.9+vir*.9+11.,9)*.75+hreben(p*1.4+vir*.7+20.,6)*.42);
 float osady=smoothstep(.47,.6,fbm(p*5.+77.,4))*(1.-more)*smoothstep(.62,.5,hory);float ulice=max(pow(1.-abs(n3(p*17.)*2.-1.),30.),pow(1.-abs(n3(p*31.+9.)*2.-1.),26.)*.8);svetla=osady*(pow(n3(p*88.),5.)*3.6+ulice*(.35+n3(p*140.))+osady*osady*.16);}
-else if(druh<1.5){float du=hreben(vec3(p.x*7.+vir.x*2.,p.y*2.2,seme),6);float ka=hreben(p*1.6+vir*.3,8);v=.4+ka*.5+du*.09+fbm(p*3.,6)*.25;b=mix(vec3(.2,.115,.075),vec3(.4,.29,.2),fbm(p*2.3+7.,7));b=mix(b,vec3(.17,.075,.04),smoothstep(.45,.75,ka));b*=.72+.5*fbm(p*20.,4);mrak=smoothstep(.62,.95,fbm(p*vec3(1.2,2.6,1.)+vir*.8,8))*.75;}
-else if(druh<2.5){v=.5+fbm(p*2.2,9)*.45+kratery(w/150.)*1.5;b=vec3(.19,.175,.16)*(.55+.9*fbm(p*3.1+5.,8));b=mix(b,vec3(.1,.095,.1),smoothstep(.52,.62,fbm(p*.9+21.,5))*.75);}
-else if(druh<3.5){float pr=hreben(p*2.6+vir*.7,9);v=.45+fbm(p*2.6,8)*.5-smoothstep(.5,.85,pr)*.25;b=vec3(.075,.062,.06)*(.6+fbm(p*9.,6));float zila=hreben(p*7.+vir*1.4,5);svetla=smoothstep(.72,.93,zila)*(.5+fbm(p*24.,4)*1.6)*smoothstep(.36,.6,fbm(p*1.3+8.,5))*1.5+smoothstep(.8,.97,pr)*.9;mrak=smoothstep(.64,.95,fbm(p*1.6+vir+40.,8))*.8;}
-else if(druh<4.5){float y=w.y/235.+fbm(vec3(w/330.,seme),6)*1.05+fbm(vec3(w/90.,seme+4.),6)*.28;float pas=fbm(vec3(0.,y*2.4,seme),5),j=fbm(vec3(w.x/420.+y,y*7.,seme+9.),8);vec2 oko=(w-vec2(190.,-150.))/vec2(150.,82.);float bo=length(oko);b=mix(vec3(.3,.21,.14),vec3(.6,.52,.41),smoothstep(.3,.7,pas));b=mix(b,vec3(.2,.105,.065),smoothstep(.55,.72,j)*.8);b=mix(b,vec3(.88,.82,.7),smoothstep(.62,.8,1.-j)*.4);float sp=fbm(vec3(bo*4.+atan(oko.y,oko.x)*.9,bo*3.,seme),6);b=mix(b,mix(vec3(.52,.17,.07),vec3(.85,.48,.26),sp),smoothstep(1.1,.75,bo));v=.5+j*.16+pas*.1;}
-else{float pr=hreben(p*4.4+vir*.9,8),ve=hreben(p*1.3+vir*.5,9);v=.45+fbm(p*2.4,8)*.4+ve*.3-smoothstep(.6,.85,pr)*.12;b=mix(vec3(.42,.52,.6),vec3(.16,.27,.36),smoothstep(.35,.65,fbm(p*1.7+9.,8)));b=mix(b,vec3(.035,.115,.18),smoothstep(.6,.85,pr)*.9);lesk=.3;mrak=smoothstep(.6,.95,fbm(p*1.8+vir,8))*.7;}
-b=mix(b,b*odstin*2.2,druh<.5?.12:.22);
+
+#elif DRUH==1
+{float du=hreben(vec3(p.x*7.+vir.x*2.,p.y*2.2,seme),6);float ka=hreben(p*1.6+vir*.3,8);v=.4+ka*.5+du*.09+fbm(p*3.,6)*.25;b=mix(vec3(.2,.115,.075),vec3(.4,.29,.2),fbm(p*2.3+7.,7));b=mix(b,vec3(.17,.075,.04),smoothstep(.45,.75,ka));b*=.72+.5*fbm(p*20.,4);mrak=smoothstep(.62,.95,fbm(p*vec3(1.2,2.6,1.)+vir*.8,8))*.75;}
+
+#elif DRUH==2
+{v=.5+fbm(p*2.2,9)*.45+kratery(w/150.)*1.5;b=vec3(.19,.175,.16)*(.55+.9*fbm(p*3.1+5.,8));b=mix(b,vec3(.1,.095,.1),smoothstep(.52,.62,fbm(p*.9+21.,5))*.75);}
+
+#elif DRUH==3
+{float pr=hreben(p*2.6+vir*.7,9);v=.45+fbm(p*2.6,8)*.5-smoothstep(.5,.85,pr)*.25;b=vec3(.075,.062,.06)*(.6+fbm(p*9.,6));float zila=hreben(p*7.+vir*1.4,5);svetla=smoothstep(.72,.93,zila)*(.5+fbm(p*24.,4)*1.6)*smoothstep(.36,.6,fbm(p*1.3+8.,5))*1.5+smoothstep(.8,.97,pr)*.9;mrak=smoothstep(.64,.95,fbm(p*1.6+vir+40.,8))*.8;}
+
+#elif DRUH==4
+{float y=w.y/235.+fbm(vec3(w/330.,seme),6)*1.05+fbm(vec3(w/90.,seme+4.),6)*.28;float pas=fbm(vec3(0.,y*2.4,seme),5),j=fbm(vec3(w.x/420.+y,y*7.,seme+9.),8);vec2 oko=(w-vec2(190.,-150.))/vec2(150.,82.);float bo=length(oko);b=mix(vec3(.3,.21,.14),vec3(.6,.52,.41),smoothstep(.3,.7,pas));b=mix(b,vec3(.2,.105,.065),smoothstep(.55,.72,j)*.8);b=mix(b,vec3(.88,.82,.7),smoothstep(.62,.8,1.-j)*.4);float sp=fbm(vec3(bo*4.+atan(oko.y,oko.x)*.9,bo*3.,seme),6);b=mix(b,mix(vec3(.52,.17,.07),vec3(.85,.48,.26),sp),smoothstep(1.1,.75,bo));v=.5+j*.16+pas*.1;}
+#else
+{float pr=hreben(p*4.4+vir*.9,8),ve=hreben(p*1.3+vir*.5,9);v=.45+fbm(p*2.4,8)*.4+ve*.3-smoothstep(.6,.85,pr)*.12;b=mix(vec3(.42,.52,.6),vec3(.16,.27,.36),smoothstep(.35,.65,fbm(p*1.7+9.,8)));b=mix(b,vec3(.035,.115,.18),smoothstep(.6,.85,pr)*.9);lesk=.3;mrak=smoothstep(.6,.95,fbm(p*1.8+vir,8))*.7;}
+#endif
+b=mix(b,b*odstin*2.2,DRUH==0?.12:.22);
 gl_FragColor=co<.5?vec4(sqrt(clamp(b,0.,1.)),lesk):vec4(clamp(v,0.,1.),clamp(mrak,0.,1.),clamp(svetla*.4,0.,1.),1.);}`
 
 const POVRCH = `varying vec3 W;uniform sampler2D A,B;uniform vec3 slunce,vzduch,svetlo,oko,ohen;uniform float cas,mraky,relief,hustota;
@@ -125,8 +138,10 @@ export class PlanetaPod {
   private povrch: T.ShaderMaterial
   private limb: T.ShaderMaterial
   readonly noc: boolean
+  /** spočítá povrch do textur; do té doby je planeta černá */
+  readonly pec: (r: T.WebGLRenderer) => Promise<void>
 
-  constructor(r: T.WebGLRenderer, v: VzhledMista, slunce: T.Vector3, telefon: boolean, zahodit: { dispose(): void }[]) {
+  constructor(v: VzhledMista, slunce: T.Vector3, telefon: boolean, zahodit: { dispose(): void }[]) {
     const druh = druhPlanety(v), vzduch = new T.Color(VZDUCH[druh])
     // noční strana s městy nebo lávou: slunce vychází až za obzorem
     this.noc = druh === 'lava' || (druh === 'ocean' && hash(`${v.seed}noc`) < 0.4)
@@ -138,16 +153,17 @@ export class PlanetaPod {
       zahodit.push(c)
       return c
     })
-    const pec = new T.ShaderMaterial({ uniforms: { co: { value: 0 }, druh: { value: CISLO[druh] }, seme: { value: 3 + hash(`${v.seed}p`) * 40 }, odstin: { value: new T.Color(v.planeta) } }, vertexShader: 'varying vec2 U;void main(){U=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: PEC, depthTest: false })
+    const pec = new T.ShaderMaterial({ uniforms: { co: { value: 0 }, sumT: { value: sumTextura() }, seme: { value: 3 + hash(`${v.seed}p`) * 40 }, odstin: { value: new T.Color(v.planeta) } }, vertexShader: 'varying vec2 U;void main(){U=uv;gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: PEC(CISLO[druh]), depthTest: false })
     const plocha = new T.Mesh(new T.PlaneGeometry(2, 2), pec), sc = new T.Scene(), kam = new T.Camera()
     plocha.frustumCulled = false
     sc.add(plocha)
-    const tm = r.toneMapping
-    r.toneMapping = T.NoToneMapping
-    cile.forEach((c, i) => { pec.uniforms.co.value = i; r.setRenderTarget(c); r.render(sc, kam) })
-    r.setRenderTarget(null)
-    r.toneMapping = tm
-    pec.dispose(); plocha.geometry.dispose()
+    this.pec = async r => {
+      await prelozNaPozadi(r, sc, kam, cile[0])
+      cile.forEach((c, k) => { pec.uniforms.co.value = k; r.setRenderTarget(c); r.render(sc, kam) })
+      r.setRenderTarget(null)
+      pec.dispose()
+      plocha.geometry.dispose()
+    }
 
     const vs = 'varying vec3 W;void main(){vec4 p=modelMatrix*vec4(position,1.);W=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}', oko = { value: new T.Vector3() }
     this.povrch = new T.ShaderMaterial({
