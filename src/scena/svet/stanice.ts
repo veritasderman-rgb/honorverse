@@ -33,6 +33,8 @@ export class Stanice3D {
   pevnost = false
   rozpadla = false
   obaly: Obaly | null = null
+  /** při plánování je štít jen naznačený, ať nepřekáží rozkazům */
+  tlumStit = 1
   private stit: Obal | null = null; private sila = 1
   private prumer = PRUMER; private otoceni = new T.Quaternion()
   private sekce: (Sekce & { je: number; cil: number })[] = []
@@ -192,7 +194,7 @@ export class Stanice3D {
     this.barva.lerp(this.barvaCil, 1 - Math.exp(-dt * 1.5))
     if (this.stit?.roztrh && cas > this.stit.roztrh + 2.4) this.stit = null
     // po ztrátě reaktoru štít slábne a poblikává
-    if (this.stit && !this.stit.roztrh) { const n = Math.sin(cas * 13) * Math.sin(cas * 5.3 + 1) * Math.sin(cas * 31); this.stit.sila = (this.pevnost ? 1 : 0.55) * (this.sila >= 1 ? 1 : 0.6 + (n > 0.25 ? 0.9 : n < -0.45 ? -0.5 : 0)) }
+    if (this.stit && !this.stit.roztrh) { const n = Math.sin(cas * 13) * Math.sin(cas * 5.3 + 1) * Math.sin(cas * 31); this.stit.sila = (this.pevnost ? 1 : 0.55) * this.tlumStit * (this.sila >= 1 ? 1 : 0.6 + (n > 0.25 ? 0.9 : n < -0.45 ? -0.5 : 0)) }
     const vidim = this.skupina.visible, blizko = kam.position.distanceTo(this.stred) < this.prumer * 2.3 ? 0 : 1
     for (const s of this.sekce) s.je += (s.cil - s.je) * (1 - Math.exp(-dt * 0.8))
     this.sd.uStanice.value.copy(this.stred); this.sd.uStinP.value.w = vidim && !this.rozpadla ? this.polomer : 0

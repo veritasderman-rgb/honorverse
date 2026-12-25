@@ -1,7 +1,7 @@
 /** Plánování ve 3D: hladiny, svazy, rozkazy jedním tahem, linie palby, záměry soupeře a kamera. */
 import * as T from 'three'
 import { BOJISTE, DELKA_KOLA, FORMACE, JMENA_HLADIN, JMENA_SMERU, KRYT, SKLON_CELA, TRIDY, VYSKA_HLADINY } from '../../jadro/data'
-import { dosahLetu, orizniKam, polomerSvazu, urciSmer } from '../../jadro/geometrie'
+import { dosahLetu, letiPruletem, orizniKam, polomerSvazu, urciSmer } from '../../jadro/geometrie'
 import type { Formace, Hladina, Rozkaz, Sekce, Smer, Svaz, Vec3 } from '../../jadro/typy'
 import { mistaFormace, polomerFormace } from '../lode/formace'
 import type { Jeviste, PlanVrstva, PlanZobrazeni, UdalostSceny } from '../smlouva'
@@ -99,10 +99,12 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
   const vBode = (s: Svaz): Kam => ({ x: s.poloha[0], z: s.poloha[2], hladina: s.hladina })
   function orez(s: Svaz, k: Kam): Kam | null {
     const r = rozkaz(s.id), f = r?.formace ?? s.formace, z = r?.zasah ?? null
-    if (k.hladina !== s.hladina && dosahLetu(s, f, z, k.hladina) <= 0) k = { ...k, hladina: s.hladina }
-    const o = orizniKam(s, k, f, z)
+    if (k.hladina !== s.hladina && dosahLetu(s, f, z, k.hladina, prulet(s)) <= 0) k = { ...k, hladina: s.hladina }
+    const o = orizniKam(s, k, f, z, prulet(s))
     return o.hladina === s.hladina && Math.hypot(o.x - s.poloha[0], o.z - s.poloha[2]) < 14 ? null : o
   }
+  /** Svaz letí mistrovským průletem (dvojnásobný let). */
+  const prulet = (s: Svaz) => { const r = rozkaz(s.id); return !!r && letiPruletem(s, r) }
   const bodKam = (k: Kam) => new T.Vector3(k.x, k.hladina * VYSKA_HLADINY, k.z)
   /** Kde je cíl palby: svaz nebo sekce stanice. */
   function cilPalby(id: string | null | undefined): { p: T.Vector3; svaz: Svaz | null } | null {
@@ -251,7 +253,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     // dosah letu ve zvolené hladině
     let dosah: { x: number; z: number; r: number } | null = null
     if (my && rezim === 'pohyb' && !kryty) {
-      dosah = { x: my.poloha[0], z: my.poloha[2], r: Math.max(0.1, dosahLetu(my, r?.formace ?? my.formace, r?.zasah ?? null, hladina!)) }
+      dosah = { x: my.poloha[0], z: my.poloha[2], r: Math.max(0.1, dosahLetu(my, r?.formace ?? my.formace, r?.zasah ?? null, hladina!, prulet(my))) }
       cary.kruh(dosah.x, hladina! * VYSKA_HLADINY, dosah.z, dosah.r, MODRA, tah ? 0.95 : 0.6, tah ? 2 : 1.5, 72, BOJISTE)
     }
     const kon = my && konecLetu(my).p
@@ -376,7 +378,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
       cary.usek(z.x, -V, z.z, z.x, V, z.z, ZLATA, 0.55, 1.6)
       for (const h of [-1, 0, 1] as Hladina[]) {
         const zde = h === (kam?.hladina ?? s.hladina)
-        const dojde = dosahLetu(s, f, r?.zasah ?? null, h) > 0
+        const dojde = dosahLetu(s, f, r?.zasah ?? null, h, prulet(s)) > 0
         cary.kruh(z.x, h * V, z.z, zde ? 14 : 17, dojde ? ZLATA : SEDA, zde ? 1 : 0.85, zde ? 3 : 2, 24)
         if (!zde && plan!.rezim === 'pohyb') popis('th' + h, `${h > (kam?.hladina ?? s.hladina) ? '▲' : '▼'} ${JMENA_HLADIN[String(h)]}`, 'vp-c vp-zlato', A.set(z.x, h * V, z.z), 96, 16, false, 2)
       }
@@ -512,7 +514,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     if (!s || !plan || plan.rezim !== 'pohyb') return
     const k = kamLeti(s) ?? vBode(s)
     if (k.hladina === h) return
-    if (h !== s.hladina && dosahLetu(s, rozkaz(s.id)?.formace ?? s.formace, rozkaz(s.id)?.zasah ?? null, h) <= 0) return
+    if (h !== s.hladina && dosahLetu(s, rozkaz(s.id)?.formace ?? s.formace, rozkaz(s.id)?.zasah ?? null, h, prulet(s)) <= 0) return
     const n = orez(s, { ...k, hladina: h })
     if (tah) { tah.kam = n; tah.zmena = true; cekaEmise = true } else vysliPohyb(s.id, n, true)
     spinavy = true
@@ -631,7 +633,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     if (tah.druh === 'tahlo') {
       let h = k.hladina, d0 = Infinity
       for (const q of [-1, 0, 1] as Hladina[]) {
-        if (dosahLetu(s, rozkaz(s.id)?.formace ?? s.formace, rozkaz(s.id)?.zasah ?? null, q) <= 0 && q !== s.hladina) continue
+        if (dosahLetu(s, rozkaz(s.id)?.formace ?? s.formace, rozkaz(s.id)?.zasah ?? null, q, prulet(s)) <= 0 && q !== s.hladina) continue
         const o = naObraz(A.set(k.x, q * VYSKA_HLADINY, k.z)), d = o ? Math.hypot(o.x - tah.x, o.y - tah.y) : Infinity
         if (d < d0) { d0 = d; h = q }
       }

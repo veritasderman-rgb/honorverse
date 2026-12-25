@@ -337,3 +337,22 @@ describe('velitelé ve volné bitvě', () => {
     expect(dosahLetu(t, 'kuzel', 'plnyTah', 0)).toBeCloseTo(TRIDY.transporty.let * 1.4); expect(dosahLetu(t, 'kuzel', null, 0)).toBe(TRIDY.transporty.let)
   })
 })
+
+describe('kdy se vyplatí Ústup a Plný tah', () => {
+  /** h1 proti křižníkům a bitevním lodím; s2 na něj míří pořád, s1 podle potřeby. */
+  const pole = (z: number, moralka = 90) => situace([{ id: 'h1', trida: 'krizniky', x: 500, z, moralka }, { id: 's1', trida: 'krizniky', x: 500, z: -60 }, { id: 's2', trida: 'bitevni', x: 340, z: -120 }, { id: 'h2', trida: 'krizniky', x: 250, z: 330 }, ...stranou])
+  const hraj = (s: StavBitvy, naH1: string, kola: Partial<Rozkaz>[]) => { for (const k of kola) s = provedKolo(s, [rozkaz(s, 'h1', k), rozkaz(s, 'h2', { cil: 's1' }), rozkaz(s, 's1', { cil: naH1 }), rozkaz(s, 's2', { cil: 'h1' })]).po; return s }
+  test('Ústup zachrání svaz na pokraji zlomu, držení ani rozevření ne', () => {
+    const po = (r: Partial<Rozkaz>) => svaz(hraj(pole(200, 25), 'h1', [r, r]), 'h1')
+    expect(po({ postoj: 'ustup' })).toMatchObject({ stav: 'boj' }); expect(po({ postoj: 'ustup' }).moralka).toBeGreaterThan(30)
+    expect(po({ postoj: 'drzet' }).stav).not.toBe('boj'); expect(po({ zasah: 'rozevrit' }).stav).not.toBe('boj')
+  })
+  test('Plný tah je pod palbou nejlepší cesta nad cíl', () => {
+    const vymena = (k: Partial<Rozkaz>[]) => { const s = hraj(pole(330), 'h2', k); return ztraceno(s, 's1') / ztraceno(s, 'h1') }
+    const strel: Partial<Rozkaz> = { formace: 'rozptyl', cil: 's1', postoj: 'utok' }
+    const tah = vymena([{ kam: { x: 500, z: 30, hladina: 1 }, formace: 'rozptyl', zasah: 'plnyTah', cil: 's1' }, strel, strel])
+    const let_ = vymena([{ kam: { x: 500, z: 130, hladina: 1 }, formace: 'rozptyl', cil: 's1' }, { ...strel, kam: { x: 500, z: 40, hladina: 1 } }, strel])
+    const zepredu = vymena([{ kam: { x: 500, z: 130, hladina: 0 }, cil: 's1', postoj: 'utok' }, { cil: 's1', postoj: 'utok' }, { cil: 's1', postoj: 'utok' }])
+    expect(tah).toBeGreaterThan(let_ * 1.3); expect(let_).toBeGreaterThan(zepredu * 2)
+  })
+})

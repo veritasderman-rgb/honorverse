@@ -171,7 +171,7 @@ const veleni: MisePribehu = {
     // vzbouřencův vlastní svaz letí proti nám pod svým jménem, takže se po bitvě vrátí i se ztrátami
     const jeho = vybrane.length > 1 ? vybrane.find((x) => x.velitel === kdo && !x.vlajkova) : undefined
     const nasi = rada(vybrane.filter((x) => x !== jeho), [0, 280], 1, 140)
-    const celkem = silaSoupere(s, nasi, 4.2, 0.65)
+    const celkem = silaSoupere(s, nasi, 4.2, 0.76)
     const vzb = jeho ? jeho.id : 'odmitnuti'
     const prvni = jeho
       ? svaz(jeho.id, jeho.jmeno, jeho.trida, jeho.lodi, [40, 0, -90], { velitel: kdo, zkusenost: jeho.zkusenost, vylepseni: jeho.vylepseni, moralka: 65 })
@@ -327,7 +327,7 @@ const vlajky: MisePribehu = {
     }
     // Mars se dívá, komu věřit; Dornovi lidé stojí s námi v každém případě
     const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 280], 1, 200), svaz('molo', 'Molo tři', 'krizniky', 46, [250, 0, 250], { zkusenost: 1 }), svaz('hlidka', 'Přístavní hlídka', 'fregaty', 52, [-250, 0, 260], { zkusenost: 0 })]
-    const celkem = silaSoupere(s, nasi, 7.4, 0.76 * (ma(s, 'hodinaPorusena') ? 0.92 : 1) * (ma(s, 'ragnaBita') ? 0.95 : 1))
+    const celkem = silaSoupere(s, nasi, 7.4, 0.86 * (ma(s, 'hodinaPorusena') ? 0.92 : 1) * (ma(s, 'ragnaBita') ? 0.95 : 1))
     const nejvys = Math.ceil(pocet(nasi) * 0.4)
     return bitva(s, {
       id: 'vlajky', nazev: 'Dvě vlajky', misto: 'mars', maxKol: 11, zamer: 'utok', stanice: { rezim: 'zadna', drzi: null },

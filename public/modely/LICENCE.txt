@@ -1,7 +1,8 @@
 MODELY (public/modely)
 
-Lodě (salupa, vichr, sokol, praporec, vladar, korzar, cadiz, sevilla, burgos, aragon) a stanice:
-  vlastní práce projektu, postavené skripty tools/lode.mjs a tools/stanice.mjs.
+Lodě (salupa, vichr, sokol, praporec, vladar, korzar, cadiz, sevilla, burgos, aragon, transport, tanker, vlajka-hrac, vlajka-souper),
+díly lodí (vladar-dil-0 až 4, aragon-dil-0 až 4), stanice (stanice, stanice-tanky, stanice-obytna, pevnost) a majak:
+  vlastní práce projektu, postavené skripty tools/modely.mjs, dily.mjs, stanice.mjs, stanice2.mjs, pevnost.mjs a majak.mjs.
 
 Asteroidy (asteroid-0 až 2), zjednodušené skeny z Poly Haven, licence CC0 1.0:
   asteroid-0  Moon Rock 05            https://polyhaven.com/a/moon_rock_05

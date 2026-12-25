@@ -98,7 +98,7 @@ void main(){
   b = mix(b, uStrana*(.25+jas)*.62, natr*.95);                       // pruhy a znaky v barvě strany
   b = mix(b, uStrana*(jas*1.15+.06), uNadech*(.02+.07*dal*dal));
   b *= (.82+.36*s.g)*mix(1.,ton*2.,.85);
-  b *= 1. - .85*spal;
+  b *= 1. - .68*spal;
   float dr = clamp(mix(.60,.30,kov)+(.5-ton)*.55+(s.b-.5)*.22+spal*.3, .2, .92), a=dr*dr;
   vec3 F0=mix(vec3(.045),b*1.25,kov);
   float nv=max(dot(N,V),.04), nl=dot(N,uSlunce);
@@ -124,6 +124,7 @@ void main(){
   zivy *= 1. - step(fract(sin(floor(uCas*12.)*1.3+floor(vL.z*22.)*7.1+floor(vL.y*18.)*3.7+vS.w*91.)*43758.5), min(.8,vH.w*.75))*(1.-vD.a);
   float trysk=vD.a;
   vec3 zdroj = mix(vB.rgb*1.7, uStrana*1.5+vB.rgb*.4, uSvetla);
+  zdroj *= mix(1.,.55,step(11.,vT.y));   // velké svítící plochy stanic by jinak přepálily obraz
   zdroj = mix(zdroj, (uStrana*.9+vec3(.35))*(1.2+2.2*vT.x), trysk);
   c = mix(c, zdroj*max(zivy,0.), vB.a*step(pos,.985));
   // obrys v barvě strany: zblízka jen náznak, v přehledu nese čitelnost

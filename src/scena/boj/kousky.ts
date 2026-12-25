@@ -91,7 +91,7 @@ export class Kousky {
         k.dalsi = cas + 0.5
         for (let n = 0; n < 3; n++) { const i = this.fl.vyber(s, undefined, 1); if (i < 0) break; this.fl.poloha(i, a); boj.strely.pridej(a, b.copy(k.cil.poloha), cas + n * 0.1, 0.9, 0.28, boj.oranzova, 0.55, 0) }
       } else if (k.druh === 'ruseni') {
-        k.dalsi = cas + 1.3; z.pridej(s.poloha.x, s.poloha.y, s.poloha.z, cas, 1.9, 20, Math.max(230, s.polomer * 1.8), DISK, 0.55, 0.45, 1, 0.5, 0, 1, 0)
+        k.dalsi = cas + 1.3; z.pridej(s.poloha.x, s.poloha.y, s.poloha.z, cas, 1.9, 20, Math.max(230, s.polomer * 1.8), DISK, 0.45, 0.38, 0.9, 0.22, 0, 1, 0)
       } else if (k.druh === 'navnada') {
         k.dalsi = cas + 0.22; nahSmer(d); a.copy(s.poloha).addScaledVector(d, s.polomer * (1 + Math.random() * 0.7))
         z.pridej(a.x, a.y, a.z, cas, 0.6, 3, s.delka * 1.1 + 4, HVEZDA, 1, 0.35, 0.8, 1.1)

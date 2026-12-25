@@ -56,7 +56,7 @@ export class Zabery {
       if (maTransporty) s('h6', 'transporty', 6, 300, -60, -10, 'rozptyl')
       // vraky: po výhře soupeřovy, po prohře naše
       const w = vyhra ? 's' : 'h'
-      s(w + '91', 'bitevni', 1, 40, 46, -4); s(w + '92', 'bitevni', 1, 190, -120, -30); s(w + '93', 'krizniky', vyhra ? 16 : 10, 150, 20, -26, 'rozptyl'); s(w + '94', 'fregaty', 14, 90, -40, 10, 'rozptyl')
+      s(w + '91', 'bitevni', 1, 34, 34, -2); s(w + '92', 'bitevni', 1, 120, -62, -20); s(w + '93', 'krizniky', vyhra ? 16 : 10, 150, 20, -26, 'rozptyl'); s(w + '94', 'fregaty', 14, 90, -40, 10, 'rozptyl')
     }
     return { verze: 1, seed: 0, velikost: 'bitva', obtiznost: 'stredni', misto, kolo: 1, maxKol: 1, konec: null, veleni: { hrac: 0, souper: 0 }, stanice: { poloha: [0, 0, 0], drzi: null, obsazeni: 0, sekce: [], rezim: 'zadna' }, pole: [], svazy }
   }
@@ -71,7 +71,7 @@ export class Zabery {
     if (this.druh === 'vyhra' || this.druh === 'prohra') {
       for (const s of this.fl.svazy) if (/9\d$/.test(s.id)) for (let i = 0; i < s.n; i++) {
         this.fl.znic(s, i, cas, true, true)
-        for (const w of this.fl.vraky.slice(-3)) if (w.svaz === s && w.lod === i) { w.t0 = cas - (this.druh === 'prohra' ? 2 : 14); w.tocivost *= 0.35 }
+        for (const w of this.fl.vraky.slice(-3)) if (w.svaz === s && w.lod === i) { w.t0 = cas - (this.druh === 'prohra' ? 70 : 260); w.tocivost *= 0.35 }
       }
       const c = new T.Color(0.045, 0.05, 0.058)
       for (let i = 0; i < 420; i++) { this.bod(20 + Math.random() * 330, (Math.random() - 0.5) * 300, (Math.random() - 0.5) * 130, P); this.boj.ulomky.pridej(-1, P, V.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5), 0.06 + Math.random() ** 5 * 0.95, cas - 30, c.r, c.g, c.b, 0) }
@@ -80,7 +80,7 @@ export class Zabery {
   /** Jak vysoko nad okrajem planety stojí slunce (°), null = běžné místo. */
   private slunceNad(): number | null {
     const t = this.t
-    if (this.druh === 'vyhra') return -1.6 + 7.5 * hladce(t / 26)
+    if (this.druh === 'vyhra') return -0.9 + 8 * hladce(t / 24)
     if (this.druh === 'prohra') return 3.4 - 4.6 * hladce((t - 4) / 24)
     return null
   }
@@ -89,7 +89,7 @@ export class Zabery {
     this.t += dt
     const t = this.t, H = ZADANI[this.misto], kraj = H.c[1] + H.uhel   // výška okraje planety nad vodorovnou rovinou
     let fov = 45; this.hloubka = 0
-    const nad = this.slunceNad(); if (nad !== null) this.obloha.nastavSlunce(smerSlunce(this.misto, nad, (this.druh === 'vyhra' ? -4 : 9) * (ZADANI[this.misto].druh > 1 ? 4.5 : 1)))
+    const nad = this.slunceNad(); if (nad !== null) this.obloha.nastavSlunce(smerSlunce(this.misto, nad, (this.druh === 'vyhra' ? -19 : 17) * (ZADANI[this.misto].druh > 1 ? 1.8 : 1)))
     switch (this.druh) {
       case 'uvod': {
         // podél řady bitevních lodí, na konci se otevře výhled na soupeře

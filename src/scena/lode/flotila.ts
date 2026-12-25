@@ -416,7 +416,7 @@ export class Flotila {
       // trup se láme od středu: příď a záď se převracejí proti sobě
       if (velka && Math.abs(stred.z) > 0.1) o.multiplyScalar(0.45).addScaledVector(v2.set(1, 0, 0).applyQuaternion(q), Math.sign(stred.z) * (this.S[j] > 0.5 ? 1 : -1)).normalize()
       const w: Vrak = { svaz: s, lod: i, rez, p: v1.clone().addScaledVector(c, L), v, q, osa: o, tocivost: (0.12 + Math.random() * 0.25) * Math.min(3, 16 / L), t0: cas, meritko: L, stred, dil }
-      if (klid) { w.p.addScaledVector(v, 6); w.v.multiplyScalar(0.2); w.t0 = -99; q1.setFromAxisAngle(o, Math.random() * 3); w.q.premultiply(q1) }
+      if (klid) { w.p.addScaledVector(v, velka ? 2 : 4); w.v.multiplyScalar(0.2); w.t0 = -99; q1.setFromAxisAngle(o, Math.random() * 3); w.q.premultiply(q1) }
       this.vraky.push(w)
     }
     if (this.vraky.length > 900) this.vraky.splice(0, this.vraky.length - 900)
@@ -524,7 +524,7 @@ export class Flotila {
       D[a] = v1.x; D[a + 1] = v1.y; D[a + 2] = v1.z; D[a + 3] = w.meritko
       D[a + 4] = w.q.x; D[a + 5] = w.q.y; D[a + 6] = w.q.z; D[a + 7] = w.q.w
       // hrany lomu chladnou zvolna, žhnou ještě dlouho po boji; díly mají žár přímo v modelu a hasne s poškozením
-      D[a + 8] = w.dil >= 0 ? 0.45 + 0.5 * (1 - Math.exp(-st * 0.035)) : 1; D[a + 9] = 0.10 + 0.55 * Math.exp(-st * 0.45) + 0.35 * Math.exp(-st * 0.05); D[a + 10] = w.rez; D[a + 11] = this.S[w.svaz.start + w.lod]
+      D[a + 8] = w.dil >= 0 ? 0.45 + 0.5 * (1 - Math.exp(-st * 0.035)) : 1; D[a + 9] = 0.10 * Math.exp(-st * 0.02) + 0.55 * Math.exp(-st * 0.45) + 0.35 * Math.exp(-st * 0.05); D[a + 10] = w.rez; D[a + 11] = this.S[w.svaz.start + w.lod]
       D[a + 12] = 1; D[a + 13] = 0; D[a + 14] = DLAZDIC[w.svaz.trida]; D[a + 15] = 0.12; D[a + 16] = D[a + 17] = D[a + 18] = D[a + 19] = 0
     }
     if (this.stiny.zapnuto) this.vrhni()

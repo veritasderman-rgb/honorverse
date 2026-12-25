@@ -258,8 +258,8 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     sd.uPlanSmer.value.copy(obloha.odraz.smer)
     const p = sd.uPlanBarva.value.copy(obloha.odraz.barva).multiplyScalar(4.1), jas = p.r * 0.3 + p.g * 0.55 + p.b * 0.15
     // za zatmění drží trupy čitelné prstenec světla kolem planety
-    const dno = 0.075 + 0.05 * tma
-    if (jas < dno) p.lerp(barvaA.setHex(t.atmosfera).lerp(barvaB, 0.3).multiplyScalar(0.2 + 0.14 * tma), 1 - jas / dno)
+    const dno = 0.075 + 0.05 * tma + (zaberBezi && (zabery.druh === 'vyhra' || zabery.druh === 'prohra') ? 0.16 : 0)
+    if (jas < dno) p.lerp(barvaA.setHex(t.atmosfera).lerp(barvaB, 0.3).multiplyScalar(0.2 + 0.14 * tma + (dno > 0.2 ? 0.45 : 0)), 1 - jas / dno)
     else if (jas > 0.3) p.multiplyScalar(0.3 / jas)
     slunce.position.copy(sd.uSlunce.value).multiplyScalar(1000)
   }
@@ -348,7 +348,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     },
     nastavRychlost(r) { rychlost = Math.max(0, r) },
     preskocit() { if (pr) dohraj(true) },
-    plan(p) { if (p) { konecDoznivani(); konecZaberu() } plan.ukazat(p) },
+    plan(p) { stanice.tlumStit = p ? 0.4 : 1; if (p) { konecDoznivani(); konecZaberu() } plan.ukazat(p) },
     kamera: { naSvaz: (id) => { konecDoznivani(); plan.kamera.naSvaz(id) }, prehled: () => { konecDoznivani(); plan.kamera.prehled() }, zboku: () => { konecDoznivani(); plan.kamera.zboku() }, shora: () => { konecDoznivani(); plan.kamera.shora() } },
     on: (f: (u: UdalostSceny) => void) => plan.on(f),
     menu(zapnout, misto) {

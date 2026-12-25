@@ -39,7 +39,7 @@ function rozestavena(S, jmeno, strana, hotovo, o = {}) {
   for (const [x, y] of [[0, -0.92], [0.85, -0.45], [-0.85, -0.45], [0.95, 0.35], [-0.95, 0.35]]) { const [a, h] = w(rez), [c, d] = w(od); S.nosnik([x * a, y * h, rez + 0.02], [x * c, y * d, od], S.u ? 0.016 : y < -0.9 ? 0.020 : 0.009, L.zaklad, { hran: 4 }) }
   if (!S.u) { for (let k = 0; k < 3; k++) S.kvadr([0, w(0)[1] * (0.3 - k * 0.55), (rez + od) / 2 + 0.05], [w(0)[0] * 1.6, 0.006, (rez - od) * 0.72], L.trup2, { dno: true }); S.v(mat4([0, -w(0)[1] * 0.2, (rez + od) / 2]), () => S.technika(0.13, 0.34, 30, 0.05)) }
 }
-const SIRKA = { vladar: z => { const t = Math.min(1, (z + 0.5) / 0.35); return [0.05 + 0.085 * t, 0.028 + 0.036 * t] }, aragon: z => (z < -0.33 ? [0.135, 0.058] : [0.090, 0.060]), praporec: z => { const t = Math.min(1, (z + 0.5) / 0.4); return [0.018 + 0.05 * t, 0.014 + 0.032 * t] }, burgos: z => { const t = Math.min(1, (z + 0.5) / 0.16); return [0.036 + 0.018 * t, 0.028 + 0.018 * t] } }
+const SIRKA = { vladar: z => { const t = Math.min(1, (z + 0.5) / 0.35); return [0.05 + 0.085 * t, 0.028 + 0.036 * t] }, aragon: z => (z < -0.33 ? [0.135, 0.058] : [0.090, 0.060]), praporec: z => { const t = Math.min(1, (z + 0.5) / 0.3); return [0.012 + 0.040 * t, 0.045 + 0.028 * t] }, burgos: z => { const t = Math.min(1, (z + 0.5) / 0.16); return [0.036 + 0.018 * t, 0.028 + 0.018 * t] } }
 
 function jadro(S) {
   const r = 0.056
@@ -57,7 +57,7 @@ function jerab(S, v, d, o = {}) {
 }
 
 function zaklad(S) {
-  S.krokP = 3; S.ridka = true; S.platB = 0.042; S.oknaK = 0.62
+  S.krokP = 3; S.ridka = true; S.platB = 0.042; S.oknaK = 0.6
   const J = !S.u, P = (x, y, z, w, h, d, o = {}) => S.v(mat4([x, 0, z]), () => deska(S, osmi(w / 2, d / 2, Math.min(w, d) * (o.k ?? 0.16)), y, y + h, { zuz: o.zuz ?? 0.94, st: i => ({ okna: o.okna ?? 0.8, radku: 4, m: o.m?.includes(i) ? 1 : 0, l: o.l }), vrch: { krupky: 0.2, l: o.lv }, dno: o.dno ? { l: L.trup2 } : null }))
   // horní tvrz: stupňovité bloky, nahoře dvě nestejné věže
   P(0, 0.062, 0, 0.270, 0.034, 0.270, { zuz: 1.0, k: 0.28, l: L.beton, dno: 1, okna: 0.5 }); P(0, 0.096, 0, 0.250, 0.030, 0.250, { k: 0.28, okna: 0.9 }); P(0, 0.126, 0, 0.176, 0.030, 0.186, { k: 0.24, okna: 0.95 })

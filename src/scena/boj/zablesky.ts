@@ -84,18 +84,19 @@ export class Ulomky {
     this.komu = new Int32Array(kapacita).fill(-1)
     this.sit = new T.Mesh(g, new T.ShaderMaterial({
       defines: { SVETEL: SVETEL[1] }, uniforms: { ...sd },
-      vertexShader: /* glsl */ `attribute vec4 iA,iB,iC,iD; uniform float uCas,uPx; varying vec3 vN,vW,vBl; varying vec4 vC;
+      vertexShader: /* glsl */ `attribute vec4 iA,iB,iC,iD; uniform float uCas,uPx; varying vec3 vN,vW,vBl,vP; varying vec4 vC;
 ${GLSL_KVAT}${GLSL_BOD}
 void main(){
   float t=uCas-iA.w; if(t<0.||iB.w<=0.){ gl_Position=vec4(2.,2.,2.,1.); return; }
   vec3 st=iA.xyz+iB.xyz*(1.-exp(-t*.22))/.22; float w=max(.001,-(viewMatrix*vec4(st,1.)).z);
   if(iB.w<uPx*w*.45){ gl_Position=vec4(2.,2.,2.,1.); return; }
   vec4 q=osa(iC.xyz,t*iC.w*(.35+.65*exp(-t*.05))+iC.w*9.);
-  vN=otoc(q,normal); vec3 p=st+otoc(q,position*vec3(1.,1.,.7+fract(iC.w*7.)*.9))*iB.w; vW=p; vBl=bodova(p,normalize(vN));
+  vP=position; vN=otoc(q,normal); vec3 p=st+otoc(q,position*vec3(1.,1.,.7+fract(iC.w*7.)*.9))*iB.w; vW=p; vBl=bodova(p,normalize(vN));
   vC=vec4(iD.rgb,iD.a*exp(-t*.6)); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`,
-      fragmentShader: /* glsl */ `varying vec3 vN,vW,vBl; varying vec4 vC; ${GLSL_SVETLO}
-void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 c=vC.rgb*(svetlo(N)+vBl)+vec3(2.2,.55,.1)*vC.a; gl_FragColor=vec4(c,1.); ${GLSL_KONEC}}`,
+      fragmentShader: /* glsl */ `varying vec3 vN,vW,vBl,vP; varying vec4 vC; ${GLSL_SVETLO}
+void main(){ vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 c=vC.rgb*(svetlo(N)+vBl); float h=smoothstep(.35,.85,length(vP.xz)*(.8+.3*sin(vP.x*23.+vP.z*17.))); c+=mix(vec3(.9,.10,.012),vec3(2.4,.75,.16),vC.a*h)*vC.a*(.08+h);   // žhne utržený okraj, plát je tmavý
+  gl_FragColor=vec4(c,1.); ${GLSL_KONEC}}`,
       side: T.DoubleSide,
     }))
     this.sit.frustumCulled = false; this.sit.renderOrder = 1

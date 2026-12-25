@@ -1,6 +1,7 @@
 /**
  * Vyvážení tažení: štáb odehraje příběh proti soupeři a před každou misí se ze stejného stavu zkusí i jiné způsoby hraní.
- *   npx esbuild mereni/tazeni.mts --bundle --platform=node --format=esm --outfile=/tmp/tazeni.mjs && node /tmp/tazeni.mjs [běhů=12] [mise=vse|zvoneni,majak] [kdo=stab,hromada,stat] [--obtiznost=stredni] [--od=1] [--kola] [--volby]
+ *   npx esbuild mereni/tazeni.mts --bundle --platform=node --format=esm --outfile=/tmp/tazeni.mjs && node /tmp/tazeni.mjs [běhů=12] [mise=vse|zvoneni,majak] [kdo=stab,hromada,stat] [--obtiznost=stredni] [--od=1] [--kola] [--volby] [--stav=1|0.55]
+ * --stav=1: do každé mise jde plná flotila, 0.55 = oslabená (jinak podle toho, jak tažení šlo)
  * kdo: stab = poradit(), dobry = pečlivější štáb, hromada = všichni na nejbližšího, stat = nikdo se nehne, beh = kdo má kam letět, letí naplno
  */
 import { novaMise, provedKolo, vBoji, vychoziRozkaz, zkontrolujZadani } from '../src/jadro'
@@ -11,14 +12,14 @@ import type { Obtiznost, Rozkaz, StavBitvy, Svaz, ZaznamKola } from '../src/jadr
 import { PRIBEH } from '../src/pribeh'
 import { naplanuj, poradit, promysli } from '../src/souper'
 import { VAHA_CILE } from '../src/souper/cile'
-import { vytvorTazeni } from '../src/tazeni'
+import { hodnota, vytvorTazeni } from '../src/tazeni'
 import type { Rozhodnuti, StavTazeni } from '../src/tazeni/typy'
 import { kolik, pct } from './bitva'
 
 const arg = process.argv.slice(2), vol = (j: string, d: string) => arg.find((x) => x.startsWith(`--${j}=`))?.split('=')[1] ?? d
 const poz = arg.filter((x) => !x.startsWith('--'))
 const N = Number(poz[0]) || 12, chci = !poz[1] || poz[1] === 'vse' ? null : poz[1].split(','), kdo = (poz[2] ?? 'stab,hromada,stat').split(',')
-const obtiznost = vol('obtiznost', 'stredni') as Obtiznost, OD = Number(vol('od', '1')), KOLA = arg.includes('--kola'), VOLBY = arg.includes('--volby')
+const obtiznost = vol('obtiznost', 'stredni') as Obtiznost, OD = Number(vol('od', '1')), STAV = Number(vol('stav', '0')), KOLA = arg.includes('--kola'), VOLBY = arg.includes('--volby')
 const r = vytvorTazeni(PRIBEH)
 
 const JINAK = JSON.parse(vol('vahy', '{}')) as Partial<typeof VAHA_CILE>
@@ -60,10 +61,10 @@ function vypisKolo(z: ZaznamKola) {
   for (const st of ['hrac', 'souper']) console.log(`k${z.kolo} ${st.slice(0, 1)}: ${z.po.svazy.filter((s) => s.strana === st && s.prilet <= z.kolo).map(radka).join(' ')}`)
   console.log(`   ${z.po.mise!.cile.map((c) => `${c.id}:${c.stav}:${c.postup.toFixed(2)}`).join(' ')} ${z.po.stanice.sekce.filter((x) => x.trup < x.max).map((x) => `${x.id} ${Math.round(100 * x.trup / x.max)}%`).join(' ')}${z.po.konec ? ' KONEC ' + z.po.konec.vitez + ' ' + z.po.konec.duvod : ''}`)
 }
-interface Vysl { vyhra: boolean; kol: number; duvod: string; ztrat: number; trupu: number; zniceno: number; cile: Record<string, boolean>; kousky: { kdo: string; kolo: number }[]; ms: number; volba: string }
-function hraj(b: StavBitvy, h: Hrac, volba: string): { v: Vysl; b: StavBitvy } {
+interface Vysl { vyhra: boolean; kol: number; duvod: string; ztrat: number; trupu: number; zniceno: number; cile: Record<string, boolean>; kousky: { kdo: string; kolo: number }[]; ms: number; volba: string; flotila: number; lodi: number }
+function hraj(b: StavBitvy, h: Hrac, volba: string, flotila: number): { v: Vysl; b: StavBitvy } {
   let ms = 0
-  const kousky: Vysl['kousky'] = []
+  const kousky: Vysl['kousky'] = [], lodi = b.svazy.reduce((a, x) => a + x.lode.length, 0)
   while (!b.konec) {
     const t = performance.now(), p = naplanuj(b, 'souper'); ms = Math.max(ms, performance.now() - t)
     const m = h(b), z = provedKolo(b, [...m, ...p])
@@ -76,7 +77,7 @@ function hraj(b: StavBitvy, h: Hrac, volba: string): { v: Vysl; b: StavBitvy } {
     const t = TRIDY[s.trida].trup, mrtvych = s.lode.filter((l) => l <= 0).length
     if (s.strana === 'hrac') { ztrat += mrtvych; trupu += mrtvych * t; celkem += s.lode.length * t } else if (s.prilet <= b.kolo) { zn += (s.stav === 'boj' ? mrtvych : s.lode.length) * t; znC += s.lode.length * t }
   }
-  return { b, v: { vyhra: b.konec!.vitez === 'hrac', kol: b.kolo, duvod: b.konec!.duvod, ztrat, trupu: trupu / celkem, zniceno: zn / (znC || 1), cile: Object.fromEntries(b.mise!.cile.map((c) => [(c.hlavni ? '*' : '') + c.id, c.stav === 'splnen'])), kousky, ms, volba } }
+  return { b, v: { vyhra: b.konec!.vitez === 'hrac', kol: b.kolo, duvod: b.konec!.duvod, ztrat, trupu: trupu / celkem, zniceno: zn / (znC || 1), cile: Object.fromEntries(b.mise!.cile.map((c) => [(c.hlavni ? '*' : '') + c.id, c.stav === 'splnen'])), kousky, ms, volba, flotila, lodi } }
 }
 
 const vysledky = new Map<string, Map<string, Vysl[]>>()
@@ -90,6 +91,7 @@ for (let i = 0; i < N; i++) {
     const nakup = () => { for (const x of [...s.flotila].sort((a, b) => a.lodi / a.maxLodi - b.lodi / b.maxLodi)) for (let n = x.maxLodi - x.lodi; n > 0; n--) { const t = r.oprav(s, x.id, n); if (t) { s = t; break } } }
     if (i % 3 === 0) for (const x of s.flotila) { const v = Object.keys(VYLEPSENI)[Math.floor(rnd() * 5)]; s = r.vylepsi(s, x.id, v) ?? s }
     nakup()
+    if (STAV) s = { ...s, flotila: s.flotila.map((x) => ({ ...x, lodi: Math.max(2, Math.round(x.maxLodi * STAV)) })) }
     // vlajková jede vždycky, zbytek podle počtu lodí, občas náhodně
     const vybrane = [...s.flotila].map((x) => ({ x, v: (x.vlajkova ? 9 : 0) + x.lodi / x.maxLodi + rnd() * (i % 2 ? 1 : 0.1) })).sort((a, b) => b.v - a.v).slice(0, m.mist).map((y) => y.x.id)
     const z = r.zadani(s, vybrane), chyby = zkontrolujZadani(z)
@@ -98,7 +100,7 @@ for (let i = 0; i < N; i++) {
     let hlavni: StavBitvy | null = null
     if (KOLA && zajima) console.log(`=== ${m.id} volba ${volba}`)
     for (const k of zajima ? [...new Set(['stab', ...kdo])] : ['stab']) {
-      const { v, b } = hraj(novaMise(z), HRACI[k], volba)
+      const { v, b } = hraj(novaMise(z), HRACI[k], volba, hodnota(s.flotila) / hodnota(PRIBEH.pocatecni))
       if (k === 'stab') hlavni = b
       if (!vysledky.has(m.id)) vysledky.set(m.id, new Map())
       const q = vysledky.get(m.id)!
@@ -111,13 +113,13 @@ for (let i = 0; i < N; i++) {
   }
 }
 const prumer = (a: number[]) => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length)
-console.log(`| Mise | Kdo hraje | Bitev | Výhry | Kola | Ztráty (trup) | Zničil | Cíle | Prohrál |\n|---|---|---|---|---|---|---|---|---|`)
+console.log(`| Mise | Kdo hraje | Bitev | Flotila před | Lodí | Výhry | Kola | Ztráty (trup) | Zničil | Cíle | Prohrál |\n|---|---|---|---|---|---|---|---|---|---|---|`)
 for (const m of PRIBEH.mise) for (const [k, v] of vysledky.get(m.id) ?? []) {
   const skupiny: [string, Vysl[]][] = VOLBY ? [...new Set(v.map((x) => x.volba))].map((x) => [`${k} ${x}`, v.filter((y) => y.volba === x)]) : [[k, v]]
   for (const [j, a] of skupiny) {
     const cile = [...new Set(a.flatMap((x) => Object.keys(x.cile)))].map((c) => { const s = a.filter((x) => c in x.cile); return `${c} ${pct(s.filter((x) => x.cile[c]).length, s.length)}` }).join(', ')
     const pro: Record<string, number> = {}; for (const x of a) if (!x.vyhra) pro[x.duvod] = (pro[x.duvod] ?? 0) + 1
-    console.log(`| ${m.cislo} ${m.nazev} | ${j} | ${a.length} | ${pct(a.filter((x) => x.vyhra).length, a.length)} | ${kolik({ kol: a.map((x) => x.kol) })} | ${Math.round(100 * prumer(a.map((x) => x.trupu)))} % | ${Math.round(100 * prumer(a.map((x) => x.zniceno)))} % | ${cile} | ${JSON.stringify(pro)} |`)
+    console.log(`| ${m.cislo} ${m.nazev} | ${j} | ${a.length} | ${Math.round(100 * prumer(a.map((x) => x.flotila)))} % | ${Math.round(prumer(a.map((x) => x.lodi)))} | ${pct(a.filter((x) => x.vyhra).length, a.length)} | ${kolik({ kol: a.map((x) => x.kol) })} | ${Math.round(100 * prumer(a.map((x) => x.trupu)))} % | ${Math.round(100 * prumer(a.map((x) => x.zniceno)))} % | ${cile} | ${JSON.stringify(pro)} |`)
   }
 }
 const ks = [...vysledky.values()].flatMap((x) => [...(x.get('stab') ?? [])].flatMap((y) => y.kousky)), podle: Record<string, number[]> = {}

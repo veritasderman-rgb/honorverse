@@ -9,7 +9,7 @@ import { cena, tlak, zivych } from './sila'
 
 export type Dovest = Extract<DruhCile, { druh: 'dovest' }>
 /** Váha cílů v dílech celé síly na bojišti. */
-export const VAHA_CILE = { hlavni: 0.4, vedlejsi: 0.05, vlajkaHrace: 0.2, ohrozeni: 0.6, unik: 0.5, odchod: 0.4 }
+export const VAHA_CILE = { hlavni: 0.4, vedlejsi: 0.05, vlajkaHrace: 0.3, ohrozeni: 0.45, unik: 0.5, odchod: 0.4 }
 
 /** Kolik kol letu zbývá svazu do kruhu, nejrychlejší formací a bez zásahů velení. */
 export function kolDoKruhu(s: Svaz, kam: Dovest['kam']): number {
