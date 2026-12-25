@@ -17,6 +17,7 @@ import { lzeVolba, ROZHODNUTI, rozhodnuti, zvol } from '../src/vyprava/udalosti'
 function projed(seed: number, obt: 0 | 1 | 2, hrac: Hrac, vidi: boolean): StavVypravy {
   const s = V.novaVyprava(seed, obt)
   for (let i = 0; i < 250 && !s.konec; i++) {
+    if (s.vyber) { V.vezmi(s, s.vyber[0]); continue }
     if (s.korist.length) { const k = s.korist[0]; if (V.korist(s, k.id, 'posadka')) V.korist(s, k.id, 'srot'); continue }
     const c = V.cekaPovyseni(s)
     if (c) { V.povys(s, c.lod.id, c.nabidka[0]); continue }

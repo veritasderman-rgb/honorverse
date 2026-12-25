@@ -26,6 +26,7 @@ export interface Uzel {
 }
 export interface VLod { id: number; trida: string; jmeno: string; /** díly trupu */ trup: number; bitvy: number; moduly: Modul[]; kapitan: Kapitan }
 export interface Zapis { den: number; klic: string; v?: Record<string, string | number>; ton?: 'dobre' | 'zle' }
+export type Odmena = 'vraky' | 'nadrze' | 'trosecnici' | 'mapy' | 'dily' | 'zkusenost'
 export type Suroviny = 'ruda' | 'palivo' | 'lide'
 export interface StavVypravy {
   v: 1
@@ -60,6 +61,8 @@ export interface StavVypravy {
   /** zajaté lodě čekají na rozhodnutí */
   korist: VLod[]
   padli: string[]
+  /** po výhře si flotila z bojiště odnese jednu ze tří věcí */
+  vyber?: Odmena[]
   /** kapitán Arriaga, který nám letí v patách: jedna loď, jedna paměť na celou cestu */
   lovec: { stav: 'zije' | 'padl' | 'zajat' | 'dluzi'; trup: number; setkani: number; minule: 'nic' | 'porazen' | 'vyhral' }
   denik: Zapis[]

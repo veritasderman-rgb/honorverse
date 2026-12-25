@@ -12,7 +12,7 @@ import { LODE } from '../../pomezi/data'
 import type { Modul } from '../../pomezi/typy'
 import { MISTA_MODULU, MODULY } from '../../pomezi/vyzbroj'
 import * as V from '../../vyprava/pravidla'
-import type { IdStartu, Obt, StavVypravy, Uzel, VLod, Zapis } from '../../vyprava/typy'
+import type { IdStartu, Obt, Odmena, StavVypravy, Uzel, VLod, Zapis } from '../../vyprava/typy'
 import { lzeVolba, rozhodnuti, zvol, type Dopad } from '../../vyprava/udalosti'
 import { track } from '../analytics'
 import { AudioManager } from '../audio'
@@ -35,7 +35,7 @@ export function platna(x: unknown): x is StavVypravy {
   const s = x as StavVypravy
   return !!s && s.v === 1 && [s.seed, s.rng, s.den, s.kde, s.ruda, s.palivo, s.lide, s.naskok, s.archa].every(cislo) && Array.isArray(s.uzly) && s.uzly.length > 9 && !!s.uzly[s.kde]
     && s.uzly.every((u, i) => u.id === i && Array.isArray(u.dal) && u.dal.every(j => !!s.uzly[j])) && [s.lode, s.korist].every(p => Array.isArray(p) && p.every(l => l.trida in LODE && cislo(l.trup) && Array.isArray(l.moduly) && Array.isArray(l.kapitan?.perky)))
-    && [s.volni, s.stopy, s.bylo, s.padli, s.denik].every(Array.isArray) && !!s.statistika && cislo(s.lovec?.trup) && s.start in V.STARTY
+    && [s.volni, s.stopy, s.bylo, s.padli, s.denik].every(Array.isArray) && !!s.statistika && cislo(s.lovec?.trup) && s.start in V.STARTY && (s.vyber === undefined || (Array.isArray(s.vyber) && s.vyber.length > 0 && s.vyber.every(o => o in V.ODMENY)))
 }
 const nacti = (): StavVypravy | null => { try { const x: unknown = JSON.parse(localStorage.getItem(KLIC) ?? 'null'); return platna(x) ? x : null } catch { return null } }
 const uloz = (s: StavVypravy): void => { try { localStorage.setItem(KLIC, JSON.stringify(s)) } catch { /* plno */ } }
@@ -290,6 +290,7 @@ class Vyprava {
     uloz(s)
     if (s.konec) { this.konec(); return }
     if (s.korist.length) { this.korist(s.korist[0]); return }
+    if (s.vyber) { this.odmena(s.vyber); return }
     const p = V.cekaPovyseni(s)
     if (p) { this.povyseni(p.lod, p.nabidka); return }
     if (s.bitva) { this.predBitvou(); return }
@@ -354,6 +355,10 @@ class Vyprava {
     const c = LODE[l.trida], ne = this.s.lide < c.lide ? 'lide' : this.s.lode.length >= V.MAX_LODI ? 'plno' : null
     const el = this.okno(`<h2>${t('pomezi.korist')}</h2><img class="pz-kor" src="${obr(l.trida)}" alt=""><div class="brief">${tf('vy.koristText', { l: esc(l.jmeno), t: typ(l.trida), n: l.trup, c: maxT(l) })}</div><div class="pz-dole"><button id="vy-pos" class="pz-hlavni" ${ne ? 'disabled' : ''}>${tf('vy.korist.posadka', { n: c.lide })}</button><button id="vy-sr">${tf('vy.korist.srot', { n: Math.round(c.ruda * 0.4) })}</button></div>${ne ? `<div class="dim">${t(`vy.ne.${ne}`)}</div>` : ''}`)
     for (const [id, co] of [['#vy-pos', 'posadka'], ['#vy-sr', 'srot']] as const) this.v.ui.onTap(el.querySelector(id), () => { if (V.korist(this.s, l.id, co)) return; el.remove(); if (co === 'posadka') void this.postavScenu(); this.prekresli(); this.dalsi() })
+  }
+  private odmena(z: readonly Odmena[]): void {
+    const el = this.okno(`<h2>${t('vy.odmena')}</h2><div class="brief">${t('vy.odmenaText')}</div>${z.map(o => { const { opravy, bitvy, ...d } = V.ODMENY[o]; return `<button class="dok-volba" data-odmena="${o}"><span>${t(`vy.o.${o}`)}</span><span class="dok-popis">${esc(opravy ? tf('vy.o.opravy', { n: opravy }) : bitvy ? t('vy.o.bitvy') : this.dopad(d))}</span></button>` }).join('')}`)
+    el.querySelectorAll<HTMLElement>('[data-odmena]').forEach(b => this.v.ui.onTap(b, () => { if (!V.vezmi(this.s, b.dataset.odmena as Odmena)) return; this.zvuk.ui(1); el.remove(); this.prekresli(); this.dalsi() }))
   }
   private povyseni(l: VLod, nabidka: readonly Perk[]): void {
     const el = this.okno(`<h2>${t('pomezi.povyseni')}</h2><img class="pz-kor nizky" src="${obr(l.trida)}" alt=""><div class="brief">${tf('pomezi.povyseniText', { j: esc(l.kapitan.jmeno), l: esc(l.jmeno) })}</div>${nabidka.map(p => `<button class="dok-volba" data-perk="${p}"><span>${t(`tb.perk.${p}`)}</span><span class="dok-popis">${t(`tb.perkCo.${p}`)}</span></button>`).join('')}`)

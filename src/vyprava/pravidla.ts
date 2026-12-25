@@ -8,7 +8,7 @@ import { JMENA_LODI, LODE } from '../pomezi/data'
 import { MISTA_MODULU, MODULY, PERKY, POVYSENI, pouzijModuly } from '../pomezi/vyzbroj'
 import type { Kapitan, Modul } from '../pomezi/typy'
 import { losuj } from './udalosti'
-import type { DruhUzlu, IdStartu, Obt, StavVypravy, Uzel, VLod, Zapis } from './typy'
+import type { DruhUzlu, IdStartu, Obt, Odmena, StavVypravy, Uzel, VLod, Zapis } from './typy'
 
 export const SKOKU = 9
 export const ARCHA_MAX = HODNOTY.kolebka.trupMax
@@ -161,7 +161,7 @@ export function ztrataNaskoku(s: StavVypravy, n = 1): void {
   zapis(s, 'dostizeni', undefined, 'zle')
 }
 export function skoc(s: StavVypravy, kam: number): string | null {
-  if (s.bitva || s.udalost || s.konec || s.korist.length) return 'ceka'
+  if (s.bitva || s.udalost || s.konec || s.korist.length || s.vyber) return 'ceka'
   if (!uzel(s).dal.includes(kam)) return 'cesta'
   if (s.palivo < cenaSkoku(s)) return 'palivo'
   s.palivo -= cenaSkoku(s)
@@ -194,7 +194,7 @@ const SILA_BRANY = 1.35
 /** nepřátelská flotila podle vzdálenosti od startu; stejná pokaždé, když se na ni podíváš */
 export function nepritel(s: StavVypravy): Zadani[] {
   const r = { rng: seedBitvy(s) }, c = uzel(s).sloupec, d = s.bitva!.druh, dorada = lovecHraje(s) || d === 'stihaci' || d === 'brana' || d === 'blokada' || c > 4
-  let b = (1.5 + c * 0.72) * [0.9, 1.5, 1.75][s.obt] * (d === 'stihaci' ? 1.2 : d === 'brana' ? SILA_BRANY : d === 'obrana' ? 0.95 : 1)
+  let b = (1.5 + c * 0.72) * [0.9, 1.5, 1.75][s.obt] * (d === 'stihaci' ? 1.2 : d === 'brana' ? SILA_BRANY : d === 'obrana' ? 1.15 : 1)
   if (d === 'brana' && s.stopy.includes('klic')) b *= 0.78
   const out: Zadani[] = [], lov = lovecHraje(s)
   if (lov) {
@@ -294,7 +294,8 @@ export function poBitve(s: StavVypravy, t: Bitva, velel: boolean): { vyhra: bool
   if (archa && (archa.stav === 'znicena' || archa.stav === 'zajata')) konec(s, false, 'archa')
   else if (d === 'brana' && vyhra) konec(s, true, 'domov')
   else if (d === 'brana') konec(s, false, 'zavreno')
-  else if (!s.lode.length && !s.korist.length && !(s.ruda >= LODE['dd-vichr'].ruda && s.lide >= LODE['dd-vichr'].lide)) konec(s, false, 'sami')
+  if (vyhra && !s.konec) s.vyber = nabidkaOdmen(s)
+  if (!s.konec && !s.lode.length && !s.korist.length && !(s.ruda >= LODE['dd-vichr'].ruda && s.lide >= LODE['dd-vichr'].lide)) konec(s, false, 'sami')
   return { vyhra, ruda, ztraceno, zajato }
 }
 /** co si z bitvy odnesl Arriaga */
@@ -308,6 +309,27 @@ function setkani(s: StavVypravy, t: Bitva, vyhra: boolean): void {
   const c = HODNOTY[LOVEC.trida].trupMax
   v.trup = Math.min(c, Math.max(4, l.trup) + Math.ceil((c - l.trup) / 2))
   zapis(s, v.setkani === 1 ? 'lovec.prvni' : vyhra ? 'lovec.znovu' : 'lovec.vyhral', { n: v.setkani })
+}
+/** co jde z bojiště odvézt; víc než jedno se do náskoku nevejde */
+export const ODMENY: Record<Odmena, { ruda?: number; palivo?: number; lide?: number; naskok?: number; opravy?: number; bitvy?: number }> = {
+  vraky: { ruda: 40 }, nadrze: { palivo: 9 }, trosecnici: { lide: 10 }, mapy: { naskok: 2 }, dily: { opravy: 4 }, zkusenost: { bitvy: 2 },
+}
+/** tři z nabídky podle místa a dne, ať náhoda nesahá na zbytek cesty */
+function nabidkaOdmen(s: StavVypravy): Odmena[] {
+  const r = { rng: (seedBitvy(s) ^ (s.den * 31337)) >>> 0 }, poskozena = s.archa < ARCHA_MAX || s.lode.some(l => l.trup < HODNOTY[l.trida].trupMax)
+  const z = (Object.keys(ODMENY) as Odmena[]).filter(o => o !== 'dily' || poskozena), out: Odmena[] = []
+  while (out.length < 3) out.push(z.splice(Math.floor(nahoda(r) * z.length), 1)[0])
+  return out
+}
+export function vezmi(s: StavVypravy, co: Odmena): boolean {
+  if (!s.vyber?.includes(co)) return false
+  const o = ODMENY[co]
+  delete s.vyber
+  s.ruda += o.ruda ?? 0; s.palivo += o.palivo ?? 0; s.lide += o.lide ?? 0; s.naskok += o.naskok ?? 0
+  for (const l of s.lode) { l.trup = Math.min(HODNOTY[l.trida].trupMax, l.trup + (o.opravy ?? 0)); l.kapitan.bitvy += o.bitvy ?? 0 }
+  s.archa = Math.min(ARCHA_MAX, s.archa + (o.opravy ?? 0))
+  zapis(s, `odmena.${co}`, undefined, 'dobre')
+  return true
 }
 function konec(s: StavVypravy, vyhra: boolean, jak: 'domov' | 'archa' | 'sami' | 'zavreno'): void { s.konec = { vyhra, jak }; zapis(s, `konec.${jak}`, { n: s.lode.length, l: s.padli.length }, vyhra ? 'dobre' : 'zle') }
 
