@@ -224,7 +224,11 @@ export function VolbaSmeru({ hra }: { hra: Hra }) {
 /** Nevyužité body velení: jedna věta, komu je dát a co to přinese. */
 function RadaKolem({ hra, b, r }: { hra: Hra; b: StavBitvy; r: RadaStabu }) {
   const jm = (id: string) => jmeno(b, id)
-  const komu = [...Object.entries(r.zasahy).map(([id, z]) => <b>{jm(id)} <IkonaZasahu z={z!} /> {ZKRATKA[z!]}</b>), ...r.kousky.map(id => { const q = b.svazy.find(x => x.id === id)?.kousek; return <b>{jm(id)}, {q ? KOUSKY[q].jmeno : ''}</b> })]
+  // jeden svaz může dostat zásah i kousek: patří k sobě
+  const komu = [...new Set([...Object.keys(r.zasahy), ...r.kousky])].map(id => {
+    const z = r.zasahy[id], q = r.kousky.includes(id) ? b.svazy.find(x => x.id === id)?.kousek : null
+    return <b>{jm(id)}: {z && <><IkonaZasahu z={z} /> {ZKRATKA[z]}</>}{z && q ? ' a ' : ''}{q ? `„${KOUSKY[q].jmeno}“` : ''}</b>
+  })
   const zisk = [r.znicime > 0 && `zničíme o ${r.znicime} víc`, r.ztratime > 0 && `ztratíme o ${r.ztratime} míň`].filter(Boolean).join(', ')
   return (
     <p class="kr-rada kr-hint kr-stab" data-pr="rada">

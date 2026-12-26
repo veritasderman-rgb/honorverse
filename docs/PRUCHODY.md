@@ -95,3 +95,13 @@ Každý průchod: jiná část hry, hrané na RTX 5070 v Chromu (pokud není uve
 **Předáno**
 - Osvětlený povrch cizího měsíce přebíjel v plánování lodě; tamní hvězda barvila naše lodě dohněda.
 - Průlet 62 : 42 bez jediné ztráty je moc snadný, jde do vyvážení.
+
+## Po desátém průchodu: přelet k Majáku a mise 2 v prohlížeči
+**Funguje:** rozhodnutí v přeletu (Přidat, Schovat se za Saturn, Bít se) s cenou, která sedí na jednotku paliva; radost z toho, že nás za planetou ztratili; tažení karet křídel; 60 snímků, grafika 3,8 ms.
+**Opraveno**
+- Kamera za letu drží flotilu a při otázce ukáže, čeho se týká. Dřív jsme se za Saturnem ztratili i sami sobě.
+- „Vyjde“ počítá s lhůtou celé cesty, ne jen s tím, jestli zmizíme z očí.
+- Kdo nestihl lhůtu, dozví se, že dorazily hlavní síly. Dřív text tvrdil, že nás někdo dostihl, a nikdo to neviděl.
+- Souhrn kola říká nejdřív pravděpodobné číslo a rozmezí až za ním.
+- Body velení rozhodují víc než cokoli jiného (křídla jen se záměry vyhrají na střední 18 % bitev, se zásahem a kousky 67 %). Když leží ladem, štáb v liště poradí, komu je dát a co to přinese.
+- Mise 7 a 10 byly zadarmo (92 %), mise 3 pod cílem. Teď vyhrává štáb každou z misí 2–12 v 60–80 % případů (20 tažení, chyba ±11 bodů).

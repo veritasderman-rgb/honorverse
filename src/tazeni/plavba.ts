@@ -113,8 +113,8 @@ export function konecPreletu(s: StavTazeni): Vysledek | null {
     // setřást je se vyplatí víc než je předběhnout: kdo o nás neví, ten nás nečeká
     if ((m as StavPlavby).vnitrek.honic?.vzdal) {
       dopad.prekvapeny = true
-      repliky.push(rec('varga', 'Jsme za Majákem a oni nás pořád hledají u té planety. První rána bude naše.'))
-    } else repliky.push(rec('varga', 'Průchod je za námi, o chvíli dřív než oni. Teď ale všichni vědí, kudy letíme.'))
+      repliky.push(rec('varga', `${p.mise === 'majak' ? 'Jsme u Majáku' : 'Jsme za Majákem'} a oni nás pořád hledají u té planety. První rána bude naše.`))
+    } else repliky.push(rec('varga', p.mise === 'majak' ? 'Jsme u Majáku, o chvíli dřív než oni. Teď ale všichni vědí, kam letíme.' : 'Průchod je za námi, o chvíli dřív než oni. Teď ale všichni vědí, kudy letíme.'))
   }
   if (palivo < NALACNO && !dopad.prekvapeny) { moralka -= 4; repliky.push(rec('haas', 'Tahle honička spolykala třetinu nádrží. Na další let zbude míň, než bych jí přál.')) }
   return { stav: zapis(s, p.mise, dopad, moralka), repliky }
