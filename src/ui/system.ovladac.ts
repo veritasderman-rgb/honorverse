@@ -60,7 +60,7 @@ export interface OvladacSystemu {
     hodina(): void; /** letět, dokud se něco nestane */ dokud(): void; pokracovat(): void; preskocit(): void; rychlost(r: number): void
     uhnout(): void; doBoje(): void
     /** otevře nebo zavře panel pronásledování */ rozhodnuti(ano: boolean): void
-    cely(): void; na(id: string): void; menu(): void
+    cely(): void; posun(dx: number, dy: number): void; na(id: string): void; menu(): void
   }
 }
 const HISTORIE = 20
