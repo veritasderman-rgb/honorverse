@@ -2,6 +2,7 @@
 import type { Vec3 } from '../jadro/typy'
 import { STRET, SVETLO } from '../system/cisla'
 import type { Kontakt, PredpovedPlavby, RozkazPlavby, StavSystemu, Stret, Teleso, UdalostPlavby, Uskupeni } from '../system/typy'
+import type { Vychodisko } from '../system'
 import { stari } from '../scena/system/texty'
 import { postava } from './data'
 import { lodi, sklonuj } from './pomoc'
@@ -35,13 +36,27 @@ export function rozkazText(u: Uskupeni, s: StavSystemu): string {
 }
 
 /** Proti hlavním silám: kolik hodin zbývá do jejich příchodu a kdy nás s tímhle rozkazem dostihnou (null = nedostihnou). */
-export interface HlavniSily { zbyva: number; dostihnou: number | null }
+export interface HlavniSily { zbyva: number; dostihnou: number | null; /** přelet jejich příchodem končí */ konec?: boolean }
 /** Nestihneme to? Věta na tlačítko a k cíli; prázdná = v pořádku nebo se neví. */
 export function pozde(prilet: number | null, h: HlavniSily, typ: RozkazPlavby['typ']): string {
   if (prilet === null || typ === 'stret' || typ === 'vyhnout') return ''
-  const chyti = h.dostihnou !== null && h.dostihnou < prilet
-  if (h.zbyva > 0) return prilet <= h.zbyva ? '' : `${typ !== 'majak' ? 'pozdě' : chyti ? 'nestihneme' : 'jen těsně'}, hlavní síly ${zaHodin(h.zbyva)}`
+  const chyti = (!!h.konec && h.zbyva > 0) || (h.dostihnou !== null && h.dostihnou < prilet)
+  // „těsně“ je nejvýš hodina po nich; kdo přiletí později, má je už v zádech
+  if (h.zbyva > 0) return prilet <= h.zbyva ? '' : `${typ !== 'majak' ? 'pozdě' : chyti ? 'nestihneme' : prilet - h.zbyva <= 1 ? 'jen těsně' : 'až po nich'}, hlavní síly ${zaHodin(h.zbyva)}`
   return chyti ? `${typ === 'majak' ? 'nestihneme' : 'pozdě'}, dostihnou nás asi ${zaHodin(h.dostihnou!)}` : ''
+}
+/** Vyjde tahle cesta z pronásledování? Mluví o celém plánu až k Majáku, ne jen o prvních hodinách. */
+export function vyhled(v: Vychodisko, zbyva: number): { text: string; dobre: boolean } {
+  if (v.id === 'bit') return { text: v.vyjde ? 'Skončí to bitvou.' : 'Podle předpovědi je nechytíme.', dobre: v.vyjde }
+  if (v.vyjde) { const rezerva = zbyva - (v.celkem?.hodin ?? 0); return { text: rezerva < 1 ? `Vyjde to jen těsně, hlavní síly ${zaHodin(zbyva)}.` : 'Podle předpovědi to vyjde.', dobre: true } }
+  if (v.predpoved.dostihnou !== null) return { text: `Nevyjde to, dostihnou nás ${zaHodin(v.predpoved.dostihnou)}.`, dobre: false }
+  if (v.poLhute) return { text: `${v.id === 'schovat' ? 'Schovávání spálí lhůtu, hlavní' : 'Nestihneme to, hlavní'} síly dorazí ${zaHodin(zbyva)}.`, dobre: false }
+  return { text: 'Podle předpovědi to nevyjde.', dobre: false }
+}
+/** Cena celého plánu: u úkrytu zvlášť schování a zvlášť všechno až k Majáku. */
+export function cenaCesty(v: Vychodisko): string {
+  const ted = Math.round((v.ukryt ?? v.predpoved).palivo)
+  return v.id === 'schovat' && v.celkem ? `palivo −${ted} na úkryt, celkem asi −${Math.round(v.celkem.palivo)}` : `palivo −${Math.round(v.predpoved.palivo)}`
 }
 /** Odkud přiletíme, když se dráhy potkají: strana a výška dohromady. Meze jsou stejné jako v pravidlech střetu. */
 function odkud(vz: Vec3, jejich: Vec3): string {

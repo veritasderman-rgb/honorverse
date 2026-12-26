@@ -6,7 +6,7 @@ import type { StavBitvy } from '../src/jadro/typy'
 import { PRIBEH } from '../src/pribeh'
 import { vychody } from '../src/system'
 import { vytvorTazeni } from '../src/tazeni'
-import { LHUTA, PRELETY, SYSTEM, bitvaPreletu, cekaPrelet, dopadNaMisi, konecPreletu, stabProplavi, zacniPrelet } from '../src/tazeni/plavba'
+import { PRELETY, SYSTEM, bitvaPreletu, cekaPrelet, dopadNaMisi, konecPreletu, stabProplavi, zacniPrelet } from '../src/tazeni/plavba'
 import type { StavTazeni } from '../src/tazeni/typy'
 import { zkontroluj } from '../src/tazeni/uloziste'
 
@@ -19,7 +19,7 @@ const lodi = (s: StavTazeni) => s.flotila.reduce((a, x) => a + x.lodi, 0)
 function leti(s: StavTazeni) {
   let m = s.plavba!.system!
   m = SYSTEM.rozkaz(m, 'h1', { typ: 'majak', teleso: vychody(m)[0]!.id })
-  for (let i = 0; i < LHUTA + 2; i++) {
+  for (let i = 0; i < m.lhuta + 2; i++) {
     s = { ...s, plavba: { ...s.plavba!, system: m } }
     if (m.stret || konecPreletu(s)) break
     m = SYSTEM.hodina(m).po
@@ -57,7 +57,7 @@ describe('přelet v tažení', () => {
   it('kdo nikam neletí, toho po lhůtě doženou a přelet skončí', () => {
     let s = zacniPrelet(pred('majak'), 'majak')
     const m = s.plavba!.system!
-    s = { ...s, plavba: { ...s.plavba!, system: { ...m, hodina: LHUTA } } }
+    s = { ...s, plavba: { ...s.plavba!, system: { ...m, hodina: m.lhuta } } }
     const v = konecPreletu(s)!
     expect(v.stav.moralka).toBeLessThan(0)
     expect(v.stav.plavba!.system).toBeNull()

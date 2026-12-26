@@ -318,6 +318,13 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
     const k = o.kontejner.getBoundingClientRect(), spodek = document.querySelector('[data-spodek]')?.getBoundingClientRect(), hlava = document.querySelector('.sy-pruh')?.getBoundingClientRect()
     kam.okraje.dole = spodek?.height ? Math.min(kam.vyska * 0.6, k.bottom - spodek.top) : 40; if (hlava?.height) kam.okraje.nahore = hlava.bottom - k.top + 8
   }
+  /** Koho má kamera za letu na očích: naši flotilu a nejbližšího soupeře, dokud je na dohled. */
+  const DOHLED_KAMERY = 14 * M, /** šířka panelu vpravo */ VPRAVO = 320
+  function sledovane(): T.Vector3[] {
+    const v = vybrane() ?? nasi[0]; if (!v) return []
+    const c = kontakty.filter((x) => !x.ztraceny && x.kde.distanceTo(v.p) < DOHLED_KAMERY).sort((a, b) => a.kde.distanceTo(v.p) - b.kde.distanceTo(v.p))[0]
+    return c ? [v.p, c.kde] : [v.p]
+  }
   let zaPopis = 0, minule = 0
   function snimek(dt: number, kresli = true) {
     if (!aktivni || !zije) return
@@ -331,7 +338,7 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
       pr?.o.onCas?.(pr.t); if (pr && !pr.stoji && pr.t >= 1 && pr.i >= u.length) dohraj()
     }
     prepocti(); srovnejFlotily()
-    zmerOkraje(); kam.snimek(d); krokVln(d); posadFlotily(d); kresliCary(); popisDosah()
+    zmerOkraje(); if (pr && !pr.stoji && !kam.hrac) kam.drz(sledovane(), VPRAVO); kam.snimek(d); krokVln(d); posadFlotily(d); kresliCary(); popisDosah()
     const v = vybrane() ?? nasi[0]; if (v) { const s = rovina.u.uStred.value, q = 1 - Math.exp(-d * 5); s.x += (v.p.x - s.x) * q; s.y += (v.p.z - s.y) * q }
     rovina.u.uCas.value = cas; rovina.u.uSila.value = T.MathUtils.smoothstep(kam.je.vzdal, 60, 420); pod.u.uCas.value = nad.u.uCas.value = cas
     spol.uPx.value = kam.meritko * px; if (svet) { spol.uSlPoz.value.copy(svet.slunce); sd.uSlunce.value.copy(svet.slunce).sub(kam.je.cil).normalize() }
@@ -389,6 +396,7 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
     },
     prehrat(zz, p) {
       if (pr) dohraj()
+      kam.hrac = false
       return new Promise<void>((hotovo) => { pr = { z: zz, t: 0, i: 0, rychlost: p.rychlost, stoji: false, o: p, hotovo }; prepocti(); vlny = []; for (const n of nasi) if (n.u.rozkaz && !n.u.tise && n.u.rozkaz.typ !== 'tise') vysli(n, false, 0.9) })
     },
     nastavRychlost(r) { if (pr) pr.rychlost = r },
@@ -401,7 +409,12 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
         for (const n of nasi) k.push({ p: n.p, r: 40 }); for (const c of kontakty) if (c.nejistota <= MOC_VELKY) k.push({ p: c.ted, r: 40 })
         kam.leti(nejlepsiZaber(k))
       },
-      ramec(id) { prepocti(); const c = kontakty.find((x) => x.id === id), v = vybrane() ?? nasi[0]; if (c && v) kam.leti(kam.zaramuj([{ p: v.p, r: 60 }, { p: c.kde, r: 60 }, { p: c.ted, r: 40 }], kam.chci.az, kam.chci.sklon, kam.sirka > 700 ? { vpravo: 320, dole: 0 } : { vpravo: 0, dole: 280 })) },
+      ramec(id, navic) {
+        prepocti(); const v = vybrane() ?? nasi[0], c = kontakty.find((x) => x.id === id), t = navic?.teleso && z?.stav.telesa.find((x) => x.id === navic.teleso); if (!v) return
+        // bez cíle řeči se jen srovná střed; když si hráč záběr nastavil sám, zůstane mu
+        if (!c && !t && !navic?.bod) { if (!kam.hrac) kam.drz(sledovane(), VPRAVO); return }
+        kam.leti(kam.zaramuj([{ p: v.p, r: 60 }, ...(c ? [{ p: c.kde, r: 60 }, { p: c.ted, r: 40 }] : []), ...(t ? [{ p: v3(t.poloha), r: t.polomer * M + 40 }] : []), ...(navic?.bod ? [{ p: v3(navic.bod), r: 60 }] : [])], kam.chci.az, kam.chci.sklon, { vpravo: VPRAVO, dole: 0 }))
+      },
       na(co, blizko) {
         const najdi = (): T.Vector3 | null => co.bod ? v3(co.bod) : nasi.find((n) => n.id === co.uskupeni)?.p ?? kontakty.find((c) => c.id === co.kontakt)?.kde ?? null
         const t = co.teleso && z?.stav.telesa.find((x) => x.id === co.teleso); if (t) return kam.leti({ cil: v3(t.poloha), vzdal: Math.max(70, t.polomer * M * 6) })

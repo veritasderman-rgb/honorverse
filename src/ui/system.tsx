@@ -4,7 +4,7 @@ import { TRIDY } from '../jadro/data'
 import { SESTAVY } from '../jadro/sestavy'
 import { hodiny } from '../scena/system/texty'
 import { NABOJE, PALIVO, RYCHLOST } from '../system/cisla'
-import { cekajiCluny, vychody } from '../system'
+import { cekajiCluny, vychody, type Vychodisko } from '../system'
 import type { Kontakt, PredpovedPlavby, RozkazPlavby, StavSystemu, Uskupeni } from '../system/typy'
 import { IkonaTridy, Preskocit, Velitelska, Zpet } from './ikony'
 import { sklonuj } from './pomoc'
@@ -12,7 +12,7 @@ import { VyberSestavy } from './sestavy'
 import './system.css'
 import { zbude } from './system.draha'
 import type { OvladacSystemu } from './system.ovladac'
-import { cislo, delka, druhTelesa, KOL, pozde, najdiTeleso, pocetLodi, popisStretu, rozkazText, sila, stari, vetaSetkani, vetaTelesa, vSvetelnychMinutach, vzdal, zaHodin } from './system.texty'
+import { cenaCesty, cislo, delka, druhTelesa, KOL, pozde, najdiTeleso, pocetLodi, popisStretu, rozkazText, sila, stari, vetaSetkani, vetaTelesa, vSvetelnychMinutach, vyhled, vzdal, zaHodin } from './system.texty'
 import { Okno } from './zaklad'
 
 export { vytvorOvladacSystemu, type OvladacSystemu } from './system.ovladac'
@@ -37,13 +37,14 @@ function Prehled({ o, zbyva }: { o: OvladacSystemu; zbyva: number }) {
 }
 
 /** Zásoba: co je, a šrafovaně kolik z toho sebere rozkaz. */
+/** Číslo je, co v nádržích opravdu je; šrafa ukazuje, kolik z toho spolkne dnešní rozkaz. */
 function Zasoba({ popis, je, max, ubude = 0, roste = false }: { popis: string; je: number; max: number; ubude?: number; /** samo přibývá */ roste?: boolean }) {
   const p = (x: number) => `${Math.max(0, Math.min(100, (x / max) * 100))}%`
   return (
     <span class={'zasoba' + (je < max * 0.2 ? ' malo' : '')}>
       <em>{popis}</em>
       <span class="drazka"><i style={{ width: p(je - ubude) }} />{ubude > 0.5 && <u style={{ left: p(je - ubude), width: p(ubude) }} />}</span>
-      <b>{roste && <i class="plus">+</i>}{Math.round(je - ubude)}</b>
+      <b>{roste && <i class="plus">+</i>}{Math.round(je)}</b>
     </span>
   )
 }
@@ -207,10 +208,11 @@ const CESTA_VEN = { pridat: 'Přidat', schovat: 'Schovat se', bit: 'Bít se' }
 function Rozhodnuti({ o }: { o: OvladacSystemu }) {
   const s = o.stav, st = s.system!, r = s.rozhodnuti, u = st.uskupeni.find(x => x.id === s.vybrane); if (!r) return null
   const jm = (id?: string) => (id ? najdiTeleso(st, id)?.jmeno ?? '' : '')
+  const zbyva = st.lhuta - st.hodina, zbyde = (v: Vychodisko) => (u ? zbude(u, v.celkem ? { ...v.predpoved, palivo: v.celkem.palivo } : v.predpoved) : null)
   if (r.typ === 'volno') return (
     <aside class="sy-karta" data-prekazka>
       <header><h2>Ztratili nás</h2></header>
-      <p>Otáčejí to a k Majáku je volno.</p>
+      {r.pozde ? <p class="pozor">Otáčejí to, ale schovávání stálo moc času. K Majáku {r.pozde}.</p> : <p>Otáčejí to a k Majáku je volno.</p>}
       <div class="sy-nabidka">
         <button class="zlate" data-dal onClick={() => o.akce.rozkaz({ typ: 'majak', teleso: r.teleso })}><b>{jm(r.teleso)}</b><small>{r.predpoved.prilet != null && `${zaHodin(r.predpoved.prilet)}, `}<Cena p={r.predpoved} u={u} /></small></button>
         <button onClick={() => o.akce.rozhodnuti(false)}><b>Zůstat, kde jsme</b></button>
@@ -225,8 +227,8 @@ function Rozhodnuti({ o }: { o: OvladacSystemu }) {
         {r.volby.map(v => (
           <button onClick={() => o.akce.rozkaz(v.rozkaz)}>
             <b>{CESTA_VEN[v.id]}{v.id === 'schovat' && <> za {jm(v.teleso).replace(/^Země$/, 'Zemi')}</>}</b>
-            <span>{v.id === 'pridat' ? `Naplno k Majáku${v.predpoved.prilet != null ? `, přílet ${zaHodin(v.predpoved.prilet)}` : ''}.` : v.id === 'schovat' ? 'Zatočit za planetu a zmizet jim z očí. Ztratíme náskok.' : `Letět jim naproti${v.predpoved.setkani ? `, potkáme se ${zaHodin(v.predpoved.setkani.hodin)}` : ''}.`}</span>
-            <small><Cena p={v.predpoved} u={u} />. <span class={v.vyjde ? 'nasi' : 'pozor'}>{v.vyjde ? 'Podle předpovědi to vyjde' : 'Podle předpovědi to nevyjde'}</span></small>
+            <span>{v.id === 'pridat' ? `Naplno k Majáku${v.predpoved.prilet != null ? `, přílet ${zaHodin(v.predpoved.prilet)}` : ''}.` : v.id === 'schovat' ? `Zatočit za planetu a zmizet jim z očí${v.celkem ? `, k Majáku pak doletíme ${zaHodin(v.celkem.hodin)}` : ''}.` : `Letět jim naproti${v.predpoved.setkani ? `, potkáme se ${zaHodin(v.predpoved.setkani.hodin)}` : ''}.`}</span>
+            <small><span class={zbyde(v) !== null ? 'pozor' : ''}>{cenaCesty(v)}{zbyde(v) !== null && `, zbude ${zbyde(v)}`}</span>. <span class={vyhled(v, zbyva).dobre ? v.id === 'bit' ? '' : 'nasi' : 'pozor'}>{vyhled(v, zbyva).text}</span></small>
           </button>
         ))}
       </div>

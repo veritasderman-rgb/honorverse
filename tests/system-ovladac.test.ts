@@ -14,7 +14,7 @@ import { hlaseni, popisStretu, pozde, vetaSetkani, zaHodin } from '../src/ui/sys
 const svaz = (id: string, trida: SvazTazeni['trida'], lodi: number, vlajkova = false): SvazTazeni => ({ id, jmeno: id, trida, lodi, maxLodi: lodi, velitel: null, zkusenost: 1, praxe: 0, vylepseni: [], vlajkova })
 const FLOTILA = [svaz('Hradba', 'bitevni', 8, true), svaz('Vrata', 'krizniky', 14), svaz('Clona', 'fregaty', 18), svaz('Sršni', 'torpedovci', 16)]
 function mapa() {
-  let posli: (u: UdalostMapy) => void = () => {}, posledni: ZobrazeniSystemu | null = null; const pauzy: boolean[] = []
+  let posli: (u: UdalostMapy) => void = () => {}, posledni: ZobrazeniSystemu | null = null; const pauzy: boolean[] = [], ramce: unknown[][] = []
   let pust: (() => void) | null = null
   const m: MapaSystemu = {
     aktivni: true, async otevrit(_, p) { p?.(1) }, zavrit() {}, ukazat(z) { posledni = z },
@@ -23,9 +23,9 @@ function mapa() {
       o.onCas?.(1)
     },
     nastavRychlost() {}, preskocit() { pauzy.push(false); pust?.() }, pozastav(a) { pauzy.push(a); if (!a) pust?.() },
-    kamera: { cely() {}, ramec() {}, na() {} }, on(f) { posli = f; return () => {} }, snimek() {}, velikost() {}, nastavKvalitu() {}, mereni: () => ({ volani: 0, trojuhelniky: 0 }), znicit() {},
+    kamera: { cely() {}, ramec(...a) { ramce.push(a) }, na() {} }, on(f) { posli = f; return () => {} }, snimek() {}, velikost() {}, nastavKvalitu() {}, mereni: () => ({ volani: 0, trojuhelniky: 0 }), znicit() {},
   }
-  return { m, posli: (u: UdalostMapy) => posli(u), get posledni() { return posledni }, pauzy }
+  return { m, posli: (u: UdalostMapy) => posli(u), get posledni() { return posledni }, pauzy, ramce }
 }
 async function hra(sablona = 'saturn', seed = 1) {
   const x = mapa(), rizeni = vytvorSystem(), ulozeno: StavSystemu[] = [], boje: Stret[] = []; let hodin = 0
@@ -95,9 +95,10 @@ describe('let', () => {
   })
   it('pozdní přílet se pozná a kontakt nabídne průlet i souboj', async () => {
     const { o, x } = await hra(), m = Object.keys(o.stav.prilety)[0]
-    o.nastav({ ...o.stav.system!, lhuta: 4 }); o.akce.teleso(m); expect(o.stav.nabidka[0].pozde).toMatch(/^(nestihneme|jen těsně), hlavní síly za 4 h$/); expect(x.posledni!.pozde![m]).toBeTruthy()
+    o.nastav({ ...o.stav.system!, lhuta: 4 }); o.akce.teleso(m); expect(o.stav.nabidka[0].pozde).toMatch(/^(nestihneme|jen těsně|až po nich), hlavní síly za 4 h$/); expect(x.posledni!.pozde![m]).toBeTruthy()
     const k = o.stav.system!.kontakty.hrac[0]; if (k) { o.akce.kontakt(k.id); expect(o.stav.nabidka.filter(n => n.rozkaz.typ === 'stret').length).toBe(2) }
     expect(pozde(5, { zbyva: 4, dostihnou: null }, 'majak')).toBe('jen těsně, hlavní síly za 4 h')
+    expect(pozde(9, { zbyva: 7, dostihnou: null }, 'majak')).toBe('až po nich, hlavní síly za 7 h'); expect(pozde(9, { zbyva: 7, dostihnou: null, konec: true }, 'majak')).toBe('nestihneme, hlavní síly za 7 h')
     expect(pozde(5, { zbyva: 0, dostihnou: 3 }, 'majak')).toBe('nestihneme, dostihnou nás asi za 3 h'); expect(pozde(5, { zbyva: 9, dostihnou: null }, 'majak')).toBe('')
   })
 })
@@ -110,7 +111,7 @@ describe('pronásledování v přeletu', () => {
     const leti = async () => { h.o.akce.dokud(); for (let i = 0; i < 600 && (h.o.stav.dokud || h.o.stav.faze === 'prehravani' || h.o.stav.faze === 'pauza'); i++) { await new Promise(r => setTimeout(r, 10)); if (h.o.stav.faze === 'pauza' && h.o.stav.kontakt) h.o.akce.pokracovat() } }
     h.o.akce.rozkaz({ typ: 'majak', teleso: ven })
     for (let i = 0; i < 8 && !h.o.stav.rozhodnuti && h.o.stav.faze === 'plan'; i++) await leti()
-    const r = h.o.stav.rozhodnuti; expect(r?.typ).toBe('dohaneji'); expect(h.o.stav.honi!.hodin).toBeGreaterThan(0); if (r?.typ !== 'dohaneji') throw new Error()
+    const r = h.o.stav.rozhodnuti; expect(r?.typ).toBe('dohaneji'); expect(h.x.ramce.at(-1)).toEqual([PRELETY[mise].souper]); expect(h.o.stav.honi!.hodin).toBeGreaterThan(0); if (r?.typ !== 'dohaneji') throw new Error()
     h.o.akce.rozkaz(r.volby.find(v => v.id === volba)!.rozkaz); expect(h.o.stav.rozhodnuti).toBeNull()
     return { h, ven, leti }
   }
@@ -120,7 +121,7 @@ describe('pronásledování v přeletu', () => {
   }, 30000)
   it('kdo se schová, dostane po chvíli zpátky původní Maják', async () => {
     const { h, ven, leti } = await prelet('schovat'); for (let i = 0; i < 14 && h.o.stav.faze === 'plan' && !h.o.stav.rozhodnuti; i++) await leti()
-    expect(h.o.stav.rozhodnuti).toMatchObject({ typ: 'volno', teleso: ven })
+    expect(h.o.stav.rozhodnuti).toMatchObject({ typ: 'volno', teleso: ven }); expect(h.x.ramce.at(-1)).toEqual([null, { teleso: ven }])
   }, 30000)
 })
 

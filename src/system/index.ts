@@ -23,7 +23,7 @@ export { nejpomalejsi, zrychleni } from './pohyb'
 export { dalkaVideni, kdyMeUvidi, odhadPolohy, pocetLodi } from './svetlo'
 export { RUCNI, TYPY, najdiSablonu, vygeneruj, type Sablona, type TypSystemu } from './sablony'
 export { PREDPOVED_HODIN, predpoved, type Predpoved } from './predpoved'
-export { dostizeni, vychodiska, zacaliNasDohanet, type Vychodisko } from './vychodiska'
+export { dostizeni, lhutaJeKonec, vychodiska, zacaliNasDohanet, type Vychodisko } from './vychodiska'
 export { bezBoje, PREVAHA, prevaha, reakceSlabeho } from './stret'
 export type { StavPlavby } from './vnitrek'
 

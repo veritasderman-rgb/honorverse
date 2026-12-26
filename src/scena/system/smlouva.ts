@@ -56,7 +56,7 @@ export interface MapaSystemu {
   nastavRychlost(r: number): void
   preskocit(): void
   pozastav(ano: boolean): void
-  kamera: { cely(): void; /** kontakt i naše flotila v jednom záběru */ ramec(kontakt: string): void; na(co: { uskupeni?: string; kontakt?: string; teleso?: string; bod?: Vec3 }, blizko?: boolean): void }
+  kamera: { cely(): void; /** naše flotila a to, o čem je řeč, v jednom záběru; bez cíle se jen srovná střed */ ramec(kontakt: string | null, navic?: { teleso?: string; bod?: Vec3 }): void; na(co: { uskupeni?: string; kontakt?: string; teleso?: string; bod?: Vec3 }, blizko?: boolean): void }
   on(f: (u: UdalostMapy) => void): () => void
   /** volá host každý snímek místo svého vykreslení */
   snimek(dt: number): void

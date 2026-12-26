@@ -111,7 +111,7 @@ export const TEMPO_VELIKOST: Record<Velikost, number> = { sarvatka: 1.18, bitva:
 /** Naložené transporty: kolikrát dál letí s Plným tahem; formace je nezrychlí. */
 export const TRANSPORTY_TAH = 1.4
 export const UTOK = { palba: 1.3, dostava: 1.2 }  // postoj Útok
-export const USTUP = { palba: 0.35, dostava: 0.5, moralka: 1.2 }  // postoj Ústup; morálka za sekundu
+export const USTUP = { palba: 0.35, dostava: 0.5, moralka: 1.3 }  // postoj Ústup; morálka za sekundu
 export const TAH = { dostava: 0.5 }         // Plný tah: kolik zásahů projde, dokud svaz letí
 export const SOUSTREDIT = 1.45
 export const VAHA_VYSKY = 1.8              // jak snadno se rána z jiné hladiny počítá jako shora/zdola (zhruba do 290 vodorovně)

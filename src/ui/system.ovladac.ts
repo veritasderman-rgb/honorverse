@@ -1,7 +1,7 @@
 /** Ovládání plavby: drží výběr, živou předpověď a přehrávání, volá pravidla a mapu. Rozhraní jen čte stav a volá akce. */
 import type { Vec3 } from '../jadro/typy'
 import type { MapaSystemu, UdalostMapy, ZobrazeniSystemu } from '../scena/system/smlouva'
-import { dostizeni, vychodiska, vychody, zacaliNasDohanet, type Predpoved, type Vychodisko } from '../system'
+import { dostizeni, lhutaJeKonec, vychodiska, vychody, zacaliNasDohanet, type Predpoved, type Vychodisko } from '../system'
 import { kdyMeUvidi } from '../system/svetlo'
 import type { Kontakt, PredpovedPlavby, RizeniSystemu, RozkazPlavby, StavSystemu, Stret, UdalostPlavby, Uskupeni, ZaznamHodiny } from '../system/typy'
 import { celaCesta, odnese, pruchodMinami, zbude, rozborLetu, smerKVychodu, type Cesta } from './system.draha'
@@ -38,7 +38,7 @@ export interface StavOvladace {
   smiUhnout: boolean
   /** pronásledovatel: za kolik hodin a koho dostihne; null = nikdo nás nehoní nebo nestíhá */ honi: { uskupeni: string; hodin: number } | null
   /** otevřené rozhodnutí: dohánějí nás (tři cesty ven), nebo nás ztratili a k Majáku je volno */
-  rozhodnuti: null | { typ: 'dohaneji'; volby: Vychodisko[] } | { typ: 'volno'; teleso: string; predpoved: PredpovedPlavby }
+  rozhodnuti: null | { typ: 'dohaneji'; volby: Vychodisko[] } | { typ: 'volno'; teleso: string; predpoved: PredpovedPlavby; /** proč to nestihneme */ pozde: string }
   hlavni: HlavniSily
   /** dráha vybraného uskupení vede přes známé miny */ miny: { pole: string[]; ztraty: [number, number] } | null
   /** kolik paliva zbude po provedení rozkazu, když je to pod rezervou; jinak null */ dojde: number | null
@@ -116,7 +116,7 @@ export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
     s.miny = pruchodMinami(s.system!, v, cesty[v.id].body); s.dojde = zbude(v, p)
   }
   /** Kdy nás hlavní síly dostihnou, ví předpověď každého rozkazu zvlášť. */
-  const hlavniSily = (st: StavSystemu, p: PredpovedPlavby | undefined): HlavniSily => ({ zbyva: st.lhuta - st.hodina, dostihnou: (p as Partial<Predpoved> | undefined)?.dostihnou ?? null })
+  const hlavniSily = (st: StavSystemu, p: PredpovedPlavby | undefined): HlavniSily => ({ zbyva: st.lhuta - st.hodina, dostihnou: (p as Partial<Predpoved> | undefined)?.dostihnou ?? null, konec: lhutaJeKonec(st) })
   /** Co mapa řekne o letu vybraného uskupení: brzdění, přestřel a jestli to stihneme. */
   function popisLetu(): ZobrazeniSystemu['let'] {
     const v = vybrane(), r = v?.rozkaz, c = v && cesty[v.id]; if (!jePlan() || !c || !r || (r.typ !== 'let' && r.typ !== 'doplnit' && r.typ !== 'majak')) return null
@@ -178,14 +178,15 @@ export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
     if (s.rozhodnuti) { s.dokud = false; return hlas() }
     const proc = s.faze === 'plan' ? duvod(z) : { druh: 'nic' as const, text: '' }
     if (!proc) return void hodina()
-    s.dokud = false; if (proc.text) rekni(proc); if (s.kontakt) { nabidka(); kresli(); mapa.kamera.ramec(s.kontakt) } hlas()
+    s.dokud = false; if (proc.text) rekni(proc); if (s.kontakt) { nabidka(); kresli() }
+    const pole = s.miny && s.system.miny.find(m => m.id === s.miny!.pole[0]); if (s.faze === 'plan') mapa.kamera.ramec(s.kontakt, pole ? { bod: pole.poloha } : undefined); hlas()
   }
   /** Začali nás dohánět, nebo nás naopak ztratili: obojí chce rozhodnutí hráče. */
   function rozhodni(z: ZaznamHodiny) {
     if (s.faze !== 'plan' || !s.system) return
     if (zacaliNasDohanet(z.pred, z.po)) { if (s.honi && nasi().some(u => u.id === s.honi!.uskupeni)) s.vybrane = s.honi.uskupeni; spocti(); otevriRozhodnuti() } else if (s.vybrane && z.pred.uskupeni.some(u => u.id === s.vybrane) && vychodiska(z.pred, s.vybrane).length && !vychodiska(z.po, s.vybrane).length) {
       const v = vybrane(), ven = vychody(s.system), t = ven.find(x => x.id === puvodni) ?? ven[0]; if (!v || !t || v.rozkaz?.typ === 'majak') return
-      s.rozhodnuti = { typ: 'volno', teleso: t.id, predpoved: rizeni.predpoved(s.system, v.id, { typ: 'majak', teleso: t.id }) }; kresli(); hlas()
+      const predpoved = rizeni.predpoved(s.system, v.id, { typ: 'majak', teleso: t.id }); s.rozhodnuti = { typ: 'volno', teleso: t.id, predpoved, pozde: pozde(predpoved.prilet, hlavniSily(s.system, predpoved), 'majak') }; kresli(); mapa.kamera.ramec(null, { teleso: t.id }); hlas()
     }
   }
   function otevriRozhodnuti() {

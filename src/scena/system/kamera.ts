@@ -11,6 +11,7 @@ export class KameraMapy {
   readonly je: Pohled = { cil: new T.Vector3(), vzdal: 2000, az: 0.35, sklon: 0.62 }
   /** drží se tohoto bodu, dokud hráč kamerou neposune */
   sleduj: (() => T.Vector3 | null) | null = null
+  /** hráč pohnul kamerou sám; do konce hodiny se nechá být */ hrac = false
   private tempo = 6; private posledni = new T.Vector3(); private d = new T.Vector3(); private r = new T.Vector3(); private u = new T.Vector3(); private m = new T.Matrix4(); private dole = 180
   constructor(readonly kam: T.PerspectiveCamera) {}
   private get tg() { return Math.tan((this.kam.fov * Math.PI) / 360) }
@@ -34,17 +35,28 @@ export class KameraMapy {
     this.sleduj = sleduj; const s = sleduj?.(); if (s) this.posledni.copy(s)
     if (hned) { this.je.cil.copy(c.cil); this.je.vzdal = c.vzdal; this.je.az = c.az; this.je.sklon = c.sklon; this.dole = this.okraje.dole }
   }
-  otoc(dx: number, dy: number) { this.tempo = 14; const k = 3.4 / Math.max(500, Math.min(this.sirka, this.vyska) * 1.1); this.chci.az -= dx * k; this.chci.sklon += dy * k; this.omez() }
-  natoc(u: number) { this.tempo = 14; this.chci.az += u }
+  otoc(dx: number, dy: number) { this.hrac = true; this.tempo = 14; const k = 3.4 / Math.max(500, Math.min(this.sirka, this.vyska) * 1.1); this.chci.az -= dx * k; this.chci.sklon += dy * k; this.omez() }
+  natoc(u: number) { this.hrac = true; this.tempo = 14; this.chci.az += u }
   posun(dx: number, dy: number) {
-    this.tempo = 14; this.sleduj = null; const c = this.chci, m = (2 * c.vzdal * this.tg) / this.vyska, s = Math.max(0.3, Math.sin(c.sklon)); this.osy(c)
+    this.hrac = true; this.tempo = 14; this.sleduj = null; const c = this.chci, m = (2 * c.vzdal * this.tg) / this.vyska, s = Math.max(0.3, Math.sin(c.sklon)); this.osy(c)
     c.cil.addScaledVector(this.r, -dx * m); c.cil.x -= (Math.sin(c.az) * dy * m) / s; c.cil.z -= (Math.cos(c.az) * dy * m) / s; this.omez()
   }
   /** Přiblíží k bodu obrazu. */
   pribliz(krat: number, x: number, y: number) {
-    this.tempo = 11; const c = this.chci, n = T.MathUtils.clamp(c.vzdal * krat, MIN, MAX), f = n / c.vzdal; this.osy(c)
+    this.hrac = true; this.tempo = 11; const c = this.chci, n = T.MathUtils.clamp(c.vzdal * krat, MIN, MAX), f = n / c.vzdal; this.osy(c)
     if (!this.sleduj) { const nx = (x / this.sirka) * 2 - 1, ny = 1 - (y / this.vyska) * 2 - this.sy; P.copy(c.cil).addScaledVector(this.r, nx * this.tg * (this.sirka / this.vyska) * c.vzdal).addScaledVector(this.u, ny * this.tg * c.vzdal); c.cil.sub(P).multiplyScalar(f).add(P) }
     c.vzdal = n; this.omez()
+  }
+  /** Za letu: posune střed jen o tolik, aby body zůstaly ve vnitřních 60 % volné plochy. Když se tam nevejdou naráz, couvne. První bod má přednost. */
+  drz(body: T.Vector3[], vpravo: number) {
+    const c = this.chci, h = this.vyska, w = this.sirka, ty = this.tg, tx = (ty * w) / h; this.osy(c); if (!body.length) return
+    const sx = -vpravo / w, sy = (this.okraje.dole - this.okraje.nahore) / h, px = 0.6 * (1 - vpravo / w), py = 0.6 * (1 - (this.okraje.dole + this.okraje.nahore) / h)
+    const meze = () => { let xl = 1e9, xh = -1e9, yl = 1e9, yh = -1e9; for (const b of body) { P.copy(b).sub(c.cil); const v = Math.max(20, c.vzdal - P.dot(this.d)), x = P.dot(this.r) / (tx * v), y = (P.dot(this.u) + sy * c.vzdal * ty) / (ty * v); xl = Math.min(xl, x); xh = Math.max(xh, x); yl = Math.min(yl, y); yh = Math.max(yh, y) } return [xl, xh, yl, yh] }
+    let [xl, xh, yl, yh] = meze(); const siri = Math.max((xh - xl) / (2 * px), (yh - yl) / (2 * py))
+    if (siri > 1) { c.vzdal *= Math.min(siri, 3); this.omez(); [xl, xh, yl, yh] = meze() }
+    const o = (l: number, k: number, s: number, p: number) => (l < s - p ? l - (s - p) : k > s + p ? k - (s + p) : 0), dx = o(xl, xh, sx, px), dy = o(yl, yh, sy, py)
+    if (!dx && !dy && siri <= 1) return
+    this.tempo = 3; c.cil.addScaledVector(this.r, dx * tx * c.vzdal).addScaledVector(this.u, dy * ty * c.vzdal); this.omez()
   }
   /** Nejmenší vzdálenost, ze které se koule vejdou do volné plochy, a střed, který ji vyplní. */
   zaramuj(koule: { p: T.Vector3; r: number }[], az = this.chci.az, sklon = this.chci.sklon, karta?: { vpravo: number; dole: number }): Partial<Pohled> & { vzdal: number } {
