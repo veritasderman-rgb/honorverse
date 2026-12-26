@@ -114,10 +114,10 @@ describe('příznaky', () => {
 
 describe('průchod tažením', () => {
   it('zadání jsou platná při všech volbách a flotilách', () => { for (const p of pruchody) for (const z of p.zadani) expect(zkontrolujZadani(z)).toEqual([]) })
-  it('každá scéna má tři až deset replik, odpověď aspoň jednu', () => {
+  it('každá scéna má tři až patnáct replik i s otázkou, odpověď aspoň jednu', () => {
     for (const p of pruchody) for (const s of p.sceny) {
       if (s.kde.startsWith('epilog')) { expect(s.r.length, s.kde).toBeGreaterThanOrEqual(10); expect(new Set(s.r.map((x) => x.kdo)).size, s.kde).toBeGreaterThanOrEqual(s.r.length - 1); continue }
-      const [min, max] = s.kde.includes('/') ? [1, 6] : s.kde.startsWith('zvoneni:prohra') ? [2, 9] : [3, 13]
+      const [min, max] = s.kde.includes('/') ? [1, 6] : s.kde.startsWith('zvoneni:prohra') ? [2, 9] : [3, 15]
       expect(s.r.length, `${s.kde}\n${s.r.map((x) => `${x.kdo}: ${x.text}`).join('\n')}`).toBeGreaterThanOrEqual(min)
       expect(s.r.length, `${s.kde}\n${s.r.map((x) => `${x.kdo}: ${x.text}`).join('\n')}`).toBeLessThanOrEqual(max)
     }

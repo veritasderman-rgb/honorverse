@@ -42,31 +42,37 @@ Platí pro všechno, co hráč čte. Příběh a zázemí drží `PRIBEH.md`, ta
 ## Číslo v replice musí sedět vždycky
 Hráč může vyhrát beze ztrát, nebo přijít skoro o všechno. Replika po bitvě proto neříká, kolik lodí padlo, ani jak těsné to bylo, pokud to nedrží podmínka nebo sama mise (Zvonice padne pokaždé). Svaz hrdiny mohl zaniknout a hrdina přežít: Haas mluví o Baště jen tam, kde to nevadí. Postava ví jen to, co viděla nebo jí někdo řekl.
 
-## Jak se píše
-- Replika je řeč. Přečti ji nahlas; co by nikdo neřekl, přepiš. Jedna myšlenka, do 160 znaků, v bitvě do 110.
-- Konkrétní věc místo velkého slova: hrnek, trubka, deka, teplota v ubikaci.
-- Ne každá replika má pointu. Po vtipu ať je chvíli ticho. Mrtví, Alma, Lucerna a sešit se jmény jsou bez vtipu.
-- V každé misi zazní, co chceme, proč teď a co ztratíme.
-- Vyhýbat se: „ne X, ale Y“, trojicím, trpnému rodu (smí jen Moll), slovesným podstatným jménům, zbytečnému „můj, svůj“, poučení na konci.
-- Vtip s razítkem, kolonkou, výkazem nebo formulářem patří úřadu: Moll, Mrázové, Radě. Varga ho smí nejvýš jednou za kapitolu a jen když něco říká.
-- České uvozovky „ “, v replikách žádné pomlčky, výpustka jen u nedořečené věty.
+## Jak se píšou dialogy
+První verze zněla uměle: skoro každá replika končila pointou, všichni měli stejný suchý humor a vtipkovalo se i nad mrtvými. Proto platí:
 
-## Hlasy
-- **Varga**: krátké přesné věty, sucho. Všímá si, kdo nespal a co leží na stole. Cit pozná hráč z toho, co udělá: zapne někomu pás, jde křičet do skladu. Sešit se jmény není nikdy vtip.
-- **Šíp**: rychle, skáče si do řeči, dvacky a sázky. Čím víc se bojí, tím víc mluví. S Danielem mluví jako malý kluk.
-- **Haas**: s loděmi něžně („holka“), s lidmi pár slov. Ruce, zvuky, teplo. Žádná ironie.
-- **Roth**: nejkratší věty ze všech. Řekne fakt a mlčí. Nikdy nevykřikne.
-- **Reyes**: popisuje, co slyší, kdo zní jak a kde je ticho. Přeruší se, když je toho moc.
-- **Rook**: obchodnická řeč, „vaše admirálstvo“, příplatky. Když jde o lidi, obchod z řeči zmizí.
-- **Krahe**: pomalu, celé věty, zdvořile. Teploty, minuty, rajčata. Nikdy nezvýší hlas a nežertuje.
-- **Brandl**: „prosím“, souvislé věty, přizná i to, co ho usvědčuje. O sobě lepší mínění nemá.
-- **Halm**: dědeček s hrnkem. „Děti.“ Ptá se. Nejdřív na lidi.
-- **Tove**: devatenáct let. Plácne to. „Hej“, „fakt“. O mámě jednou větou.
-- **Ragna**: úsečně, zima a teplo, posměch úředníkům. Zraněná je tam, kde přestane být vtipná.
-- **Moll**: paragrafy a podstatná jména, klidný hlas. Jediná smí mluvit úředně.
-- **Dorn**: všechno je parkování. Omlouvá se.
-- **Daniel**: pohoda řemeslníka. Čím je hůř, tím menší z toho dělá věc.
-- **Jitka**: směna, lodě, čas. Bruna miluje a komanduje.
-- **Mrázová**: archiv, úřední hodiny, žádná úcta k admirálům.
-- **Alma**: dítě, které podává hlášení. Nic nevysvětluje.
-- **Vypravěč**: datum, místo, jedna přesná věc. Nikdy nehodnotí.
+1. **Každá scéna je střet.** Než ji napíšeš, řekni si, co kdo od druhého chce a proč to nedostane. Kde nikdo nic nechce, scéna nemá být.
+2. **Odpovídá se na to, co zaznělo**: otázkou, odmítnutím, uhnutím k něčemu jinému. Replika, která by mohla stát sama na hrnku, je špatně.
+3. **Žádné pointy.** Poslední věta repliky se zkusí škrtnout; když nic nechybí, ven. Žádná přirovnání, přísloví, slovní hříčky ani metafory.
+4. **Vtip nejvýš jeden na misi**, jen od postavy, která by ho v té chvíli opravdu řekla, a ostatní na něj nemusí reagovat. Nad ztrátami nikdy.
+5. **Cit se neříká, dělá se.** Varga pošle čluny potřetí. Nikdo nepopisuje, jak mu je.
+6. **V boji věcně**: kdo, co, odkud, co s tím. Hláška musí hráči něco říct o bitvě. Osobní je jen to, na co si kdo stěžuje první.
+7. **Co hráč ví, to mu nikdo nevypráví.** Vysvětluje se jen to, co by si lidé v té místnosti opravdu řekli.
+8. **Mluvená čeština bez šaržování.** Celé věty i útržky podle situace, žádné „ehm“, žádné postavičky s jedním slovníkem.
+9. Replika do 160 znaků, hláška do 70, scéna do 15 replik i s otázkou před volbou. Většinou je kratší lepší.
+
+Kontrola: zakryj jména. Když nepoznáš, kdo mluví, nesmí za to moct vtip, ale to, co ten člověk chce.
+
+## Kdo co chce a jak mluví
+- **Varga** chce flotilu dostat domů a mít v tom pořádek. Mluví přesně a zdvořile. Nelže; když neví, řekne to.
+- **Šíp** chce bratra zpátky. Mluví rychle a hovorově, na věci se ptá rovnou.
+- **Haas** chce, aby lodě a lidé vydrželi. Mluví o technice, o ostatním jen prakticky.
+- **Roth** chce, aby se říkalo nahlas, co co stojí. Krátce, čísla, bez omluvy.
+- **Reyes** předává, co slyší, i když to nikdo nechce slyšet. Ptá se, co má odpovědět.
+- **Rook** chce přežít a neprodělat. Smlouvá. Když jde o jeho lidi, přestane.
+- **Krahe** chce splatit, co se stalo v zimě, a nemuset se za to stydět. Klidně, celé věty, neuhýbá, jen když jde o Halma.
+- **Brandl** chce udržet Radu. Zdvořilý, vysvětluje, prosí.
+- **Halm** nechce nikoho nechat za sebou. Na nepříjemnou otázku odpoví jinou.
+- **Tove** chce domů a chce vědět, kdo zabil její matku. Mluví jako devatenáctiletá, bez obalu.
+- **Ragna** chce, aby Rada platila. Rozkazuje, nevysvětluje.
+- **Moll** chce poslušnost. Úředně, bez vtipu o úřadu.
+- **Dorn** chce ochránit svoje kapitány. Civilista, bojí se a přizná to.
+- **Daniel** chce, aby Adam odletěl. O sobě mluví, jen když se ho někdo zeptá.
+- **Jitka** chce dokončit směnu a dostat lidi ven. **Mrázová** chce, aby ty spisy někdo konečně četl. **Alma** je dítě, které podává hlášení.
+- **Vypravěč**: datum, místo, co se stalo. Nehodnotí.
+
+Jména lodí a svazů: `JMENA.md`.
