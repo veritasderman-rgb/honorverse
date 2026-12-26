@@ -1,6 +1,6 @@
 /** Velení záměrem: tři karty křídel, jeden odhad za flotilu a jedna volba zásahu. Rozkazy svazů z toho skládá src/veleni. */
 import { useEffect, useRef, useState } from 'preact/hooks'
-import type { Hra, HraStav } from '../hra/hra'
+import type { Hra, HraStav, RadaStabu } from '../hra/hra'
 import { HLADINY_DATA, JMENA_HLADIN, KOUSKY, ZASAHY } from '../jadro/data'
 import { odhad } from '../jadro/odhad'
 import type { Hladina, StavBitvy, Zasah } from '../jadro/typy'
@@ -221,6 +221,19 @@ export function VolbaSmeru({ hra }: { hra: Hra }) {
   )
 }
 
+/** Nevyužité body velení: jedna věta, komu je dát a co to přinese. */
+function RadaKolem({ hra, b, r }: { hra: Hra; b: StavBitvy; r: RadaStabu }) {
+  const jm = (id: string) => jmeno(b, id)
+  const komu = [...Object.entries(r.zasahy).map(([id, z]) => <b>{jm(id)} <IkonaZasahu z={z!} /> {ZKRATKA[z!]}</b>), ...r.kousky.map(id => { const q = b.svazy.find(x => x.id === id)?.kousek; return <b>{jm(id)}, {q ? KOUSKY[q].jmeno : ''}</b> })]
+  const zisk = [r.znicime > 0 && `zničíme o ${r.znicime} víc`, r.ztratime > 0 && `ztratíme o ${r.ztratime} míň`].filter(Boolean).join(', ')
+  return (
+    <p class="kr-rada kr-hint kr-stab" data-pr="rada">
+      <span>Štáb radí: {komu.map((x, i) => <>{i > 0 && ', '}{x}</>)}{zisk ? `. Podle odhadu ${zisk}.` : '.'}</span>
+      <button class="tl" onClick={() => hra.akce.pouzijRadu(r)}>Použít</button>
+    </p>
+  )
+}
+
 /** Obsah lišty, když se velí křídlům a žádné není otevřené. */
 export function Kridla({ hra }: { hra: Hra }) {
   const s = hra.stav, v = s.veleni, b = videno(s.bitva!), k = v.kridla.find(x => x.id === v.vybrane)
@@ -242,11 +255,20 @@ export function Kridla({ hra }: { hra: Hra }) {
     addEventListener('keydown', f); return () => removeEventListener('keydown', f)
   }, [])
   const chybi = v.kridla.filter(x => !v.zamysly[x.id])
+  // body velení rozhodují víc než cokoli jiného; když leží ladem, štáb si řekne
+  const [rada, setRada] = useState<RadaStabu | null>(null)
+  useEffect(() => {
+    setRada(null)
+    if (klid(b) || v.vybrane) return
+    const t = setTimeout(() => setRada(hra.akce.rada()), 450)
+    return () => clearTimeout(t)
+  }, [s.rozkazy, s.zamery, v.vybrane, v.premysli])
   return (
     <>
       <div class="rozkazy kridla-rozkazy">
         <Souhrn s={s} b={b} />
         {k ? <RadaKridla hra={hra} k={k} b={b} /> : v.vybrane === 'transporty' && v.transporty ? <RadaTransportu hra={hra} b={b} />
+          : rada && !v.premysli ? <RadaKolem hra={hra} b={b} r={rada} />
           : <p class="kr-rada kr-hint">{v.premysli ? 'Štáb počítá.' : chybi.length ? 'Táhni kartu křídla na nepřítele, na prázdné místo nebo na jiné křídlo, které má krýt.' : 'Záměry platí, dokud je nezměníš.'}</p>}
       </div>
       <div class={'karty-kridel' + (v.transporty ? ' s-transporty' : '')} data-pr="kridla" style={{ '--n': v.kridla.length }}>

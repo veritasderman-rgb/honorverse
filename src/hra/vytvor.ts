@@ -1,7 +1,7 @@
 /** Hlavní smyčka: drží stav, spojuje jádro, soupeře, scénu a zvuk. */
 import { novaBitva, novaMise, provedKolo, odhad, vychoziRozkaz } from '../jadro'
 import { MISTA, VELIKOSTI, ZASAHY } from '../jadro/data'
-import type { Rozkaz, StavBitvy, Zasah, Zvrat, Udalost, ZaznamKola } from '../jadro/typy'
+import type { Rozkaz, StavBitvy, Zasah, Zvrat, Udalost, ZaznamKola, Odhad } from '../jadro/typy'
 import { naplanujPoCastech, zamery, poradit, rozestavSoupere } from '../souper'
 import type { Scena, UdalostSceny } from '../scena/smlouva'
 import type { Zvuk } from '../zvuk/smlouva'
@@ -387,6 +387,20 @@ export function vytvorHru(scena: Scena, zvuk: Zvuk, sit: Partial<Prostredi> = {}
       if (s.faze !== 'planovani') return
       zapisKrok(); zvuk.klik('rozkaz')
       veleni({ zasahy: { ...s.veleni.zasahy, [id]: zasah ?? undefined } }); preloz()
+    },
+    rada() {
+      const b = s.bitva, v = s.veleni
+      if (!b || s.podrobne || s.faze !== 'planovani' || v.premysli || Object.values(v.zasahy).some(Boolean) || v.kousky.length || !v.kridla.some((k) => v.zamysly[k.id])) return null
+      const n = navrhniNavic(b, 'hrac', v.kridla, v.zamysly), zasahy = n.zasahy ?? {}, kousky = n.kousky ?? []
+      if (!Object.keys(zasahy).length && !kousky.length) return null
+      const hotove = [...zmenene].flatMap((id) => s.rozkazy[id] ?? [])
+      const po = odhad(b, prelozit(b, 'hrac', v.kridla, v.zamysly, hotove, { zamery: s.zamery, zasahy, kousky, transporty: v.transporty?.zamysl }), s.zamery)
+      const sekce = new Set(b.stanice.sekce.map((x) => x.id)), soucet = (o: Record<string, Odhad>, k: 'ztratim' | 'znicim') => Object.values(o).reduce((a, x) => a + (k === 'znicim' && x.zasahnu && sekce.has(x.zasahnu.na) ? 0 : (x[k][0] + x[k][1]) / 2), 0)
+      return { zasahy, kousky, znicime: Math.round(soucet(po, 'znicim') - soucet(s.odhady, 'znicim')), ztratime: Math.round(soucet(s.odhady, 'ztratim') - soucet(po, 'ztratim')) }
+    },
+    pouzijRadu({ zasahy, kousky }) {
+      if (s.faze !== 'planovani' || s.podrobne) return
+      zapisKrok(); zvuk.klik('rozkaz'); veleni({ zasahy, kousky }); preloz()
     },
     hladina(id, hladina) {
       const x = vlastni(id), r = s.rozkazy[id]

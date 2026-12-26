@@ -74,6 +74,20 @@ describe('velení křídlům', () => {
     expect(hra.stav.veleni).toMatchObject({ zamysly: { [a.id]: z }, zadane: [], zasahy: {}, zamcene: [] })
     expect(Object.values(hra.stav.veleni.zamysly).map((q) => q!.typ)).toEqual(Object.values(v.zamysly).map((q) => q!.typ))
   })
+  it('nevyužité body velení: štáb poradí, rada se vejde do bodů a vrátí se jedním krokem', async () => {
+    const { hra } = await bitva(), h = hra.akce
+    expect(h.rada()).toBeNull() // bez záměrů není co zesílit
+    let r = null
+    for (let kolo = 1; kolo < 7 && !r; kolo++) {
+      const cil = hra.stav.bitva!.svazy.find((x) => x.strana === 'souper' && x.stav === 'boj')!.id
+      for (const k of hra.stav.veleni.kridla) h.zamysl(k.id, { typ: 'uder', cil })
+      r = h.rada()
+      if (!r) { await h.provest(); h.dalsiKolo() }
+    }
+    expect(r).not.toBeNull(); expect(r!.znicime + r!.ztratime).toBeGreaterThan(0)
+    h.pouzijRadu(r!); expect(hra.stav.veleniZbyva).toBeGreaterThanOrEqual(0); expect(hra.stav.veleni.zasahy).toEqual(r!.zasahy); expect(h.rada()).toBeNull()
+    h.zpet(); expect(hra.stav.veleni.zasahy).toEqual({})
+  })
   it('Provést hned po Štábu počká na jeho návrh', async () => {
     const { hra } = await bitva()
     hra.akce.poradit(); await hra.akce.provest()

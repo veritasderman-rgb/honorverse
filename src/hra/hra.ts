@@ -35,6 +35,7 @@ export interface StavVeleni {
   /** štáb zrovna přemýšlí */
   premysli: boolean
 }
+export interface RadaStabu { zasahy: Partial<Record<string, Zasah>>; kousky: string[]; /** o kolik lodí víc zničíme a míň ztratíme */ znicime: number; ztratime: number }
 export interface HraStav {
   faze: Faze
   nahrano: number                       // 0..1 při fázi nahravani
@@ -121,6 +122,9 @@ export interface HraAkce {
   formace(id: string, f: Formace): void
   postoj(id: string, p: Postoj): void
   zasah(id: string, z: Zasah | null): void
+  /** kam štáb radí dát nevyužité body velení a o kolik to podle odhadu pomůže; null = nikam. Počítá desítky milisekund. */
+  rada(): RadaStabu | null
+  pouzijRadu(r: RadaStabu): void
   hladina(id: string, h: -1 | 0 | 1): void
   cil(id: string, cil: string | null): void
   kryt(id: string, koho: string | null): void

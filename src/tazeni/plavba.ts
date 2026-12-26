@@ -8,7 +8,7 @@ import { cekajiCluny, poberCluny, RUCNI, vytvorSystem, type Sablona, type StavPl
 import type { StavSystemu, Stret } from '../system/typy'
 import type { PlavbaTazeni, Replika, StavTazeni, SvazTazeni } from './typy'
 
-/** po tolika hodinách nás hlavní síly doženou */
+/** po tolika hodinách nás hlavní síly doženou, když přelet neříká jinak */
 export const LHUTA = 14
 /** Stačí na klidný let i na úkryt. Kdo se dá na útěk, spálí třetinu. */
 const PALIVO_PRELETU = 72
@@ -16,6 +16,7 @@ const PALIVO_PRELETU = 72
 const NALACNO = 48
 
 interface Prelet {
+  /** hodin do příchodu hlavních sil; má vyjít těsně i úkryt, na který se přišlo až při prvním varování */ lhuta?: number
   z: string; start: Sablona['start']; souper: string; soupere: Partial<Sablona['souper'][number]>
   uvod: Replika[]
 }
@@ -23,7 +24,7 @@ const rec = (kdo: string, text: string): Replika => ({ kdo, text })
 /** klíč = id mise, před kterou se letí */
 export const PRELETY: Record<string, Prelet> = {
   majak: {
-    z: 'saturn', start: { poloha: [-10.6, 0.8, -0.8], rychlost: [2.4, 0.1, -0.8] },
+    lhuta: 16, z: 'saturn', start: { poloha: [-10.6, 0.8, -0.8], rychlost: [2.4, 0.1, -0.8] },
     souper: 's-ragna', soupere: { jmeno: 'Předsunutý svaz', poloha: [-17.4, 1, 6.8], rychlost: [2, -0.1, -1.6], dil: 0.6 },
     uvod: [
       rec('varga', 'Od rampy k Majáku Saturn je to osm hodin letu. Za námi už startuje jejich předsunutý svaz.'),
@@ -39,7 +40,7 @@ export const PRELETY: Record<string, Prelet> = {
     ],
   },
   smena: {
-    z: 'mars', start: { poloha: [-9, 0.8, 0], rychlost: [2.4, -0.1, -0.7] },
+    lhuta: 16, z: 'mars', start: { poloha: [-9, 0.8, 0], rychlost: [2.4, -0.1, -0.7] },
     souper: 's-ragna', soupere: { jmeno: 'Stíhací svaz', poloha: [-15.8, 1, 7.6], rychlost: [2, -0.1, -1.6], dil: 0.6 },
     uvod: [
       rec('varga', 'Za Majákem Mars je Země. Od pásu kamení nám ale nadbíhá jejich rychlý svaz.'),
@@ -52,7 +53,7 @@ const sablonaId = (mise: string) => `tazeni-${mise}`
 // zkrácené systémy se hlásí mezi ruční, aby je pravidla našla i po načtení uložené hry
 for (const [mise, p] of Object.entries(PRELETY)) {
   const m = structuredClone(RUCNI[p.z])
-  m.id = sablonaId(mise); m.lhuta = LHUTA; m.miny = []; m.start = p.start
+  m.id = sablonaId(mise); m.lhuta = p.lhuta ?? LHUTA; m.miny = []; m.start = p.start
   m.souper = m.souper.filter((u) => u.id === p.souper).map((u) => ({ ...u, velitel: undefined, vlajkova: false, tise: true, povaha: 'ragna' as const, ukol: 'lovi' as const, ...p.soupere }))
   RUCNI[m.id] = m
 }
@@ -95,7 +96,7 @@ export function konecPreletu(s: StavTazeni): Vysledek | null {
   const p = s.plavba, m = p?.system
   if (!p || !m || m.stret) return null
   const prosli = m.konec?.vysledek === 'prosli'
-  if (!prosli && !m.konec && m.hodina < LHUTA) return null
+  if (!prosli && !m.konec && m.hodina < m.lhuta) return null
   const nasi = m.uskupeni.filter((u) => u.strana === 'hrac')
   const u = nasi.find((x) => x.svazy.some((y) => y.vlajkova)) ?? nasi[0] ?? (m as { vnitrek?: { prosle?: typeof nasi } }).vnitrek?.prosle?.[0]
   const naboje = u?.naboje ?? 80, palivo = u?.palivo ?? 0
@@ -106,7 +107,7 @@ export function konecPreletu(s: StavTazeni): Vysledek | null {
   if (!prosli) {
     moralka = -6
     dopad.zasoba = Math.max(0.5, +(zasoba * 0.85).toFixed(2))
-    repliky.push(rec('varga', 'Dostihli nás. Probili jsme se k Majáku. Lidi melou z posledního a zásobníky jsou poloprázdné.'))
+    repliky.push(rec('varga', 'Hlavní síly dorazily dřív než my. K Majáku jsme se prostříleli. Lidi melou z posledního a zásobníky jsou poloprázdné.'))
   } else {
     if (zasoba < 1) dopad.zasoba = zasoba
     // setřást je se vyplatí víc než je předběhnout: kdo o nás neví, ten nás nečeká
@@ -115,7 +116,7 @@ export function konecPreletu(s: StavTazeni): Vysledek | null {
       repliky.push(rec('varga', 'Jsme za Majákem a oni nás pořád hledají u té planety. První rána bude naše.'))
     } else repliky.push(rec('varga', 'Průchod je za námi, o chvíli dřív než oni. Teď ale všichni vědí, kudy letíme.'))
   }
-  if (palivo < NALACNO && !dopad.prekvapeny) { moralka -= 4; repliky.push(rec('haas', 'Ten spurt spolykal třetinu nádrží. Na další let zbude míň, než bych jí přál.')) }
+  if (palivo < NALACNO && !dopad.prekvapeny) { moralka -= 4; repliky.push(rec('haas', 'Tahle honička spolykala třetinu nádrží. Na další let zbude míň, než bych jí přál.')) }
   return { stav: zapis(s, p.mise, dopad, moralka), repliky }
 }
 
