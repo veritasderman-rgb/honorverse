@@ -46,7 +46,7 @@ const kanon: MisePribehu = {
   rada: 'Reaktory jsou dole: pošlete tam torpédovce a křižníky, ostatní ať zaměstnají baterie.',
   zadani(s, vybrane) {
     const nasi: SestavaSvazu[] = [...rada(vybrane, [0, 330], 1, 130), svaz('remorkery', 'Remorkéry', 'krizniky', 24, [-260, -1, 420], { velitel: 'dorn', zkusenost: 0, moralka: 70 })]
-    const celkem = silaSoupere(s, nasi, 4.8, ma(s, 'lazaretPryc') ? 0.43 : 0.48)
+    const celkem = silaSoupere(s, nasi, 4.8, ma(s, 'lazaretPryc') ? 0.51 : 0.57)
     const nejvys = Math.ceil(pocet(nasi) * 0.5)
     return bitva(s, {
       id: 'kanon', nazev: 'Nad kaňonem', misto: 'mars', maxKol: 13, zamer: 'obrana', stanice: { rezim: 'pevnost', drzi: 'souper' },

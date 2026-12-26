@@ -74,7 +74,7 @@ const smena: MisePribehu = {
     ]
     const ids = lode.map((x) => x.id!), lidi = pocet(lode), staci = Math.ceil(lidi * 0.5)
     const kam = { x: -120, z: 600, hladina: -1 as const, polomer: 140 }
-    const celkem = silaSoupere(s, nasi, 6.2, 1.63 * (kraheVede(s) ? 0.88 : 1))
+    const celkem = silaSoupere(s, nasi, 6.2, 1.85 * (kraheVede(s) ? 0.88 : 1))
     return bitva(s, {
       id: 'smena', nazev: 'Poslední směna', misto: 'zeme', maxKol: 9 + posun, zamer: 'lov', stanice: { rezim: 'sporna', drzi: 'hrac' },
       hrac: [...nasi, ...lode],

@@ -200,7 +200,7 @@ const zadnivoj: MisePribehu = {
   rada: 'Neútočte. Držte řadu a pomalé bitevní lodě pošlete dozadu jako první.',
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 200])
-    const celkem = silaSoupere(s, nasi, 3.2, 1.58)
+    const celkem = silaSoupere(s, nasi, 3.2, 1.5)
     const vsech = pocet(nasi), staci = Math.ceil(vsech * 0.55)
     return bitva(s, {
       id: 'zadnivoj', nazev: 'Zadní voj', misto: 'saturn', maxKol: 9, zamer: 'utok', stanice: { rezim: 'zadna', drzi: null },
