@@ -40,13 +40,13 @@ const SATURN: Sablona = {
     mesic('hyperion', 'Hyperion', [-4.8, 1.8, 19.4], 0.3), mesic('iapetus', 'Iapetus', [-19.4, 4.6, 13.2], 0.5, { zasoby: { palivo: 30 } }), mesic('phoebe', 'Phoebe', [-14.4, -5.2, -20.6], 0.3, { zasoby: { ocel: 40 } }),
     stanice('rampa', 'Nákladní rampa', [-22.6, 0.4, 3.2], 0.4, { drzi: 'hrac', zasoby: { palivo: 60, naboje: 80 }, udalost: 'zvoneni' }),
     majak('majak-saturn', 'Maják Saturn', [25.6, 3.4, -13.8], 0.6, { drzi: null, vede: 'jupiter', udalost: 'majak' }),
-    vrak('zvonice', 'Vrak Zvonice', [-16.8, 0.6, -1.4], 0.3, { zasoby: { ocel: 20, naboje: 20 } }),
+    vrak('zvonice', 'Vrak Bellwetheru', [-16.8, 0.6, -1.4], 0.3, { zasoby: { ocel: 20, naboje: 20 } }),
   ],
   vstup: 'rampa', start: { poloha: [-22, 0.4, 4.4], rychlost: [0, 0, 0] },
   souper: [
-    { id: 's-ragna', jmeno: 'Exekuce', kdo: 'prstenec', povaha: 'ragna', ukol: 'lovi', slozeni: 'lovci', dil: 0.5, poloha: [-15.5, 1.2, 26.4], rychlost: [0.4, 0, -2.4], velitel: 'ragna', zkusenost: 2 },
-    { id: 's-krahe', jmeno: 'Dluh', kdo: 'prstenec', povaha: 'krahe', ukol: 'hlida', slozeni: 'linie', dil: 0.7, poloha: [7.4, 0.6, -21.2], misto: 'majak-saturn', velitel: 'krahe', vlajkova: true, zkusenost: 3 },
-    { id: 's-penale', jmeno: 'Penále', kdo: 'prstenec', povaha: 'krahe', ukol: 'hlidkuje', slozeni: 'hlidka', dil: 0.35, poloha: [16.8, -0.8, 6.2], misto: 'titan', trasa: [[14.2, -0.6, 6.4], [9.8, 0.6, -12.2], [21.6, 2, -8.4]] },
+    { id: 's-ragna', jmeno: 'Vendetta', kdo: 'prstenec', povaha: 'ragna', ukol: 'lovi', slozeni: 'lovci', dil: 0.5, poloha: [-15.5, 1.2, 26.4], rychlost: [0.4, 0, -2.4], velitel: 'ragna', zkusenost: 2 },
+    { id: 's-krahe', jmeno: 'Old Debt', kdo: 'prstenec', povaha: 'krahe', ukol: 'hlida', slozeni: 'linie', dil: 0.7, poloha: [7.4, 0.6, -21.2], misto: 'majak-saturn', velitel: 'krahe', vlajkova: true, zkusenost: 3 },
+    { id: 's-penale', jmeno: 'Retribution', kdo: 'prstenec', povaha: 'krahe', ukol: 'hlidkuje', slozeni: 'hlidka', dil: 0.35, poloha: [16.8, -0.8, 6.2], misto: 'titan', trasa: [[14.2, -0.6, 6.4], [9.8, 0.6, -12.2], [21.6, 2, -8.4]] },
   ],
   miny: [],
 }
@@ -64,9 +64,9 @@ const JUPITER: Sablona = {
   ],
   vstup: 'majak-jupiter', start: { poloha: [-24.6, 1.2, -2.2], rychlost: [2.2, 0, 0.4] },
   souper: [
-    { id: 's-krahe', jmeno: 'Dluh', kdo: 'prstenec', povaha: 'krahe', ukol: 'hlida', slozeni: 'linie', dil: 0.65, poloha: [20.4, -1.4, -6.8], misto: 'majak-mars', velitel: 'krahe', vlajkova: true, zkusenost: 3 },
-    { id: 's-ucetni', jmeno: 'Úrok', kdo: 'prstenec', povaha: 'krahe', ukol: 'hlidkuje', slozeni: 'hlidka', dil: 0.45, poloha: [-14.2, 0.4, 10.2], misto: 'tanker', trasa: [[-13.4, 0.4, 10.8], [-3.2, 1.2, 18.2], [-9.4, 0, -4.2]] },
-    { id: 's-ragna', jmeno: 'Exekuce', kdo: 'prstenec', povaha: 'ragna', ukol: 'lovi', slozeni: 'lovci', dil: 0.5, poloha: [8.8, -2, 21.2], tise: true, velitel: 'ragna', zkusenost: 2 },
+    { id: 's-krahe', jmeno: 'Old Debt', kdo: 'prstenec', povaha: 'krahe', ukol: 'hlida', slozeni: 'linie', dil: 0.65, poloha: [20.4, -1.4, -6.8], misto: 'majak-mars', velitel: 'krahe', vlajkova: true, zkusenost: 3 },
+    { id: 's-ucetni', jmeno: 'Tithe', kdo: 'prstenec', povaha: 'krahe', ukol: 'hlidkuje', slozeni: 'hlidka', dil: 0.45, poloha: [-14.2, 0.4, 10.2], misto: 'tanker', trasa: [[-13.4, 0.4, 10.8], [-3.2, 1.2, 18.2], [-9.4, 0, -4.2]] },
+    { id: 's-ragna', jmeno: 'Vendetta', kdo: 'prstenec', povaha: 'ragna', ukol: 'lovi', slozeni: 'lovci', dil: 0.5, poloha: [8.8, -2, 21.2], tise: true, velitel: 'ragna', zkusenost: 2 },
   ],
   miny: [{ strana: 'souper', poloha: [11.2, -1.8, 17.8], polomer: 1.4, sila: 1 }],
 }
@@ -84,9 +84,9 @@ const MARS: Sablona = {
   ],
   vstup: 'majak-mars', start: { poloha: [-24.8, 1.6, -6.8], rychlost: [2.2, 0, 0.6] },
   souper: [
-    { id: 's-ragna', jmeno: 'Exekuce', kdo: 'prstenec', povaha: 'ragna', ukol: 'lovi', slozeni: 'lovci', dil: 0.5, poloha: [4.6, 1.8, 7.2], velitel: 'ragna', zkusenost: 2 },
-    { id: 's-krahe', jmeno: 'Dluh', kdo: 'prstenec', povaha: 'krahe', ukol: 'hlida', slozeni: 'linie', dil: 0.65, poloha: [19.6, 0.4, -3.2], misto: 'majak-mesic', velitel: 'krahe', vlajkova: true, zkusenost: 3 },
-    { id: 's-zastava', jmeno: 'Zástava', kdo: 'prstenec', povaha: 'krahe', ukol: 'hlida', slozeni: 'pevnost', dil: 0.4, poloha: [2.4, 1.4, 6], misto: 'lodenice' },
+    { id: 's-ragna', jmeno: 'Vendetta', kdo: 'prstenec', povaha: 'ragna', ukol: 'lovi', slozeni: 'lovci', dil: 0.5, poloha: [4.6, 1.8, 7.2], velitel: 'ragna', zkusenost: 2 },
+    { id: 's-krahe', jmeno: 'Old Debt', kdo: 'prstenec', povaha: 'krahe', ukol: 'hlida', slozeni: 'linie', dil: 0.65, poloha: [19.6, 0.4, -3.2], misto: 'majak-mesic', velitel: 'krahe', vlajkova: true, zkusenost: 3 },
+    { id: 's-zastava', jmeno: 'Pledge', kdo: 'prstenec', povaha: 'krahe', ukol: 'hlida', slozeni: 'pevnost', dil: 0.4, poloha: [2.4, 1.4, 6], misto: 'lodenice' },
   ],
   miny: [{ strana: 'souper', poloha: [6.8, 1.2, 1.8], polomer: 1.2, sila: 1 }],
 }
@@ -102,9 +102,9 @@ const ZEME: Sablona = {
   ],
   vstup: 'majak-mesic', start: { poloha: [-24.6, -0.4, 3.6], rychlost: [2.2, 0, 0] },
   souper: [
-    { id: 's-dohled', jmeno: 'Dohled', kdo: 'rada', povaha: 'rada', ukol: 'hlidkuje', slozeni: 'hlidka', dil: 0.5, poloha: [-9.8, 1.8, -13.2], misto: 'podatelna', trasa: [[-10.4, 1.4, -12.8], [-14.2, -0.6, 2.4], [-2.6, 1.2, -9.4]] },
-    { id: 's-narizeni', jmeno: 'Nařízení', kdo: 'rada', povaha: 'rada', ukol: 'hlida', slozeni: 'pevnost', dil: 0.7, poloha: [23.4, 1.6, -4.2], misto: 'majak-domov', vlajkova: true, zkusenost: 1 },
-    { id: 's-ragna', jmeno: 'Exekuce', kdo: 'prstenec', povaha: 'ragna', ukol: 'lovi', slozeni: 'lovci', dil: 0.5, poloha: [-8.4, 3.2, 24.6], velitel: 'ragna', zkusenost: 3 },
+    { id: 's-dohled', jmeno: 'Overseer', kdo: 'rada', povaha: 'rada', ukol: 'hlidkuje', slozeni: 'hlidka', dil: 0.5, poloha: [-9.8, 1.8, -13.2], misto: 'podatelna', trasa: [[-10.4, 1.4, -12.8], [-14.2, -0.6, 2.4], [-2.6, 1.2, -9.4]] },
+    { id: 's-narizeni', jmeno: 'Ordinance', kdo: 'rada', povaha: 'rada', ukol: 'hlida', slozeni: 'pevnost', dil: 0.7, poloha: [23.4, 1.6, -4.2], misto: 'majak-domov', vlajkova: true, zkusenost: 1 },
+    { id: 's-ragna', jmeno: 'Vendetta', kdo: 'prstenec', povaha: 'ragna', ukol: 'lovi', slozeni: 'lovci', dil: 0.5, poloha: [-8.4, 3.2, 24.6], velitel: 'ragna', zkusenost: 3 },
   ],
   miny: [{ strana: 'souper', poloha: [21.4, 1.6, -5], polomer: 1.2, sila: 1 }],
 }
@@ -138,9 +138,9 @@ export function vygeneruj(typ: TypSystemu, seed: number, obtiznost: Obtiznost, c
   const u: ZadaniUskupeni[] = [], miny: Sablona['miny'] = []
   let dohled = 1, lhuta = 17, misto: Misto = 'saturn'
   const id = () => `s-${u.length + 1}`, kdeJe = (x: string) => t.find((y) => y.id === x)!.poloha
-  const lovec = (dil: number, o: Partial<ZadaniUskupeni> = {}) => u.push({ id: id(), jmeno: 'Exekuce', kdo: 'prstenec', povaha: 'ragna', ukol: 'lovi', slozeni: 'lovci', dil, poloha: bod(vstup[0] + mezi(3, 8), mezi(-2, 2), vstup[2] + z0 * mezi(14, 17)), velitel: 'ragna', zkusenost: 2, ...o })
-  const strazce = (dil: number, hlida: string, o: Partial<ZadaniUskupeni> = {}) => { const p = kdeJe(hlida); u.push({ id: id(), jmeno: 'Dluh', kdo: 'prstenec', povaha: 'krahe', ukol: 'hlida', slozeni: 'linie', dil, poloha: bod(p[0] - mezi(2, 5), p[1], p[2] + mezi(-3, 3)), misto: hlida, zkusenost: 2, ...o }) }
-  const hlidka = (dil: number, trasa: Vec3[], o: Partial<ZadaniUskupeni> = {}) => u.push({ id: id(), jmeno: 'Dohled', kdo: 'rada', povaha: 'rada', ukol: 'hlidkuje', slozeni: 'hlidka', dil, poloha: trasa[0], trasa, zkusenost: 1, ...o })
+  const lovec = (dil: number, o: Partial<ZadaniUskupeni> = {}) => u.push({ id: id(), jmeno: 'Vendetta', kdo: 'prstenec', povaha: 'ragna', ukol: 'lovi', slozeni: 'lovci', dil, poloha: bod(vstup[0] + mezi(3, 8), mezi(-2, 2), vstup[2] + z0 * mezi(14, 17)), velitel: 'ragna', zkusenost: 2, ...o })
+  const strazce = (dil: number, hlida: string, o: Partial<ZadaniUskupeni> = {}) => { const p = kdeJe(hlida); u.push({ id: id(), jmeno: 'Old Debt', kdo: 'prstenec', povaha: 'krahe', ukol: 'hlida', slozeni: 'linie', dil, poloha: bod(p[0] - mezi(2, 5), p[1], p[2] + mezi(-3, 3)), misto: hlida, zkusenost: 2, ...o }) }
+  const hlidka = (dil: number, trasa: Vec3[], o: Partial<ZadaniUskupeni> = {}) => u.push({ id: id(), jmeno: 'Overseer', kdo: 'rada', povaha: 'rada', ukol: 'hlidkuje', slozeni: 'hlidka', dil, poloha: trasa[0], trasa, zkusenost: 1, ...o })
   const KRAHE = { velitel: 'krahe', vlajkova: true, zkusenost: 3 as const }, BEZE_JMENA = { velitel: undefined, zkusenost: 1 as const }
 
   // Bližší východ hlídá síla, na kterou se čelem nechodí. U vzdálenějšího je jen hlídka: tam vede manévr, když ho silná flotila neprohlédne včas.
@@ -148,11 +148,11 @@ export function vygeneruj(typ: TypSystemu, seed: number, obtiznost: Obtiznost, c
     misto = 'mars'
     t.push(slunce('slunce-a', jmeno, bod(mezi(-7, -3), 0, z0 * mezi(2, 5)), 2.8), slunce('slunce-b', `${jmeno} menší`, bod(mezi(5, 9), mezi(-1, 1), -z0 * mezi(1, 5)), 2.1),
       planeta('planeta', vyber(hv), bod(mezi(-2, 4), mezi(-1, 1), -z0 * mezi(13, 17)), 1.2), mesic('mesic-1', vyber(mala), bod(mezi(12, 16), mezi(-2, 2), z0 * mezi(11, 15)), 0.4, { zasoby: { palivo: 60 } }))
-    lovec(0.5); strazce(0.9, 'majak-1', KRAHE); hlidka(0.65, [mezilehly(V2, V1, 0.25), mezilehly(vstup, V2, 0.6)], { kdo: 'prstenec', povaha: 'krahe', jmeno: 'Úrok', misto: druhy })
+    lovec(0.5); strazce(0.9, 'majak-1', KRAHE); hlidka(0.65, [mezilehly(V2, V1, 0.25), mezilehly(vstup, V2, 0.6)], { kdo: 'prstenec', povaha: 'krahe', jmeno: 'Tithe', misto: druhy })
   } else if (typ === 'prazdny') {
     dohled = 1.15; lhuta = 14
     t.push(slunce('slunce', jmeno, bod(mezi(-3, 3), mezi(-5, 5), z0 * mezi(-3, 3)), 0.9), mesic('mesic-1', vyber(mala), bod(mezi(-4, 6), mezi(-3, 3), -z0 * mezi(8, 13)), 0.3, { zasoby: { palivo: 40 } }), vrak('vrak-1', 'Tichý vrak', bod(mezi(6, 12), mezi(-3, 3), z0 * mezi(14, 20)), 0.3, { zasoby: { ocel: 30 }, udalost: 'vrak' }))
-    lovec(0.5); lovec(0.4, { ...BEZE_JMENA, jmeno: 'Srážka', poloha: bod(mezi(6, 12), mezi(-3, 3), -z0 * mezi(2, 6)) }); strazce(0.75, 'majak-1', { jmeno: 'Úrok', slozeni: 'hlidka' }); if (vychody.length > 1) hlidka(0.5, [mezilehly(V2, V1, 0.1), mezilehly(vstup, V2, 0.7)], { kdo: 'prstenec', povaha: 'krahe', jmeno: 'Penále', misto: druhy })
+    lovec(0.5); lovec(0.4, { ...BEZE_JMENA, jmeno: 'Forfeit', poloha: bod(mezi(6, 12), mezi(-3, 3), -z0 * mezi(2, 6)) }); strazce(0.75, 'majak-1', { jmeno: 'Tithe', slozeni: 'hlidka' }); if (vychody.length > 1) hlidka(0.5, [mezilehly(V2, V1, 0.1), mezilehly(vstup, V2, 0.7)], { kdo: 'prstenec', povaha: 'krahe', jmeno: 'Retribution', misto: druhy })
   } else if (typ === 'pas') {
     misto = 'jupiter'
     t.push(slunce('slunce', jmeno, bod(mezi(-4, 2), mezi(-6, -4), z0 * mezi(-22, -16)), 1.8))
@@ -160,7 +160,7 @@ export function vygeneruj(typ: TypSystemu, seed: number, obtiznost: Obtiznost, c
     for (let i = 0; i < 6; i++) p.push(pas(`pas-${i + 1}`, i === 2 ? vyber(mala) : 'Kamení', bod(-14 + i * 6 + mezi(-1, 1), mezi(-1.5, 1.5), z0 * (7 - i * 3.4 + mezi(-2, 2))), +mezi(3, 4.4).toFixed(1), i === 2 ? { zasoby: { palivo: 50, ocel: 30 }, udalost: 'pas' } : i === 4 ? { zasoby: { ocel: 40 } } : {}))
     t.push(...p, stanice('dul', `Důl ${vyber(st)}`, bod(mezi(2, 7), mezi(1, 3), z0 * mezi(12, 16)), 0.35, { drzi: null, zasoby: { palivo: 40, naboje: 60 }, udalost: 'stanice' }))
     for (const i of [1, 3, 5]) miny.push({ strana: 'souper', poloha: mezilehly(p[i].poloha, V1, 0.12), polomer: 1.3, sila: 1 })
-    lovec(0.35, { ...BEZE_JMENA, poloha: p[4].poloha, tise: true, jmeno: 'Srážka' }); lovec(0.45); strazce(0.85, 'majak-1'); strazce(0.65, druhy, { jmeno: 'Úrok', slozeni: 'hlidka', zkusenost: 1 })
+    lovec(0.35, { ...BEZE_JMENA, poloha: p[4].poloha, tise: true, jmeno: 'Forfeit' }); lovec(0.45); strazce(0.85, 'majak-1'); strazce(0.65, druhy, { jmeno: 'Tithe', slozeni: 'hlidka', zkusenost: 1 })
   } else if (typ === 'obr') {
     misto = 'jupiter'; lhuta = 19
     const c = bod(mezi(-2, 3), 0, mezi(-3, 3)), posun = mezi(0, 6)
@@ -169,13 +169,13 @@ export function vygeneruj(typ: TypSystemu, seed: number, obtiznost: Obtiznost, c
       const uhel = posun + i * 1.257 + mezi(-0.3, 0.3), d = 7 + i * 2.6
       t.push(mesic(`mesic-${i + 1}`, vyber(mala), bod(c[0] + Math.cos(uhel) * d, mezi(-1.5, 1.5), c[2] + Math.sin(uhel) * d), +mezi(0.35, 0.65).toFixed(2), i % 2 === 0 ? { zasoby: { palivo: 60, ...(i === 2 ? { naboje: 50 } : {}) } } : i === 3 ? { zasoby: { ocel: 35 }, udalost: 'mesic' } : {}))
     }
-    lovec(0.5); strazce(0.95, 'majak-1', KRAHE); hlidka(0.7, [mezilehly(c, V2, 0.75), kdeJe('mesic-3')], { kdo: 'prstenec', povaha: 'krahe', jmeno: 'Penále', misto: 'mesic-3' })
+    lovec(0.5); strazce(0.95, 'majak-1', KRAHE); hlidka(0.7, [mezilehly(c, V2, 0.75), kdeJe('mesic-3')], { kdo: 'prstenec', povaha: 'krahe', jmeno: 'Retribution', misto: 'mesic-3' })
   } else if (typ === 'kolonie') {
     misto = 'mars'
     const k = bod(mezi(2, 5), 0.8, -z0 * mezi(4, 6))
     t.push(slunce('slunce', jmeno, bod(mezi(4, 10), mezi(4, 6), z0 * mezi(19, 24)), 1.8), planeta('planeta', vyber(hv), bod(mezi(-3, 2), 0, mezi(-2, 2)), 1.7), mesic('mesic-1', vyber(mala), bod(mezi(-9, -5), mezi(0, 2), -z0 * mezi(7, 10)), 0.4),
       stanice('kolonie', vyber(st), k, 0.5, { drzi: null, zasoby: { palivo: 100, naboje: 100, ocel: 60 }, udalost: 'stanice' }), vrak('vrak-1', 'Evakuační člun', bod(mezi(9, 13), mezi(-2, 2), z0 * mezi(6, 10)), 0.3, { zasoby: { ocel: 20 }, udalost: 'vrak' }))
-    lovec(0.5, { poloha: bod(k[0] + mezi(3, 4), k[1] + 1, k[2] - z0 * mezi(3, 4)), tise: true }); lovec(0.4); strazce(0.85, 'majak-1'); strazce(0.65, druhy, { jmeno: 'Splátka', slozeni: 'hlidka', zkusenost: 1 })
+    lovec(0.5, { poloha: bod(k[0] + mezi(3, 4), k[1] + 1, k[2] - z0 * mezi(3, 4)), tise: true }); lovec(0.4); strazce(0.85, 'majak-1'); strazce(0.65, druhy, { jmeno: 'Levy', slozeni: 'hlidka', zkusenost: 1 })
     miny.push({ strana: 'souper', poloha: bod(k[0] - 1.4, k[1], k[2] + z0 * 1.2), polomer: 1, sila: 0.8 })
   } else if (typ === 'uzel') {
     misto = 'zeme'; lhuta = 18
@@ -183,14 +183,14 @@ export function vygeneruj(typ: TypSystemu, seed: number, obtiznost: Obtiznost, c
       stanice('celnice', `Celnice ${vyber(mala)}`, mezilehly(V1, V2, 0.45), 0.5, { drzi: 'souper', zasoby: { palivo: 80, naboje: 80, ocel: 50 } }))
     for (const v of vychody) v.drzi = 'souper'
     const RADA = { kdo: 'rada' as const, povaha: 'rada' as const, zkusenost: 1 as const }
-    strazce(0.95, 'majak-1', { ...RADA, jmeno: 'Nařízení', slozeni: 'pevnost', vlajkova: true }); strazce(0.7, druhy, { ...RADA, jmeno: 'Příloha' }); lovec(0.4, { ...BEZE_JMENA, jmeno: 'Srážka' }); hlidka(0.35, [bod(6, 1, z0 * 9), bod(-6, 0, z0 * 12), bod(-4, 2, -z0 * 8), bod(9, 1, -z0 * 7)])
+    strazce(0.95, 'majak-1', { ...RADA, jmeno: 'Ordinance', slozeni: 'pevnost', vlajkova: true }); strazce(0.7, druhy, { ...RADA, jmeno: 'Annex' }); lovec(0.4, { ...BEZE_JMENA, jmeno: 'Forfeit' }); hlidka(0.35, [bod(6, 1, z0 * 9), bod(-6, 0, z0 * 12), bod(-4, 2, -z0 * 8), bod(9, 1, -z0 * 7)])
     miny.push({ strana: 'souper', poloha: mezilehly(V1, vstup, 0.09), polomer: 1.3, sila: 1 })
   } else {
     misto = 'jupiter'; dohled = 0.36
     t.push(slunce('slunce', jmeno, bod(mezi(-2, 4), mezi(-3, 3), mezi(-4, 4)), 1.6), mesic('mesic-1', vyber(mala), bod(mezi(-8, -3), mezi(-2, 2), -z0 * mezi(9, 13)), 0.4, { zasoby: { palivo: 60 } }), pas('pas-1', 'Husté místo', bod(mezi(10, 14), mezi(-2, 2), z0 * mezi(-6, -2)), 4.2), vrak('vrak-1', 'Loď bez světel', bod(mezi(3, 8), mezi(1, 4), z0 * mezi(9, 14)), 0.3, { zasoby: { ocel: 30, naboje: 30 }, udalost: 'vrak' }))
-    lovec(0.5, { poloha: bod(vstup[0] + 9, 1, vstup[2] + z0 * 9) }); hlidka(0.4, [mezilehly(vstup, V1, 0.55), mezilehly(vstup, V2, 0.6)], { kdo: 'prstenec', povaha: 'krahe', jmeno: 'Úrok' }); strazce(0.85, 'majak-1'); strazce(0.6, druhy, { jmeno: 'Penále', slozeni: 'hlidka' })
+    lovec(0.5, { poloha: bod(vstup[0] + 9, 1, vstup[2] + z0 * 9) }); hlidka(0.4, [mezilehly(vstup, V1, 0.55), mezilehly(vstup, V2, 0.6)], { kdo: 'prstenec', povaha: 'krahe', jmeno: 'Tithe' }); strazce(0.85, 'majak-1'); strazce(0.6, druhy, { jmeno: 'Retribution', slozeni: 'hlidka' })
   }
-  if (obtiznost !== 'lehka' && typ !== 'mlhovina' && r() < (obtiznost === 'tezka' ? 0.8 : 0.4)) u.push({ id: id(), jmeno: 'Vymáhání', kdo: 'prstenec', povaha: 'krahe', ukol: 'navnada', slozeni: 'svetlo', dil: 0.12, poloha: mezilehly(vstup, V2, 0.75), misto: druhy })
+  if (obtiznost !== 'lehka' && typ !== 'mlhovina' && r() < (obtiznost === 'tezka' ? 0.8 : 0.4)) u.push({ id: id(), jmeno: 'Claimant', kdo: 'prstenec', povaha: 'krahe', ukol: 'navnada', slozeni: 'svetlo', dil: 0.12, poloha: mezilehly(vstup, V2, 0.75), misto: druhy })
   const dx = V1[0] - vstup[0], dz = V1[2] - vstup[2], l = Math.hypot(dx, dz)
   return {
     id: `gen:${typ}`, typ, jmeno: nazev, misto, popis: TYPY[typ].popis, rada: TYPY[typ].rada, telesa: t, vstup: 'vstup', lhuta, dohled, souper: u, miny,

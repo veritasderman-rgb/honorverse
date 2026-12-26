@@ -1,6 +1,6 @@
 /** Prsty a myš → gesta. Rozhoduje, jestli jde o ťuk, tažení rozkazu, otáčení, posun nebo dva prsty. */
 export interface Gesta {
-  /** Co je pod prstem: rozkaz se dá táhnout, jinak se otáčí kamerou. */
+  /** Co je pod prstem: rozkaz se dá táhnout, jinak se posouvá pohled. Pravé tlačítko (nebo Shift) otáčí. */
   stisk(x: number, y: number, dotyk: boolean): 'tahni' | 'nic'
   tahZacal(x: number, y: number): void
   tah(x: number, y: number): void
@@ -61,8 +61,9 @@ export function pripojVstup(el: HTMLElement, g: Gesta, smi: () => boolean): () =
     if (e.pointerId !== hlavni) return
     if (rezim === 'ceka') {
       if (Math.hypot(x - sx, y - sy) < (dotyk ? 9 : 4)) return
-      rezim = druh === 'tahni' ? 'tah' : tlac === 1 || (tlac === 0 && e.shiftKey) || (tlac === 2 && (e.ctrlKey || e.shiftKey)) ? 'posouva' : 'otaci'
+      rezim = druh === 'tahni' ? 'tah' : tlac === 2 || (tlac === 0 && e.shiftKey) ? 'otaci' : 'posouva'
       if (rezim === 'tah') g.tahZacal(sx, sy)
+      else el.style.cursor = 'grabbing'
     }
     if (rezim === 'tah') g.tah(x, y)
     else if (rezim === 'otaci') g.otoc(x - px, y - py)
@@ -74,6 +75,7 @@ export function pripojVstup(el: HTMLElement, g: Gesta, smi: () => boolean): () =
     const zrus = e.type === 'pointercancel'
     if (rezim === 'dva') { rezim = prsty.size ? 'hotovo' : 'nic'; return }
     if (e.pointerId !== hlavni) { if (!prsty.size) rezim = 'nic'; return }
+    if (rezim === 'posouva' || rezim === 'otaci') el.style.cursor = ''
     if (rezim === 'tah') g.tahKonec(zrus)
     else if (rezim === 'ceka' && !zrus && smi()) {
       if (tlac === 2) g.pravyTuk(sx, sy)

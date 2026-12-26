@@ -29,7 +29,7 @@ describe('jména a lidé', () => {
     const cti = (f: string) => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8')
     const jinde = new Set<string>()
     for (const f of ['jadro/nova.ts', 'system/flotily.ts', 'system/sablony.ts', 'hra/denni.ts', 'pribeh/postavy.ts', 'pribeh/saturn.ts', 'pribeh/jupiter.ts', 'pribeh/mars.ts', 'pribeh/zeme.ts', 'system/vypravy.ts']) for (const m of cti(f).matchAll(/'(\p{Lu}[^'.,!?]{1,24})'/gu)) jinde.add(m[1])
-    for (const j of ['Jiskra', 'Horlivost', 'Straka', 'Trpělivost', 'Prudká', 'Zvonice', 'Lucerna', 'Dobrá vůle', 'Upomínka']) jinde.add(j)
+    for (const j of ['Ember', 'Ardour', 'Chough', 'Forbearance', 'Headlong', 'Bellwether', 'Lantern', 'Goodwill', 'Reckoning']) jinde.add(j)
     expect([...nase, ...cizi].filter((j) => jinde.has(j))).toEqual([])
   })
   it('kapitánů je přes osmdesát, muži i ženy, každý s povahou', () => {
@@ -79,8 +79,8 @@ describe('poslední věty, dědictví, síň', () => {
     expect(slyseno.size).toBeGreaterThanOrEqual(12)
   })
   it('zápis do síně sedí s tím, co loď zažila', () => {
-    const z = zapisSine(lod({ kapitan: ZENA, bitev: 5, znicila: 3, stav: 'padla', konec: { kde: 'Lhota Osmá', kolo: 4, kdo: 'Penále', veta: 'x' } }))
-    expect(z).toContain(`Tetřev, fregata, kapitánka ${ZENA}. 5 bitev, 3 zničené lodě. Místo: Lhota Osmá, 4. kolo. Proti ní: Penále.`)
+    const z = zapisSine(lod({ kapitan: ZENA, bitev: 5, znicila: 3, stav: 'padla', konec: { kde: 'Lhota Osmá', kolo: 4, kdo: 'Retribution', veta: 'x' } }))
+    expect(z).toContain(`Tetřev, fregata, kapitánka ${ZENA}. 5 bitev, 3 zničené lodě. Místo: Lhota Osmá, 4. kolo. Proti ní: Retribution.`)
     expect(zapisSine(lod({ kapitan: MUZ, bitev: 1, znicila: 0 }))).toContain('1 bitva, žádná zničená loď. Lak')
     for (const x of [lod({ vlajkova: true }), lod({ po: 'l0' }), lod({ rysy: ['stitkonvoje:pul'] }), lod({ rysy: ['pohrbena'] }), lod({ rysy: ['nedotknutelna'] }), lod({ jizvy: [jizva('bok'), jizva('zad'), jizva('celo')] }), lod({ znicila: 9 }), lod({ znicila: 0 }), lod()]) { const t = zapisSine(x); cisty(t); expect(t.length).toBeLessThanOrEqual(230) }
     expect(Object.keys(TRIDA_LODI).sort()).toEqual(Object.keys(TRIDY).sort())

@@ -60,7 +60,7 @@ export interface OvladacSystemu {
     hodina(): void; /** letět, dokud se něco nestane */ dokud(): void; pokracovat(): void; preskocit(): void; rychlost(r: number): void
     uhnout(): void; doBoje(): void
     /** otevře nebo zavře panel pronásledování */ rozhodnuti(ano: boolean): void
-    cely(): void; na(id: string): void; menu(): void
+    cely(): void; posun(dx: number, dy: number): void; na(id: string): void; menu(): void
   }
 }
 const HISTORIE = 20
@@ -230,6 +230,7 @@ export function vytvorOvladacSystemu(o: VstupOvladace): OvladacSystemu {
     uhnout() { const st = s.system?.stret, n = st && rizeni.vyhnoutStretu(s.system!, st); if (!n) return; s.system = n; s.faze = 'plan'; o.uloz(n); rekni({ druh: 'nasi', text: 'Uhnuli jsme jim. Stálo to palivo.' }); dosad() },
     doBoje() { const st = s.system?.stret; if (st) o.doBoje(st) },
     cely() { mapa.kamera.cely() },
+    posun(dx, dy) { mapa.kamera.posun?.(dx, dy) },
     na(id) { mapa.kamera.na(nasi().some(u => u.id === id) ? { uskupeni: id } : s.system?.telesa.some(t => t.id === id) ? { teleso: id } : { kontakt: id }, true) },
     menu: () => o.menu(),
   }

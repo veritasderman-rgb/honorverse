@@ -1,5 +1,6 @@
 /** Uložené tažení v prohlížeči. Nic odsud nesmí shodit hru: poškozený zápis se tváří, že neexistuje. */
 import { TRIDY, VYLEPSENI, VYZBROJ } from '../jadro/data'
+import { noveJmenoPadleho, prejmenujSvazy } from './jmena'
 import type { StavTazeni, SvazTazeni } from './typy'
 
 export const KLIC = 'velkoadmiral-tazeni-1'
@@ -42,7 +43,8 @@ function svaz(x: unknown): SvazTazeni | null {
 }
 
 /** Zkontroluje a doplní zápis. null = nedá se použít. Neznámé mise řeší řízení tažení. */
-export function zkontroluj(x: unknown): StavTazeni | null {
+export function zkontroluj(zapis: unknown): StavTazeni | null {
+  const x = prejmenujSvazy(zapis)
   if (!obj(x) || x.verze !== 1) return null
   const videne = new Set<string>()
   // dva svazy se stejným id by shodily začátek mise
@@ -57,7 +59,7 @@ export function zkontroluj(x: unknown): StavTazeni | null {
     obtiznost: x.obtiznost === 'lehka' || x.obtiznost === 'tezka' ? x.obtiznost : 'stredni',
     osloveni: x.osloveni === 'Admirálko' ? 'Admirálko' : 'Admirále',
     dalsi: Math.max(0, Math.floor(cislo(x.dalsi, 0))), flotila,
-    padli: pole(x.padli).filter(obj).map((p) => ({ jmeno: text(p.jmeno), velitel: text(p.velitel) || null, mise: text(p.mise) })),
+    padli: pole(x.padli).filter(obj).map((p) => ({ jmeno: noveJmenoPadleho(text(p.jmeno)), velitel: text(p.velitel) || null, mise: text(p.mise) })),
     ocel: Math.max(0, cislo(x.ocel, 0)), moralka: cislo(x.moralka, 0), priznaky,
     historie: pole(x.historie).filter(obj).filter((h) => text(h.id)).map((h) => ({
       id: text(h.id), vyhra: h.vyhra === true, kol: cislo(h.kol, 0), ztraty: cislo(h.ztraty, 0), zniceno: cislo(h.zniceno, 0),

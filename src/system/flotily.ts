@@ -20,12 +20,12 @@ const SLOZENI: Record<Slozeni, [Trida, number][]> = {
 export const SESTAVA_PRO: Record<Slozeni, string> = { lovci: 'klin', linie: 'stit', hlidka: 'schodiste', pevnost: 'kladivo', svetlo: 'stit' }
 const JMENA: Record<'prstenec' | 'rada', Record<Trida, string[]>> = {
   prstenec: {
-    krizniky: ['Penále', 'Jistina', 'Zástava', 'Vymáhání', 'Upomínka', 'Dražba'], stihaci: ['Splátka', 'Lhůta', 'Doručenka', 'Obsílka'], torpedovci: ['Srážka', 'Pokuta', 'Inkaso', 'Nedoplatek'],
-    fregaty: ['Úrok', 'Záloha', 'Ručitel', 'Úpis'], bitevni: ['Dluh', 'Konkurz', 'Závazek', 'Exekuce'], transporty: ['Nájem', 'Zásoba'],
+    krizniky: ['Retribution', 'Bondsman', 'Pledge', 'Claimant', 'Reckoning', 'Hammerfall'], stihaci: ['Levy', 'Deadline', 'Delivery', 'Demand'], torpedovci: ['Forfeit', 'Penalty', 'Collection', 'Shortfall'],
+    fregaty: ['Tithe', 'Reserve', 'Guarantor', 'Bond'], bitevni: ['Old Debt', 'Foreclosure', 'Obligation', 'Vendetta'], transporty: ['Tenancy', 'Stores'],
   },
   rada: {
-    krizniky: ['Nařízení', 'Paragraf', 'Usnesení', 'Vyhláška'], stihaci: ['Kontrola', 'Obchůzka', 'Namátka'], torpedovci: ['Výjimka', 'Odvolání', 'Zákaz'],
-    fregaty: ['Dohled', 'Příloha', 'Razítko', 'Protokol'], bitevni: ['Pořádek', 'Úřad', 'Podatelna'], transporty: ['Spisovna', 'Kartotéka'],
+    krizniky: ['Ordinance', 'Clause', 'Resolution', 'Bylaw'], stihaci: ['Inspection', 'Patrol', 'Spot Check'], torpedovci: ['Exemption', 'Appeal', 'Injunction'],
+    fregaty: ['Overseer', 'Annex', 'Mandate', 'Transcript'], bitevni: ['Good Order', 'Bureau', 'Registry'], transporty: ['Archive', 'Card Index'],
   },
 }
 const NEJMIN: Record<Trida, number> = { stihaci: 10, fregaty: 6, torpedovci: 5, krizniky: 5, bitevni: 2, transporty: 3 }

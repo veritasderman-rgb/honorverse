@@ -2,6 +2,7 @@
  * Průlom: v jakém pořadí jdou obrazovky. Výběr výpravy → příběh → cesta → mapa systému → porada → bitva → hlášení → mapa → … → konec.
  * Pravidla jsou v src/system, tady se jen přepíná a po každém kroku ukládá, takže stránku jde zavřít kdykoli.
  */
+import { prejmenujSvazy } from '../tazeni/jmena'
 import { novaMise, provedKolo, rozestav } from '../jadro'
 import { smichej } from '../jadro/nahoda'
 import { rozestavPodle } from '../jadro/sestavy'
@@ -111,7 +112,7 @@ function zapis(z: Zaznam | null) {
 export function ulozenyPrulom(): Zaznam | null {
   try {
     const t = pamet.t ?? sklad()?.getItem(KLIC)
-    const x = t ? JSON.parse(t) as Partial<Zaznam> : null
+    const x = t ? prejmenujSvazy(JSON.parse(t) as Partial<Zaznam>) : null
     if (!x || x.verze !== 1) return null
     const v = zkontrolujVypravu(x.v)
     if (!v || !VYPRAVY.some((p) => p.id === v.vyprava)) return null

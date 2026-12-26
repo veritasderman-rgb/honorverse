@@ -122,7 +122,7 @@ describe('výprava', () => {
 })
 describe('postup', () => {
   it('po návratu odemyká, píše síň a pošle veterána do další výpravy', () => {
-    const v = vyprava(), lode = v.lode!.map((l, i): Lod => (i === 5 ? { ...l, bitev: 3, znicila: 9, rysy: ['lovkyne'] } : i === 7 ? { ...l, stav: 'padla', konec: { kde: 'Novina', kolo: 3, kdo: 'Dluh', veta: 'Nic.' } } : l))
+    const v = vyprava(), lode = v.lode!.map((l, i): Lod => (i === 5 ? { ...l, bitev: 3, znicila: 9, rysy: ['lovkyne'] } : i === 7 ? { ...l, stav: 'padla', konec: { kde: 'Novina', kolo: 3, kdo: 'Old Debt', veta: 'Nic.' } } : l))
     const { postup, odemceno } = zapisVypravu(novyPostup(), { ...v, lode, vysledek: 'doma', stretu: 5 }, { datum: '2026-12-25' })
     expect(odemceno).toEqual(expect.arrayContaining(['veteran', 'minova'])); expect(postup.padle).toHaveLength(1); expect(postup.veteran!.id).toBe(lode[5].id)
     const dalsi = novaVyprava(VYPRAVY[0], { seed: 77, obtiznost: 'stredni', postup, volby: { veteran: true } })

@@ -259,6 +259,9 @@ function Hlaseni({ o }: { o: OvladacSystemu }) {
   return <div class="sy-hlaseni" role="log" aria-live="polite">{h.slice(o.stav.faze === 'plan' ? -3 : -2).map(x => <p key={x.klic} class={x.druh}>{x.kdo && <b>{x.kdo}</b>} {x.text}</p>)}</div>
 }
 
+/** Šipky a WASD posouvají mapu; klávesa podle místa, ne podle písmene, ať sedí i na české klávesnici. */
+const POSUN: Record<string, [number, number]> = { ArrowLeft: [90, 0], KeyA: [90, 0], ArrowRight: [-90, 0], KeyD: [-90, 0], ArrowUp: [0, 90], KeyW: [0, 90], ArrowDown: [0, -90], KeyS: [0, -90] }
+
 export function System({ o }: { o: OvladacSystemu }) {
   const [, obnov] = useReducer((n: number) => n + 1, 0)
   useEffect(() => { const q = o.odber(() => obnov(0)); obnov(0); return q }, [o])
@@ -271,6 +274,7 @@ export function System({ o }: { o: OvladacSystemu }) {
       else if (/^[1-4]$/.test(e.key) && nasi[+e.key - 1]) o.akce.vybrat(nasi[+e.key - 1].id)
       else if (/^[zy]$/i.test(e.key)) o.akce.zpet()
       else if (/^c$/i.test(e.key)) o.akce.cely()
+      else if (POSUN[e.code]) { e.preventDefault(); o.akce.posun(...POSUN[e.code]) }
       else return
       e.stopPropagation()
     }
@@ -286,6 +290,7 @@ export function System({ o }: { o: OvladacSystemu }) {
         <b class="sy-jmeno">{st.jmeno}</b>
         <span class="sy-cas"><b>{cas(6 + st.hodina + s.cas)}</b> {Math.floor(st.hodina + s.cas) + 1}. hodina</span>
         <Prehled o={o} zbyva={zbyva} />
+        <small class="sy-ovladani">Tažení posouvá, pravé tlačítko otáčí, kolečko přibližuje</small>
         <button class="ikonove" onClick={() => o.akce.cely()} data-popis="Ukázat celou soustavu.">Celá mapa</button>
         <button class="ikonove" onClick={() => o.akce.menu()}>Menu</button>
       </header>

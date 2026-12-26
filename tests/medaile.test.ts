@@ -77,9 +77,9 @@ describe('medaile', () => {
     expect(vyhodnotBitvu({ bitva: b, historie: [] }, nula)).toEqual(['obedpauza'])
   })
   it('tažení: dokončení a bez padlého velitele', () => {
-    const t = { konec: 'navrat', padli: [{ jmeno: 'Ježci', velitel: null, mise: 'm1' }] } as unknown as StavTazeni
+    const t = { konec: 'navrat', padli: [{ jmeno: 'Sentry', velitel: null, mise: 'm1' }] } as unknown as StavTazeni
     expect(vyhodnotTazeni(t)).toEqual(['domu', 'cely'])
-    expect(vyhodnotTazeni({ ...t, padli: [{ jmeno: 'Ježci', velitel: 'sip', mise: 'm1' }] })).toEqual(['domu'])
+    expect(vyhodnotTazeni({ ...t, padli: [{ jmeno: 'Sentry', velitel: 'sip', mise: 'm1' }] })).toEqual(['domu'])
     expect(vyhodnotTazeni({ ...t, konec: null })).toEqual([])
   })
 })

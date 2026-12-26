@@ -84,12 +84,13 @@ export function Pruh({ hra, zive }: { hra: Hra; zive: Zive }) {
 
 const GESTA_KRIDEL: [string, string][] = [
   ['Táhni křídlo na nepřítele', 'udeřit, pak přímo, shora nebo zdola'], ['Táhni na prázdné místo', 'přesunout a držet'], ['Táhni na vlastní křídlo', 'krýt ho'], ['Táhni dozadu', 'stáhnout se'],
-  ['Ťukni na křídlo', 'vybrat, podruhé otevřít jeho svazy'],
+  ['Ťukni na křídlo', 'vybrat, podruhé otevřít jeho svazy'], ['Táhni mimo lodě', 'posunout pohled'], ['Táhni pravým tlačítkem', 'otočit pohled'],
 ]
 const KLAVESY_KRIDEL: [string, string][] = [['1 až 3', 'vybrat křídlo, podruhé otevřít'], ['Tab', 'další křídlo'], ['E, Q', 'shora, zdola; u přesunu hladina'], ['D, U, K', 'držet, stáhnout, krýt'], ['Esc', 'zrušit tažení nebo výběr'], ['S', 'poradit štábem'], ['Z', 'vrátit změnu'], ['Mezerník', 'provést kolo']]
 const GESTA: [string, string][] = [
   ['Táhni svaz', 'kam má letět'], ['Klikni na nepřítele', 'cíl vybraného svazu'], ['Dvojklik na nepřítele', 'přiletět na dostřel a zaútočit'],
   ['Kolečko nad svazem', 'hladina, jinde přiblížení'], ['Pravé tlačítko na vlastní svaz', 'krýt ho'], ['Dvojklik na vlastní svaz', 'kamera k němu'],
+  ['Táhni mimo lodě', 'posunout pohled'], ['Táhni pravým tlačítkem', 'otočit pohled'],
 ]
 const GESTA_PRST: [string, string][] = [
   ['Táhni svaz prstem', 'kam má letět'], ['Ťukni na nepřítele', 'cíl vybraného svazu'], ['Dvakrát ťukni na nepřítele', 'přiletět na dostřel a zaútočit'],
