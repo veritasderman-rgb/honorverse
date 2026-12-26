@@ -403,6 +403,7 @@ export function vytvorMapuSystemu(o: OkoliMapy): MapaSystemu {
     preskocit() { const p = pr; if (!p) return; p.t = 1; while (p.i < p.z.udalosti.length) p.o.onUdalost?.(p.z.udalosti[p.i++]); dohraj() },
     pozastav(a) { if (pr) pr.stoji = a },
     kamera: {
+      posun(dx, dy) { kam.posun(dx, dy) },
       cely() {
         const s = z?.stav; if (!s) return; prepocti(); zmerOkraje()
         const ven = new Set(z?.vychody ?? s.telesa.filter((t) => t.druh === 'majak' && t.vede).map((t) => t.id)), k = s.telesa.filter((t) => t.druh === 'planeta' || ven.has(t.id)).map((t) => ({ p: v3(t.poloha), r: Math.min(150, t.polomer * M * (/saturn/i.test(t.jmeno) ? 1.9 : 1)) }))

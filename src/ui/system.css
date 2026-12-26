@@ -9,6 +9,7 @@
 .vk .skupina button[aria-pressed='true'] { z-index: 1; }
 .vk .skupina .udaj { min-width: 82px; min-height: 40px; display: grid; place-items: center; border-block: 1px solid var(--hrana); background: var(--stul); pointer-events: auto; }
 
+.vk .sy-ovladani { color: var(--tlum); font-size: 14px; white-space: nowrap; margin-left: auto; margin-right: 12px; } @media (max-width: 1500px) { .vk .sy-ovladani { display: none; } }
 .vk .sy-pruh .sy-jmeno { font: 400 20px/1 'VA Anton', 'VA Fira', sans-serif; letter-spacing: .03em; overflow: hidden; text-overflow: ellipsis; }
 .vk .sy-cas { color: var(--tlum); }
 .vk .sy-cas b { color: var(--text); font-size: 17px; font-weight: 800; margin-right: 4px; }
