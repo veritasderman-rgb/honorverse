@@ -23,6 +23,7 @@ export interface Vyprava {
   pronasleduje: 'krahe' | 'ragna' | 'rada'
   /** první svaz je vlajkový */ flotila: NovySvaz[]
   palivo: number; naboje: number; ocel: number; moralka: number
+  /** násobek sil soupeře v systémech: s transporty se manévruje hůř. Bez pole 1. */ tlak?: number
   /** s čím výprava začíná */ priznaky: Priznaky
   uvod: Replika[]
   /** po prvním a po druhém systému */ mezihry: [Replika[], Replika[]]
@@ -154,14 +155,14 @@ const konvoj: Vyprava = {
   duvod: 'Maják kolonie Dno zhasne za devět dní. Kdo tam bude, ten tam zůstane.',
   cil: 'Maják Saturn', pronasleduje: 'ragna',
   flotila: [
-    { id: 'kovarna', jmeno: 'Kovárna', trida: 'krizniky', lodi: 22, velitel: 'varga', zkusenost: 1 },
+    { id: 'kovarna', jmeno: 'Kovárna', trida: 'krizniky', lodi: 26, velitel: 'varga', zkusenost: 1 },
     { id: 'jestrabi', jmeno: 'Jestřábi', trida: 'stihaci', lodi: 60, velitel: 'sip', zkusenost: 1 },
-    { id: 'jezci', jmeno: 'Ježci', trida: 'fregaty', lodi: 28, velitel: 'reyes', zkusenost: 1 },
+    { id: 'jezci', jmeno: 'Ježci', trida: 'fregaty', lodi: 30, velitel: 'reyes', zkusenost: 1 },
     { id: 'perina', jmeno: 'Peřina', trida: 'transporty', lodi: 8 },
     { id: 'almara', jmeno: 'Almara', trida: 'transporty', lodi: 6 },
     { id: 'kolebka', jmeno: 'Kolébka', trida: 'transporty', lodi: 6 },
   ],
-  palivo: 70, naboje: 70, ocel: 25, moralka: 62, priznaky: {},
+  palivo: 70, naboje: 80, ocel: 25, moralka: 62, tlak: 0.82, priznaky: {},
   uvod: scena(
     ['vypravec', 'Srpen 2341, kolonie Dno. Konečná Lokálky. Dál už nikdo žádný Maják nepostavil.'],
     ['zach', 'Je nás tři tisíce sto osm. Skoro všichni topíme, nebo s někým takovým bydlíme.'],

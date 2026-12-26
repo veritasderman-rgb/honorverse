@@ -64,7 +64,7 @@ export function JmenovaneLode({ lode, svaz, celkem, otevrit }: { lode: Lod[] | u
           {l.jmeno}{l.rysy.length > 0 && <i class="rys" title="má rys" />}{l.jizvy.length > 0 && <i class="jizva" title="má jizvu" />}
         </button></li>
       ))}
-      {dalsi > 0 && <li class="zf-dalsi">{dalsi === 1 ? 'a další 1' : dalsi < 5 ? `a další ${dalsi}` : `a dalších ${dalsi}`}</li>}
+      {dalsi > 0 && <li class="zf-dalsi">{dalsi === 1 ? 'a 1 další' : dalsi < 5 ? `a ${dalsi} další` : `a ${dalsi} dalších`}</li>}
     </ul>
   )
 }

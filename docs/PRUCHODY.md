@@ -105,3 +105,7 @@ Každý průchod: jiná část hry, hrané na RTX 5070 v Chromu (pokud není uve
 - Souhrn kola říká nejdřív pravděpodobné číslo a rozmezí až za ním.
 - Body velení rozhodují víc než cokoli jiného (křídla jen se záměry vyhrají na střední 18 % bitev, se zásahem a kousky 67 %). Když leží ladem, štáb v liště poradí, komu je dát a co to přinese.
 - Mise 7 a 10 byly zadarmo (92 %), mise 3 pod cílem. Teď vyhrává štáb každou z misí 2–12 v 60–80 % případů (20 tažení, chyba ±11 bodů).
+
+## Průlom po nočních změnách (měřeno, střední, skutečné bitvy)
+Kličkující 50 %, bojovný 36 %, přímý 17 % návratů (12–16 výprav na buňku, přes všechny tři výpravy). Konvoj byl výrazně nejtěžší, dostal čtyři křižníky, dvě fregaty, náboje a o 18 % slabšího soupeře: kličkující 38 %, bojovný 29 % (24 výprav).
+Přehled bitvy nechává nahoře místo na štítky soupeře, dřív je ořízla lišta.

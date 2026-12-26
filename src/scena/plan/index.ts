@@ -101,7 +101,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     rizeni.sirka = w; rizeni.vyska = h
     const nizka = h < 500
     uzka = w < 700 || nizka
-    rizeni.okraje = stavi() ? { nahore: 10, dole: nizka ? h * 0.5 : Math.min(h * 0.42, 310), bok: uzka ? 10 : 24 } : plan?.kridla ? { nahore: nizka ? 44 : 50, dole: nizka ? Math.min(206, h * 0.42) : w >= 2000 && h >= 900 ? 246 : 206, bok: uzka ? 10 : 24 } : { nahore: nizka ? 44 : 50, dole: nizka ? Math.min(166, h * 0.5) : w < 700 ? 244 : 194, bok: uzka ? 10 : 24 }
+    rizeni.okraje = stavi() ? { nahore: 10, dole: nizka ? h * 0.5 : Math.min(h * 0.42, 310), bok: uzka ? 10 : 24 } : plan?.kridla ? { nahore: nizka ? 74 : 84, dole: nizka ? Math.min(206, h * 0.42) : w >= 2000 && h >= 900 ? 246 : 206, bok: uzka ? 10 : 24 } : { nahore: nizka ? 44 : 50, dole: nizka ? Math.min(166, h * 0.5) : w < 700 ? 244 : 194, bok: uzka ? 10 : 24 }
     cary.rozliseni.value.set(w, h); cary.hroty = uzka ? 0.76 : 1
     spinavy = true
     if (plan && posledniPohled && zapnuto) pohled(posledniPohled, true)

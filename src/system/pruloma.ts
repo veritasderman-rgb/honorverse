@@ -22,7 +22,7 @@ import { ROZBITE } from './stret'
 import type { StavSystemu, Stret } from './typy'
 import type { StavCesty } from './udalosti'
 import { kopie, type StavPlavby } from './vnitrek'
-import type { Vyprava } from './vypravy'
+import { VYPRAVY, type Vyprava } from './vypravy'
 
 export const SYSTEMU = 3
 /** Morálka výpravy, při které flotila bojuje normálně. */
@@ -102,7 +102,7 @@ export function zvolCestu(s: StavVypravy, id: string): StavVypravy {
   const c = s.nabidka.find((x) => x.id === id)
   if (s.faze !== 'cesta' || !c || !s.flotila.length) return s
   const dal = s.system >= SYSTEMU ? ['domu', 'domu'] : nabidni(s.seed, s.system + 1, [...s.useky.map((u) => u.typ), c.typ], 2)
-  const m = sMoralkou(RIZENI.novy({ seed: smichej(s.seed, s.system * 97), obtiznost: s.obtiznost, sablona: `gen:${c.typ}:${dal.join(',')}:${TLAK[Math.min(SYSTEMU, s.system) - 1]}`, flotila: s.flotila, palivo: s.palivo, naboje: s.naboje }), doBitvy(s.moralka))
+  const m = sMoralkou(RIZENI.novy({ seed: smichej(s.seed, s.system * 97), obtiznost: s.obtiznost, sablona: `gen:${c.typ}:${dal.join(',')}:${+(TLAK[Math.min(SYSTEMU, s.system) - 1] * (VYPRAVY.find((x) => x.id === s.vyprava)?.tlak ?? 1)).toFixed(3)}`, flotila: s.flotila, palivo: s.palivo, naboje: s.naboje }), doBitvy(s.moralka))
   m.lhuta = Math.max(8, m.lhuta - Math.round(s.zdrzeni))
   // co hráč ví předem z událostí
   if (s.mapa.includes('miny')) for (const x of m.miny) x.odhalene = true

@@ -132,7 +132,7 @@ if (process.argv[1]?.endsWith('system.mjs')) {
     console.log(`${jmeno.padEnd(26)} projde ${(p((x) => +(x.vysledek === 'prosli')) * 100).toFixed(0).padStart(3)} %  hodin ${p((x) => x.hodin).toFixed(1).padStart(4)}  střetů ${p((x) => x.stretu).toFixed(1)}  ztráty ${(p((x) => x.ztraty) * 100).toFixed(0).padStart(3)} %  palivo ${p((x) => x.palivo).toFixed(0).padStart(3)}  ${Object.entries(d).map(([k, n]) => `${k} ${n.toFixed(1)}`).join(' ')}  max ${Math.max(...v.map((x) => x.ms)).toFixed(0)} ms`)
   }
   if (arg.includes('--prulom')) {
-    for (const v of VYPRAVY) for (const bot of kdo) {
+    for (const v of VYPRAVY.filter((x) => vol('vyprava', x.id).split(',').includes(x.id))) for (const bot of kdo) {
       const z = Array.from({ length: N }, (_, i) => vyprava(v, { seed: 500 + i, obtiznost, bot, rychle })), p = (f: (x: StavVypravy) => number) => z.reduce((a, x) => a + f(x), 0) / N
       const konce: Record<string, number> = {}
       for (const x of z) konce[x.vysledek!] = (konce[x.vysledek!] ?? 0) + 1
