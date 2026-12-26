@@ -133,8 +133,8 @@ export const PRAVIDLA: Pravidlo[] = [
 
 /** Jména soupeře pro zrcadlenou sestavu. */
 const JMENA_SOUPERE: Partial<Record<Trida, string[]>> = {
-  bitevni: ['Kolos', 'Monolit', 'Žernov'], krizniky: ['Kleště', 'Sekera', 'Svěrák', 'Kyvadlo'], fregaty: ['Trny', 'Šupiny', 'Ostny'],
-  torpedovci: ['Zmije', 'Štíři', 'Úhoři'], stihaci: ['Kavky', 'Netopýři', 'Luňáci'],
+  bitevni: ['Heavyweight', 'Megalith', 'Millstone'], krizniky: ['Pincer', 'Hatchet', 'Vise', 'Pendulum'], fregaty: ['Thorn', 'Shale', 'Barb'],
+  torpedovci: ['Viper', 'Scorpion', 'Conger'], stihaci: ['Raven', 'Nightwing', 'Buzzard'],
 }
 
 export interface Denni {

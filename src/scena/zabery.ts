@@ -40,7 +40,7 @@ export class Zabery {
       svazy.push({ id, strana, jmeno: id, trida, vlajkova: false, lode: new Array(Math.max(1, trida === 'bitevni' ? n : Math.round(n * k))).fill(1), poloha: [p.x, p.y, p.z], hladina: 0, celo: strana === 'hrac' || druh === 'vyhra' ? [c.x, 0, c.z] : [-c.x, 0, -c.z], formace, moralka: 100, stav: 'boj', prilet: 0, ...o })
     }
     const maTransporty = z?.svazy.some((x) => x.trida === 'transporty' && x.strana === 'hrac')
-    // Bašta drží popředí, dokud ve flotile je
+    // Bastion drží popředí, dokud ve flotile je
     const vlajka = { vlajkova: true, velitel: !z || z.svazy.some((x) => x.velitel === 'haas' && x.stav !== 'pryc') ? 'haas' : undefined }
     if (druh === 'uvod') {
       s('h1', 'bitevni', 1, 0, 0, 0, 'stena', vlajka)

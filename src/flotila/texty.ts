@@ -2,7 +2,7 @@
  * Texty živé flotily (docs/FLOTILA.md): jména lodí, kapitáni, rysy, jizvy, poslední věty, dědictví jména, síň padlých a události kolem jedné lodi.
  *
  * Náhrady v textech: {lod} jméno lodi v 1. pádě, {kapitan} celé jméno v 1. pádě, {a|b} tvar pro kapitána | kapitánku.
- * O lodi se v minulém čase mluví jen se slovem „loď“ („loď Tetřev doletěla“), rod jména se tak nikdy neplete.
+ * O lodi se v minulém čase mluví jen se slovem „loď“ („loď Heron doletěla“). Jména lodí jsou anglická (docs/JMENA.md) a neskloňují se, rod ani pád se tak nepletou.
  */
 import { smichej } from '../jadro/nahoda'
 import type { Smer, Trida } from '../jadro/typy'
@@ -13,41 +13,41 @@ import type { Lod } from './typy'
 /* ---- Jména lodí ---- */
 export const JMENA_NASE: Record<Trida, string[]> = {
   stihaci: [
-    'Vrabec', 'Sýček', 'Hrdlička', 'Datel', 'Rehek', 'Konipas', 'Střízlík', 'Pěnkava', 'Čížek', 'Stehlík', 'Poštolka', 'Lasička', 'Veverka', 'Vosa', 'Komár', 'Blecha', 'Cvrček', 'Kobylka',
-    'Lízátko', 'Zástrčka', 'Kvedlačka', 'Jehla', 'Šídlo', 'Špendlík', 'Prak', 'Fofr', 'Mžik', 'Průvan', 'Pohlavek', 'Čertík', 'Bubák', 'Nezbeda', 'Paličatá', 'Uličnice',
+    'Wren', 'Swift', 'Merlin', 'Shrike', 'Plover', 'Lapwing', 'Starling', 'Jackdaw', 'Magpie', 'Sparrowhawk', 'Goshawk', 'Martlet', 'Nightjar', 'Kingfisher', 'Dragonfly', 'Hornet', 'Gadfly',
+    'Mayfly', 'Skylark', 'Tern', 'Curlew', 'Whippet', 'Dart', 'Sprint', 'Nimble', 'Zephyr', 'Squall', 'Tailwind', 'Crosswind', 'Slipstream', 'Quickstep', 'Flint', 'Spark', 'Hobby',
   ],
   fregaty: [
-    'Tetřev', 'Jezevec', 'Vydra', 'Čáp', 'Volavka', 'Rákosnice', 'Kopřiva', 'Trnka', 'Lopuch', 'Kapradina', 'Hloh', 'Přezůvka', 'Paraple', 'Teta Marie', 'Strýc Alois', 'Kmotra', 'Švagr', 'Sousedka',
-    'Listonoška', 'Hajný', 'Kominík', 'Zvědavá', 'Upovídaná', 'Věrná', 'Rázná', 'Hubatá', 'Neposeda', 'Stydlivka', 'Mařenka', 'Bábinka', 'Dvojčata', 'Půlnoční', 'Dobrý Sluch', 'Zadní Vrátka',
+    'Watchful', 'Vigilant', 'Heron', 'Otter', 'Badger', 'Outrider', 'Lookout', 'Courier', 'Ranger', 'Warden', 'Steward', 'Herald', 'Lamplighter', 'Nightingale', 'Bramble', 'Hawthorn', 'Thistle',
+    'Juniper', 'Foxglove', 'Larkspur', 'Northwind', 'Halfway', 'Long Reach', 'Keen', 'Alert', 'Candid', 'Patience', 'Prudence', 'Constance', 'Good Neighbour', 'Open Door', 'Early Warning', 'Whisper', 'Far Signal',
   ],
   torpedovci: [
-    'Křen', 'Hořčice', 'Feferonka', 'Ocet', 'Slivovice', 'Borovička', 'Kvasnice', 'Česnek', 'Kyselice', 'Bolehlav', 'Blín', 'Durman', 'Rulík', 'Zubařka', 'Injekce', 'Mlčenlivá', 'Tichá Voda', 'Nevrlá',
-    'Nabručená', 'Kolohnát', 'Dobrá Rána', 'Poslední Slovo', 'Překvapení', 'Omluva', 'Nic Ve Zlém', 'S Prominutím', 'Na Shledanou', 'Dobrou Noc', 'Jednou a Dost', 'Za Rohem', 'Krátká Pohádka', 'Ostrý Jazyk',
+    'Broadhead', 'Crossbow', 'Longbow', 'Javelin', 'Caltrop', 'Poleaxe', 'Stiletto', 'Rapier', 'Flintlock', 'Ballista', 'Barracuda', 'Moray', 'Stingray', 'Adder', 'Mamba', 'Nettle', 'Nightshade',
+    'Hemlock', 'Wolfsbane', 'Last Word', 'Final Offer', 'Plain Speaking', 'Quiet Water', 'Undertow', 'Riptide', 'Deadfall', 'Thunderhead', 'Hard Truth', 'Short Fuse', 'Parting Shot', 'Black Frost', 'Cold Iron',
   ],
   krizniky: [
-    'Vytrvalá', 'Neděle', 'Pondělí', 'Dobrý Den', 'Druhá Míza', 'Babička', 'Poctivá', 'Svědomitá', 'Nezvaná', 'Neústupná', 'Rozvážná', 'Pamětnice', 'Kronikářka', 'Učitelka', 'Kořenářka', 'Selka',
-    'Mlynářka', 'Kovadlina', 'Sekyrka', 'Nebozez', 'Hoblík', 'Kladka', 'Topůrko', 'Žebřiňák', 'Vrstevnice', 'Polední Zvon', 'Stará Známá', 'Čestné Slovo', 'Zářijová', 'Letní Čas', 'Po Dešti', 'Dlouhá Míle', 'Tvrdý Chleba', 'Chleba a Sůl',
+    'Resolute', 'Perseverance', 'Fortitude', 'Constancy', 'Tenacity', 'Integrity', 'Concord', 'Accord', 'Candour', 'Diligence', 'Assurance', 'Northern Cross', 'Cardinal', 'Equinox', 'Solstice', 'Argent', 'Ironside',
+    'Redoubt', 'Rampart', 'Hallmark', 'Keystone', 'Cornerstone', 'Landfall', 'Safe Harbour', 'Homeward', 'Long Way Home', 'Far Shore', 'True North', 'High Water', 'Winter Sun', 'Morning Watch', 'Second Wind', 'Promise Kept', 'Open Sea',
   ],
   bitevni: [
-    'Stodola', 'Sýpka', 'Kredenc', 'Pec', 'Balvan', 'Medvědice', 'Stará Dáma', 'Praprababička', 'Dubová', 'Javorová', 'Humna', 'Truhla', 'Ponorná Řeka', 'Nehybná', 'Důstojná', 'Těžká Hodina',
-    'Boží Dopuštění', 'Opěrná Zeď', 'Nosný Trám', 'Základní Kámen', 'Buldok', 'Sedmero Schodů', 'Panímáma', 'Hromnice', 'Ledoborka', 'Žula',
+    'Colossus', 'Monolith', 'Stronghold', 'Granite', 'Basalt', 'Goliath', 'Atlas', 'Immovable', 'Unyielding', 'Unbroken', 'Monarch', 'Majestic', 'Magnificent', 'Thunderer', 'Conqueror', 'Old Guard', 'High Ground',
+    'Last Rampart', 'Iron Winter', 'Bedrock', 'Mountain Ash', 'Grand Old Lady', 'Bulwark', 'Oakheart', 'Big Quiet', 'Standing Stone',
   ],
   transporty: [
-    'Nůše', 'Truhlík', 'Košík', 'Brašna', 'Uzlík', 'Špižírna', 'Vlečka', 'Povoz', 'Valník', 'Náruč', 'Stěhovák', 'Svačina', 'Ohřívárna', 'Polévka', 'Poslední Autobus', 'Noclehárna', 'Tlumok', 'Přepravka',
+    'Good Hope', 'Lifeline', 'Hearth', 'Packhorse', 'Carter', 'Bread Basket', 'Warm Blankets', 'Long Haul', 'Full House', 'Open Arms', 'Common Ground', 'Next of Kin', 'Provider', 'Samaritan', 'Shepherd', 'Milk Run', 'Ferryman',
+    'Safe Passage',
   ],
 }
 /** Prstenec: dluhy a zima. Rada: úřad. */
 export const JMENA_CIZI: Record<'prstenec' | 'rada', string[]> = {
   prstenec: [
-    'Splatnost', 'Protest', 'Zápůjčka', 'Přirážka', 'Nájemné', 'Kauce', 'Účtenka', 'Pohledávka', 'Kvitance', 'Třetí Upomínka', 'Zaokrouhleno', 'Půlroční', 'Věřitel', 'Manko', 'Dědický Podíl', 'Složenka', 'Zůstatek',
-    'Odložená Platba', 'Bez Slevy', 'Drobné Zpátky', 'Spoluručitel', 'Hotově', 'Na Dluh', 'Vyúčtování', 'Schodek', 'Penzum', 'Účet Prosím', 'Smluvní Pokuta', 'Osmatřicátý Rok',
-    'Třetí Zima', 'Poslední Svíčka', 'Tři Stupně', 'Jinovatka', 'Námraza', 'Studená Pec', 'Tenká Deka', 'Půl Příděl', 'Ledová Tříšť', 'Prázdný Komín', 'Dlouhá Noc', 'Rukavice Bez Prstů', 'Sníh Uvnitř', 'Obnošený Kabát',
-    'Zamrzlá Trubka', 'Únorová', 'Mrazík', 'Fujavice', 'Závěj', 'Holomráz', 'Ohřej Se Sám', 'Vlčí Stopa', 'Netopíme', 'Teplo Domova',
+    'Hard Winter', 'Black Ice', 'Long Night', 'Whiteout', 'Hoarfrost', 'Rime', 'Permafrost', 'Cold Hearth', 'Last Candle', 'Thin Blanket', 'Half Ration', 'Snowblind', 'Frostbite', 'Northern Lights', 'Late Thaw', 'Thirty-Eight Winters', 'Unpaid',
+    'Overdue', 'Past Due', 'In Arrears', 'Paid in Full', 'Compound Interest', 'Final Notice', 'Blood Price', 'Balance Due', 'Collateral', 'Bad Faith', 'Broken Promise', 'Ledger', 'Usury', 'Restitution', 'Redress', 'Remembrance', 'Nobody Came',
+    'Sleet', 'Avalanche', 'Icebound', 'Bitter Cold', 'Pale Morning', 'Ash and Snow', 'Lean Year', 'Hunger', 'Grey Dawn', 'Glacier', 'Iceblink', 'Cold Front', 'Snowdrift', 'Winterkill', 'Deep Frost', 'Silent Snow', 'Empty Table',
+    'Second Winter', 'Unforgiven',
   ],
   rada: [
-    'Příloha B', 'Doložka', 'Souhlas', 'Kopie', 'V Zastoupení', 'Oběžník', 'Vyrozumění', 'Rubrika', 'Podací Lístek', 'Úřední Hodiny', 'Bez Závad', 'Druhopis', 'Kulaté Razítko', 'Podpis Nečitelný', 'Čekárna Dvě',
-    'Pořadové Číslo', 'Na Vědomí', 'Jednací Řád', 'Předmět Věci', 'Ve Lhůtě', 'Bod Různé', 'Zápis Z Jednání', 'Dodatek Tři', 'Vedoucí Odboru', 'Přepážka Šest', 'Hlášenka', 'Osvědčení', 'Viz Níže', 'Poučení', 'Ověřený Podpis',
-    'Mimořádná Schůze', 'Ke Schválení', 'Nehodící Se',
+    'Authority', 'Jurisdiction', 'Precedent', 'Due Diligence', 'Quorum', 'Edict', 'Decree', 'Charter', 'Compact', 'Order of Council', 'By Appointment', 'Good Standing', 'Compliance', 'Continuity', 'Stability', 'Consensus', 'Prerogative',
+    'Proclamation', 'Public Trust', 'Common Good', 'Civic Duty', 'Lawful Order', 'Necessary Measures', 'Proper Channels', 'Official Secret', 'Rule of Law', 'Term of Office', 'Writ', 'Oversight', 'Ratified', 'Countersigned', 'Standing Orders', 'Special Session',
   ],
 }
 

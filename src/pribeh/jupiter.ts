@@ -48,21 +48,21 @@ const tanker: MisePribehu = {
     const okraden = ma(s, 'rookOkraden'), pritel = ma(s, 'rookPritel')
     const celkem = silaSoupere(s, nasi, 3.6, 1.05 * poHodine(ma(s, 'hodinaPorusena')) * (okraden ? 1.12 : 1))
     const n: Nepritel[] = [
-      { id: 'zastava', jmeno: 'Zástava', trida: 'krizniky', dil: 0.24, kde: [30, 0, -130], vlajkova: true },
-      { id: 'urok', jmeno: 'Úrok', trida: 'fregaty', dil: 0.16, kde: [-170, 0, -180] },
-      { id: 'penale', jmeno: 'Penále', trida: 'bitevni', dil: 0.2, kde: [120, 0, -480] },
-      { id: 'splatka', jmeno: 'Splátka', trida: 'stihaci', dil: 0.16, kde: [-430, 1, -260] },
-      { id: 'jistina', jmeno: 'Jistina', trida: 'krizniky', dil: 0.16, kde: [420, 0, -640], prilet: 5 },
+      { id: 'zastava', jmeno: 'Pledge', trida: 'krizniky', dil: 0.24, kde: [30, 0, -130], vlajkova: true },
+      { id: 'urok', jmeno: 'Tithe', trida: 'fregaty', dil: 0.16, kde: [-170, 0, -180] },
+      { id: 'penale', jmeno: 'Retribution', trida: 'bitevni', dil: 0.2, kde: [120, 0, -480] },
+      { id: 'splatka', jmeno: 'Levy', trida: 'stihaci', dil: 0.16, kde: [-430, 1, -260] },
+      { id: 'jistina', jmeno: 'Bondsman', trida: 'krizniky', dil: 0.16, kde: [420, 0, -640], prilet: 5 },
     ]
-    if (okraden) n.push({ id: 'rookovi', jmeno: 'Bez dokladů', trida: 'fregaty', dil: 0.14, kde: [600, -1, 120], prilet: 3, velitel: 'rook', zkusenost: 2 })
+    if (okraden) n.push({ id: 'rookovi', jmeno: 'Unregistered', trida: 'fregaty', dil: 0.14, kde: [600, -1, 120], prilet: 3, velitel: 'rook', zkusenost: 2 })
     return bitva(s, {
       id: 'tanker', nazev: 'Cizí tanker', misto: 'jupiter', maxKol: 11, zamer: 'obrana', stanice: { rezim: 'sporna', drzi: 'souper' },
       hrac: nasi,
-      souper: [...soupere(celkem, n), ...(pritel ? [svaz('brigadnici', 'Brigádníci', 'fregaty', 14, [150, 0, -60], { zkusenost: 1 })] : [])],
+      souper: [...soupere(celkem, n), ...(pritel ? [svaz('brigadnici', 'Stopgap', 'fregaty', 14, [150, 0, -60], { zkusenost: 1 })] : [])],
       pole: [{ poloha: [-300, 120], hladina: 0, polomer: 110 }, { poloha: [320, 130], hladina: 0, polomer: 100 }],
       cile: [
         hlavni('stanice', 'Získat tankovací stanici', { druh: 'obsadit' }),
-        vedlejsi('zastava', 'Zničit nebo zahnat Zástavu', { druh: 'znicit', svazy: ['zastava'] }),
+        vedlejsi('zastava', 'Zničit nebo zahnat svaz Pledge', { druh: 'znicit', svazy: ['zastava'] }),
         vedlejsi('ztraty', `Ztratit nejvýš ${nLodi(Math.ceil(pocet(nasi) * 0.25))}`, { druh: 'ztraty', nejvys: Math.ceil(pocet(nasi) * 0.25) }),
       ],
       zvraty: [
@@ -98,7 +98,7 @@ const tanker: MisePribehu = {
     volby: [
       {
         id: 'vzit', text: 'Vzít ho do flotily', naznak: 'Svaz zkušených fregat. A Rook na palubě.',
-        nasledek: { priznaky: { rookSnami: true }, svaz: { id: 'bezdokladu', jmeno: 'Bez dokladů', trida: 'fregaty', lodi: 18, velitel: 'rook', zkusenost: 2 } },
+        nasledek: { priznaky: { rookSnami: true }, svaz: { id: 'bezdokladu', jmeno: 'Unregistered', trida: 'fregaty', lodi: 18, velitel: 'rook', zkusenost: 2 } },
         odpoved: scena(['varga', 'Spočítejte příbory. Teď a pak každý večer.'], ['rook', 'To mě uráží. S příbory jsem skončil loni.']),
       },
       {
@@ -120,11 +120,11 @@ const mracna: MisePribehu = {
     ['varga', 'Objížďka trvá devět dní. Na tolik nám palivo nevystačí.'],
     ['sip', 'Takže letíme do pasti, protože je to kratší.'],
     ['rook', 'Musím se k něčemu přiznat. Někdo nedávno kupoval maskovací plachty, dvě stě kusů. Ode mě.', je('rookPritel')],
-    ['rook', 'Napínal jsem uši. Velí jim Předvolání, bitevní loď. Sedí vepředu nahoře a dívá se.', je('rookZdroj')],
+    ['rook', 'Napínal jsem uši. Velí jim Summons, bitevní loď. Sedí vepředu nahoře a dívá se.', je('rookZdroj')],
     ['varga', 'Někdo jim prodal naši trasu. Mám tip. Měl moc hezké způsoby.', je('rookOkraden')],
     ['haas', 'Kámen do motoru a je po ní. Leťte zlehka. Jako když nesete spící dítě.'],
   ),
-  ukol: ['Přežít léčku a najít svaz Předvolání, který ji řídí.', 'Předvolání zničit nebo zahnat.'],
+  ukol: ['Přežít léčku a najít svaz Summons, který ji řídí.', 'Svaz Summons zničit nebo zahnat.'],
   rada: 'Za návnadou neleťte. Svazy držte u sebe a fregaty nechte krýt.',
   zadani(s, vybrane) {
     const nasi = rada(vybrane, [0, 240], 0.8)
@@ -138,12 +138,12 @@ const mracna: MisePribehu = {
       souper: [
         svaz('navnada', 'Opuštěný konvoj', 'transporty', 5, [60, 0, -230]),
         ...soupere(celkem, [
-          { id: 'splatka', jmeno: 'Splátka', trida: 'stihaci', dil: 0.14, kde: [-120, 0, -330] },
-          { id: 'kleste', jmeno: 'Kleště', trida: 'krizniky', dil: 0.2, kde: [-500, 0, 130], ...skryty },
-          { id: 'srazka', jmeno: 'Srážka', trida: 'torpedovci', dil: 0.17, kde: [430, -1, 230], ...skryty },
-          { id: 'predvolani', jmeno: 'Předvolání', trida: 'bitevni', dil: 0.2, kde: [120, 1, -430], prilet: 3, vlajkova: true, zkusenost: 1 },
-          { id: 'svedci', jmeno: 'Svědci', trida: 'fregaty', dil: 0.13, kde: [-80, 1, -460], prilet: 3 },
-          { id: 'urok', jmeno: 'Úrok', trida: 'krizniky', dil: 0.16, kde: [60, 0, 680], prilet: 5 },
+          { id: 'splatka', jmeno: 'Levy', trida: 'stihaci', dil: 0.14, kde: [-120, 0, -330] },
+          { id: 'kleste', jmeno: 'Pincer', trida: 'krizniky', dil: 0.2, kde: [-500, 0, 130], ...skryty },
+          { id: 'srazka', jmeno: 'Forfeit', trida: 'torpedovci', dil: 0.17, kde: [430, -1, 230], ...skryty },
+          { id: 'predvolani', jmeno: 'Summons', trida: 'bitevni', dil: 0.2, kde: [120, 1, -430], prilet: 3, vlajkova: true, zkusenost: 1 },
+          { id: 'svedci', jmeno: 'Witness', trida: 'fregaty', dil: 0.13, kde: [-80, 1, -460], prilet: 3 },
+          { id: 'urok', jmeno: 'Tithe', trida: 'krizniky', dil: 0.16, kde: [60, 0, 680], prilet: 5 },
         ]),
       ],
       pole: [
@@ -151,7 +151,7 @@ const mracna: MisePribehu = {
         { poloha: [-130, 60], hladina: 0, polomer: 95 }, { poloha: [230, 20], hladina: 0, polomer: 105 }, { poloha: [-260, -250], hladina: -1, polomer: 120 },
       ],
       cile: [
-        hlavni('velitel', 'Zničit nebo zahnat svaz Předvolání', { druh: 'znicit', svazy: ['predvolani'] }),
+        hlavni('velitel', 'Zničit nebo zahnat svaz Summons', { druh: 'znicit', svazy: ['predvolani'] }),
         vedlejsi('ztraty', `Ztratit nejvýš ${nLodi(Math.ceil(pocet(nasi) * 0.3))}`, { druh: 'ztraty', nejvys: Math.ceil(pocet(nasi) * 0.3) }),
       ],
       zvraty: [
@@ -174,7 +174,7 @@ const mracna: MisePribehu = {
     ['reyes', 'Osm set dvanáct. Pak už ne.'],
   ),
   poProhre: scena(
-    ['varga', 'Prorazili jsme jen proto, že jim došla torpéda. Předvolání nás nechalo jít a ani se neotočilo.'],
+    ['varga', 'Prorazili jsme jen proto, že jim došla torpéda. Bitevní loď Summons nás nechala jít a ani se neotočila.'],
     ['reyes', 'Musíte něco slyšet. Je to ze staré spojky, co tu pořád vysílá dokola.'],
     ['alma', 'Hlásí Alma, protože táta spí. Den šest set jedenáct. V ubikaci jsou čtyři stupně. Máme dvě rajčata.'],
     ['alma', 'Když nás slyšíte, ozvěte se, prosím. Stačí zaťukat.'],
@@ -232,11 +232,11 @@ const archiv: MisePribehu = {
       id: 'archiv', nazev: 'Archiv na Io', misto: 'jupiter', maxKol: 11, zamer: 'utok', stanice: { rezim: 'sporna', drzi: null },
       hrac: nasi,
       souper: soupere(celkem * 0.7, [
-        { id: 'penale', jmeno: 'Penále', trida: 'krizniky', dil: 0.24, kde: [-90, 0, -330] },
-        { id: 'splatka', jmeno: 'Splátka', trida: 'stihaci', dil: 0.18, kde: [360, 1, -330] },
-        { id: 'zastava', jmeno: 'Zástava', trida: 'bitevni', dil: 0.24, kde: [100, 0, -560], vlajkova: true },
-        { id: 'srazka', jmeno: 'Srážka', trida: 'torpedovci', dil: 0.18, kde: [-640, 1, -60], prilet: 3 },
-        { id: 'exekuce', jmeno: 'Exekuce', trida: 'krizniky', dil: 0.2, kde: [620, -1, -260], prilet: 6, velitel: 'ragna', zkusenost: 2 },
+        { id: 'penale', jmeno: 'Retribution', trida: 'krizniky', dil: 0.24, kde: [-90, 0, -330] },
+        { id: 'splatka', jmeno: 'Levy', trida: 'stihaci', dil: 0.18, kde: [360, 1, -330] },
+        { id: 'zastava', jmeno: 'Pledge', trida: 'bitevni', dil: 0.24, kde: [100, 0, -560], vlajkova: true },
+        { id: 'srazka', jmeno: 'Forfeit', trida: 'torpedovci', dil: 0.18, kde: [-640, 1, -60], prilet: 3 },
+        { id: 'exekuce', jmeno: 'Vendetta', trida: 'krizniky', dil: 0.2, kde: [620, -1, -260], prilet: 6, velitel: 'ragna', zkusenost: 2 },
       ]),
       pole: [{ poloha: [-330, 190], hladina: 0, polomer: 105 }, { poloha: [330, -160], hladina: 0, polomer: 105 }],
       cile: [
@@ -247,16 +247,16 @@ const archiv: MisePribehu = {
         zvrat('krabice', { kolo: 2 }, reci(s, ['mraz', 'Krabice čtrnáct, volání ze Saturnu. Alma Krahe, devět let. A netřeste mi tím, padají mi lístky.'], ['varga', ma(s, 'toveZajata') && ma(s, 'vyhra_mracna') ? 'To je ona. Ta z nahrávky.' : 'Krahe? Ten Krahe?'], ['mraz', 'Otec Osvald, topič. Odpověď žádná. Kdyby byla, měla bych ji tu.'])),
         zvrat('hrnek', { kolo: 3 }, reci(s, ['mraz', 'Mám tu položku „hrnek, jeden kus, zapomněl badatel J. Halm“. Chcete ho taky?'], ['varga', 'Halm tu byl? Kdy?'], ['mraz', 'Loni v dubnu. Chtěl stejný spis. Nedostal ho.'])),
         zvrat('rada', { kolo: 4 }, reci(s, ['reyes', 'Lodě zezadu! Jsou naše. Jsou z Rady!'], ['moll', 'Komisařka Moll. Archiv bude z bezpečnostních důvodů zlikvidován. Ustupte.'], ['varga', 'Ona na nás vážně míří.']),
-          { typ: 'posily', strana: 'souper', svaz: svaz('pecet', 'Pečeť', 'krizniky', rady, [-160, 0, 660], { velitel: 'moll', zkusenost: 1 }) },
-          { typ: 'posily', strana: 'souper', svaz: svaz('razitko', 'Razítko', 'torpedovci', Math.max(5, Math.round(rady * 0.6)), [200, 0, 690]) }),
+          { typ: 'posily', strana: 'souper', svaz: svaz('pecet', 'Great Seal', 'krizniky', rady, [-160, 0, 660], { velitel: 'moll', zkusenost: 1 }) },
+          { typ: 'posily', strana: 'souper', svaz: svaz('razitko', 'Mandate', 'torpedovci', Math.max(5, Math.round(rady * 0.6)), [200, 0, 690]) }),
       ],
     })
   },
   poVyhre: scena(
     ['mraz', 'Spis 17, Zimní usnesení. Dodávky k Saturnu se na tři roky zastavují. Přílohu C čtěte vsedě.'],
     ['varga', 'Odhad: umře dvacet jedna až dvacet šest tisíc lidí. Spočítali si to předem. A pak to schválili.'],
-    ['reyes', 'Druhý spis je z první noci téhle války. Loď Lucerna, vyjednavačka Judita Sahl. Měla rozsvícená světla.'],
-    ['halm', 'Zvonice Radě. Žádám o potvrzení rozkazu ke střelbě. Ptám se potřetí.'],
+    ['reyes', 'Druhý spis je z první noci téhle války. Loď Lantern, vyjednavačka Judita Sahl. Měla rozsvícená světla.'],
+    ['halm', 'Bellwether Radě. Žádám o potvrzení rozkazu ke střelbě. Ptám se potřetí.'],
     ['reyes', 'Potvrdili mu ho.'],
     sHrdinou('roth',
       ['roth', 'U té trubice jsem seděl já. O oko jsem přišel, až když pálili zpátky.'],
@@ -269,8 +269,8 @@ const archiv: MisePribehu = {
   poProhre: scena(
     ['varga', 'Archiv hoří. Stihli jsme tři krabice ze čtyřiceti.'],
     ['reyes', 'Zimní usnesení je mezi nimi. Věděli předem, že bez dodávek umře přes dvacet tisíc lidí.'],
-    ['reyes', 'A tohle je z první noci války. Loď Lucerna, vyjednavačka Judita Sahl. Měla rozsvícená světla.'],
-    ['halm', 'Zvonice Radě. Žádám o potvrzení rozkazu ke střelbě. Ptám se potřetí.'],
+    ['reyes', 'A tohle je z první noci války. Loď Lantern, vyjednavačka Judita Sahl. Měla rozsvícená světla.'],
+    ['halm', 'Bellwether Radě. Žádám o potvrzení rozkazu ke střelbě. Ptám se potřetí.'],
     sHrdinou('roth', ['roth', 'Potvrdili mu ho. U té trubice jsem seděl já. Nikdo se mě nikdy neptal.']),
     bezHrdiny('roth', ['varga', 'Potvrdili mu ho. U trubice seděl Kilián Roth. Měla jsem se ho ptát víc.']),
     ['tove', 'Já vám to říkala. Hned první den.', je('toveZajata')],

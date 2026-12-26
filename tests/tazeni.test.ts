@@ -19,9 +19,9 @@ const pribeh: Pribeh = {
   postavy: { sip: { id: 'sip', jmeno: 'Adam Šíp', funkce: '', strana: 'nasi', portret: null, povaha: '', kousek: 'prulet' } },
   pocatecni: [
     { id: 'hradba', jmeno: 'Hradba', trida: 'bitevni', lodi: 6, velitel: 'varga' },
-    { id: 'kovarna', jmeno: 'Kovárna', trida: 'krizniky', lodi: 20 },
-    { id: 'jestrabi', jmeno: 'Jestřábi', trida: 'stihaci', lodi: 50, velitel: 'sip' },
-    { id: 'jezci', jmeno: 'Ježci', trida: 'fregaty', lodi: 24, velitel: 'reyes' },
+    { id: 'kovarna', jmeno: 'Meridian', trida: 'krizniky', lodi: 20 },
+    { id: 'jestrabi', jmeno: 'Kestrel', trida: 'stihaci', lodi: 50, velitel: 'sip' },
+    { id: 'jezci', jmeno: 'Sentry', trida: 'fregaty', lodi: 24, velitel: 'reyes' },
   ],
   mise: [
     mise('a', { po: { id: 'r', otazka: [], volby: [
@@ -77,7 +77,7 @@ describe('tažení', () => {
     const { stav, zprava } = r.uzavri(s, bitva(z, true, () => 0.5, (x) => x.id === 'kovarna' ? { stav: 'pryc' } : x.id === 'jezci' ? { strana: 'souper' } : {}), ['jestrabi', 'kovarna', 'jezci'], 6)
     const lodi = (id: string) => stav.flotila.find((x) => x.id === id)?.lodi
     expect(lodi('jestrabi')).toBeGreaterThanOrEqual(25)
-    expect(zprava.zmeny.find((x) => x.svaz === 'Kovárna')?.po).toBe(9)
+    expect(zprava.zmeny.find((x) => x.svaz === 'Meridian')?.po).toBe(9)
     expect(lodi('jezci')).toBeUndefined()
     expect(stav.priznaky.odesel_reyes).toBe(true)
     expect(zprava.ocel).toBe(130)

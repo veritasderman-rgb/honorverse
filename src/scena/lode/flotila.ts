@@ -160,7 +160,7 @@ export class Flotila {
   private doplnDily(x: Sada) { for (let i = x.dily.length; i < x.tvar.dily.length; i++) { const d = new Davka(x.tvar.dily[i].g, this.material(x.puvod, x.barva)[0], 4); x.dily.push(d); this.skupina.add(d.sit) } }
   /** Nejbližší stupeň podrobnosti, který už je nahraný. */
   private nej(t: Tvar, l: number): T.BufferGeometry { for (const k of [l, l + 1, l - 1, l + 2, l - 2, l + 3, l - 3]) if (t.lod[k]) return t.lod[k]!; return t.nahrada }
-  /** První loď svazu s vlastním modelem: Haasova Bašta a Kraheho loď, ať bojuje na kterékoli straně. */
+  /** První loď svazu s vlastním modelem: Haasův Bastion a Kraheho loď, ať bojuje na kterékoli straně. */
   private modelVlajky(s: SvazScena): string | null { return s.trida !== 'bitevni' ? null : s.velitel === 'haas' ? 'vlajka-hrac' : s.velitel === 'krahe' ? 'vlajka-souper' : null }
   private sadySvazu(s: SvazScena) {
     if (s.sady?.barva === s.strana) return s.sady

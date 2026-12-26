@@ -69,17 +69,17 @@ export const LIDE_CESTY: Record<string, Postava> = Object.fromEntries([
   hlas('kvapil', 'Tadeáš Kvapil', 'Čerpací stanice, bratr Hedviky', 'sami', 'Cizí účty zná zpaměti, narozeniny vlastních dětí ne.'),
   hlas('kvapilek', 'Kvapil nejmladší', 'Obsluha Majáku', 'sami', 'Dostal po rodičích páku a po sourozencích seznam.'),
   hlas('cisterna', 'Cisterna 9', 'Autopilot tankeru', 'sami', 'Na konvoj čeká devatenáct let a pořád ho nazývá zpožděným.'),
-  hlas('vranova', 'Dobromila Vránová', 'Matka radisty z Jiskry', 'sami', 'Každý večer nechává zapnutý přijímač. Potichu, aby nebudila sousedy.'),
+  hlas('vranova', 'Dobromila Vránová', 'Matka radisty z fregaty Ember', 'sami', 'Každý večer nechává zapnutý přijímač. Potichu, aby nebudila sousedy.'),
   hlas('vitek', 'Vítek', 'Technik, podle vlastních slov', 'nasi', 'Tvrdí, že je mu šestnáct. Je mu deset.'),
   hlas('vorel', 'Sigrid Vorel', 'Velitelka hlídky Prstence', 'jejich', 'Rozkazy čte nahlas a pak dodá, co si o nich myslí.'),
   hlas('pumr', 'Oldřich Pumr', 'Technik Majáku', 'sami', 'Čtrnáct let sám u páky. Dámu hraje po drátě.'),
   hlas('arne', 'Arne Lipský', 'Topič Prstence', 'jejich', 'Studené trubky ho budí ze spaní.'),
-  hlas('moucka', 'Vendelín Moučka', 'Šéfkuchař na Kovárně', 'nasi', 'Vařil pro tři admirály. Dva pochválili polévku.'),
+  hlas('moucka', 'Vendelín Moučka', 'Šéfkuchař na Meridianu', 'nasi', 'Vařil pro tři admirály. Dva pochválili polévku.'),
   hlas('zelinkova', 'Radka Zelinková', 'Starostka kolonie', 'sami', 'Třetí rok píše do výkazu úrody nulu a pokaždé ji podtrhne.'),
   hlas('burianova', 'Lea Burianová', 'Mluví za lidi ve člunu', 'sami', 'Byla skladnice. Všechno, co s sebou mají, má i v seznamu.'),
   hlas('chalupa', 'Bohdan Chalupa', 'Velitel ledové stanice Rady', 'sami', 'Hlídá led od roku 2322. Zatím ho nikdo nechtěl.'),
   hlas('zavora', 'Závora číslo dvě', 'Celní automat', 'sami', 'Zdvořilá, neúplatná a bez dozoru.'),
-  hlas('hruby', 'Matouš Hrubý', 'Kapitán lodi Straka', 'nasi', 'Ve službě nechyběl ani den. Doma čtrnáct měsíců.'),
+  hlas('hruby', 'Matouš Hrubý', 'Kapitán lodi Chough', 'nasi', 'Ve službě nechyběl ani den. Doma čtrnáct měsíců.'),
   hlas('bodlak', 'Kašpar Bodlák', 'Pastevec sběračů rudy', 'sami', 'Strojům říká ovce a počítá je před spaním.'),
   hlas('ticha', 'Josefína Tichá', 'Horní osada', 'sami', 'Učí dvacet dětí a jednu kozu, ta sedí vzadu.'),
   hlas('sova', 'Marek Sova', 'Dolní osada', 'sami', 'Ošetřovatel. Teploměr nosí za uchem.'),
@@ -121,7 +121,7 @@ const RETEZY: UdalostCesty[] = [
       { id: 'hotove', text: 'Zaplatit ocelí', naznak: 'Dvacet oceli a nikdo nás nikde nečeká.', nasledek: { ocel: -20, palivo: 25, mapa: ['miny'] },
         odpoved: scena(['kvapilova', 'Hotově? Tak to dostanete i mapu min. Tu dávám jen lidem, o které bych nerada přišla.']) },
       { id: 'dluh', text: 'Napsat nás na futra', naznak: 'Víc paliva a dneska zadarmo.', nasledek: { palivo: 35, priznaky: { sekyra: true } },
-        odpoved: scena(['kvapilova', 'Jméno? Kovárna. S dlouhým á. To se bude v rodině líbit.'], ['varga', 'Proč v rodině?'], ['kvapilova', 'To se jen tak říká.']) },
+        odpoved: scena(['kvapilova', 'Jméno? Meridian. To se bude v rodině líbit.'], ['varga', 'Proč v rodině?'], ['kvapilova', 'To se jen tak říká.']) },
       { id: 'dal', text: 'Letět dál', naznak: 'Nádrže zůstanou, jak jsou. Ušetříme hodinu.', nasledek: { cas: -1 },
         odpoved: scena(['varga', 'Aspoň nikomu nic nedlužíme.'], ['kvapilova', 'To říkali ti na druhých futrech.']) },
     ],
@@ -129,7 +129,7 @@ const RETEZY: UdalostCesty[] = [
   {
     id: 'futra', nazev: 'Sestra psala', kde: ['stanice', 'mesic', 'cesta'], po: 'sekyra', kdyz: je('sekyra'),
     text: scena(
-      ['kvapil', 'Kovárna? S dlouhým á? Sestra psala. Pětatřicet dílů paliva a průvan.'],
+      ['kvapil', 'Meridian? Sestra psala. Pětatřicet dílů paliva a průvan.'],
       ['varga', 'Jak to, že její zpráva letěla rychleji než my?'],
       ['kvapil', 'Zprávu nikdo nehonil.'],
       ['kvapil', 'Dejte mi třicet oceli, nebo mi spravte přechodovou komoru. Vrže a já mám malé dítě.'],
@@ -139,14 +139,14 @@ const RETEZY: UdalostCesty[] = [
         odpoved: scena(['kvapil', 'Škrtám vás. A k tomu grátis: hlídky u příštího Majáku střídají v šest a pak se jde na polévku.']) },
       { id: 'odpracovat', text: 'Opravit mu komoru', naznak: 'Tři hodiny práce.', nasledek: { cas: 3, moralka: 4, priznaky: { futraVyrizena: true } },
         odpoved: nebo('haas', 'Komora nevrzala. Vrzala kolébka. Spravil jsem oboje.', 'varga', 'Komora nevrzala. Vrzala kolébka. Spravili jsme oboje.') },
-      { id: 'zaprit', text: 'Tvrdit, že jsme jiná Kovárna', naznak: 'Nestojí to nic. Kvapilovi jsou prý tři.', nasledek: { moralka: -4, priznaky: { zapreli: true } },
-        odpoved: scena(['varga', 'To bude omyl. My se píšeme s krátkým a.'], ['kvapil', 'Jasně. Napíšu bráchovi, ať vás hledá pod krátkým.']) },
+      { id: 'zaprit', text: 'Tvrdit, že jsme jiný Meridian', naznak: 'Nestojí to nic. Kvapilovi jsou prý tři.', nasledek: { moralka: -4, priznaky: { zapreli: true } },
+        odpoved: scena(['varga', 'To bude omyl. My jsme ten druhý Meridian.'], ['kvapil', 'Jasně. Napíšu bráchovi, ať hledá ten druhý.']) },
     ],
   },
   {
     id: 'kvapilek', nazev: 'Nejmladší z Kvapilů', kde: ['majak', 'stanice', 'cesta'], po: 'futra', kdyz: je('zapreli'),
     text: scena(
-      ['kvapilek', 'Tady obsluha Majáku, Kvapil. Hledám Kovárnu s krátkým a.'],
+      ['kvapilek', 'Tady obsluha Majáku, Kvapil. Hledám ten druhý Meridian.'],
       ['varga', 'Ten má v ruce páku od průchodu.'],
       ['kvapilek', 'Zavírám v pět. Nebo v šest. Podle toho, co mi řeknete.'],
     ),
@@ -198,9 +198,9 @@ const RETEZY: UdalostCesty[] = [
 
   /* Vrak vlastní lodi: jiskra → vranova */
   {
-    id: 'jiskra', nazev: 'Jiskra', kde: ['vrak', 'cesta'], systemy: [1, 2],
+    id: 'jiskra', nazev: 'Ember', kde: ['vrak', 'cesta'], systemy: [1, 2],
     text: scena(
-      ['reyes', 'Ten vrak je náš. Fregata Jiskra. V dubnu jsem ji odepsala jako ztracenou.'],
+      ['reyes', 'Ten vrak je náš. Fregata Ember. V dubnu jsem ji odepsala jako ztracenou.'],
       ['varga', 'Topili jen na jedné palubě a spali tam všichni. Čtrnáct lidí. Stůl mají sklizený.'],
       ['varga', 'Deník končí jedenáct dní po bitvě. Každou hodinu nás volali.'],
       ['reyes', 'Já je slyšela. Zapsala jsem to jako šum.'],
@@ -217,7 +217,7 @@ const RETEZY: UdalostCesty[] = [
   {
     id: 'vranova', nazev: 'Nepíše', kde: ['stanice', 'planeta', 'mesic', 'cesta'], po: 'jiskra',
     text: scena(
-      ['vranova', 'Promiňte, vy máte na boku stejný znak jako Jiskra. Syn na ní dělá radistu. Od jara nepíše.'],
+      ['vranova', 'Promiňte, vy máte na boku stejný znak jako fregata Ember. Syn na ní dělá radistu. Od jara nepíše.'],
       ['reyes', 'To byl on. Ten, co každou hodinu volal.'],
       ['vranova', 'On vždycky zavolá, když se zdrží. Už od školky.'],
     ),
@@ -299,7 +299,7 @@ const RETEZY: UdalostCesty[] = [
     volby: [
       { id: 'proletet', text: 'Proletět kolem ní a poděkovat', naznak: 'Získáme náskok. Ona dostane otázky.', kdyz: je('hlidkaSpolu'), nasledek: { cas: -3, priznaky: { vorelPorucha: true } },
         odpoved: scena(['reyes', 'Volají ji shora. Říká, že má poruchu. Říká to už popáté a pokaždé pomaleji.']) },
-      { id: 'pribrat', text: 'Nabídnout jí, ať letí s námi', naznak: 'Osm fregat navíc. Domů už se nevrátí.', kdyz: je('hlidkaSpolu'), nasledek: { cas: 1, moralka: -2, svaz: { id: 'cekarna', jmeno: 'Čekárna', trida: 'fregaty', lodi: 8, zkusenost: 1 }, priznaky: { vorelSNami: true } },
+      { id: 'pribrat', text: 'Nabídnout jí, ať letí s námi', naznak: 'Osm fregat navíc. Domů už se nevrátí.', kdyz: je('hlidkaSpolu'), nasledek: { cas: 1, moralka: -2, svaz: { id: 'cekarna', jmeno: 'Protocol', trida: 'fregaty', lodi: 8, zkusenost: 1 }, priznaky: { vorelSNami: true } },
         odpoved: scena(['vorel', 'Nejsem zběh. Jen letím stejným směrem. Zapište to takhle.'], ['varga', 'Zapsáno. Když přišla na oběd, půlka jídelny vstala a půlka odešla.']) },
       { id: 'vratit', text: 'Vrátit jí část torpéd', naznak: 'Bude se mít čím bránit. Vlastním i nám.', kdyz: je('hlidkaObchod'), nasledek: { naboje: -12, cas: -2, moralka: 3 },
         odpoved: scena(['vorel', 'Výrobní čísla musím překontrolovat. Všechna a dvakrát. Dvě hodiny se od nich nehnu.']) },
@@ -633,9 +633,9 @@ const JEDNOTLIVE: UdalostCesty[] = [
     ],
   },
   {
-    id: 'horlivost', nazev: 'Horlivost', kde: ['cesta', 'stanice'],
+    id: 'horlivost', nazev: 'Ardour', kde: ['cesta', 'stanice'],
     text: scena(
-      nebo('haas', 'Na Horlivosti leze teplota reaktoru nahoru a já nevím proč. Šedesát lidí. Dejte mi dvě hodiny.', 'varga', 'Na Horlivosti leze teplota reaktoru nahoru. Šedesát lidí. Strojníci chtějí dvě hodiny.'),
+      nebo('haas', 'Na lodi Ardour leze teplota reaktoru nahoru a já nevím proč. Šedesát lidí. Dejte mi dvě hodiny.', 'varga', 'Na lodi Ardour leze teplota reaktoru nahoru. Šedesát lidí. Strojníci chtějí dvě hodiny.'),
       ['reyes', 'Kapitán hlásí, že je u nich příjemně. To není dobře. Nikdy u nich příjemně nebylo.'],
     ),
     volby: [
@@ -655,7 +655,7 @@ const JEDNOTLIVE: UdalostCesty[] = [
       ['reyes', 'Poslouchá nás celá jeho posádka. A šest dalších lodí.'],
     ),
     volby: [
-      { id: 'slodi', text: 'Pustit ho i se Strakou', naznak: 'O loď míň. Ostatní si spočítají, kdo jim kde žije.', nasledek: { lode: { kde: 'nejvetsi', o: -1 }, moralka: 3 },
+      { id: 'slodi', text: 'Pustit ho i s lodí Chough', naznak: 'O loď míň. Ostatní si spočítají, kdo jim kde žije.', nasledek: { lode: { kde: 'nejvetsi', o: -1 }, moralka: 3 },
         odpoved: scena(['reyes', 'Zazvonil u dveří a nechal zapnutý mikrofon. Vypnula jsem ho. Do tohohle nám nic není.']) },
       { id: 'sam', text: 'Pustit jen jeho. Loď letí dál', naznak: 'Hodina na předání velení.', nasledek: { cas: 1, moralka: 1 },
         odpoved: scena(['hruby', 'Rozumím. Řekněte novému, že kormidlo táhne doleva. Já už si toho nevšímal.']) },
@@ -724,7 +724,7 @@ const JEDNOTLIVE: UdalostCesty[] = [
       { id: 'ticho', text: 'Zakázat vysílání', naznak: 'Nikdo nás neuslyší. My sebe taky ne.', nasledek: { cas: -1, moralka: -3 },
         odpoved: scena(['varga', 'Domlouváme se rukama. Strojovna pro mě vymyslela nový posunek.']) },
       { id: 'divadlo', text: 'Namluvit ozvěně flotilu navíc', naznak: 'Trochu paliva na anténu. Zítra to uslyší všichni.', nasledek: { cas: -2, moralka: 2, palivo: -6 },
-        odpoved: scena(['reyes', 'Půlka Ježků hraje bitevní lodě. Mluví hluboko a pomalu. Je to příšerné a zabírá to.']) },
+        odpoved: scena(['reyes', 'Půlka posádek Sentry hraje bitevní lodě. Mluví hluboko a pomalu. Je to příšerné a zabírá to.']) },
       { id: 'poslech', text: 'Poslouchat, co se vrací po druhých', naznak: 'Prach si nevybírá, čí hlas vrátí.', nasledek: { cas: 1, mapa: ['hlidky', 'miny'] },
         odpoved: scena(['reyes', 'Mám jejich včerejšek. Stojí u Majáku a hádají se, kdo umyje nádobí.']) },
     ],
@@ -742,7 +742,7 @@ const JEDNOTLIVE: UdalostCesty[] = [
       { id: 'potme', text: 'Letět dál, dokud nikdo nevidí', naznak: 'Čtyři hodiny náskoku. Něco se usmaží.', nasledek: { cas: -4, lode: { kde: 'nejvetsi', o: -2 } },
         odpoved: scena(['varga', 'Dvě lodě bez řízení, lidi jsme vzali k sobě. A na druhé palubě se rozsvítila zářivka mrtvá od jara.']) },
       { id: 'nabrat', text: 'Roztáhnout sběrače a nabrat energii', naznak: 'Palivo zadarmo. Sběrače to nepřežijí.', nasledek: { palivo: 24, ocel: -8 },
-        odpoved: nebo('haas', 'Nádrže plné. Sběrače smrdí jako zapomenutá žehlička.', 'varga', 'Nádrže plné. Celá Kovárna smrdí jako zapomenutá žehlička.') },
+        odpoved: nebo('haas', 'Nádrže plné. Sběrače smrdí jako zapomenutá žehlička.', 'varga', 'Nádrže plné. Celý Meridian smrdí jako zapomenutá žehlička.') },
     ],
   },
   {
@@ -819,7 +819,7 @@ const JEDNOTLIVE: UdalostCesty[] = [
       { id: 'kuna', text: 'Vybrat jednoho z nich', naznak: 'Projdeme všichni a hned. On zůstane venku.', nasledek: { cas: -2, moralka: -6, priznaky: { kunaZustal: true } },
         odpoved: scena(['varga', 'Strojník Pavel Kuna, dvaadvacet let. Chtěl s sebou knížku, hlavně tlustou. Snesli mu tři.']) },
       { id: 'zaklinit', text: 'Zaklínit páku jednou z lodí', naznak: 'Dvě hodiny a dvě lodě. Lidé půjdou s námi.', nasledek: { cas: 2, lode: { kde: 'nejvetsi', o: -2 } },
-        odpoved: nebo('haas', 'Zaklínil jsem ji Trpělivostí. Napodruhé. Ta první loď byla Prudká.', 'varga', 'Páku drží Trpělivost. To je loď. Ta první, co jsme zkusili, byla Prudká a taky podle toho dopadla.') },
+        odpoved: nebo('haas', 'Zaklínil jsem ji lodí Forbearance. Napodruhé. Ta první byla Headlong.', 'varga', 'Páku drží loď Forbearance. Ta první, co jsme zkusili, byla Headlong a nevydržela to.') },
       { id: 'poskupinach', text: 'Procházet po skupinách, než páka spadne', naznak: 'Devadesát vteřin na skupinu. Někdo to nestihne.', nasledek: { lode: { kde: 'nejvetsi', o: -4 }, moralka: -3 },
         odpoved: scena(['varga', 'Čtyři lodě to nestihly. Zůstaly na druhé straně, úplně celé. Mávají a my jim taky.']) },
     ],
@@ -827,7 +827,7 @@ const JEDNOTLIVE: UdalostCesty[] = [
   {
     id: 'porod', nazev: 'Nehoupejte', kde: ['cesta', 'stanice', 'majak'], vypravy: ['konvoj'], kdyz: je('tu_perina'),
     text: scena(
-      ['horejsi', 'Na Peřině se rodí. Nemohli byste s tím na chvíli přestat?'],
+      ['horejsi', 'Na Harbor se rodí. Nemohli byste s tím na chvíli přestat?'],
       ['varga', 'S čím přesně?'],
       ['horejsi', 'S válkou.'],
     ),
@@ -875,7 +875,7 @@ const JEDNOTLIVE: UdalostCesty[] = [
     id: 'sul', nazev: 'Strategická surovina', kde: ['cesta', 'stanice'], vypravy: ['zadnivoj'], systemy: [1, 2],
     text: scena(
       ['reyes', 'Zpráva od admirála Halma. Tři dny stará, přišla oklikou.'],
-      ['halm', 'Kovárno, večeříme bez vás a mně to nechutná. A kdybyste šli kolem obchodu, došla nám sůl.'],
+      ['halm', 'Meridiane, večeříme bez vás a mně to nechutná. A kdybyste šli kolem obchodu, došla nám sůl.'],
       ['varga', 'Obchod je dvě hodiny stranou. Jen připomínám, že po nás jdou.'],
     ),
     volby: [

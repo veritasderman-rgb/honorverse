@@ -8,14 +8,14 @@ import type { Formace, Hladina, Kousek, NastaveniBitvy, Pole, Sekce, SestavaSvaz
 
 const JMENA: Record<Strana, Record<Trida | 'posily', string[]>> = {
   hrac: {
-    bitevni: ['Hradba', 'Bašta', 'Opuka'], krizniky: ['Kovárna', 'Závora', 'Kladivo', 'Pluh'], fregaty: ['Ježci', 'Hlídači', 'Pastýři'],
-    torpedovci: ['Krtci', 'Sršni', 'Rybáři'], stihaci: ['Jestřábi', 'Rorýsi', 'Vlaštovky'], transporty: ['Karavana', 'Archa'],
-    posily: ['Záloha', 'Druhá směna', 'Dobrovolníci', 'Veteráni', 'Poslední hlídka', 'Učni'],
+    bitevni: ['High Keep', 'Bastion', 'Limestone'], krizniky: ['Meridian', 'Palisade', 'Sledgehammer', 'Ploughshare'], fregaty: ['Sentry', 'Watchmen', 'Collies'],
+    torpedovci: ['Halberd', 'Wasps', 'Anglers'], stihaci: ['Kestrel', 'Harrier', 'Swallow'], transporty: ['Caravan', 'Ark'],
+    posily: ['Reserve', 'Second Watch', 'Volunteers', 'Veterans', 'Final Watch', 'Apprentice'],
   },
   souper: {
-    bitevni: ['Kolos', 'Monolit', 'Žernov'], krizniky: ['Kleště', 'Sekera', 'Svěrák', 'Kyvadlo'], fregaty: ['Trny', 'Šupiny', 'Ostny'],
-    torpedovci: ['Zmije', 'Štíři', 'Úhoři'], stihaci: ['Kavky', 'Netopýři', 'Luňáci'], transporty: ['Náklad', 'Splátka'],
-    posily: ['Odveta', 'Úrok', 'Penále', 'Dluh', 'Exekuce', 'Dražba'],
+    bitevni: ['Heavyweight', 'Megalith', 'Millstone'], krizniky: ['Pincer', 'Hatchet', 'Vise', 'Pendulum'], fregaty: ['Thorn', 'Shale', 'Barb'],
+    torpedovci: ['Viper', 'Scorpion', 'Conger'], stihaci: ['Raven', 'Nightwing', 'Buzzard'], transporty: ['Freight', 'Levy'],
+    posily: ['Reprisal', 'Tithe', 'Retribution', 'Old Debt', 'Vendetta', 'Hammerfall'],
   },
 }
 function volneJmeno(strana: Strana, druh: Trida | 'posily', obsazena: Set<string>): string {
