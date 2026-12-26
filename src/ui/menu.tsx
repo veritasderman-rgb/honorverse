@@ -167,7 +167,7 @@ export function Menu({ hra }: { hra: Hra }) {
           <ol class="kroky">{KROKY.map(k => <li>{k.text}</li>)}</ol>
           <p>Vyhraješ, když soupeři zničíš vlajkovou loď, nebo když mu zbude méně než čtvrtina flotily: ostatní se rozprchnou. Totéž platí pro tebe. V tažení rozhodují úkoly mise. Prohraješ, když ti vlajková loď padne dřív, než je splníš.</p>
           <button class="zlate" onClick={() => { hra.akce.napoveda(0); void hra.akce.zacit() }}>Zahrát s průvodcem</button>
-          <p class="zdroje"><small>Mapy planet: Solar System Scope (INOVE), CC BY 4.0, podle dat NASA. Mraky, reliéf Marsu a hvězdy: NASA. Povrchy: ambientCG a Poly Haven, CC0. Písma Fira Sans a Anton, OFL.</small></p>
+          <p class="zdroje"><small>Mapy planet: Solar System Scope (INOVE), CC BY 4.0, podle dat NASA. Mraky, reliéf Marsu a hvězdy: NASA. Měsíce: NASA/JPL-Caltech/SSI/LPI, USGS Astrogeology (T. Becker a kol., P. Stooke, tým Cassini ISS), tvar Phobosu Mars Express HRSC (ESA/DLR/FU Berlin). Povrchy: ambientCG a Poly Haven, CC0. Písma Fira Sans a Anton, OFL.</small></p>
         </Okno>
       )}
       {okno === 'zvuk' && <Okno nazev="Zvuk" zavrit={() => setOkno(null)}><NastaveniZvuku hra={hra} /></Okno>}

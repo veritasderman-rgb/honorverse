@@ -23,7 +23,12 @@ všude se uvádí zdroj. NASA ani USGS žádnou podporu této hry nevyjadřují.
      (Mars Express HRSC Instrument Team). https://astrogeology.usgs.gov/search/map/phobos_mars_express_hrsc_dem_global_100m
      Pozn.: jde o misi ESA; řídíme se údajem USGS, smlouvy ESA/DLR jsme neověřovali.
    - Mozaika Phobos Viking 40ppd: Access i Use Constraints "None", kredit Phil Stooke.
-   U ostatních mozaik USGS jsme text stránek jednotlivě neověřovali.
+   - Io: Access "public domain", Use "None" (USGS Astrogeology Science Center).
+   - Europa: Access i Use Constraints "None" (Tammy Becker a kol.).
+   - Callisto: Access "public domain", Use "None".
+   - Titan: Access "None", Use "Please cite authors" (Cassini ISS Team, PIA19658).
+   - Ganymed: NASA PIA03781, kredit NASA/JPL/USGS; tutéž mozaiku vede usgs.gov jako "Public Domain".
+   Ověřeno 26. 12. 2026.
 
 3) NASA Scientific Visualization Studio – CGI Moon Kit (LRO LROC a LOLA), veřejná doména.
    Kredit: NASA's Scientific Visualization Studio. https://svs.gsfc.nasa.gov/4720/
