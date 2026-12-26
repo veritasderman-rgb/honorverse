@@ -1,5 +1,6 @@
 /** Sběrnice a přehrávání efektů. Funguje v AudioContextu i OfflineAudioContextu (měření). */
-import { Slucovac, type Druh } from './mix'
+import { Slucovac, prostor, type Druh } from './mix'
+import type { Kde } from './smlouva'
 import type { Banka } from './synteza'
 
 /** Poslední pojistka: do 0.6 lineárně, výš měkké koleno, nikdy přes 0.84 (−1,5 dBFS). */
@@ -14,10 +15,15 @@ export function omezovac(c: BaseAudioContext): WaveShaperNode {
   return w
 }
 
+/** znějí vždy stejně: kvinta a oktáva musí ladit */
+const TONY: Druh[] = ['k-slib', 'cilSplnen', 'cilNesplnen', 'povyseni', 'nakup', 'radio', 'radioSouper', 'stanice',
+  'kontaktDole', 'kontaktStred', 'kontaktNahore', 'urceni', 'prozrazeni', 'minaPipani', 'kontaktNovy', 'kontaktZtracen', 'stretVystraha',
+  'hodina', 'zvednout', 'polozit', 'vyzbroj', 'sestava', 'rychlyPrulet']
+
 interface Bezici { zdroj: AudioBufferSourceNode; zisk: GainNode; od: number }
 
 /** Vyrovnání sběrnice efektů (kompresor si sám přidává zisk). Naměřeno v OfflineAudioContextu. */
-export const ZISK_SBERNICE = 0.98
+export const ZISK_SBERNICE = 0.82
 
 export class Efekty {
   readonly hlasitost: GainNode
@@ -37,17 +43,19 @@ export class Efekty {
     this.vstup.connect(komp); komp.connect(lp); lp.connect(trim); trim.connect(this.hlasitost); this.hlasitost.connect(cil)
   }
 
-  hraj(druh: Druh, za = 0, sila = 1, rychlost = 1, ted = this.c.currentTime) {
+  hraj(druh: Druh, za = 0, sila = 1, rychlost = 1, ted = this.c.currentTime, kde?: Kde, trvani?: number) {
     const verze = this.banka[druh]
     if (!verze?.length) return
     let i = Math.floor(this.nahoda() * verze.length)
     if (verze.length > 1 && i === this.posledni.get(druh)) i = (i + 1) % verze.length
     this.posledni.set(druh, i)
-    const ui = druh.startsWith('klik')
-    const ladeni = ui ? 1 : 0.91 + this.nahoda() * 0.18
-    const kdy = ted + za + (ui ? 0 : this.nahoda() * 0.035)
-    const delka = verze[i].duration / ladeni
-    const r = this.slucovac.zadej(druh, kdy, ted, delka, sila * (ui ? 1 : 0.9 + this.nahoda() * 0.2), rychlost)
+    // tóny rozhraní a signály se nerozlaďují
+    const ui = druh.startsWith('klik') || TONY.includes(druh)
+    const m = kde && !ui ? prostor(druh, kde, rychlost) : null
+    const ladeni = (ui ? 1 : 0.91 + this.nahoda() * 0.18) * (m?.ladeni ?? 1)
+    const kdy = ted + za + (m?.za ?? 0) + (ui ? 0 : this.nahoda() * 0.035)
+    const delka = Math.min(verze[i].duration / ladeni, trvani ?? Infinity)
+    const r = this.slucovac.zadej(druh, kdy, ted, delka, sila * (ui ? 1 : (0.9 + this.nahoda() * 0.2) * Math.pow(Math.max(1, rychlost), -0.1)) * (m?.zisk ?? 1), rychlost)
     if (!r) return
     if (r.typ === 'zesil') {
       const b = this.bezici.get(r.id)
@@ -60,11 +68,38 @@ export class Efekty {
     zdroj.playbackRate.value = ladeni
     const zisk = this.c.createGain()
     zisk.gain.value = r.hlas.zisk
-    zdroj.connect(zisk); zisk.connect(this.vstup)
+    zdroj.connect(zisk)
+    let konec: AudioNode = zisk
+    const retez: AudioNode[] = [zisk]
+    if (m) {
+      const lp = this.c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = m.vysky; lp.Q.value = 0.5
+      konec.connect(lp); konec = lp; retez.push(lp)
+      if (this.c.createStereoPanner) { // starší Safari stereo vynechá
+        const p = this.c.createStereoPanner(); p.pan.value = m.pan
+        konec.connect(p); konec = p; retez.push(p)
+      }
+    }
+    // rychlý průlet přejede i stereem zleva doprava
+    if (druh === 'rychlyPrulet' && this.c.createStereoPanner) {
+      const p = this.c.createStereoPanner()
+      p.pan.setValueAtTime(-0.9, kdy)
+      p.pan.setValueAtTime(-0.9, kdy + delka * 0.3)
+      p.pan.linearRampToValueAtTime(0.9, kdy + delka * 0.6)
+      konec.connect(p); konec = p; retez.push(p)
+    }
+    konec.connect(this.vstup)
     zdroj.start(kdy)
+    if (trvani !== undefined && trvani < verze[i].duration / ladeni) {
+      // gain nechává Slucovac na pokoji: útlum na konci řeší zvláštní uzel
+      const konecLetu = this.c.createGain()
+      zdroj.disconnect(); zdroj.connect(konecLetu); konecLetu.connect(zisk); retez.push(konecLetu)
+      konecLetu.gain.setValueAtTime(1, kdy + Math.max(0, delka - 0.08))
+      konecLetu.gain.linearRampToValueAtTime(0, kdy + delka)
+      zdroj.stop(kdy + delka)
+    }
     const id = r.hlas.id
     this.bezici.set(id, { zdroj, zisk, od: kdy })
-    zdroj.onended = () => { zisk.disconnect(); this.bezici.delete(id) }
+    zdroj.onended = () => { for (const u of retez) u.disconnect(); this.bezici.delete(id) }
   }
 
   private utlum(id: number, kdy: number) {

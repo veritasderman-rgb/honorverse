@@ -1,82 +1,128 @@
 # Důkaz, že na hráči záleží
 
-Velí počítač na obou stranách. „Rozumné velení“ je střední obtížnost (`naplanuj`), „pasivní“ jsou výchozí rozkazy. Hlavní měření 50–100 bitev na řádek, chyba zhruba ±5 až ±7 procentních bodů. Zopakovat:
+Stav 26. 12. 2026, pravidla třetího kola: větší vzdálenost na začátku, výzbroj, miny, sestavy, průlet, zakryté kontakty.
 
-`npx esbuild mereni/dukaz.mts --bundle --platform=node --format=esm --outfile=/tmp/dukaz.mjs && node /tmp/dukaz.mjs vse 60`
+Velí počítač na obou stranách. „Štáb“ je `poradit()` a zastupuje průměrného hráče. Obě strany plánují jen z toho, co vidí. Chyba (jedna směrodatná odchylka) u výsledků kolem poloviny: 24 bitev ±10 bodů, 40 ±8, 80 ±6, 120 ±5.
 
-## Podmínky vydání
+Měření mají tři stáří, u každé tabulky je uvedené:
 
-| Podmínka | Cíl | Šarvátka | Bitva | Velkobitva | Armagedon |
+- **A**: před srovnáním výzbroje.
+- **B**: po srovnání výzbroje.
+- **C**: po poslední změně, posádkám se při Ústupu vrací morálka 1,3 místo 1,2 za sekundu.
+
+Zopakovat:
+
+`npx esbuild mereni/dukaz.mts --bundle --platform=node --format=esm --outfile=/tmp/dukaz.mjs && node /tmp/dukaz.mjs stab,rovne,kousky,zasahy,formace,postoje 40`
+`npx esbuild mereni/tazeni.mts --bundle --platform=node --format=esm --outfile=/tmp/tazeni.mjs && node /tmp/tazeni.mjs 12 vse stab --od=2025`
+
+## Obtížnost rychlé bitvy (B, štáb proti soupeři, 40 bitev na buňku)
+
+| Obtížnost | Cíl | Šarvátka | Bitva | Velkobitva | Průměr |
 |---|---|---|---|---|---|
-| Velení proti pasivnímu | 85 % | 100 % | 100 % | 100 % | 100 % |
-| O 25 % menší s velením proti pasivní | 60 % | 100 % | 100 % | 98 % | 100 % |
-| Velení proti velení, výhry strany hráče | 50 % | 52 % | 47 % | 58 % | 50 % |
-| Konec mezi 5. a 10. kolem | většina | 53 % | 82 % | 78 % | 85 % |
-| Kola (10 % – medián – 90 %) | 5–9 | 3–5–7 | 4–6–7 | 4–5–7 | 7–9–11 |
-| Rozhodla vlajková / rozprášení / čas | – | 52/47/2 | 32/68/0 | 8/92/0 | 20/75/5 |
+| Lehká | 85 % | 89 % | 90 % | 93 % | 90 % |
+| Střední | 55 % | 55 % | 48 % | 50 % | 51 % |
+| Těžká | 35 % | 30 % | 25 % | 28 % | 28 % |
 
-Velitel pozná, že protivník stojí na místě, a útočí podle toho. Bez téhle úvahy vyhrál o 25 % menší flotilou ve velkobitvě jen 13 % (starší čísla pravidel).
+Medián 7–9 kol. Před srovnáním výzbroje vyšlo 90 / 60 / 35 %. Těžká je teď o něco pod cílem.
 
-## Spád (ztráty v % flotily po kolech, velení × velení)
+## Tažení, střední obtížnost (štáb, 36 tažení)
 
-| Bitva | 1. | 2. | 3. | 4. | 5. | 6. |
-|---|---|---|---|---|---|---|
-| Šarvátka | 4,6 | 20,8 | 15,4 | 9,1 | 8,0 | 5,1 |
-| Bitva | 5,3 | 15,3 | 14,1 | 9,6 | 6,0 | 5,0 |
-| Velkobitva | 4,8 | 18,5 | 16,4 | 11,1 | 8,6 | 7,5 |
-| Armagedon | 6,0 | 14,1 | 11,9 | 9,1 | 6,9 | 5,6 |
+Cíl: mise 1 snadná, ostatní 55–80 %. Sloučeno 12 a 14 tažení (B) a 10 tažení (C), chyba ±8 bodů. Flotila = kolik z původní hodnoty hráč do mise průměrně přivedl, lodě obou stran a ztráty v % přítomných po kolech jsou z B.
 
-## Je na výběr?
+| Mise | Výhry 12 / 14 / 10 | Dohromady | Flotila | Lodí | Ztráty 1.–5. kolo |
+|---|---|---|---|---|---|
+| 1 První zvonění | 100 / 100 / 100 | 100 % | 100 % | 282 | 6,5 / 18,5 / 9,1 / 7,0 / 6,2 |
+| 2 Zhasnutý Maják | 67 / 86 / 50 | 69 % | 91 % | 266 | 3,9 / 4,1 / 8,4 / 8,4 / 5,2 |
+| 3 Zadní voj | 33 / 64 / 50 | **50 %** | 91 % | 288 | 2,6 / 11,5 / 11,7 / 7,8 / 5,0 |
+| 4 Cizí tanker | 75 / 36 / 80 | 61 % | 82 % | 224 | 5,6 / 10,9 / 12,4 / 9,4 / 12,0 |
+| 5 V mračnech | 100 / 71 / 80 | 83 % | 79 % | 203 | 2,2 / 9,0 / 8,0 / 6,8 / 6,7 |
+| 6 Archiv na Io | 75 / 79 / 100 | 83 % | 77 % | 215 | 6,5 / 8,9 / 11,6 / 5,1 / 6,3 |
+| 7 Nad kaňonem | 100 / 86 / 90 | **92 %** | 72 % | 179 | 1,5 / 8,5 / 11,9 / 9,2 / 6,5 |
+| 8 Kdo velí | 58 / 93 / 50 | 69 % | 85 % | 167 | 1,5 / 5,4 / 6,2 / 5,5 / 9,3 |
+| 9 Dvě vlajky | 67 / 57 / 90 | 69 % | 82 % | 374 | 4,9 / 11,8 / 8,7 / 8,5 / 9,7 |
+| 10 Poslední směna | 83 / 100 / 90 | **92 %** | 78 % | 441 | 7,9 / 10,1 / 8,6 / 9,4 / 7,3 |
+| 11 Noční Evropa | 92 / 71 / 60 | 75 % | 78 % | 939 | 5,8 / 12,0 / 10,6 / 7,9 / 6,5 |
+| 12 Slunovrat | 50 / 57 / 70 | 58 % | 73 % | 880 | 4,0 / 7,4 / 7,3 / 9,1 / 6,2 |
 
-Výhry velitele, který volbu nesmí použít, a velitele, který používá jen ji, proti volnému veliteli. Pod 50 % v prvním sloupci = volba je k něčemu. Pod 50 % ve druhém = nestačí sama.
+Mise 7 a 10 jsou příliš snadné, mise 3 je pod cílem, 5 a 6 těsně nad ním. Síly soupeře se po srovnání výzbroje neladily. Ztráty po kolech jsou jen z prvních 12 tažení.
+
+**Oslabená flotila** (A, 55 % lodí, 10 bitev na misi): 100, 100, 60, 70, 80, 80, 80, 60, 80, 90, 60, 40 %. Skoro jako běžná flotila, úleva pro oslabené je možná moc štědrá.
+
+**Nudné strategie** (10 bitev na misi):
+
+- „Všichni na nejbližšího“ (A): mise 1 60 %, **mise 2 100 %**, mise 10 30 %, jinde 0.
+- „Jen stát“ (A): mise 1 80 %, mise 9 10 %, jinde 0.
+- „Všichni couvají ke kraji“ (C): mise 1 60 %, 2 10 %, 3 40 %, 10 50 %, jinde 0.
+
+## Výzbroj (B 80 bitev + C 40 bitev na výzbroj)
+
+Jeden velitel má na všech svazech třídy danou výzbroj, druhý losovanou.
+
+| Třída | Výzbroj | B | C | Dohromady |
+|---|---|---|---|---|
+| Fregaty | Clona | 53 % | 65 % | 57 % |
+| | Lovecká | 50 % | 33 % | 44 % |
+| | Minonosná | 48 % | 53 % | 50 % |
+| Křižníky | Paprsková | 51 % | 55 % | 52 % |
+| | Dělová | 50 % | 55 % | 52 % |
+| | Smíšená | 49 % | 40 % | 46 % |
+
+Před srovnáním měla Clona 70, Dělová 65 a Paprsková 33 %. Čísla B vznikla ze stejných losování, na kterých se ladilo, takže jsou trochu příznivá; C jsou nová.
+
+Ostatní třídy (A, 40 bitev): stíhači přepadová 55, bombardovací 45, průzkumná 50; torpédovci těžká 55, rojová 55, zadní voj 40; bitevní ostřelovací 60, baterie 43, pevnostní 48 %.
+
+## Sestavy (A, 40 bitev, proti losované sestavě)
+
+Štít 60, půlměsíc 55, schodiště 53, kladivo 48, **kleště 35**, klín 50, karavana 58, **zadní voj 63 %**.
+
+## Je na výběr? (B, 40 bitev na buňku)
+
+Výhry velitele, který volbu nesmí použít, a velitele, který používá jen ji, proti volnému veliteli. Pod 50 % v prvním sloupci = volba je k něčemu. Chyba ±8, takže rozdíl do 16 bodů nic nedokazuje.
 
 | Volba | Bez ní | Jen s ní |
 |---|---|---|
-| Stěna | 41 % | 28 % |
-| Kužel | 47 % | 55 % |
-| Koule | 42 % | 38 % |
-| Rozptyl | 52 % | 36 % |
-| Útok | 48 % | 43 % |
-| Držet | 44 % | 51 % |
-| Krýt | 46 % | – |
-| Ústup | 54 % | 1 % |
-| Soustředit palbu | 39 % | 44 % |
-| Rozevřít řady | 47 % | 34 % |
-| Plný tah | 50 % | 30 % |
-| Vzpruha | 42 % | 46 % |
-| Změna hladiny | 33 % | – |
+| Stěna | 45 % | 28 % |
+| Kužel | 45 % | 48 % |
+| Koule | 53 % | 48 % |
+| Rozptyl | 60 % | 50 % |
+| Útok | 45 % | 43 % |
+| Držet | 58 % | 53 % |
+| Krýt | 50 % | – |
+| Ústup | 45 % | 0 % |
+| Soustředit palbu | 45 % | 40 % |
+| Rozevřít řady | 38 % | 48 % |
+| Plný tah | 55 % | 43 % |
+| Vzpruha | 45 % | 45 % |
+| Všechny zásahy | 45 % | – |
+| Kousky velitelů | 38 % | – |
+| Změna hladiny | 40 % | – |
 
-| Třída (bitva) | Místo jednoho křižníku | Celá flotila jen z ní | Flotila bez ní |
+## Velení proti pasivnímu (A, 24 bitev, Armagedon 8)
+
+Velení proti pasivnímu vyhraje 100 % ve všech velikostech. Flotila o 25 % menší s velením proti pasivní plné 100 / 75 / 96 / 88 %.
+
+## Vyrovnanost stran
+
+Střední velitel na obou stranách, stejné flotily, výhry strany hráče.
+
+| Bitva | B (24 bitev, Armagedon 8) | C (60 bitev, Armagedon 30) | Kola v C (10 % – medián – 90 %) |
 |---|---|---|---|
-| Stíhači | 40 % | 40 % | 60 % |
-| Fregaty | 36 % | 4 % | 22 % |
-| Torpédovci | 60 % | 12 % | 38 % |
-| Křižníky | – | 2 % | – |
-| Bitevní lodě | 50 % | 38 % | 34 % |
+| Šarvátka | 75 % | 42 % | 5–7–10 |
+| Bitva | 50 % | 57 % | 7–9–11 |
+| Velkobitva | 67 % | 57 % | 6–9–12 |
+| Armagedon | 75 % | 60 % | 7–10–13 |
 
-## Výška je zbraň
+C dohromady 53 % z 210 bitev (cíl 50 ± 5). Obě měření dohromady 56 % z 290 bitev, chyba ±3: malá výhoda strany hráče vyloučená není. Na čas skončilo v C 7 z 210 bitev.
 
-Křižníky proti stěně křižníků (30 lodí), jedno kolo z místa. Obránce míří na jiný svaz před sebou.
+## Průlet a rychlost (A)
 
-| Odkud | Formace útočníka | Zničil | Ztratil |
-|---|---|---|---|
-| zepředu | Stěna | 3,5 | 3,4 |
-| zepředu | Rozptyl | 0,1 | 2,9 |
-| shora | Rozptyl | 5,7 | 0,0 |
-| z boku | Stěna | 12,6 | 0,0 |
-| zezadu | Stěna | 13,6 | 3,7 |
+Stejné flotily, ztráty hráče a soupeře: pomalý průlet 30 a 43 %, střední 24 a 38 %, rychlý 20 a 24 %. Soupeř o 30 % slabší: 9–20 a 36–55 %.
 
-## Stanice, odhad, obtížnost
-
-- Stanice náhodně darovaná jedné straně na začátku 4. kola: držitel vyhraje 59 %, od 1. kola 67 %. Vítěz ji sice drží v 80–91 % bitev, ale hlavně proto, že silnější ji snáz obsadí: dřív, s vypnutými účinky, vyhrával první držitel taky 85 %.
-- Odhad při známých záměrech: 89–90 % skutečností padne do ukázaného rozmezí.
-- Střední × lehká 100 %, těžká × střední 74 %, lehká × pasivní 93 %.
-- Povahy: útočný × opatrný 55 %, obchvatný × opatrný 47 %, obchvatný × útočný 47 %.
-- Plánování na měřicím stroji: střední do 60 ms, těžká průměr do 99 ms, nejvíc 152 ms. Telefon neměřen.
+Nejdelší plán soupeře v misi na vytíženém stroji 374–485 ms, hra proto plánuje po částech. Telefon neměřen.
 
 ## Co prokázané není
 
-- Rozptyl, Ústup a Plný tah: velitel bez nich neprohrává častěji. Rozptyl má jasnou situaci při útoku shora, u Ústupu a Plného tahu ji měření nenašlo.
-- Stíhači: flotila bez nich vyhrává 60 %.
+- Většina jednotlivých voleb. Bez zásahů se vyhrává skoro stejně (45 %), dřív to bylo 25–30 %. Nejblíž důkazu jsou kousky velitelů, Rozevřít řady a změna hladiny, i ty jen na jednu a půl odchylky.
+- Užitek tříd ve flotile se s novými pravidly nepřeměřil.
+- Oslabená flotila, sestavy, průlet a dvě z nudných strategií jsou měřené před srovnáním výzbroje.
 - Čísla platí pro počítačového velitele, ne pro živého hráče.
-- Hlavní tabulky vznikly těsně před zmenšením náhodného rozptylu palby z ±6 na ±4 %. Kontrola potom (20 bitev) potvrdila jen první dva řádky podmínek a odhad.

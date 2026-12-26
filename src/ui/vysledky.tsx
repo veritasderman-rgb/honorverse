@@ -1,18 +1,23 @@
 /** Shrnutí kola a konec bitvy. */
+import { cesky, denniZadani } from '../hra/denni'
 import type { Hra } from '../hra/hra'
 import type { StavBitvy } from '../jadro/typy'
-import { IkonaTridy } from './ikony'
-import { jmenoTridy, lodi, shrnuti, souhrnBitvy, znicenych } from './pomoc'
+import { okamziky } from './kolo'
+import { shrnuti, souhrnBitvy, zajimavosti } from './pomoc'
+import { Body, Kopirovat, NoveMedaile, Prubeh } from './zaznamy'
+import { DUVODY_SOUBOJE, KonecSouboje, Vety } from './souboj'
+import { hlaseni, nacti } from './zaznamy.uloziste'
 
 export function Shrnuti({ hra }: { hra: Hra }) {
   const z = hra.stav.zaznam
+  const konecMise = !!hra.stav.tazeni && !!hra.stav.bitva?.konec
   return (
     <section class="shrnuti lista" aria-label="Shrnutí kola">
-      <h2>Kolo {z?.kolo}</h2>
+      <h2>{konecMise ? 'Bitva skončila' : `Kolo ${z?.kolo}`}</h2>
       <ul>{z && shrnuti(z).map(r => <li class={r.druh}>{r.text}</li>)}</ul>
       <div class="dvojice">
         <button class="tl" onClick={() => { void hra.akce.znovuPrehrat() }}>Přehrát znovu</button>
-        <button class="zlate velke" autoFocus onClick={() => hra.akce.dalsiKolo()}>Další kolo</button>
+        <button class="zlate velke" data-dal autoFocus onClick={() => hra.akce.dalsiKolo()}>{konecMise ? 'Hlášení' : 'Další kolo'}</button>
       </div>
     </section>
   )
@@ -22,7 +27,8 @@ const DUVODY = {
   vlajkova: { hrac: 'Jejich vlajková loď padla.', souper: 'Padla naše vlajková loď.', nikdo: 'Padly obě vlajkové lodě.' },
   rozprasen: { hrac: 'Jejich flotila se rozprchla.', souper: 'Naše flotila se rozprchla.', nikdo: 'Obě flotily se rozprchly.' },
   cas: { hrac: 'Čas vypršel a na body vedeme.', souper: 'Čas vypršel a na body vedou oni.', nikdo: 'Čas vypršel, body jsou vyrovnané.' },
-  vzdal: { hrac: 'Soupeř to vzdal.', souper: 'Bitvu jsi vzdal.', nikdo: 'Bitva skončila bez vítěze.' },
+  cile: { hrac: 'Úkol je splněný.', souper: 'Úkol se nepodařil.', nikdo: 'Úkol zůstal nedokončený.' },
+  vzdal: { hrac: 'Soupeř to vzdal.', souper: 'Bitva skončila vzdáním.', nikdo: 'Bitva skončila bez vítěze.' },
 }
 
 function Graf({ sily }: { sily: { hrac: number; souper: number }[] }) {
@@ -48,29 +54,59 @@ export function Konec({ hra }: { hra: Hra }) {
   const b = hra.stav.bitva as StavBitvy
   const k = b.konec
   const s = souhrnBitvy(b, hra.stav.historie)
+  const x = zajimavosti(b, hra.stav.historie)
+  // proč to tak dopadlo: nejtěžší chvíle rozhodujícího kola i s důvodem
+  const kolo = Number(/^Kolo (\d+)/.exec(s.okamzik ?? '')?.[1])
+  const z = hra.stav.historie.find(h => h.kolo === kolo), jejich = k?.vitez === 'souper'
+  const proc = z ? okamziky(z).filter(o => o.druh === (jejich ? 'jejich' : 'nasi')).sort((p, q) => q.vaha - p.vaha)[0] : undefined
   const vitez = k?.vitez ?? 'nikdo'
+  const denni = hra.stav.denni, souboj = hra.stav.dalka.souboj, v = souboj?.vysledek
+  const zapsano = denni && hlaseni.vysledek?.oficialni ? nacti().denni[denni.datum] : undefined
+  const odveta = () => { hra.akce.nastavit({ seed: (Math.random() * 2 ** 31) | 0 }); void hra.akce.zacit() }
   return (
     <div class="zaves konec">
       <section class="okno" aria-label="Konec bitvy">
+        {denni && <p class="nadpisek">Denní bitva {cesky(denni.datum)}, {denniZadani(denni.datum).pravidlo.nazev}. {hlaseni.vysledek?.oficialni ? 'Započtený pokus.' : 'Trénink.'}</p>}
         <h2 class={'vysledek ' + (vitez === 'hrac' ? 'vyhra' : vitez === 'souper' ? 'prohra' : '')}>
           {vitez === 'hrac' ? 'Vítězství' : vitez === 'souper' ? 'Porážka' : 'Nerozhodně'}
         </h2>
-        {k && <p>{DUVODY[k.duvod][vitez]}</p>}
+        {souboj && <p class="nadpisek">Souboj na dálku, {souboj.souper}</p>}
+        {souboj && <Vety hra={hra} d={souboj} />}
+        {k && <p>{(v && DUVODY_SOUBOJE[v.duvod]?.[v.vitez]) || DUVODY[k.duvod][vitez]}</p>}
+        {k && <Body hra={hra} />}
+        {zapsano && <Prubeh p={zapsano.prubeh} />}
+        <NoveMedaile ids={hlaseni.medaile} />
         {k && (
           <div class="ztraty">
             <div class="nasi"><b>{k.ztraty.hrac}</b><span>naše ztráty z {k.celkem.hrac}</span></div>
             <div class="jejich"><b>{k.ztraty.souper}</b><span>jejich ztráty z {k.celkem.souper}</span></div>
           </div>
         )}
-        {s.nej && s.nejZnicil > 0 && (
-          <p class="nej"><IkonaTridy t={s.nej.trida} />Nejlepší svaz: <b>{s.nej.jmeno}</b> ({jmenoTridy(s.nej.trida).toLowerCase()}), {znicenych(s.nejZnicil)}.</p>
+        {s.okamzik && <p><span class="popisek">Rozhodující okamžik.</span> {s.okamzik}{proc && !s.okamzik.includes('vlajková') && ` ${proc.text}`}{proc?.proc && ` ${proc.proc}`}</p>}
+        <dl class="cisla">
+          <div><dt>Nejdelší série kol s převahou</dt><dd>{x.serie}</dd></div>
+          {x.kousek && <div><dt>Nejlepší kousek</dt><dd>{x.kousek}</dd></div>}
+        </dl>
+        {x.oceneni.length > 0 && (
+          <ul class="oceneni">
+            {x.oceneni.map(o => <li><b>{o.nazev}</b><span>{o.svaz}: {o.text}</span></li>)}
+          </ul>
         )}
-        {s.okamzik && <p><span class="popisek">Rozhodující okamžik.</span> {s.okamzik}</p>}
         {s.sily.length > 1 && <Graf sily={s.sily} />}
-        <div class="dvojice">
+        {souboj ? <KonecSouboje hra={hra} /> : <div class="dvojice tlacitka">
           <button class="tl" onClick={() => hra.akce.doMenu()}>Do menu</button>
-          <button class="zlate velke" onClick={() => { void hra.akce.zacit() }}>Hrát znovu</button>
-        </div>
+          {denni ? (
+            <>
+              {zapsano && <Kopirovat datum={denni.datum} v={zapsano} />}
+              <button class="zlate velke" data-dal onClick={() => { void hra.akce.denni(denni.datum) }}>Trénovat znovu</button>
+            </>
+          ) : (
+            <>
+              <button class="tl" data-popis="Stejná bitva ještě jednou: stejná místa, stejní velitelé." onClick={() => { void hra.akce.zacit() }}>Znovu tutéž</button>
+              <button class="zlate velke" data-dal data-popis="Stejné nastavení, nové rozestavení a velitelé." onClick={odveta}>Odveta</button>
+            </>
+          )}
+        </div>}
       </section>
     </div>
   )

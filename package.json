@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@gltf-transform/core": "^4.5.1",
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
@@ -21,6 +22,7 @@
     "vitest": "^4.1.12"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "@vercel/analytics": "^2.0.1",
     "preact": "^10.29.8",
     "three": "0.188.0"

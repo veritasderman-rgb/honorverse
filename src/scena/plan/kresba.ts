@@ -122,7 +122,7 @@ export class Cary {
 /** Barevné průhledné plochy (slabé strany). */
 export class Plochy {
   readonly sit: T.Mesh
-  private p = new Float32Array(3 * 6 * 32); private c = new Float32Array(4 * 6 * 32); private n = 0
+  private p = new Float32Array(3 * 6 * 600); private c = new Float32Array(4 * 6 * 600); private n = 0
   private geo = new T.BufferGeometry()
   private mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, toneMapped: false, fog: false })
   constructor() {
@@ -137,6 +137,19 @@ export class Plochy {
       const k = this.n++
       this.p[k * 3] = s.x + u.x * i + v.x * j; this.p[k * 3 + 1] = s.y + u.y * i + v.y * j; this.p[k * 3 + 2] = s.z + u.z * i + v.z * j
       this.c[k * 4] = c[0]; this.c[k * 4 + 1] = c[1]; this.c[k * 4 + 2] = c[2]; this.c[k * 4 + 3] = alfa
+    }
+  }
+  /** Vodorovná výseč (nebo celý kruh) kolem bodu, u kraje sytější než uprostřed. mez ji ořízne okrajem bojiště. */
+  vysec(x: number, y: number, z: number, r: number, od: number, po: number, c: Barva, alfa0: number, alfa1: number, mez = 1e9) {
+    const dilku = Math.max(6, Math.ceil((po - od) / 0.09)), bod = (u: number, k: number) => [Math.max(-mez, Math.min(mez, x + Math.sin(u) * r * k)), Math.max(-mez, Math.min(mez, z + Math.cos(u) * r * k))]
+    const pis = ([px, pz]: number[], a: number) => { const k = this.n++; this.p[k * 3] = px; this.p[k * 3 + 1] = y; this.p[k * 3 + 2] = pz; this.c[k * 4] = c[0]; this.c[k * 4 + 1] = c[1]; this.c[k * 4 + 2] = c[2]; this.c[k * 4 + 3] = a }
+    const s = alfa0 + (alfa1 - alfa0) * 0.35
+    for (let i = 0; i < dilku; i++) {
+      if (this.n + 9 > this.p.length / 3) return
+      const a = od + (po - od) * i / dilku, b = od + (po - od) * (i + 1) / dilku
+      const a7 = bod(a, 0.7), b7 = bod(b, 0.7), a1 = bod(a, 1), b1 = bod(b, 1)
+      pis([x, z], alfa0); pis(a7, s); pis(b7, s)
+      pis(a7, s); pis(a1, alfa1); pis(b1, alfa1); pis(a7, s); pis(b1, alfa1); pis(b7, s)
     }
   }
   hotovo() {
@@ -175,7 +188,7 @@ void main() {
   if (dosah.z > 0.0) {
     float d = length(vM - dosah.xy) / dosah.z;
     float uv = 1.0 - smoothstep(0.985, 1.0, d);
-    a += uv * (0.060 + 0.10 * d * d * d + cara * 0.10);
+    a += uv * (0.10 + 0.13 * d * d * d + cara * 0.12);
     c = mix(c, barvaDosahu, uv * 0.8);
   }
   if (a < 0.003) discard;

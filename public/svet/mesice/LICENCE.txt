@@ -1,0 +1,37 @@
+MAPY MĚSÍCŮ – PŮVOD A LICENCE
+Vyrobeno skriptem tools/mesice.py (zmenšení na 2048 a 1024, doplnění míst bez snímků, barevné srovnání,
+u šedých mozaik obarvení, výšky). Staženo 25. 12. 2026. Zdroje jsou NASA a USGS (podmínky u každé skupiny);
+všude se uvádí zdroj. NASA ani USGS žádnou podporu této hry nevyjadřují.
+
+1) NASA/JPL – barevné mapy měsíců Saturnu 2014 (Paul Schenk). Kredit: NASA/JPL-Caltech/Space Science Institute/
+   Lunar and Planetary Institute. https://images-assets.nasa.gov/image/PIA184xx/PIA184xx~orig.jpg
+   dione PIA18434, enceladus PIA18435, iapetus PIA18436, mimas PIA18437, rhea PIA18438, tethys PIA18439
+   Podmínky: https://www.jpl.nasa.gov/jpl-image-use-policy (volné použití s uvedením kreditu).
+   Barvy jsou u zdroje zvýrazněné (IR–UV); skript je ubral na čtvrtinu, ať odpovídají oku.
+
+2) USGS Astrogeology Science Center – globální mozaiky (NASA mise, zpracování USGS), veřejná doména.
+   https://asc-pds-services.s3.us-west-2.amazonaws.com/mosaic/<název>.tif
+   io        Io_GalileoSSI-Voyager_Global_Mosaic_ClrMerge_1km        (NASA/JPL/USGS)
+   europa    Europa_Voyager_GalileoSSI_global_mosaic_500m            (NASA/JPL/USGS)
+   ganymed   Ganymede_Voyager_GalileoSSI_Global_ClrMosaic_1435m      (NASA/JPL/USGS)
+   callisto  Callisto_Voyager_GalileoSSI_global_mosaic_1km           (NASA/JPL/USGS)
+   titan     Titan_ISS_P19658_Mosaic_Global_4km                      (NASA/JPL-Caltech/SSI)
+   phobos    Phobos_Viking_Mosaic_40ppd_DLRcontrol                   (NASA Viking, kontrolní síť DLR)
+   phobos tvar a výšky: Phobos_ME_HRSC_DEM_Global_2ppd              (Mars Express HRSC: ESA/DLR/FU Berlin, distribuuje USGS)
+   Stránky USGS (ověřeno 25. 12. 2026):
+   - DEM Phobos: Access Constraints "public domain", Use Constraints "Please cite authors"
+     (Mars Express HRSC Instrument Team). https://astrogeology.usgs.gov/search/map/phobos_mars_express_hrsc_dem_global_100m
+     Pozn.: jde o misi ESA; řídíme se údajem USGS, smlouvy ESA/DLR jsme neověřovali.
+   - Mozaika Phobos Viking 40ppd: Access i Use Constraints "None", kredit Phil Stooke.
+   - Io: Access "public domain", Use "None" (USGS Astrogeology Science Center).
+   - Europa: Access i Use Constraints "None" (Tammy Becker a kol.).
+   - Callisto: Access "public domain", Use "None".
+   - Titan: Access "None", Use "Please cite authors" (Cassini ISS Team, PIA19658).
+   - Ganymed: NASA PIA03781, kredit NASA/JPL/USGS; tutéž mozaiku vede usgs.gov jako "Public Domain".
+   Ověřeno 26. 12. 2026.
+
+3) NASA Scientific Visualization Studio – CGI Moon Kit (LRO LROC a LOLA), veřejná doména.
+   Kredit: NASA's Scientific Visualization Studio. https://svs.gsfc.nasa.gov/4720/
+   mesic: lroc_color_poles (barva), ldem_16_uint (výšky)
+
+Deimos mapu nemá: povrch i tvar jsou vygenerované (rozměry poloos odpovídají skutečnosti).

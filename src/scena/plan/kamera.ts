@@ -63,6 +63,8 @@ export class Rizeni {
     this.omez(); this.tempo = 4.2
     if (hned) { this.je.cil.copy(c.cil); this.je.vzdal = c.vzdal; this.je.az = c.az; this.je.sklon = c.sklon; this.je.fov = c.fov; this.aplikuj() }
   }
+  /** pomalé dolétávání při sledování boje */
+  klidne() { this.tempo = 1.1 }
   otoc(dx: number, dy: number) {
     this.tempo = 16
     const k = 3.6 / Math.max(500, Math.min(this.sirka, this.vyska) * 1.1)

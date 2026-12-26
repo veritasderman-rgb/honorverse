@@ -3,7 +3,7 @@ import { ZASAHY } from '../src/jadro/data'
 import { dosahLetu, novaBitva, provedKolo, vychoziRozkaz } from '../src/jadro'
 import { vBoji } from '../src/jadro/kolo'
 import type { Obtiznost, Rozkaz, StavBitvy, Strana, Velikost } from '../src/jadro/typy'
-import { naplanuj, poradit, zamery } from '../src/souper'
+import { naplanuj, poradit, rozestavSoupere, zamery } from '../src/souper'
 
 const VELIKOSTI: Velikost[] = ['sarvatka', 'bitva', 'velkobitva', 'armagedon']
 const OBTIZNOSTI: Obtiznost[] = ['lehka', 'stredni', 'tezka']
@@ -42,8 +42,8 @@ describe('soupeř', () => {
     expect(JSON.stringify(s)).toBe(pred)
   })
 
-  test('různé seedy vedou k různým plánům', () => {
-    const plany = new Set([1, 2, 3, 4, 5, 6].map((seed) => JSON.stringify(naplanuj(novaBitva({ velikost: 'bitva', obtiznost: 'stredni', seed }), 'souper').map((r) => [r.formace, r.postoj, r.cil]))))
+  test('různé seedy vedou k různým rozestavením a plánům', () => {
+    const plany = new Set([1, 2, 3, 4, 5, 6].map((seed) => JSON.stringify(naplanuj(rozestavSoupere(novaBitva({ velikost: 'bitva', obtiznost: 'stredni', seed })), 'souper').map((r) => [r.formace, r.postoj, r.kam?.hladina, r.miny]))))
     expect(plany.size).toBeGreaterThan(3)
   })
 
@@ -66,9 +66,10 @@ describe('soupeř', () => {
 })
 
 describe('záměry', () => {
-  test('lehká ukáže vše, střední schová 1–2 svazy, těžká asi třetinu', () => {
+  test('lehká ukáže vše, střední schová 1–2 svazy, těžká asi třetinu; neurčené kontakty víc', () => {
     for (const velikost of VELIKOSTI) for (const obtiznost of OBTIZNOSTI) {
-      const s = novaBitva({ velikost, obtiznost, seed: 12 }), plan = naplanuj(s, 'souper'), z = zamery(s, plan)
+      const mlha = novaBitva({ velikost, obtiznost, seed: 12 }), s = { ...mlha, svazy: mlha.svazy.map((x) => ({ ...x, urceny: true })) }, plan = naplanuj(s, 'souper'), z = zamery(s, plan)
+      expect(zamery(mlha, plan).filter((x) => !x.znamy).length).toBeGreaterThanOrEqual(z.filter((x) => !x.znamy).length)
       expect(z.length).toBe(plan.length)
       const tajne = z.filter((x) => !x.znamy)
       for (const x of z) expect(x.rozkaz).toEqual(x.znamy ? plan.find((r) => r.svaz === x.svaz) : null)

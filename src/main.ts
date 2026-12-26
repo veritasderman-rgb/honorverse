@@ -1,26 +1,12 @@
 import { inject } from '@vercel/analytics'
-import { vytvorScenu } from './scena'
-import { vytvorZvuk } from './zvuk'
-import { vytvorHru } from './hra/vytvor'
-import { pripojUI } from './ui'
+import { zAdresy } from './souboj/adresa'
+import { jenPocitac, ukazBranu } from './brana'
 
-const scena = vytvorScenu(document.getElementById('scena')!)
-const hra = vytvorHru(scena, vytvorZvuk())
-pripojUI(document.getElementById('ui')!, hra)
-scena.menu(true, hra.stav.nastaveni.misto)
-if (import.meta.env.PROD) inject()
-// uklidí offline cache staré hry (nový sw.js se sám odhlásí)
-void navigator.serviceWorker?.getRegistrations().then((r) => r.forEach((x) => void x.update())).catch(() => {})
-// pro zkoušky z konzole a Playwrightu
-Object.assign(window, { hra, scena })
+// jako první: klíč hráče z odkazu pro návrat musí z adresy zmizet dřív, než ji uvidí statistiky
+const odkaz = zAdresy()
 
-// klávesa M: plynulost a počty, pro ladění výkonu
-let okenko: HTMLElement | null = null
-window.addEventListener('keydown', (e) => {
-  if (e.key.toLowerCase() !== 'm' || e.ctrlKey || e.metaKey) return
-  if (okenko) { okenko.remove(); okenko = null; return }
-  const o = okenko = document.body.appendChild(document.createElement('div'))
-  o.style.cssText = 'position:fixed;left:8px;top:52px;z-index:99;font:13px monospace;background:#000c;color:#fff;padding:6px 8px;pointer-events:none'
-  const pis = () => { if (okenko !== o) return; const m = scena.mereni(); o.textContent = `${m.fps} fps · ${m.volani} volání · ${Math.round(m.trojuhelniky / 1000)} tis. · ${m.kvalita}`; setTimeout(pis, 500) }
-  pis()
-})
+// hra je pro počítač: telefon ukáže jen obrazovku s odkazem a scénu, modely ani zvuk vůbec nestahuje
+if (jenPocitac()) ukazBranu(document.getElementById('ui')!, odkaz)
+else void import('./start').then((m) => m.hraj(odkaz))
+
+if (import.meta.env.PROD) inject({ beforeSend: (e) => ({ ...e, url: e.url.replace(/#.*$/, '').replace(/([?&])souboj=[^&]*&?/, '$1').replace(/[?&]$/, '') }) })

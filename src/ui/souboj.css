@@ -1,0 +1,50 @@
+/* Souboj na dálku. Karty a lišty jsou společné, tady je jen to navíc. */
+.vk .so-jmeno { display: flex; align-items: center; gap: 12px; }
+.vk .so-jmeno span { color: var(--tlum); white-space: nowrap; }
+.vk .so-jmeno input, .vk input.so-odkaz {
+  pointer-events: auto; flex: 1; min-width: 0; width: 100%; height: 44px; padding: 0 10px; font: inherit; font-size: 16px; color: var(--text);
+  background: var(--noc); border: 1px solid var(--hrana); border-radius: 4px; user-select: text; -webkit-user-select: text;
+}
+.vk input.so-odkaz { flex: none; font-size: 14px; color: var(--tlum); text-overflow: ellipsis; }
+.vk .so-seznam { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.vk .so-seznam li { display: flex; gap: 4px; }
+.vk button.so-hra { flex: 1; min-width: 0; min-height: 44px; justify-content: space-between; border-left: 3px solid var(--hrana); }
+.vk button.so-hra b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vk button.so-hra span { color: var(--tlum); white-space: nowrap; }
+.vk button.so-hra.tah { border-left-color: var(--zlato); }
+.vk button.so-hra.tah span { color: var(--zlato); }
+.vk button.so-smazat { color: var(--tlum); font-size: 18px; }
+.vk .so-karta { background: none; }
+.vk .so-karta .okno { background: var(--sklo); width: min(440px, 100%); }
+.vk .so-karta .okno h2.vysledek { font-size: 40px; }
+
+.vk .so-rada { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+.vk .so-karta .so-rada { justify-content: stretch; }
+.vk .so-karta .so-rada > button { flex: 1 1 auto; }
+.vk .so-cekani { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 10px; text-align: center; }
+.vk .so-cekani > p:first-child { font-size: 17px; }
+.vk .so-cekani time { margin-left: 6px; }
+.vk time { font-weight: 800; white-space: nowrap; }
+.vk time.malo { color: var(--jejich); }
+
+.vk .so-vety { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.vk .so-vety q { padding: 6px 10px; background: var(--deska); border-radius: 4px; border-left: 2px solid currentColor; }
+.vk .so-vety q.nasi { border-left: 0; border-right: 2px solid currentColor; }
+.vk .so-vyber { position: absolute; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; z-index: 3; width: max-content; display: flex; flex-direction: column; gap: 4px; padding: 6px; background: var(--stul); border: 1px solid var(--hrana); border-radius: 6px; }
+/* na konci je vzkaz nahoře, výběr se otevírá pod ním */
+.vk .konec .so-vyber { bottom: auto; top: calc(100% + 6px); left: 0; translate: none; }
+/* ve štítku nahoře není nad tlačítkem místo */
+.vk .so-stitek .so-vyber { position: static; translate: none; width: 100%; padding: 0; border: 0; background: none; }
+.vk .so-stitek .cile-telo p { margin-bottom: 6px; }
+.vk .so-stitek .cile-hlava b { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vk .so-stitek.nahore { top: 8px; }
+@media (max-width: 599px) {
+  .vk .so-pozdeji { display: none; }
+  .vk .so-stitek .cile-hlava b { max-width: 10ch; }
+}
+@media (max-height: 500px) {
+  .vk .so-pozdeji { display: none; }
+  .vk .so-karta { padding: 6px; }
+  .vk .so-karta .okno { width: min(560px, 100%); gap: 6px; padding: 10px 14px; }
+  .vk .so-karta .okno h2.vysledek { font-size: 28px; }
+}

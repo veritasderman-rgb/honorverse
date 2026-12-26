@@ -5,7 +5,7 @@ export interface Kus { id: string; trida: Trida; x: number; z: number; h?: Hladi
 /** Bitva s vlastním rozestavením, bez asteroidů. id začíná h/s podle strany. */
 export function situace(kusy: Kus[], o: { velikost?: Velikost; seed?: number } = {}): StavBitvy {
   const s = novaBitva({ velikost: o.velikost ?? 'bitva', obtiznost: 'stredni', seed: o.seed ?? 1 })
-  s.pole = []
+  s.pole = []; s.kolo = 2 // v prvním kole se ještě nepálí
   s.svazy = kusy.map((k): Svaz => {
     const strana = k.id[0] === 'h' ? 'hrac' : 'souper'
     return {

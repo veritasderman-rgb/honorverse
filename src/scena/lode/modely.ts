@@ -4,7 +4,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
-export type Index = Record<string, { delka?: number; lod: string[] }>
+export type Index = Record<string, { delka?: number; prumer?: number; stred?: [number, number, number]; lod: string[] }>
+/** Déle na jeden soubor nečekáme: bitva začne s náhradním tvarem a příště se zkusí znovu. */
+const STROP_MS = 20000
+const nejdele = <X>(p: Promise<X>, nahrada: X): Promise<X> => { let h: ReturnType<typeof setTimeout>; return Promise.race([p, new Promise<X>((ok) => { h = setTimeout(() => ok(nahrada), STROP_MS) })]).finally(() => clearTimeout(h)) }
 const ZAKLAD = (import.meta.env?.BASE_URL ?? '/') + 'modely/'
 
 /** Převede cokoliv z GLB na plovoucí čísla: position, normal, barva (vec4), data (vec4: nátěr, AO, kov, tryska). */
@@ -41,7 +44,10 @@ export class Modely {
   private nahravac = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 
   nactiIndex(): Promise<Index> {
-    return (this.index ??= fetch(ZAKLAD + 'index.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})))
+    if (this.index) return this.index
+    // neúspěch se nepamatuje, další bitva to zkusí znovu
+    const p: Promise<Index> = nejdele<Index | null>(fetch(ZAKLAD + 'index.json').then((r) => (r.ok ? r.json() : null)).catch(() => null), null).then((x) => { if (!x && this.index === p) this.index = null; return x ?? {} })
+    return (this.index = p)
   }
   /** Geometrie modelu v daném LOD, null = není. */
   async lod(jmeno: string, uroven: number): Promise<T.BufferGeometry | null> {
@@ -49,7 +55,10 @@ export class Modely {
     if (!z?.lod[uroven]) return null
     const url = ZAKLAD + z.lod[uroven]
     let p = this.cache.get(url)
-    if (!p) this.cache.set(url, (p = this.nacti(url)))
+    if (!p) {
+      const q: Promise<T.BufferGeometry | null> = nejdele(this.nacti(url), null).then((g) => { if (!g && this.cache.get(url) === q) this.cache.delete(url); return g })
+      this.cache.set(url, (p = q))
+    }
     return p
   }
   async pocetLod(jmeno: string) { return (await this.nactiIndex())[jmeno]?.lod.length ?? 0 }
@@ -115,4 +124,20 @@ export function najdiTrysky(g: T.BufferGeometry): number[][] {
     else { a[0] = Math.min(a[0], b[0]); a[1] = Math.max(a[1], b[0]); a[2] = Math.min(a[2], b[1]); a[3] = Math.max(a[3], b[1]); a[4] = Math.max(a[4], b[2]) }
   }
   return [...m.values()].map((a) => [(a[0] + a[1]) / 2, (a[2] + a[3]) / 2, a[4], Math.max(a[1] - a[0], a[3] - a[2]) / 2]).filter((a) => a[3] > 0.006 && a[2] > 0.1).sort((a, b) => b[3] - a[3]).slice(0, 8)
+}
+
+/** Vrcholům otočných věží připíše střed a osy věže, ke které patří. Trojúhelník na rozhraní věže a paluby zůstane stát. */
+export function oznacVeze(g: T.BufferGeometry, veze: number[][]) {
+  if (g.attributes.vezP || !g.index || !veze.length) return
+  const p = g.attributes.position, n = p.count, kdo = new Int8Array(n).fill(-1)
+  for (let i = 0; i < n; i++) for (let k = 0; k < veze.length; k++) {
+    const v = veze[k], x = p.getX(i) - v[0], y = p.getY(i) - v[1], z = p.getZ(i) - v[2], r = v[9], u = x * v[3] + y * v[4] + z * v[5], f = x * v[6] + y * v[7] + z * v[8]
+    if (u < r * 0.3 || u > r * 1.6 || f < -r * 1.08 || f > (r * 0.9 + v[10]) * 1.05) continue
+    if (Math.hypot(x - u * v[3] - f * v[6], y - u * v[4] - f * v[7], z - u * v[5] - f * v[8]) < r) { kdo[i] = k; break }
+  }
+  const ix = g.index.array
+  for (let o = 0; o < 3; o++) for (let t = 0; t < ix.length; t += 3) { const a = ix[t], b = ix[t + 1], c = ix[t + 2]; if (kdo[a] !== kdo[b] || kdo[b] !== kdo[c]) kdo[a] = kdo[b] = kdo[c] = -1 }
+  const P = new Float32Array(n * 3), U = new Int8Array(n * 4), F = new Int8Array(n * 4)
+  for (let i = 0; i < n; i++) { if (kdo[i] < 0) continue; const v = veze[kdo[i]]; for (let c = 0; c < 3; c++) { P[i * 3 + c] = v[c]; U[i * 4 + c] = Math.round(v[3 + c] * 127); F[i * 4 + c] = Math.round(v[6 + c] * 127) } }
+  g.setAttribute('vezP', new T.BufferAttribute(P, 3)); g.setAttribute('vezU', new T.BufferAttribute(U, 4, true)); g.setAttribute('vezF', new T.BufferAttribute(F, 4, true))
 }

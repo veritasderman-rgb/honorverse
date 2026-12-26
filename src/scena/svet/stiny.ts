@@ -1,6 +1,14 @@
-/** Stínová mapa slunce: jeden čtverec kolem místa, na které se kamera dívá. Vrhají lodě, stanice a asteroidy. */
+/**
+ * Stínová mapa slunce: jeden čtverec kolem místa, na které se kamera dívá. Vrhají lodě, stanice a asteroidy.
+ * Vedle hloubky pro porovnání se do barvy píše i hloubka v jednotkách scény (materiály stínu: gl_FragCoord.z*HLOUBKA_STINU).
+ */
 import * as T from 'three'
 import type { Sdilene } from '../sdilene'
+
+export const HLOUBKA_STINU = 3399
+/** tangenta úhlového průměru slunce (0,53°), dvakrát zvětšená: na měřítku lodí je pak polostín poznat */
+const TAN_SLUNCE = 0.0093 * 2
+const DALEKO = new T.Color(60000, 60000, 60000)
 
 export class Stiny {
   readonly scena = new T.Scene()
@@ -10,17 +18,17 @@ export class Stiny {
   dosah = 400
   zapnuto = false
   private rt: T.WebGLRenderTarget | null = null
-  private x = new T.Vector3(); private y = new T.Vector3(); private z = new T.Vector3()
+  private barva = new T.Color(); private x = new T.Vector3(); private y = new T.Vector3(); private z = new T.Vector3()
   constructor(private r: T.WebGLRenderer, private sd: Sdilene) { this.scena.matrixWorldAutoUpdate = false; this.kamera.matrixAutoUpdate = false }
 
   nastav(rozliseni: number) {
     this.rt?.dispose(); this.rt?.depthTexture?.dispose(); this.rt = null
     this.zapnuto = rozliseni > 0; this.sd.uStinP.value.y = 0
-    if (!this.zapnuto) { this.sd.uStin.value = null; return }
+    if (!this.zapnuto) { this.sd.uStin.value = null; this.sd.uStinH.value = null; return }
     const d = new T.DepthTexture(rozliseni, rozliseni, T.UnsignedIntType)
     d.compareFunction = T.LessEqualCompare; d.minFilter = d.magFilter = T.LinearFilter
-    this.rt = new T.WebGLRenderTarget(rozliseni, rozliseni, { format: T.RedFormat, depthTexture: d, generateMipmaps: false })
-    this.sd.uStin.value = d; this.sd.uStinP.value.x = 1 / rozliseni
+    this.rt = new T.WebGLRenderTarget(rozliseni, rozliseni, { format: T.RedFormat, type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter, depthTexture: d, generateMipmaps: false })
+    this.sd.uStin.value = d; this.sd.uStinH.value = this.rt.texture; this.sd.uStinP.value.x = 1 / rozliseni
   }
   /** Umístí čtverec: stred = na co se kouká, dosah = kolik toho zabrat. */
   zamer(stred: T.Vector3, dosah: number) {
@@ -37,6 +45,8 @@ export class Stiny {
     k.matrixWorldInverse.copy(k.matrixWorld).invert()
     this.sd.uStinM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5 - 0.0004, 0, 0, 0, 1).multiply(k.projectionMatrix).multiply(k.matrixWorldInverse)
     this.sd.uStinP.value.z = texel * 1.6
+    // polostín v mapě: vzdálenost překážky × tangenta ku straně; hledá se do vzdálenosti 220
+    const m = TAN_SLUNCE / (2 * this.dosah); this.sd.uStinS.value.set(m, HLOUBKA_STINU, Math.min(0.03, Math.max(this.sd.uStinP.value.x * 2.5, m * 220)))
   }
   /** Zasahuje koule do čtverce (ve směru slunce kdekoliv)? */
   uvnitr(x: number, y: number, z: number, r: number): boolean {
@@ -46,7 +56,8 @@ export class Stiny {
   vykresli() {
     if (!this.rt) return
     this.sd.uStinP.value.y = 0
-    this.r.setRenderTarget(this.rt); this.r.clear(); this.r.render(this.scena, this.kamera); this.r.setRenderTarget(null)
+    const a = this.r.getClearAlpha(); this.r.getClearColor(this.barva)
+    this.r.setClearColor(DALEKO, 1); this.r.setRenderTarget(this.rt); this.r.clear(); this.r.render(this.scena, this.kamera); this.r.setRenderTarget(null); this.r.setClearColor(this.barva, a)
     this.sd.uStinP.value.y = 1
   }
   znicit() { this.nastav(0) }

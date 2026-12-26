@@ -25,11 +25,32 @@ await p.keyboard.press('f'); ok('F film', (await st(p, 'hra.stav.film')) === fal
 await p.keyboard.press(' '); ok('mezerník přeskočí', (await st(p, 'hra.stav.faze')) === 'shrnuti')
 await p.click('text=Další kolo'); ok('další kolo', (await st(p, 'hra.stav.bitva.kolo')) === 2)
 await p.keyboard.press(' '); ok('mezerník provede', (await st(p, 'hra.stav.faze')) === 'prehravani')
-await p.click('.pruh .ikonove'); await p.click('text=Vzdát bitvu'); ok('vzdát → konec', (await p.textContent('.vysledek')) === 'Porážka'); await p.click('text=Do menu'); ok('do menu', (await st(p, 'hra.stav.faze')) === 'menu')
+await p.click('.pruh .ikonove'); await p.click('text=Vzdát bitvu'); await p.click('.okno button:has-text("Vzdát")'); ok('vzdát → konec', (await p.textContent('.vysledek')) === 'Porážka'); await p.click('button:has-text("Do menu")'); ok('do menu', (await st(p, 'hra.stav.faze')) === 'menu')
 // průvodce se sám posouvá
 await p.click('text=Jak se hraje'); await p.click('text=Zahrát s průvodcem'); await p.click('.karta >> nth=1'); await p.waitForTimeout(100); ok('průvodce 1→2', (await st(p, 'hra.stav.napoveda')) === 1)
 await st(p, `hra.akce.hladina('h2',1)`); await p.waitForTimeout(100)
 console.log('   po tažení krok', await st(p, 'hra.stav.napoveda'))
+// tažení klávesami a klikem: mapa → rozhovor → volba → brífink → boj → hlášení → zpráva → mapa
+p = await stranka({ viewport: { width: 1280, height: 720 } })
+const faze = () => st(p, 'hra.stav.faze')
+const tazeni = async (...a) => { await p.evaluate(([x, y]) => window.tazeni(x, y), a); await p.waitForTimeout(200) }
+await tazeni('mapa', 1); await p.keyboard.press(' '); await p.waitForTimeout(200); ok('mezerník z mapy', (await faze()) === 'rozhovor')
+for (let i = 0; i < 12 && (await faze()) === 'rozhovor' && !(await p.isVisible('.r-volba')); i++) { await p.keyboard.press(i % 2 ? 'Enter' : ' '); await p.waitForTimeout(450) }
+if (await p.isVisible('.r-volba')) { await p.keyboard.press('1'); await p.waitForTimeout(500); ok('volba klávesou 1', !(await p.isVisible('.r-volba'))) }
+for (let i = 0; i < 12 && (await faze()) === 'rozhovor'; i++) { await p.keyboard.press(' '); await p.waitForTimeout(450) }
+ok('rozhovor → brífink', (await faze()) === 'brifink')
+await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok('Esc z brífinku na mapu', (await faze()) === 'mapa')
+await tazeni('brifink'); await p.click('text=Loděnice'); await p.waitForTimeout(150); ok('do loděnice', (await faze()) === 'lodenice')
+const ocel = await st(p, 'hra.stav.tazeni.ocel'); await p.click('button:has-text("+1 loď") >> nth=0'); ok('loď koupena', (await st(p, 'hra.stav.tazeni.ocel')) < ocel)
+await p.keyboard.press('Escape'); await p.waitForTimeout(150); ok('zpět na brífink', (await faze()) === 'brifink')
+await p.click('text=Do boje'); await p.waitForTimeout(300); ok('mise běží', (await faze()) === 'planovani')
+await p.click('.karta >> nth=1'); await p.click('[data-pr="kousek"]'); ok('kousek zapnut', await st(p, 'hra.stav.rozkazy[hra.stav.vybrany].kousek === true'))
+await p.click('[data-pr="cile"]'); await p.click('[data-pr="cile"]'); ok('cíle jdou sbalit', (await faze()) === 'planovani')
+await tazeni('zprava'); await p.click('button:has-text("Pokračovat")'); await p.waitForTimeout(300); ok('zpráva → dál', ['mapa', 'rozhovor'].includes(await faze()))
+await tazeni('mise'); await st(p, 'hra.akce.napoveda(0)'); await p.waitForTimeout(150)
+ok('průvodce začíná cíli', (await p.textContent('.pruvodce p')).includes('mise'))
+await tazeni('epilog'); for (let i = 0; i < 20 && !(await p.isVisible('text=Do menu')); i++) { await p.keyboard.press(' '); await p.waitForTimeout(80) }
+await p.click('text=Do menu'); ok('epilog → menu', (await faze()) === 'menu')
 // dotyk
 p = await stranka({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 await st(p, `skok('planovani'); hra.akce.vybrat('h2')`); await p.waitForTimeout(150)

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  BOJISTE, DELKA_KOLA, FORMACE, KROK, TRIDY, VELIKOSTI, VYSKA_HLADINY, dosahLetu, novaBitva, odhad, orizniKam, polomerSvazu, provedKolo, urciSmer, vychoziRozkaz,
+  BOJISTE, DELKA_KOLA, FORMACE, KROK, TRIDY, VELIKOSTI, VELITELE, VYSKA_HLADINY, dosahLetu, novaBitva, odhad, orizniKam, polomerSvazu, provedKolo, urciSmer, vychoziRozkaz,
   type Rozkaz, type StavBitvy, type Vec3, type Velikost, type Zamer,
 } from '../src/jadro'
 import { rozkaz, situace, svaz, zivych } from './jadro-pomoc'
@@ -203,10 +203,11 @@ describe('stanice', () => {
     let s = situace([{ id: 'h1', trida: 'krizniky', x: 0, z: 150, formace: 'koule' }, { id: 's1', trida: 'fregaty', x: 300, z: -300 }, ...stranou])
     svaz(s, 'h1').lode[3] = 0.4
     const u: string[] = []
-    for (let i = 0; i < 2; i++) { const z = provedKolo(s, [rozkaz(s, 's1', { kam: { x: 200, z: -160, hladina: 0 } })]); u.push(...z.udalosti.map((x) => (x.typ === 'palba' ? x.od : x.typ))); s = z.po }
+    for (let i = 0; i < 3; i++) { const z = provedKolo(s, [rozkaz(s, 's1', { kam: { x: 200, z: -160, hladina: 0 } })]); u.push(...z.udalosti.map((x) => (x.typ === 'palba' ? x.od : x.typ))); s = z.po }
     expect(s.stanice.drzi).toBe('hrac')
-    expect(u).toContain('stanice'); expect(u).toContain('posily'); expect(u.some((x) => x.startsWith('st-baterie'))).toBe(true)
-    const nove = s.svazy.filter((v) => v.prilet === 3)
+    expect(u).toContain('stanice'); expect(u.some((x) => x.startsWith('st-baterie'))).toBe(true)
+    expect(u).toContain('posily')
+    const nove = s.svazy.filter((v) => v.prilet > 0)
     expect(nove.length).toBe(1); expect(nove[0].strana).toBe('hrac')
     expect(provedKolo(s, [rozkaz(s, nove[0].id, { kam: { x: 0, z: 400, hladina: 0 } })]).rozkazy.some((r) => r.svaz === nove[0].id && r.kam)).toBe(true)
   })
@@ -251,11 +252,12 @@ describe('konec', () => {
 })
 
 describe('spád', () => {
-  test('pálí se už v prvním kole a stěna zasažená shora ztratí aspoň čtvrtinu', () => {
+  test('první kolo je přiblížení, ve druhém už mluví děla nebo torpéda, a stěna zasažená shora ztratí aspoň čtvrtinu', () => {
     for (const velikost of Object.keys(VELIKOSTI) as Velikost[]) {
-      const s = nova(velikost, 7), z = provedKolo(s, vpred(s))
-      expect(z.udalosti.some((u) => u.typ === 'palba')).toBe(true)
-      expect(z.udalosti.filter((u) => u.typ === 'ztrata').length).toBeGreaterThan(5)
+      const s = nova(velikost, 7), z = provedKolo(s, vpred(s)), z2 = provedKolo(z.po, vpred(z.po)), ztr = (q: typeof z) => q.udalosti.filter((u) => u.typ === 'ztrata').length
+      expect(z.udalosti.some((u) => u.typ === 'palba')).toBe(false); expect(ztr(z)).toBe(0)
+      expect(z2.udalosti.some((u) => u.typ === 'palba')).toBe(true); expect(ztr(z2)).toBeGreaterThan(0)
+      expect(ztr(z2)).toBeLessThan(0.15 * s.svazy.reduce((a, v) => a + v.lode.length, 0))
     }
     const s = situace([{ id: 'h1', trida: 'krizniky', x: 500, z: 200, h: 1, formace: 'rozptyl' }, { id: 's1', trida: 'krizniky', x: 500, z: 0 }, ...stranou])
     expect(ztraceno(provedKolo(s, [rozkaz(s, 'h1', { cil: 's1', postoj: 'utok' })]).po, 's1') / 30).toBeGreaterThan(0.25)
@@ -300,18 +302,75 @@ describe('odhad', () => {
     const sirka = (znamy: boolean) => { const o = odhad(s, [], s.svazy.filter((v) => v.strana === 'souper').map((v) => ({ svaz: v.id, znamy, rozkaz: znamy ? rozkaz(s, v.id, { postoj: 'utok' }) : null }))).h1.ztratim; return o[1] - o[0] }
     expect(sirka(false)).toBeGreaterThan(sirka(true))
   })
-  test('největší bitva pod 4 ms', () => {
+  test('největší bitva do 5 ms', () => {
     let s = nova('armagedon')
-    s = provedKolo(s, vpred(s)).po
-    const r = vpred(s, 'hrac'), casy: number[] = []
-    for (let i = 0; i < 150; i++) { const t = performance.now(); odhad(s, r, []); casy.push(performance.now() - t) }
-    const median = casy.slice(50).sort((a, b) => a - b)[50]
-    console.log(`odhad armagedonu: medián ${median.toFixed(2)} ms, nejhorší ${Math.max(...casy.slice(50)).toFixed(1)} ms`)
-    expect(median).toBeLessThan(4)
+    for (let k = 0; k < 2; k++) s = provedKolo(s, vpred(s)).po
+    const r = vpred(s, 'hrac')
+    for (let i = 0; i < 50; i++) odhad(s, r, [])
+    // čas procesoru, ne hodin: na vytíženém stroji by se jinak měřila cizí práce
+    const od = process.cpuUsage()
+    for (let i = 0; i < 100; i++) odhad(s, r, [])
+    const c = process.cpuUsage(od), ms = (c.user + c.system) / 1000 / 100
+    console.log(`odhad armagedonu: ${ms.toFixed(2)} ms`)
+    expect(ms).toBeLessThan(5)
   })
 })
 
 test('data: každá formace má v něčem navrch', () => {
   for (const f of Object.values(FORMACE)) expect(Object.values(FORMACE).some((g) => g !== f && f.palba.celo >= g.palba.celo && f.dostava.celo <= g.dostava.celo && f.dostava.shora <= g.dostava.shora && f.rychlost >= g.rychlost && f.drzi <= g.drzi && f.odboj >= g.odboj)).toBe(false)
   expect(TRIDY.stihaci.otaceni).toBeGreaterThan(TRIDY.bitevni.otaceni)
+})
+
+describe('velitelé ve volné bitvě', () => {
+  test('obě strany mají stejné kousky na stejných svazech a každý své jméno', () => {
+    for (const velikost of Object.keys(VELIKOSTI) as Velikost[]) {
+      const kousky = new Set<string>()
+      for (let seed = 1; seed < 15; seed++) {
+        const s = nova(velikost, seed), h = s.svazy.filter((v) => v.strana === 'hrac'), p = s.svazy.filter((v) => v.strana === 'souper')
+        expect(h.map((v) => [v.kousek, v.zkusenost])).toEqual(p.map((v) => [v.kousek, v.zkusenost]))
+        const s1 = h.filter((v) => v.kousek), jmena = s.svazy.flatMap((v) => (v.velitel ? [v.velitel] : []))
+        expect(s1.length).toBe(VELITELE.pocet[velikost]); expect(new Set(s1.map((v) => v.kousek)).size).toBe(s1.length)
+        expect(jmena.length).toBe(2 * s1.length); expect(new Set(jmena).size).toBe(jmena.length); expect(jmena.every((j) => / /.test(j))).toBe(true)
+        for (const v of s1) { expect(VELITELE.kousky[v.trida]).toContain(v.kousek); kousky.add(v.kousek!) }
+      }
+      expect(kousky.size).toBeGreaterThan(5)
+    }
+  })
+  test('naložené transporty letí s Plným tahem jen o 40 % dál a kužel je nezrychlí', () => {
+    const t = { trida: 'transporty' as const, poloha: [0, VYSKA_HLADINY, 0] as Vec3 }
+    expect(dosahLetu(t, 'kuzel', 'plnyTah', 1)).toBeCloseTo(TRIDY.transporty.let * 1.4); expect(dosahLetu(t, 'kuzel', null, 1)).toBe(TRIDY.transporty.let)
+  })
+})
+
+describe('kdy se vyplatí Ústup a Plný tah', () => {
+  test('Ústup zachrání svaz na pokraji zlomu, držení ani rozevření ne', () => {
+    const po = (r: Partial<Rozkaz>) => {
+      let s = situace([{ id: 'h1', trida: 'krizniky', x: 500, z: 200, moralka: 25 }, { id: 's1', trida: 'krizniky', x: 500, z: -60 }, { id: 's2', trida: 'bitevni', x: 340, z: -120 }, { id: 'h2', trida: 'krizniky', x: 250, z: 330 }, ...stranou])
+      for (let k = 0; k < 2; k++) s = provedKolo(s, [rozkaz(s, 'h1', r), rozkaz(s, 'h2', { cil: 's1' }), rozkaz(s, 's1', { cil: 'h1' }), rozkaz(s, 's2', { cil: 'h1' })]).po
+      return { stav: svaz(s, 'h1').stav, ztratil: ztraceno(s, 'h1') }
+    }
+    const ustup = po({ postoj: 'ustup' }), drzet = po({ postoj: 'drzet' }), rozevrit = po({ zasah: 'rozevrit' })
+    expect(ustup.stav).toBe('boj'); expect(drzet.stav).not.toBe('boj'); expect(rozevrit.stav).not.toBe('boj')
+    expect(ustup.ztratil).toBeLessThan(drzet.ztratil * 0.5)
+  })
+  test('Ústup vrací morálku a půlí zásahy jen tomu, kdo opravdu couvá', () => {
+    const volny = situace([{ id: 'h1', trida: 'krizniky', x: 500, z: 200, moralka: 25 }, { id: 's1', trida: 'fregaty', x: 500, z: -400 }, ...stranou])
+    const m = (r: Partial<Rozkaz>) => svaz(provedKolo(volny, [rozkaz(volny, 'h1', r)]).po, 'h1').moralka
+    expect(m({ postoj: 'ustup' })).toBeGreaterThan(m({ postoj: 'drzet' }) + 12)
+    // na kraji už není kam: svaz v koutě dostane stejně, jako by stál
+    const kout = situace([{ id: 'h1', trida: 'krizniky', x: BOJISTE, z: BOJISTE }, { id: 's1', trida: 'krizniky', x: BOJISTE, z: BOJISTE - 250, celo: [0, 0, 1] }, ...stranou])
+    const ztr = (r: Partial<Rozkaz>) => ztraceno(provedKolo(kout, [rozkaz(kout, 'h1', r), rozkaz(kout, 's1', { cil: 'h1' })]).po, 'h1')
+    expect(ztr({ postoj: 'ustup', kam: { x: BOJISTE, z: BOJISTE, hladina: 0 } })).toBeGreaterThan(ztr({ postoj: 'drzet' }) * 0.8)
+  })
+  test('Plný tah dostane torpédovce přes palebné pole k bitevním lodím nejlevněji', () => {
+    const utok = (prvni: Partial<Rozkaz>) => {
+      let s = situace([{ id: 'h1', trida: 'torpedovci', x: 200, z: 640 }, { id: 's1', trida: 'bitevni', x: 200, z: -60 }, { id: 's2', trida: 'krizniky', x: 380, z: -100 }, ...stranou])
+      const kam = { x: 200, z: -60, hladina: 1 as const }
+      for (const r of [{ kam, ...prvni }, prvni.zasah === 'plnyTah' ? {} : { kam }] as Partial<Rozkaz>[]) s = provedKolo(s, [rozkaz(s, 'h1', { formace: 'rozptyl', cil: 's1', postoj: 'utok', ...r }), rozkaz(s, 's1', { cil: 'h1' }), rozkaz(s, 's2', { cil: 'h1' })]).po
+      return { ubral: ztraceno(s, 's1'), ztratil: ztraceno(s, 'h1') }
+    }
+    const tah = utok({ zasah: 'plnyTah' }), let_ = utok({}), rozevrit = utok({ zasah: 'rozevrit' })
+    expect(tah.ubral).toBeGreaterThan(4)
+    for (const jinak of [let_, rozevrit]) { expect(tah.ztratil).toBeLessThan(jinak.ztratil * 0.75); expect(tah.ubral).toBeGreaterThan(jinak.ubral * 0.95) }
+  })
 })

@@ -114,11 +114,11 @@ export class Stavba {
     const x = Math.abs(d.y) > 0.9 ? V(1, 0, 0) : V(0, 1, 0), w = x.clone().cross(d).normalize(), q = d.clone().cross(w), h = s / 2, t = o.t ?? s * 0.13
     const roh = (i, z) => A.clone().addScaledVector(d, z).addScaledVector(w, [h, h, -h, -h][i]).addScaledVector(q, [h, -h, -h, h][i]).toArray()
     for (let i = 0; i < 4; i++) this.nosnik(roh(i, 0), roh(i, delka), t, l)
-    const n = Math.max(1, Math.round(delka / (s * (this.u ? 3.2 : o.krok ?? 1.6))))
+    const n = Math.max(1, Math.round(delka / (s * (this.u ? (this.krokP ?? 1.6) * 2 : o.krok ?? this.krokP ?? 1.6))))
     for (let k = 0; k < n; k++) for (let i = 0; i < 4; i++) {
       const j = (i + 1) % 4, z0 = delka * k / n, z1 = delka * (k + 1) / n
       this.nosnik(roh(k % 2 ? i : j, z0), roh(k % 2 ? j : i, z1), t * 0.7, l, { hran: 3 })
-      if (!this.u && (!o.ridka || k % 2)) this.nosnik(roh(i, z1), roh(j, z1), t * 0.7, l, { hran: 3 })
+      if (!this.u && (!(o.ridka ?? this.ridka) || k % 2)) this.nosnik(roh(i, z1), roh(j, z1), t * 0.7, l, { hran: 3 })
     }
   }
 
@@ -127,16 +127,17 @@ export class Stavba {
    * o: l látka, plat velikost plátu, zdvih, m maska, okna (hustota), krupky (podíl prohlubní s technikou), hladke
    */
   platy(a, b, c, d, o = {}) {
-    const A = V(...a), B = V(...b), Cc = V(...c), Dd = V(...d), l = o.m ? { ...(o.l ?? this.L.trup), m: o.m } : o.l ?? this.L.trup
+    const A = V(...a), B = V(...b), Cc = V(...c), Dd = V(...d), lz = o.m ? { ...(o.l ?? this.L.trup), m: o.m } : o.l ?? this.L.trup
     const P = (u, v) => A.clone().multiplyScalar((1 - u) * (1 - v)).addScaledVector(B, u * (1 - v)).addScaledVector(Cc, u * v).addScaledVector(Dd, (1 - u) * v)
     const su = Math.max(A.distanceTo(B), Dd.distanceTo(Cc)), sv = Math.max(A.distanceTo(Dd), B.distanceTo(Cc))
     if (su < 1e-5 || sv < 1e-5) return
     const n = P(1, 0.5).sub(P(0, 0.5)).cross(P(0.5, 1).sub(P(0.5, 0))).normalize()
-    if (this.u >= 2 || o.hladke) return this.plocha([A, B, Cc, Dd], l, o.ton ?? 1)
+    if (this.u >= 2 || o.hladke) return this.plocha([A, B, Cc, Dd], lz, o.ton ?? 1)
     const u1 = this.u === 1, cil = (o.plat ?? 0.04) * (u1 ? 2.7 : 1), pom = o.pomer ?? 1.7, zd = o.zdvih ?? 0.0022
-    if (!u1) { const z = -(o.hloubka ?? 0.0055), e = 0.0; this.plocha([P(e, e), P(1 - e, e), P(1 - e, 1 - e), P(e, 1 - e)].map(p => p.addScaledVector(n, z)), l, 0.5) }
+    if (!u1) { const z = -(o.hloubka ?? 0.0055), e = 0.0; this.plocha([P(e, e), P(1 - e, e), P(1 - e, 1 - e), P(e, 1 - e)].map(p => p.addScaledVector(n, z)), lz, 0.5) }
     const zona = (o.ton ?? 1) * (this.sance(0.25) ? this.mezi(0.78, 0.9) : this.mezi(0.95, 1.04))
     const list = (u0, v0, u1_, v1_) => {
+      const l = this.zaplaty && !o.m && this.sance(this.zaplaty.p) ? this.zaplaty.l[(this.r() * this.zaplaty.l.length) | 0] : lz      // vyměněné pláty
       const w = (u1_ - u0) * su, h = (v1_ - v0) * sv, B4 = (x0, y0, x1, y1, z) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => P(x, y).addScaledVector(n, z))
       let ton = zona * this.mezi(0.95, 1.05); if (this.sance(0.07)) ton *= 0.8; else if (this.sance(0.05)) ton *= 1.1
       if (u1) return this.plocha(B4(u0, v0, u1_, v1_, 0), l, ton)
@@ -156,7 +157,7 @@ export class Stavba {
       const H = B4(x0 + k / su, y0 + k / sv, x1 - k / su, y1 - k / sv, z)
       this.plocha(H, l, ton)
       if (zvys) bok(B4(x0, y0, x1, y1, 0), H, l, ton * 0.9)
-      if (o.okna && w > 0.012 * (o.ok ?? 1) && h > 0.0075 * (o.ok ?? 1) && this.sance(o.okna)) this.okna(B4(x0, y0, x1, y1, z + 0.00035), w, h, n, o)
+      if (o.okna && w > 0.012 * (o.ok ?? 1) && h > 0.0075 * (o.ok ?? 1) && this.sance(o.okna * (this.oknaK ?? 1))) this.okna(B4(x0, y0, x1, y1, z + 0.00035), w, h, n, o)
       else if (w * h > 0.0002 && this.sance(o.poklop ?? 0.12)) {     // servisní poklop
         const q = this.mezi(0.2, 0.7), s = this.mezi(0.12, 0.3), t = this.mezi(0.25, 0.6), e = this.mezi(0.12, 0.4)
         const E = B4(mich(x0, x1, q), mich(y0, y1, e), mich(x0, x1, q + s), mich(y0, y1, e + t * 0.6), z), F = B4(mich(x0, x1, q + 0.015), mich(y0, y1, e + 0.03), mich(x0, x1, q + s - 0.015), mich(y0, y1, e + t * 0.6 - 0.03), z + 0.001)

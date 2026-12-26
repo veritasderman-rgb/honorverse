@@ -1,6 +1,7 @@
 /** Svítící čáry: záře motorů (přepisují se každý snímek), paprsky a střely (animuje je grafika), torpéda se stopou. */
 import * as T from 'three'
-import { GLSL_KONEC, type Sdilene } from '../sdilene'
+import { nahoda } from '../fyzika/nahoda'
+import { GLSL_HLOUBKA, GLSL_KONEC, type Sdilene } from '../sdilene'
 
 /** Obdélník natočený ke kameře kolem úsečky a→b s přesahem o šířku; vXY.x napříč −1..1, vXY.y podél v násobcích šířky, vL délka. */
 const GLSL_CARA = /* glsl */ `
@@ -42,10 +43,13 @@ export class Cary {
     ;['iA', 'iB', 'iC'].forEach((k, i) => this.geo.setAttribute(k, new T.InterleavedBufferAttribute(this.buf, 4, i * 4)))
     this.sit = new T.Mesh(this.geo, new T.ShaderMaterial({
       ...SVITIVY, uniforms: { ...sd },
-      vertexShader: `attribute vec4 iA,iB,iC; varying vec4 vC; varying float vSe; ${GLSL_CARA} void main(){ vC=iC; vSe=iB.w; gl_Position=cara(iA.xyz,iB.xyz,iA.w,1.1); }`,
-      fragmentShader: /* glsl */ `varying vec4 vC; varying float vSe; uniform float uCas; ${GLSL_KAPSLE}
+      vertexShader: `attribute vec4 iA,iB,iC; varying vec4 vC; varying float vSe; varying vec2 vHl; ${GLSL_CARA} void main(){ vC=iC; vSe=iB.w; gl_Position=cara(iA.xyz,iB.xyz,iA.w,1.1); vHl=vec2(gl_Position.w,max(iA.w,uPx*gl_Position.w)); }`,
+      fragmentShader: /* glsl */ `varying vec4 vC; varying float vSe; varying vec2 vHl; uniform float uCas; ${GLSL_KAPSLE}${GLSL_HLOUBKA}
 void main(){
-  float r=kapsle(), pod=clamp(vXY.y/max(vL,.001),0.,1.);
+  // záře se do trupu noří měkce, neřízne ji hloubkový test
+  float mek=smoothstep(0.,1.,(hloubkaZ(gl_FragCoord.xy)-vHl.x)/vHl.y+.6); if(mek<=0.) discard;
+  // čára kratší než její šířka je světlo (maják, vlajkový znak): svítí na všechny strany, neubývá podél jako plamen
+  float r=kapsle(), pod=clamp(vXY.y/max(vL,.001),0.,1.)*smoothstep(.2,.8,vL);
   // hořící kužel: zužuje se, chvěje a má uzlíky rázových vln
   float chv=.86+.14*sin(uCas*43.+vSe*90.+vXY.y*1.7)*sin(uCas*29.+vSe*37.);
   r*=1.+pod*1.3; r=min(r,1.);
@@ -53,9 +57,11 @@ void main(){
   float uzly=1.+.7*pow(.5+.5*sin(vXY.y*3.1-uCas*3.),4.)*(1.-pod);
   float j=exp(-r*r*17.)*pow(1.-pod,1.6)*uzly*chv;
   vec3 c=vC.rgb*z*vC.a*1.25 + mix(vC.rgb,vec3(1.),.45)*j*vC.a*2.1;
-  gl_FragColor=vec4(c*vZes,1.); ${GLSL_KONEC}}`,
+  gl_FragColor=vec4(c*vZes*mek,1.); ${GLSL_KONEC}}`,
     }))
     this.sit.frustumCulled = false; this.sit.renderOrder = 5
+    // když je hloubka obrazu k dispozici, testuje ji shader
+    this.sit.onBeforeRender = () => { const m = this.sit.material as T.Material; m.depthTest = !(sd.uHlP.value.x > 0) }
   }
   zacni() { this.pocet = 0 }
   pridej(ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, r: number, g: number, b: number, a: number, seminko = 0) {
@@ -102,35 +108,38 @@ export class Zasoba {
   }
 }
 
-/** Paprsky (druh 0) a letící střely (druh 1). */
+/** Paprsky (druh 0), letící střely (druh 1) a střely z těžkých děl (druh 2: krátká bílá hlava, za ní žhavá stopa). `rez` = o kolik konec paprsku přejede po trupu. */
 export class Strely {
   readonly sit: T.Mesh
   readonly z: Zasoba
   constructor(sd: Sdilene, kapacita: number) {
-    this.z = new Zasoba(ctverec(), kapacita, 16, ['iA', 'iB', 'iC', 'iD'])
+    this.z = new Zasoba(ctverec(), kapacita, 20, ['iA', 'iB', 'iC', 'iD', 'iE'])
     this.sit = new T.Mesh(this.z.geo, new T.ShaderMaterial({
       ...SVITIVY, uniforms: { ...sd },
-      vertexShader: /* glsl */ `attribute vec4 iA,iB,iC,iD; uniform float uCas; varying vec4 vC; varying float vJ; ${GLSL_CARA}
+      vertexShader: /* glsl */ `attribute vec4 iA,iB,iC,iD,iE; uniform float uCas; varying vec4 vC; varying float vJ,vT; ${GLSL_CARA}
 void main(){
   float s=(uCas-iA.w)/max(iB.w,.01);
   if(s<0.||s>1.){ gl_Position=vec4(2.,2.,2.,1.); return; }
   vec3 a=iA.xyz,b=iB.xyz; float w=iD.x, z=iC.a;
-  if(iD.y<.5){ float o=smoothstep(0.,.12,s)*pow(1.-s,1.4); z*=o*(.85+.15*sin(uCas*70.+iD.z*50.)); w*=.45+.55*(1.-s); vJ=1.; }
+  if(iD.y<.5){ float o=smoothstep(0.,.12,s)*pow(1.-s,1.4); z*=o*(.85+.15*sin(uCas*70.+iD.z*50.)); w*=.45+.55*(1.-s); vJ=1.; b+=iE.xyz*(s-.5); }
   else { float L=length(b-a), d=min(1.,iD.w/L); a=mix(iA.xyz,iB.xyz,max(0.,s*(1.+d)-d)); b=mix(iA.xyz,iB.xyz,min(1.,s*(1.+d))); vJ=.8; }
+  vT=iD.y;
   vC=vec4(iC.rgb,z); gl_Position=cara(a,b,w,1.5);
 }`,
-      fragmentShader: /* glsl */ `varying vec4 vC; varying float vJ; uniform float uCas; ${GLSL_KAPSLE}
+      fragmentShader: /* glsl */ `varying vec4 vC; varying float vJ,vT; uniform float uCas; ${GLSL_KAPSLE}
 void main(){
-  float r=kapsle(); if(r>1.) discard; float vl=1.-vZes*.14*(.5+.5*sin(vXY.y*.55-uCas*85.));
+  float r=kapsle(); if(r>1.) discard;
+  if(vT>1.5){ float y=clamp(vXY.y/max(vL,.001),0.,1.), hl=smoothstep(1.-4./(vL+4.),1.,y), st=y*y*exp(-r*r*7.); gl_FragColor=vec4((vec3(1.,.93,.78)*(exp(-r*r*3.)*hl*5.)+mix(vC.rgb,vec3(1.,.42,.08),.45)*st*1.5)*vC.a*mix(1.,vZes,.4),1.); ${GLSL_KONEC} return; }
+  // plynulý svazek: žhavé jádro a měkký plášť, podél čáry žádný vzor (při pohybu kamery by z něj byly pruhy)
   float j=exp(-r*r*26.), h=exp(-r*r*5.)*(1.-r*r);
-  gl_FragColor=vec4((vC.rgb*(h*.8+j*3.4)*vl+vec3(1.)*j*j*vJ*1.1)*vC.a*mix(1.,vZes,.62),1.); ${GLSL_KONEC}}`,
+  gl_FragColor=vec4((vC.rgb*(h*.75+j*3.3)+vec3(1.)*j*j*vJ*1.1)*vC.a*mix(1.,vZes,.62),1.); ${GLSL_KONEC}}`,
     }))
     this.sit.frustumCulled = false; this.sit.renderOrder = 6
   }
-  pridej(a: T.Vector3, b: T.Vector3, t0: number, trva: number, w: number, c: T.Color, sila: number, druh: 0 | 1, delka = 0) {
+  pridej(a: T.Vector3, b: T.Vector3, t0: number, trva: number, w: number, c: T.Color, sila: number, druh: 0 | 1 | 2, delka = 0, rez: T.Vector3 | null = null) {
     const k = this.z.misto(t0 + trva), d = this.z.data
     d[k] = a.x; d[k + 1] = a.y; d[k + 2] = a.z; d[k + 3] = t0; d[k + 4] = b.x; d[k + 5] = b.y; d[k + 6] = b.z; d[k + 7] = trva
-    d[k + 8] = c.r; d[k + 9] = c.g; d[k + 10] = c.b; d[k + 11] = sila; d[k + 12] = w; d[k + 13] = druh; d[k + 14] = Math.random(); d[k + 15] = delka
+    d[k + 8] = c.r; d[k + 9] = c.g; d[k + 10] = c.b; d[k + 11] = sila; d[k + 12] = w; d[k + 13] = druh; d[k + 14] = nahoda(); d[k + 15] = delka; d[k + 16] = rez?.x ?? 0; d[k + 17] = rez?.y ?? 0; d[k + 18] = rez?.z ?? 0
   }
   snimek(cas: number) { this.z.nahraj(); this.sit.visible = cas < this.z.konec }
   znicit() { this.z.geo.dispose(); (this.sit.material as T.Material).dispose() }
@@ -165,13 +174,13 @@ void main(){
   float x=let_(clamp(s-zh*(1.-position.y)*2.4,0.,1.)); x=min(x,konec);
   vec3 p=draha(x), q=draha(min(1.,x+.01))-draha(max(0.,x-.01));
   vec4 v=viewMatrix*vec4(p,1.); vec3 t=(viewMatrix*vec4(q,0.)).xyz; vec3 b=normalize(cross(t,v.xyz)+vec3(1e-5));
-  float w=iC.w*(1.7-position.y*1.1), w2=max(w,uPx*-v.z*.8); v.xyz+=b*position.x*w2;
+  float w=iC.w*(1.7-position.y*1.1), w2=max(w,uPx*-v.z*.8); v.xyz+=b*(position.x*w2+w*2.6*(1.-position.y)*sin(x*46.+iA.x*3.1+uCas*2.)*smoothstep(0.,.1,x));   // starší dým se kroutí
   vA=position.y*position.y*(w/w2)*(1.-smoothstep(1.,1.+zh*2.,s)); gl_Position=projectionMatrix*v;
 }`,
       fragmentShader: /* glsl */ `varying vec2 vU; varying vec3 vC; varying float vA; varying float vH;
 void main(){
   if(vH>.5){ float r=dot(vU,vU); if(r>1.) discard; gl_FragColor=vec4(vC*exp(-r*5.)*(1.-r)*1.3+vec3(1.)*exp(-r*34.)*1.6,1.); }
-  else { float r=vU.x*vU.x; gl_FragColor=vec4((vC*.62+vec3(.5)*vA*vA)*vA*(1.-r)*exp(-r*2.),1.); }
+  else { float r=vU.x*vU.x; gl_FragColor=vec4((vC*.55*exp(-r*2.)+(vC*.6+vec3(.55))*vA*vA*exp(-r*22.)*1.5)*vA*(1.-r),1.); }
   ${GLSL_KONEC}}`,
     }))
     this.sit.frustumCulled = false; this.sit.renderOrder = 6

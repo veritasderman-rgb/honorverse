@@ -1,0 +1,87 @@
+/* Rozestavení flotily a volba výzbroje. */
+.vk .pruzkum { pointer-events: auto; position: absolute; top: 8px; left: 8px; z-index: 2; width: min(300px, calc(100% - 16px)); max-height: 40%; overflow: auto; padding: 8px 12px; background: var(--sklo); border: 1px solid var(--hrana); border-radius: 6px; font-size: 13px; }
+.vk .pruzkum summary { font-weight: 800; cursor: pointer; }
+.vk .pruzkum p { margin: 6px 0 0; }
+.vk .pruzkum ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.vk .pruzkum .pravidlo { border-left: 3px solid var(--zlato); padding-left: 8px; }
+
+.vk .rozestaveni { pointer-events: auto; position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; max-height: 62%; display: flex; flex-direction: column; gap: 6px; padding: 8px 8px max(8px, env(safe-area-inset-bottom)); background: var(--stul); border-top: 1px solid var(--hrana); }
+.vk .rozestaveni p { margin: 0; }
+.vk .r-svazy { display: flex; gap: 4px; overflow-x: auto; flex: none; justify-content: safe center; }
+.vk button.r-svaz { flex: 0 0 auto; min-width: 92px; min-height: 44px; display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; column-gap: 6px; padding: 3px 8px; border: 1px solid var(--hrana); border-radius: 4px; }
+.vk button.r-svaz .iko { width: 18px; height: 18px; grid-row: 1 / span 2; align-self: center; color: var(--nasi); }
+.vk button.r-svaz b { font-size: 13px; text-align: left; }
+.vk button.r-svaz small { font-size: 11px; color: var(--tlum); text-align: left; }
+.vk button.r-svaz[aria-pressed='true'] { border-color: var(--nasi); background: #1d3357; }
+.vk .r-vybrany { min-height: 0; overflow: auto; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 6px 12px; width: min(1060px, 100%); margin: 0 auto; }
+.vk .r-jmeno { grid-column: 1 / -1; font-size: 13px; color: var(--tlum); }
+.vk .r-jmeno b { color: var(--text); font-size: 15px; }
+.vk button.r-vic { margin-left: 10px; padding: 2px 4px; color: var(--nasi); text-decoration: underline; font-size: 13px; }
+.vk .r-vysky { display: flex; flex-direction: column; gap: 4px; }
+.vk .r-vysky .volba { min-height: 34px; flex: 1; }
+.vk .r-rada { text-align: center; color: var(--tlum); }
+.vk .r-varovani { text-align: center; color: var(--jejich); font-size: 13px; }
+.vk .r-akce { display: flex; gap: 6px; justify-content: center; flex: none; }
+.vk .r-akce > button { min-height: 42px; }
+.vk .r-akce > button.zlate { min-width: 180px; }
+
+.vk .vyzbroje { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.vk button.vyzbroj { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 3px; padding: 6px 8px; border: 1px solid var(--hrana); border-radius: 4px; text-align: left; }
+.vk button.vyzbroj[aria-checked='true'] { border-color: var(--zlato); box-shadow: inset 0 0 0 1px var(--zlato); }
+.vk button.vyzbroj > b { font-weight: 800; }
+.vk button.vyzbroj > span { font-size: 12px; line-height: 1.3; color: var(--tlum); }
+.vk .dostrel { display: grid; grid-template-columns: 82px minmax(20px, 1fr) 30px; align-items: center; gap: 6px; font-size: 11px; }
+.vk .dostrel:first-of-type { margin-top: auto; }
+.vk .dostrel em { font-style: normal; }
+.vk .dostrel i { display: block; height: 4px; background: #243250; }
+.vk .dostrel u { display: block; height: 100%; background: var(--nasi); }
+.vk .dostrel span { text-align: right; }
+
+.vk .vyzbroje .pravidla { grid-column: 1 / -1; font-size: 11px; color: var(--tlum); }
+/* osm sestav vedle sebe, ať se dají porovnat jedním pohledem */
+.vk .okno:has(.sestavy) { width: min(1180px, 96vw); max-width: none; }
+.vk .sestavy { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.vk .sestava { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border: 1px solid var(--hrana); border-radius: 4px; text-align: left; }
+.vk button.sestava { justify-content: flex-start; align-items: stretch; }
+.vk .sestava[aria-pressed='true'] { border-color: var(--zlato); box-shadow: inset 0 0 0 1px var(--zlato); }
+.vk .sestava b { font-weight: 800; }
+.vk .sestava span { font-size: 12px; line-height: 1.3; color: var(--tlum); }
+.vk .sestava span.vyhoda { color: var(--text); }
+.vk .schema { display: grid; grid-template-columns: 2fr 1fr; gap: 4px; max-width: 210px; }
+.vk .schema svg { width: 100%; height: auto; background: var(--noc); border-radius: 3px; }
+.vk .schema circle { fill: var(--nasi); opacity: .8; }
+.vk .schema circle.vlajka { fill: var(--zlato); opacity: 1; }
+.vk .schema line { stroke: var(--hrana); stroke-width: 1; }
+.vk .vlastni-sestavy { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.vk .vlastni-sestavy > div { display: flex; flex-direction: column; gap: 4px; }
+
+/* telefon na výšku */
+@media (max-width: 599px) {
+  .vk .rozestaveni { max-height: 58%; }
+  .vk .r-svazy { justify-content: flex-start; }
+  .vk .r-vybrany { grid-template-columns: minmax(0, 1fr); }
+  .vk .r-vysky { flex-direction: row; }
+  .vk .vyzbroje { grid-template-columns: minmax(0, 1fr); }
+  .vk .dostrel:first-of-type { margin-top: 0; }
+  .vk .r-akce { display: grid; grid-template-columns: 1fr 1fr 1.3fr; }
+  .vk .r-akce > button { padding: 0 4px; font-size: 13px; }
+  .vk .r-akce > button.zlate { grid-column: 1 / -1; min-width: 0; font-size: 18px; }
+}
+/* telefon na šířku: panel vpravo, bojiště vlevo */
+@media (max-height: 500px) {
+  .vk .rozestaveni { left: auto; top: 0; width: min(400px, 50%); max-height: none; border-top: 0; border-left: 1px solid var(--hrana); gap: 4px; }
+  .vk .r-svazy { flex-wrap: wrap; overflow: visible; }
+  .vk button.r-svaz { min-width: 0; flex: 1 0 22%; min-height: 34px; padding: 2px 3px; column-gap: 3px; }
+  .vk button.r-svaz b { font-size: 12px; }
+  .vk button.r-svaz small { display: none; }
+  .vk button.r-svaz .iko { grid-row: auto; }
+  .vk .r-vybrany { flex: 1; grid-template-columns: minmax(0, 1fr); align-content: start; }
+  .vk .r-vysky { flex-direction: row; }
+  .vk .r-vysky small { display: none; }
+  .vk .vyzbroje { grid-template-columns: minmax(0, 1fr); }
+  .vk .dostrel:first-of-type { margin-top: 0; }
+  .vk .r-rada { flex: 1; }
+  .vk .r-akce { display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: auto; }
+  .vk .r-akce > button { padding: 0 4px; font-size: 13px; min-height: 36px; }
+  .vk .r-akce > button.zlate { grid-column: 1 / -1; min-width: 0; font-size: 16px; }
+}

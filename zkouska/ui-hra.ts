@@ -1,5 +1,8 @@
 /** Umělá hra pro vývoj rozhraní. Nic nepočítá doopravdy. */
 import { pripojUI } from '../src/ui'
+import { vytvorKampan } from '../src/hra/kampan'
+import { PRIBEH, rizeni } from '../src/hra/rizeni'
+import type { ZadaniMise } from '../src/jadro/typy'
 import type { Faze, Hra, HraStav } from '../src/hra/hra'
 import { DELKA_KOLA, KROK, LODI_VE_SVAZU, VELIKOSTI, ZASAHY } from '../src/jadro/data'
 import type { NastaveniBitvy, Odhad, Rozkaz, StavBitvy, Svaz, Udalost, Velikost, ZaznamKola } from '../src/jadro/typy'
@@ -35,6 +38,7 @@ const s: HraStav = {
   faze: 'menu', nahrano: 0.62, nastaveni: { velikost: 'bitva', obtiznost: 'stredni', seed: 1 }, bitva: null, vybrany: null, najety: null,
   rozkazy: {}, zamery: [], odhady: {}, veleniZbyva: 3, rezim: 'pohyb', zaznam: null, historie: [], cas: 0, rychlost: 1, film: true, hlasky: [], napoveda: null,
   zvuk: { hudba: 0.6, efekty: 0.8, ticho: false },
+  tazeni: null, ulozene: null, rozhovor: null, vybrane: [], zprava: null, vysilacka: [],
 }
 const zmena = () => posluchaci.forEach(f => f(s))
 const zpetne: string[] = []
@@ -49,6 +53,25 @@ function uprav(id: string, zm: Partial<Rozkaz>) {
   s.veleniZbyva = 3 - Object.values(s.rozkazy).reduce((a, r) => a + (r.zasah ? ZASAHY[r.zasah].cena : 0), 0)
   spocitat(); zmena()
 }
+
+/** Bitva ze zadání mise, jen aby bylo co ukazovat. */
+function zMise(z: ZadaniMise): StavBitvy {
+  const svazy: Svaz[] = (['hrac', 'souper'] as const).flatMap(strana => z[strana].map((x, i) => ({
+    id: x.id ?? strana[0] + i, strana, jmeno: x.jmeno, trida: x.trida, vlajkova: i === 0, lode: Array(x.lodi).fill(1),
+    poloha: [0, 0, 0] as [number, number, number], hladina: 0 as const, celo: [0, 0, 1] as [number, number, number], formace: 'stena' as const,
+    moralka: 85, stav: 'boj' as const, prilet: 0, velitel: x.velitel, kousek: x.kousek, zkusenost: x.zkusenost, vylepseni: x.vylepseni,
+  })))
+  const b = bitva(s.nastaveni)
+  const sekce = z.stanice.rezim !== 'pevnost' ? b.stanice.sekce : (['jadro', 'stit', 'reaktor-1', 'baterie-1', 'baterie-2', 'baterie-3', 'baterie-4', 'dok-1'].map((id, i) => ({
+    id, druh: 'baterie' as const, jmeno: ['Jádro', 'Štít', 'Reaktor 1', 'Baterie 1', 'Baterie 2', 'Baterie 3', 'Baterie 4', 'Dok 1'][i], poloha: [0, 0, 0] as [number, number, number], trup: i === 3 ? 0 : 60 - i * 5, max: 60,
+  })))
+  return { ...b, misto: z.misto, maxKol: z.maxKol, svazy, stanice: { ...b.stanice, rezim: z.stanice.rezim, drzi: z.stanice.drzi, sekce },
+    mise: { id: z.id, nazev: z.nazev, zamer: z.zamer, zvraty: [], hotove: [], cile: z.cile.map((c, i) => ({ ...c, stav: i === 1 ? 'splnen' as const : 'bezi' as const, postup: i === 1 ? 1 : 0.3 })) } }
+}
+const RECI = [
+  { kdo: 'varga', text: 'Bašta hlásí, že drží. Zní to, jako by si tím nebyla jistá.', strana: 'hrac' as const },
+  { kdo: 'krahe', text: 'Máte hodinu na raněné. Dávám slovo.', strana: 'souper' as const },
+]
 
 function zaznam(b: StavBitvy): ZaznamKola {
   const pred = structuredClone(b), po = structuredClone(b)
@@ -79,6 +102,7 @@ function zaznam(b: StavBitvy): ZaznamKola {
 let casovac = 0
 function hraj() {
   s.faze = 'prehravani'; s.cas = 0; s.hlasky = []; let klic = 0, i = 0
+  s.vysilacka = RECI.map((r, k) => ({ klic: performance.now() + k, ...r }))
   clearInterval(casovac)
   casovac = window.setInterval(() => {
     s.cas += 0.1 * s.rychlost
@@ -89,7 +113,17 @@ function hraj() {
   }, 100)
   zmena()
 }
-function konecPrehravani() { clearInterval(casovac); s.cas = DELKA_KOLA; s.faze = 'shrnuti'; s.hlasky = []; zmena() }
+function konecPrehravani() {
+  clearInterval(casovac); s.cas = DELKA_KOLA; s.faze = 'shrnuti'; s.hlasky = []
+  // mise v umělé hře končí po druhém kole
+  if (s.tazeni && s.zaznam && s.zaznam.po.kolo > 2) {
+    const po = s.zaznam.po
+    po.konec = { vitez: 'hrac', duvod: 'cile', ztraty: { hrac: 30, souper: 60 }, celkem: { hrac: 100, souper: 100 }, body: { hrac: 0, souper: 0 } }
+    po.mise?.cile.forEach(c => { c.stav = 'splnen' })
+    s.bitva = po
+  }
+  zmena()
+}
 
 function zacit() {
   s.bitva = bitva(s.nastaveni); s.rozkazy = {}; s.odhady = {}; s.veleniZbyva = 3; s.vybrany = null; s.historie = []; s.zaznam = null
@@ -97,10 +131,22 @@ function zacit() {
   spocitat(); s.faze = 'planovani'; zmena()
 }
 
+const kampan = vytvorKampan(PRIBEH, rizeni, {
+  stav: () => s, zmen: (n) => { Object.assign(s, n); zmena() }, uloz() {}, klik() {}, zvukFaze() {}, zaber() {},
+  async zahraj(z) {
+    s.bitva = zMise(z); s.rozkazy = {}; s.odhady = {}; s.veleniZbyva = 3; s.vybrany = null; s.historie = []; s.zaznam = null; s.vysilacka = []
+    s.bitva.svazy.filter(x => x.strana === 'hrac').forEach(x => { s.rozkazy[x.id] = rozkaz(x.id) })
+    spocitat(); s.faze = 'planovani'; zmena()
+  },
+})
+
 const hra: Hra = {
   stav: s,
   odber(f) { posluchaci.push(f); return () => { posluchaci = posluchaci.filter(x => x !== f) } },
   akce: {
+    ...kampan.akce,
+    psani() {},
+    kousek(id, ano) { uprav(id, { kousek: ano }) },
     nastavit(n) { s.nastaveni = { ...s.nastaveni, ...n }; zmena() },
     async zacit() { zacit() },
     vybrat(id) { s.vybrany = id; zmena() },
@@ -116,13 +162,16 @@ const hra: Hra = {
     poradit() { for (const id in s.rozkazy) s.rozkazy[id] = { ...s.rozkazy[id], cil: 's1' }; spocitat(); zmena() },
     async provest() { s.zaznam = zaznam(s.bitva!); s.historie.push(s.zaznam); hraj() },
     async znovuPrehrat() { hraj() },
-    dalsiKolo() { s.bitva = structuredClone(s.zaznam!.po); s.faze = 'planovani'; s.vybrany = null; spocitat(); zmena() },
+    dalsiKolo() {
+      if (s.faze === 'zprava') { kampan.pokracujPoZprave(); return }
+      if (s.tazeni && s.bitva?.konec) { kampan.poBitve(s.bitva); return }
+      s.bitva = structuredClone(s.zaznam!.po); s.faze = 'planovani'; s.vybrany = null; spocitat(); zmena() },
     preskocit: konecPrehravani,
     rychlost(r) { s.rychlost = r; zmena() },
     film(z) { s.film = z; zmena() },
     kamera() {},
     vzdat() { konec('souper', 'vzdal') },
-    doMenu() { clearInterval(casovac); s.faze = 'menu'; s.bitva = null; zmena() },
+    doMenu() { clearInterval(casovac); s.faze = 'menu'; s.bitva = null; s.tazeni = null; s.vysilacka = []; zmena() },
     napoveda(k) { s.napoveda = k; zmena() },
     zvuk(z) { s.zvuk = { ...s.zvuk, ...z }; zmena() },
   },
@@ -140,6 +189,7 @@ function konec(vitez: 'hrac' | 'souper', duvod: 'vlajkova' | 'vzdal') {
 /** Skok rovnou do fáze, pro přepínač a snímky. */
 export function skok(f: Faze, velikost?: Velikost) {
   clearInterval(casovac); s.napoveda = null
+  s.tazeni = null; s.vysilacka = []
   if (velikost) s.nastaveni = { ...s.nastaveni, velikost }
   if (f === 'menu') return hra.akce.doMenu()
   if (f === 'nahravani') { s.faze = f; zmena(); return }
@@ -162,3 +212,33 @@ const prep = document.getElementById('prepinac') as HTMLSelectElement
 if (q.has('bez')) prep.remove()
 prep.onchange = () => skok(prep.value as Faze)
 if (q.get('faze')) skok(q.get('faze') as Faze)
+
+/** Skok do obrazovky tažení: 'mapa', 'brifink', 'lodenice', 'rozhovor', 'volby', 'zprava', 'prohra', 'epilog', 'mise', 'pevnost'. */
+export function tazeni(kam: string, poradi = 2) {
+  hra.akce.doMenu(); s.napoveda = null
+  const t = rizeni.nove({ obtiznost: 'stredni', osloveni: 'Admirálko', seed: 5 })
+  t.ocel = 190; t.flotila = t.flotila.map((x, i) => ({ ...x, lodi: Math.max(1, x.lodi - [2, 9, 31, 0, 12, 4][i]), praxe: 5, vylepseni: i === 0 ? ['pancir'] : [] }))
+  const i = kam === 'epilog' ? 12 : kam === 'pevnost' ? 6 : poradi
+  t.dalsi = i; t.priznaky = i < 12 ? { ['_dalsi:m' + (i + 1)]: true } : { '_dalsi:x': true }
+  t.historie = PRIBEH.mise.slice(0, i).map((m, k) => ({ id: m.id, vyhra: k !== 2, kol: 5, ztraty: 12 + k * 7, zniceno: 40, vedlejsi: [] }))
+  if (i > 2) t.padli = [{ jmeno: 'Krtci', velitel: 'novak', mise: 'm3' }]
+  Object.assign(s, { tazeni: t, ulozene: t })
+  if (kam === 'menu') { Object.assign(s, { tazeni: null, faze: 'menu' }); zmena(); return }
+  if (kam === 'epilog') { t.konec = 'smir'; s.faze = 'epilog'; zmena(); return }
+  s.faze = 'mapa'; zmena()
+  if (kam === 'mapa') return
+  if (kam === 'lodenice') { hra.akce.doLodenice(); return }
+  if (kam === 'rozhovor' || kam === 'prolog') { hra.akce.naBrifink(); return }
+  s.vybrane = t.flotila.slice(0, 5).map(x => x.id)
+  if (kam === 'volby') { const m = PRIBEH.mise[1]; t.dalsi = 1; t.priznaky = { '_dalsi:m2': true }; s.faze = 'rozhovor'; s.rozhovor = { klic: 'pred', repliky: rizeni.repliky(t, m.pred!.otazka), volby: rizeni.volby(t, m.pred), rozhodnuti: m.pred! }; zmena(); return }
+  s.faze = 'brifink'; zmena()
+  if (kam === 'brifink') return
+  void hra.akce.zacitMisi()
+  if (kam === 'mise' || kam === 'pevnost') return
+  const po = structuredClone(s.bitva!)
+  po.konec = { vitez: kam === 'prohra' ? 'souper' : 'hrac', duvod: 'cile', ztraty: { hrac: 30, souper: 60 }, celkem: { hrac: 100, souper: 100 }, body: { hrac: 0, souper: 0 } }
+  po.svazy.forEach((x, k) => { if (x.strana === 'hrac') x.lode = x.lode.map((v, j) => (j < [1, 6, 14, 36, 3][k % 5] ? 0 : v)) })
+  po.mise!.cile.forEach((c, k) => { c.stav = k === 2 || kam === 'prohra' ? 'nesplnen' : 'splnen' })
+  kampan.poBitve(po)
+}
+Object.assign(window, { tazeni })

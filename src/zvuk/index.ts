@@ -2,7 +2,11 @@
 import type { StavBitvy } from '../jadro/typy'
 import type { Faze } from '../hra/hra'
 import type { Zvuk } from './smlouva'
-import { Intenzita, stopaPlanu, urovenKola, zvukyUdalosti, type Druh, type Stopa, type Uroven } from './mix'
+import {
+  Intenzita, Rozhodujici, STOPY_PLAVBY, casMinuti, dulezita, hudbaFaze, maStit, naladaPlavby, pingHladiny, pingyKontaktu, urovenKola, zmenyKola, zvukyPlavby, zvukyUdalosti,
+  type Druh, type Povel, type StavPlavbyHudby, type Stopa, type Uroven,
+} from './mix'
+import { Motory } from './motory'
 import { vyrobBanku, type Banka } from './synteza'
 import { Efekty, omezovac } from './efekty'
 import { Hudba } from './hudba'
@@ -12,16 +16,27 @@ const BOJ: Record<Uroven, Stopa> = { 0: 'boj-1', 1: 'boj-2', 2: 'boj-3' }
 /** hudba v poměru k efektům */
 const MIRA_HUDBY = 0.75
 
+export type { Efekt, Kde, Nalada, Zvuk } from './smlouva'
+export { kdeOdKamery } from './mix'
+
 export function vytvorZvuk(): Zvuk {
   let ctx: AudioContext | null = null
   let efekty: Efekty | null = null
   let hudba: Hudba | null = null
   let hlavni: GainNode | null = null
+  let motory: Motory | null = null
+  /** mezi hudbou a výstupem: tady hudba ustupuje důležitým hláškám */
+  let ustup: GainNode | null = null
+  let vyhra: boolean | undefined
+  let predKolem: StavBitvy | null = null
+  let stit = ''
   let nastaveni = { hudba: 0.6, efekty: 0.8, ticho: false }
   let faze: Faze = 'menu'
   let stopa: Stopa = 'menu'
-  let posledniKolo = 1
   const intenzita = new Intenzita()
+  const rozhoduje = new Rozhodujici()
+  /** nálada mapy systému; null = mapa není na obrazovce */
+  let plavba: StavPlavbyHudby | null = null
 
   /** jezdec 0..1 → zisk; druhá mocnina odpovídá sluchu lépe než přímka */
   const krivka = (x: number) => Math.min(1, Math.max(0, x)) ** 2
@@ -42,7 +57,7 @@ export function vytvorZvuk(): Zvuk {
     if (ctx) {
       if (document.hidden) return
       if (ctx.state !== 'running') void ctx.resume()
-      hudba?.odemkni(stopa)
+      hudba?.odemkni()
       return
     }
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
@@ -53,8 +68,11 @@ export function vytvorZvuk(): Zvuk {
     hlavni.connect(pojistka); pojistka.connect(ctx.destination)
     const banka: Banka = {}
     efekty = new Efekty(ctx, banka, hlavni)
-    hudba = new Hudba(ctx, hlavni, import.meta.env.BASE_URL)
-    hudba.odemkni(stopa)
+    ustup = ctx.createGain()
+    ustup.connect(hlavni)
+    motory = new Motory(ctx, efekty.hlasitost)
+    hudba = new Hudba(ctx, ustup, import.meta.env.BASE_URL)
+    hudba.odemkni()
     hudba.hraj(stopa, 1.5)
     nastav()
     void ctx.resume()
@@ -75,39 +93,102 @@ export function vytvorZvuk(): Zvuk {
     hudba?.hraj(s, prolnuti)
   }
 
+  const slysno = () => !!efekty && ctx?.state === 'running' && !nastaveni.ticho && !document.hidden
+
+  function zahraj(druh: Druh, za = 0, sila = 1) {
+    if (slysno()) efekty!.hraj(druh, za, sila)
+  }
+
+  /** hudba na chvíli ustoupí a plynule se vrátí */
+  function ztlum(na = 0.45, doba = 1.6) {
+    if (!ctx || !ustup) return
+    const t = ctx.currentTime, g = ustup.gain
+    g.cancelScheduledValues(t)
+    g.setTargetAtTime(na, t, 0.08)
+    g.setTargetAtTime(1, t + doba, 0.5)
+  }
+
   return {
-    faze(f: Faze, bitva: StavBitvy | null) {
+    faze(f: Faze, bitva: StavBitvy | null, o) {
       const minula = faze
       faze = f
-      if (bitva) posledniKolo = bitva.kolo
-      if (f !== 'prehravani' && minula === 'prehravani') efekty?.zastav()
-      switch (f) {
-        case 'menu': efekty?.zastav(); prepni('menu', 2); break
-        case 'nahravani': break
-        case 'planovani': prepni(stopaPlanu(posledniKolo), 3); break
-        case 'shrnuti': prepni(stopaPlanu(posledniKolo), 4); break
-        case 'prehravani':
-          efekty?.zastav()
-          intenzita.zacni(bitva ? urovenKola(bitva) : 1)
-          prepni(BOJ[intenzita.uroven], 1.5)
-          break
-        case 'konec': prepni(bitva?.konec?.vitez === 'hrac' ? 'vitezstvi' : 'porazka', 2); break
+      plavba = null
+      // neurčené kontakty se při plánování ozvou sonarem
+      if ((f === 'planovani' || f === 'rozestaveni') && bitva) for (const p of pingyKontaktu(bitva)) zahraj(p.druh, p.za, p.sila)
+      if (bitva?.konec) vyhra = bitva.konec.vitez === 'hrac'
+      if (f === 'menu' || f === 'brifink' || f === 'planovani') vyhra = undefined
+      if (f !== 'prehravani') {
+        motory?.stop()
+        if (minula === 'prehravani') efekty?.zastav()
       }
+      if (f === 'menu') efekty?.zastav()
+      // po kole: cíle mise a přeběhnutí, které záznam nehlásí jako událost
+      if ((f === 'shrnuti' || f === 'konec') && minula === 'prehravani' && predKolem && bitva) {
+        for (const z of zmenyKola(predKolem, bitva)) zahraj(z.efekt, 0.3 + z.za)
+      }
+      if (f === 'prehravani') {
+        efekty?.zastav()
+        predKolem = bitva
+        rozhoduje.vymaz()
+        // průlet: svist ve chvíli, kdy se flotily minou (začátek zvuku o půldruhé sekundy dřív)
+        const miji = bitva?.mise?.prulet ? casMinuti(bitva) : null
+        if (miji !== null) zahraj('rychlyPrulet', Math.max(0, miji - 1.6))
+        intenzita.zacni(bitva ? urovenKola(bitva) : 1)
+        if (ctx && !nastaveni.ticho) motory?.start()
+        const klic = bitva?.mise ? `${bitva.mise.id}-${bitva.seed}` : ''
+        if (bitva && klic && klic !== stit && maStit(bitva)) { stit = klic; zahraj('stitZap', 0.4) }
+        prepni(BOJ[intenzita.uroven], 1.5)
+        return
+      }
+      const s = hudbaFaze(f, { bitva, vyhra, nalada: o?.nalada })
+      if (s) prepni(s, f === 'menu' || f === 'konec' ? 2 : f === 'shrnuti' ? 4 : 3)
     },
-    udalost(u, bitva, rychlost) {
+    udalost(u, bitva, rychlost, kde) {
       const pred = intenzita.uroven
       const n = intenzita.udalost(u, bitva)
       if (faze === 'prehravani' && n > pred) prepni(BOJ[n], 2)
-      if (!efekty || ctx?.state !== 'running' || nastaveni.ticho || document.hidden) return
-      for (const p of zvukyUdalosti(u, bitva, rychlost)) efekty.hraj(p.druh, p.za, p.sila, rychlost)
+      if (!slysno()) return
+      if (dulezita(u)) ztlum()
+      const duraz = u.typ === 'palba' ? rozhoduje.salva(u, bitva) : 1
+      for (const p of zvukyUdalosti(u, bitva, rychlost)) efekty!.hraj(p.druh, p.za, p.sila * duraz, rychlost, ctx!.currentTime, kde, p.trvani)
     },
     klik(druh) {
       if (nastaveni.ticho) return
       efekty?.hraj(KLIKY[druh])
     },
+    efekt(druh) {
+      zahraj(druh)
+      if (druh === 'jadro' || druh === 'prebeh' || druh === 'cilSplnen' || druh === 'cilNesplnen' || druh === 'povyseni') ztlum(0.55, 1.2)
+    },
+    vysilacka(strana) {
+      if (!slysno()) return
+      zahraj(strana === 'souper' ? 'radioSouper' : 'radio')
+      ztlum(0.55, 2.6) // po dobu, kdy se hláška čte
+    },
+    kontakt(hladina) {
+      zahraj(pingHladiny(hladina))
+    },
+    system(s) {
+      if (!s) { plavba = null; return }
+      plavba = naladaPlavby(s, plavba ?? undefined)
+      prepni(STOPY_PLAVBY[plavba], 5)
+    },
+    plavba(u, s) {
+      if (u.typ === 'zprava') { this.vysilacka!(s.uskupeni.some((x) => x.strana === 'souper' && x.id === u.kdo) ? 'souper' : 'hrac'); return }
+      const povely: Povel[] = zvukyPlavby(u, s)
+      for (const p of povely) zahraj(p.druh, p.za, p.sila)
+      if (u.typ === 'stret' || u.typ === 'miny' || u.typ === 'prosel') ztlum(0.55, 2)
+      // nový kontakt nebo blízký soupeř přeladí hudbu hned, ne až po hodině
+      if (plavba && (u.typ === 'kontakt' || u.typ === 'ztracen')) { plavba = naladaPlavby(s, plavba); prepni(STOPY_PLAVBY[plavba], 5) }
+    },
+    motory(blizkost) {
+      motory?.priblizit(blizkost)
+    },
     hlasitost(h) {
       nastaveni = { ...h }
       nastav()
+      if (nastaveni.ticho) motory?.stop()
+      else if (faze === 'prehravani') motory?.start()
     },
   }
 }
