@@ -27,24 +27,24 @@ export const PRELETY: Record<string, Prelet> = {
     lhuta: 16, z: 'saturn', start: { poloha: [-10.6, 0.8, -0.8], rychlost: [2.4, 0.1, -0.8] },
     souper: 's-ragna', soupere: { jmeno: 'Předsunutý svaz', poloha: [-17.4, 1, 6.8], rychlost: [2, -0.1, -1.6], dil: 0.6 },
     uvod: [
-      rec('varga', 'Od rampy k Majáku Saturn je to osm hodin letu. Za námi už startuje jejich předsunutý svaz.'),
-      rec('reyes', 'Když zatočíme za Saturn, chvíli o nás nebudou vědět. Palivo, co spálíme teď, nám pak bude chybět.'),
+      rec('varga', 'K Majáku Saturn je to osm hodin letu. Jejich předsunutý svaz už startuje za námi.'),
+      rec('reyes', 'Za Saturnem nás na chvíli ztratí. Stojí to ale palivo a to nám pak bude chybět.'),
     ],
   },
   kanon: {
     z: 'jupiter', start: { poloha: [-7, 5, -8], rychlost: [2.4, -0.6, 0.9] },
-    souper: 's-ragna', soupere: { jmeno: 'Závora', poloha: [-17, 1, -6.5], rychlost: [2.4, -0.5, -0.1], dil: 0.6 },
+    souper: 's-ragna', soupere: { jmeno: 'Palisade', poloha: [-17, 1, -6.5], rychlost: [2.4, -0.5, -0.1], dil: 0.6 },
     uvod: [
-      rec('varga', 'Od Io k Vnitřnímu Majáku je to osm hodin. Hlídka od jejich závory nás už zahlédla a jde za námi.'),
-      rec('reyes', 'Jupiter je dost velký, aby nás schoval celé. Nebo je předběhneme. Jen se nesmíme rozmýšlet dlouho.'),
+      rec('varga', 'K Vnitřnímu Majáku je to osm hodin. Hlídka z Palisade nás zahlédla a letí za námi.'),
+      rec('reyes', 'Můžeme se schovat za Jupiter, nebo je předletět. Rozhodnout musíme hned.'),
     ],
   },
   smena: {
     lhuta: 16, z: 'mars', start: { poloha: [-9, 0.8, 0], rychlost: [2.4, -0.1, -0.7] },
     souper: 's-ragna', soupere: { jmeno: 'Stíhací svaz', poloha: [-15.8, 1, 7.6], rychlost: [2, -0.1, -1.6], dil: 0.6 },
     uvod: [
-      rec('varga', 'Za Majákem Mars je Země. Od pásu kamení nám ale nadbíhá jejich rychlý svaz.'),
-      rec('reyes', 'Doženou nás, jen když jim to dovolíme. Mars je malý, ale na schování stačí. Musíme zatočit včas.'),
+      rec('varga', 'Za Majákem Mars je Země. Od pásu asteroidů nám nadbíhá jejich rychlý svaz.'),
+      rec('reyes', 'Když zatočíme včas, Mars nás schová. Když pozdě, doženou nás.'),
     ],
   },
 }
@@ -87,7 +87,7 @@ export function stabProplavi(s: StavTazeni, mise: string): Vysledek {
   })
   return {
     stav: zapis(s, mise, { zasoba: 0.85 }, 0, flotila),
-    repliky: [rec('varga', `Prošli jsme. Ztracené lodě: ${ztraty}. Nábojů máme o něco míň.`)],
+    repliky: [rec('varga', `Prošli jsme. Ztracené lodě: ${ztraty}. Část munice jsme vystříleli.`)],
   }
 }
 
@@ -107,16 +107,16 @@ export function konecPreletu(s: StavTazeni): Vysledek | null {
   if (!prosli) {
     moralka = -6
     dopad.zasoba = Math.max(0.5, +(zasoba * 0.85).toFixed(2))
-    repliky.push(rec('varga', 'Hlavní síly dorazily dřív než my. K Majáku jsme se prostříleli. Lidi melou z posledního a zásobníky jsou poloprázdné.'))
+    repliky.push(rec('varga', 'Dorazili tam před námi. K Majáku jsme se probojovali, ale posádky jsou vyčerpané a máme málo munice.'))
   } else {
     if (zasoba < 1) dopad.zasoba = zasoba
     // setřást je se vyplatí víc než je předběhnout: kdo o nás neví, ten nás nečeká
     if ((m as StavPlavby).vnitrek.honic?.vzdal) {
       dopad.prekvapeny = true
-      repliky.push(rec('varga', `${p.mise === 'majak' ? 'Jsme u Majáku' : 'Jsme za Majákem'} a oni nás pořád hledají u té planety. První rána bude naše.`))
-    } else repliky.push(rec('varga', p.mise === 'majak' ? 'Jsme u Majáku, o chvíli dřív než oni. Teď ale všichni vědí, kam letíme.' : 'Průchod je za námi, o chvíli dřív než oni. Teď ale všichni vědí, kudy letíme.'))
+      repliky.push(rec('varga', `${p.mise === 'majak' ? 'Jsme u Majáku' : 'Jsme za Majákem'} a oni nás pořád hledají u planety. Budeme střílet první.`))
+    } else repliky.push(rec('varga', p.mise === 'majak' ? 'Jsme u Majáku těsně před nimi. Vědí o nás.' : 'Průchod máme za sebou. Vědí ale, kudy letíme.'))
   }
-  if (palivo < NALACNO && !dopad.prekvapeny) { moralka -= 4; repliky.push(rec('haas', 'Tahle honička spolykala třetinu nádrží. Na další let zbude míň, než bych jí přál.')) }
+  if (palivo < NALACNO && !dopad.prekvapeny) { moralka -= 4; repliky.push(rec('haas', 'Spálili jsme třetinu paliva. Na další let ho máme málo.')) }
   return { stav: zapis(s, p.mise, dopad, moralka), repliky }
 }
 
@@ -148,9 +148,9 @@ export function bitvaPreletu(s: StavTazeni, bitva: StavBitvy): Vysledek | null {
   return {
     stav: zapis({ ...s, priznaky }, p.mise, zasoba ? { zasoba } : {}, vyhra ? 3 : prohra ? -5 : 0, flotila),
     repliky: [
-      rec('varga', vyhra ? 'Odrazili jsme je. Cesta k Majáku je volná.' : prohra ? 'Utrhli jsme se jim a prošli. Nic hezkého na tom nebylo.' : 'Rozešli jsme se a k Majáku jsme byli dřív.'),
-      ...(cluny ? [rec('haas', `Čluny jsme posbírali. Zpátky ve službě: ${cluny}.`)] : []),
-      rec('reyes', `Ztracené lodě: ${ztraty}. ${zasoba ? 'Zásobníky se do příštího boje nedoplní.' : 'Nábojů máme dost.'}`),
+      rec('varga', vyhra ? 'Odrazili jsme je. Cesta k Majáku je volná.' : prohra ? 'Prošli jsme, ale zahnali nás. Máme velké škody.' : 'Ani jedna strana nevyhrála. U Majáku jsme dřív.'),
+      ...(cluny ? [rec('haas', `Posbírali jsme čluny. Zpátky ve službě: ${cluny}.`)] : []),
+      rec('reyes', `Ztracené lodě: ${ztraty}. ${zasoba ? 'Munici do příštího boje nedoplníme.' : 'Munice máme dost.'}`),
     ],
   }
 }

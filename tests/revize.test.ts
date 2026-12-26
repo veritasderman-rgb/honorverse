@@ -12,23 +12,27 @@ import type { Zvuk } from '../src/zvuk/smlouva'
 const nic = () => {}
 const nove = (p: StavTazeni['priznaky'] = {}): StavTazeni => { const s = R.nove({ obtiznost: 'lehka', osloveni: 'Admirálko', seed: 5 }); return { ...s, priznaky: { ...s.priznaky, ...p } } }
 const mise = (id: string) => PRIBEH.mise.find((m) => m.id === id)!
+const mluvci = (p: StavTazeni['priznaky'], r: Replika[]) => R.repliky(nove(p), r).map((x) => x.kdo)
 const texty = (p: StavTazeni['priznaky'], r: Replika[]) => R.repliky(nove(p), r).map((x) => x.text).join('\n')
 
 describe('padlí v příběhu', () => {
   it('o mrtvém se nemluví jako o živém a nikdo mu neodpovídá', () => {
-    expect(texty({ padl_haas: true }, mise('smena').poProhre)).not.toContain('Nepouštějte to Brunovi')
+    expect(texty({ padl_haas: true }, mise('smena').poProhre)).not.toContain('Brunovi')
     expect(texty({ padl_haas: true }, mise('smena').poProhre)).toContain('Jitka')
-    const vzit = mise('archiv').po!.volby.find((v) => v.id === 'vzit')!.odpoved
-    expect(texty({ rookSnami: true }, vzit)).toContain('Ruku.')
-    expect(texty({ rookSnami: true, padl_rook: true }, vzit)).not.toContain('Ruku.')
     const spojenec = mise('vlajky').po!.volby.find((v) => v.id === 'spojenec')!.odpoved
     expect(texty({ padl_sip: true }, spojenec)).not.toContain('Adam')
-    expect(texty({ padl_sip: true }, mise('slunovrat').poProhre)).not.toContain('Tu dvacku si nech')
+    expect(mluvci({ rookSlib: true }, mise('smena').pred!.otazka)).toContain('rook')
+    expect(mluvci({ rookSlib: true, padl_rook: true }, mise('smena').pred!.otazka)).not.toContain('rook')
+    // mrtvého nikdo neoslovuje a mrtvý nemluví
+    for (const klic of ['poVyhre', 'poProhre'] as const) {
+      expect(mluvci({ padl_sip: true, cestaRada: true }, mise('slunovrat')[klic])).not.toContain('sip')
+      expect(texty({ padl_sip: true, cestaRada: true }, mise('slunovrat')[klic])).not.toContain('Dane,')
+    }
   })
   it('Rookova loď po jeho smrti nezůstane bez vysvětlení', () => {
     const p = { rookSnami: true, rookSlib: true, padl_rook: true }, pred = mise('smena').pred!
-    expect(texty(p, pred.otazka)).toContain('po Rookovi')
-    for (const v of R.volby(nove(p), pred).filter((x) => x.id === 'rook')) expect(texty(p, v.odpoved)).not.toContain('Schovejte si ji')
+    expect(texty(p, pred.otazka)).toContain('Rookova loď')
+    for (const v of R.volby(nove(p), pred).filter((x) => x.id === 'rook')) expect(mluvci(p, v.odpoved)).not.toContain('rook')
   })
   it('lhůta v úkolu sedí s délkou bitvy', () => {
     for (const m of PRIBEH.mise) for (const u of m.ukol) {

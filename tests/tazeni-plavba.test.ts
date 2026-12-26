@@ -71,7 +71,7 @@ describe('přelet v tažení', () => {
     // čluny se vrátí hned a jen jednou: ztráta je menší než v bitvě, ale není nulová
     const padlo = b.svazy.filter((x) => x.strana === 'hrac').reduce((a, x) => a + x.lode.filter((l) => l <= 0).length, 0)
     expect(lodi(s) - lodi(v.stav)).toBeLessThan(padlo)
-    expect(v.repliky.some((r) => r.text.startsWith('Čluny'))).toBe(true)
+    expect(v.repliky.some((r) => r.text.startsWith('Posbírali jsme čluny'))).toBe(true)
     expect(v.stav.flotila.filter((x) => x.vlajkova)).toHaveLength(1)
     expect(Object.keys(v.stav.priznaky).filter((k) => k.startsWith('_dalsi:'))).toEqual(['_dalsi:majak'])
   })
