@@ -70,7 +70,8 @@ export function hodnotaCilu(po: StavBitvy, meritko: number, w = VAHA_CILE): numb
   let nasTrup = 0, nasStart = 0
   for (const s of po.svazy) if (s.strana === 'hrac' && s.trida !== 'transporty' && s.prilet <= po.kolo) { const t = TRIDY[s.trida].trup; nasStart += s.lode.length * t; if (s.stav === 'boj' || s.odletel) nasTrup += zivych(s) * t }
   const nase = nasStart ? nasTrup / nasStart : 1
-  if (m.zamer === 'utok' || m.zamer === 'lov') v -= w.dotah * dotah()
+  // v průletu se flotily potkají samy, dotahovat se nemusí nikdo
+  if (!m.prulet && (m.zamer === 'utok' || m.zamer === 'lov')) v -= w.dotah * dotah()
   for (const c of m.cile) {
     // splněný doprovod dál stojí za to: každá další loď v bezpečí se počítá
     if (c.stav === 'nesplnen' || (c.stav === 'splnen' && c.cil.druh !== 'dovest')) continue

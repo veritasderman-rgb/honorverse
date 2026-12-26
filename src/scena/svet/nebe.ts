@@ -14,10 +14,10 @@ const VELIKOST: Record<NebeBitvy['druh'], [number, number]> = { plynny: [31, 54]
 /** Postavení planety a slunce. Barvu povrchu, natočení a jas doplní cizi.ts podle skutečné palety. */
 export function zadaniNebe(n: NebeBitvy): Zadani {
   const r = nahoda(cislo('postaveni:' + n.id)), k = Math.min(1, Math.max(0, n.blizko)), [a, b] = VELIKOST[n.druh], uhel = Math.round((a + (b - a) * Math.sqrt(k)) * 10) / 10
-  // v půlce systémů stojí planeta vlevo
-  const strana = r() < 0.5 ? -1 : 1, az = 38 + (uhel - 23) * 0.85 + (r() - 0.5) * 8, vyska = -(uhel * 0.47 + 19.5)
+  // mírně vlevo: výchozí plánování míří na azimut −54°, film mezi −25° a +31°, tady planetu vidí oba
+  const strana = -1, az = 20 + (uhel - 23) * 0.4 + (r() - 0.5) * 14, vyska = -(uhel * 0.47 + 19.5)
   // na začátku bitvy je pod námi den, slunce klesá až během ní (denNoc v scena/index.ts)
-  const nad = n.druh === 'pas' ? 34 : (n.druh === 'lavovy' ? 88 : 104) - uhel, bok = -strana * (34 + r() * 14)
+  const nad = n.druh === 'pas' ? 34 : (n.druh === 'lavovy' ? 86 : 99) - uhel, bok = -strana * (34 + r() * 14)
   return { druh: 4, c: [strana * az, vyska], uhel, s: [nad, bok], sirka: 0, delka: 0, azSlunce: 62 + r() * 58, sila: 5, barva: SVETLO[n.slunce?.druh ?? 'zlute'].barva, albedo: n.druh === 'pas' ? [0.05, 0.045, 0.04] : [0.4, 0.38, 0.35] }
 }
 /** barva světla na lodích i na planetě (stejná jako na mapě, jen o kus blíž bílé, aby šly poznat barvy stran), síla vůči Slunci, velikost kotouče */

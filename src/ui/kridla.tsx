@@ -36,6 +36,9 @@ function vyskaZamyslu(s: HraStav, id: IdKridla, o: 1 | -1): Zamysl | null {
   return c && (!z || z.typ === 'drzet') && Math.abs(h) <= 1 ? { typ: 'drzet', kam: { x: Math.round(c.x), z: Math.round(c.z), hladina: h as Hladina } } : null
 }
 
+/** Pravděpodobná hodnota a za ní rozmezí; samotné „0–355“ se nedá použít k rozhodnutí. */
+const asi = (r: [number, number]) => r[1] - r[0] < 4 ? rozmezi(r) : <>asi {stred(r)} <small class="tlum">({rozmezi(r)})</small></>
+
 /** Co kolo přinese celé flotile. Sekce pevnosti nejsou lodě, do zničených se nepočítají. */
 function Souhrn({ s, b }: { s: HraStav; b: StavBitvy }) {
   const sekce = new Set(b.stanice.sekce.map(x => x.id)), o = Object.values(s.odhady), celkem = (str: 'hrac' | 'souper') => b.svazy.filter(x => x.strana === str).reduce((a, x) => a + zivych(x), 0)
@@ -45,8 +48,8 @@ function Souhrn({ s, b }: { s: HraStav; b: StavBitvy }) {
   if (klid(b)) return <p class="kr-souhrn prvni" data-pr="odhad">V 1. kole se nestřílí. Zaujmi místo.</p>
   return (
     <p class="kr-souhrn" data-pr="odhad" aria-live="polite">
-      <span>Ztratíme <b class="jejich">{rozmezi(ztratime)}</b></span>
-      <span>Zničíme <b class="nasi">{rozmezi(znicime)}</b></span>
+      <span>Ztratíme <b class="jejich">{asi(ztratime)}</b></span>
+      <span>Zničíme <b class="nasi">{asi(znicime)}</b></span>
       {trup && <span class="tlum">a trup {b.stanice.rezim === 'pevnost' ? 'pevnosti' : 'stanice'}</span>}
     </p>
   )
@@ -173,9 +176,9 @@ function RadaKridla({ hra, k, b }: { hra: Hra; k: Kridlo; b: StavBitvy }) {
 export function VolbaSmeru({ hra }: { hra: Hra }) {
   const s = hra.stav, v = s.veleni, q = v.volba, b = s.bitva!, z = q ? v.zamysly[q.kridlo] : undefined
   const ref = useRef<HTMLDivElement>(null), [cisla, setCisla] = useState<{ klic: string; o: (ReturnType<typeof zkus> | null)[] }>({ klic: '', o: [] })
-  let moznosti: { jmeno: string; z: Zamysl; plati: boolean; popis: string }[] = []
-  const naNase = q?.nasi ?? (z && 'cil' in z && b.svazy.some(x => x.id === z.cil && x.vlastni) ? z.cil : null)
-  if (q?.nasi) moznosti = [{ jmeno: 'Nestřílet', z: z ?? { typ: 'drzet', kam: null }, plati: true, popis: 'Nechat záměr, jak byl.' }, { jmeno: 'Zaútočit', z: { typ: 'uder', cil: q.nasi }, plati: false, popis: 'Po vlastních.' }]
+  let moznosti: { jmeno: string; z: Zamysl; plati: boolean; popis: string; dej?: () => void }[] = []
+  if (q?.nasi) moznosti = [{ jmeno: 'Nestřílet', z: z ?? { typ: 'drzet', kam: null }, plati: true, popis: 'Záměr zůstane.' },
+    { jmeno: 'Zadat po svazech', z: { typ: 'uder', cil: q.nasi }, plati: false, popis: 'Křídlo na ně nestřílí.', dej: () => hra.akce.prepniKridlo(q.kridlo) }]
   else if (z && (z.typ === 'uder' || z.typ === 'obejit')) {
     const smery = smeryObchvatu(videno(b), z.cil), svisle = smery.filter(x => x !== 'zboku'), cil = z.cil
     moznosti = [{ jmeno: 'Přímo', z: { typ: 'uder', cil }, plati: z.typ === 'uder', popis: 'Nejkratší cestou proti čelu.' },
@@ -186,7 +189,7 @@ export function VolbaSmeru({ hra }: { hra: Hra }) {
   }
   const klic = q && moznosti.length ? `${q.kridlo}${JSON.stringify(moznosti.map(m => m.z))}${b.kolo}` : ''
   useEffect(() => {
-    if (!klic || klid(b)) return
+    if (!klic || klid(b) || q?.nasi) return
     let i = 0, c = 0; const o: (ReturnType<typeof zkus> | null)[] = moznosti.map(() => null)
     const dal = () => { o[i] = zkus(hra.stav, q!.kridlo, moznosti[i].z); i++; setCisla({ klic, o: [...o] }); if (i < moznosti.length) c = window.setTimeout(dal, 8) }
     c = window.setTimeout(dal, 30)
@@ -197,20 +200,20 @@ export function VolbaSmeru({ hra }: { hra: Hra }) {
     const d = ref.current, r0 = d?.offsetParent?.getBoundingClientRect()
     if (!d || !q || !r0) return
     const dole = (d.parentElement?.querySelector('.lista')?.getBoundingClientRect().top ?? r0.bottom) - r0.top - 8
-    const m = mistoNabidky(d.offsetWidth, d.offsetHeight, { x: q.x - r0.left, y: q.y - r0.top }, q.od && { x: q.od.x - r0.left, y: q.od.y - r0.top }, { x0: 8, y0: 52, x1: r0.width - 8, y1: dole })
+    const m = mistoNabidky(d.offsetWidth, d.offsetHeight, { x: q.x - r0.left, y: q.y - r0.top }, q.od && { x: q.od.x - r0.left, y: q.od.y - r0.top }, { x0: 8, y0: 52, x1: r0.width - 8, y1: dole }, q.plno?.map(o => ({ x0: o.x0 - r0.left, y0: o.y0 - r0.top, x1: o.x1 - r0.left, y1: o.y1 - r0.top })))
     d.style.left = `${m.x}px`; d.style.top = `${m.y}px`
   })
   if (!klic || !q) return null
   const o = cisla.klic === klic ? cisla.o : [], ted = o[moznosti.findIndex(m => m.plati)]
   return (
-    <div class="volba-smeru" ref={ref} data-prekazka data-pr="smer" role="group" aria-label={zamerSlovy(b, z)}>
-      {naNase && <p class="nasi-lide" role="alert">{jmeno(b, naNase)}: Jsou to naši lidé</p>}
+    <div class="volba-smeru" ref={ref} style={{ '--m': moznosti.length }} data-pr="smer" role="group" aria-label={zamerSlovy(b, z)}>
+      {q.nasi && <p class="nasi-lide" role="alert">Jsou to naši lidé</p>}
       {moznosti.map((m, i) => {
         const x = o[i], a = x && stred(x.ztratim), c = x && stred(x.znicim)
         return (
-          <button class="tl" aria-pressed={m.plati} onClick={() => hra.akce.zamysl(q.kridlo, m.z)}>
+          <button class="tl" aria-pressed={m.plati} onClick={m.dej ?? (() => hra.akce.zamysl(q.kridlo, m.z))}>
             <b>{m.jmeno}</b>
-            {klid(b) ? <small>{m.popis}</small> : <span class="dopad">{x ? <><i class={ted && a! < stred(ted.ztratim) ? 'lep' : ted && a! > stred(ted.ztratim) ? 'hor' : ''}>−{a}</i><i class={ted && c! > stred(ted.znicim) ? 'lep' : ted && c! < stred(ted.znicim) ? 'hor' : ''}>+{c}</i></> : '…'}</span>}
+            {klid(b) || q.nasi ? <small>{m.popis}</small> : <span class="dopad">{x ? <><i class={ted && a! < stred(ted.ztratim) ? 'lep' : ted && a! > stred(ted.ztratim) ? 'hor' : ''}>−{a}</i><i class={ted && c! > stred(ted.znicim) ? 'lep' : ted && c! < stred(ted.znicim) ? 'hor' : ''}>+{c}</i></> : '…'}</span>}
           </button>
         )
       })}

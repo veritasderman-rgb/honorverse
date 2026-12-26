@@ -1,11 +1,10 @@
 /** Souboj na dálku: výzva, pozvánka, čekání, zbývající čas při tahu a seznam rozehraných. Rozkazy a boj mají obrazovky společné s ostatní hrou. */
-import { render } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import type { Hra } from '../hra/hra'
 import { MISTA, VELIKOSTI } from '../jadro/data'
 import type { Misto, Velikost } from '../jadro/typy'
-import { vytvorKlienta, type UlozenySouboj } from '../souboj/klient'
-import { LHUTY, VETY, type DuvodKonce, type Lhuta, type NastaveniSouboje, type PohledSouboje, type Pozvanka as DataPozvanky } from '../souboj/typy'
+import type { UlozenySouboj } from '../souboj/klient'
+import { LHUTY, VETY, type DuvodKonce, type Lhuta, type NastaveniSouboje, type PohledSouboje } from '../souboj/typy'
 import { lodi, lodiSestavy, sklonuj } from './pomoc'
 import { Okno } from './zaklad'
 import { zkopiruj } from './zaznamy'
@@ -172,27 +171,6 @@ function Pozvanka({ hra }: { hra: Hra }) {
       </div>
     </>
   )
-}
-
-/** Telefon: hra se nespustí, odkaz se jen předá počítači. */
-function NaPocitac({ p, adresa }: { p: DataPozvanky | null; adresa: string }) {
-  return (
-    <div class="zaves so-karta"><section class="okno" aria-label="Souboj na dálku">
-      <h2 class="vysledek">Výzva</h2>
-      <p>{p && <><b class="jejich">{p.vyzyvatel}</b> tě vyzývá na souboj. </>}Velkoadmirál se hraje na počítači. Otevři tam tenhle odkaz.</p>
-      {p && <p class="tlum">{popisBitvy(p.nastaveni)}</p>}
-      <Odkaz adresa={adresa} text="Souboj ve Velkoadmirálovi" />
-    </section></div>
-  )
-}
-export function pozvankaNaPocitac(koren: HTMLElement, o: { id: string; klic: string | null }) {
-  const el = koren.appendChild(document.createElement('div')), adresa = `${location.origin}/?souboj=${o.id}${o.klic ? `#klic=${o.klic}` : ''}`
-  el.className = 'vk'; el.lang = 'cs'
-  const kresli = (p: DataPozvanky | null) => render(<NaPocitac p={p} adresa={adresa} />, el)
-  kresli(null)
-  // vlastní souboj se tu neotvírá, stačí jméno vyzyvatele
-  const klient = vytvorKlienta({ uloziste: null })
-  if (!o.klic) void klient.otevrit(o.id).then(() => { kresli(klient.stav.pozvanka); klient.znicit() })
 }
 
 /** Štítek v rohu při vlastním tahu: proti komu a kolik času zbývá. */

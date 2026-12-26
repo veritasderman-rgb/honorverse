@@ -90,3 +90,22 @@ describe('kousky a povahy', () => {
     expect(await naplanujPoCastech(s, 'souper', 1)).toEqual(plan)
   })
 })
+
+describe('průlet', () => {
+  const T = [['krizniky', 10, 0, 520], ['fregaty', 12, -170, 540], ['torpedovci', 12, 170, 580], ['stihaci', 26, 330, 520]] as const
+  const flotila = (z: 1 | -1, k: number) => T.map(([t, n, x, y], i) => sv((z > 0 ? 'h' : 's') + i, t, Math.max(2, Math.round(n * k)), x * z, y * z, { vlajkova: i === 0 }))
+  /** průměrný díl ztracených lodí obou stran */
+  const prulet = (kolik: number) => {
+    const v = { hrac: 0, souper: 0 }, celkem = { hrac: 0, souper: 0 }
+    for (let seed = 1; seed <= 8; seed++) {
+      const s = mise({ seed, maxKol: 4, zamer: 'utok', hrac: flotila(1, 1), souper: flotila(-1, kolik), prulet: { rychlost: 0.6 }, cile: [{ id: 'c', text: '', hlavni: true, cil: { druh: 'prezit', kol: 4 } }] })
+      for (const x of hraj(s, 4, oba).at(-1)!.po.svazy) { celkem[x.strana] += x.lode.length; v[x.strana] += x.lode.filter((l) => l <= 0).length }
+    }
+    return { hrac: v.hrac / celkem.hrac, souper: v.souper / celkem.souper }
+  }
+  test('stejné flotily ztratí zhruba stejně, slabší soupeř víc, ale ani hráč neproletí zadarmo', () => {
+    const rovne = prulet(1), slabsi = prulet(0.7)
+    expect(rovne.souper / rovne.hrac).toBeLessThan(2); expect(rovne.hrac / rovne.souper).toBeLessThan(2)
+    expect(slabsi.souper).toBeGreaterThan(slabsi.hrac); expect(slabsi.hrac).toBeGreaterThan(0.05)
+  }, 60_000)
+})

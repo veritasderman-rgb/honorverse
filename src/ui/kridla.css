@@ -1,7 +1,7 @@
 /* velení záměrem: tři velké karty, jeden odhad, jedna řada pro vybrané křídlo */
 .vk .kridla-rozkazy { margin-bottom: 8px; }
-.vk .kr-souhrn { display: flex; justify-content: center; align-items: baseline; gap: 4px 28px; font-size: 16px; line-height: 26px; color: var(--tlum); margin-bottom: 4px; }
-.vk .kr-souhrn b { font-size: 22px; font-weight: 800; margin-left: 4px; }
+.vk .kr-souhrn { width: fit-content; margin-inline: auto; padding-inline: 14px; display: flex; justify-content: center; align-items: baseline; gap: 4px 28px; font-size: 16px; line-height: 26px; color: var(--tlum); margin-bottom: 4px; }
+.vk .kr-souhrn b { font-size: 22px; font-weight: 800; margin-left: 4px; } .vk .kr-souhrn b small { font-size: 14px; font-weight: 600; }
 .vk .kr-rada { display: flex; justify-content: center; align-items: center; gap: 6px; min-height: 48px; }
 .vk .kr-rada button.prik { width: auto; min-width: 86px; padding-inline: 8px; }
 .vk .kr-rada .prik small { font-size: 12px; line-height: 14px; }
@@ -48,8 +48,8 @@
 .vk .kr-zasahy .tl small { display: block; font-weight: 400; font-size: 12px; color: var(--tlum); }
 
 .vk .volba-smeru { position: absolute; z-index: 3; display: flex; gap: 4px; padding: 5px; background: var(--stul); border: 1px solid var(--zlato); border-radius: 6px; pointer-events: auto; }
-.vk .volba-smeru:has(.nasi-lide) { border-color: var(--jejich); flex-wrap: wrap; }
-.vk .volba-smeru .nasi-lide { flex-basis: 100%; color: var(--jejich); font-weight: 700; font-size: 15px; text-align: center; padding: 2px 6px; }
+.vk .volba-smeru:has(.nasi-lide) { border-color: var(--jejich); display: grid; grid-template-columns: repeat(var(--m), 1fr); }
+.vk .volba-smeru .nasi-lide { grid-column: 1 / -1; color: var(--jejich); font-weight: 700; font-size: 15px; text-align: center; padding: 2px 6px; }
 .vk .volba-smeru button { flex-direction: column; gap: 1px; min-width: 78px; min-height: 50px; padding: 3px 10px; }
 .vk .volba-smeru b { font-size: 15px; font-weight: 600; }
 .vk .volba-smeru small { font-size: 12px; color: var(--tlum); max-width: 110px; line-height: 1.2; }

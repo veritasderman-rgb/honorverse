@@ -63,7 +63,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
   let tah: Tah | null = null
   let podPrstem: { svaz: string; druh: Tah['druh']; dotyk: boolean } | null = null
   /** Tažení celého křídla, i když začalo na jeho kartě mimo plátno. */
-  let tahK: { id: IdKridla; z: Zamysl | null; x: number; y: number; hl: Hladina; dotyk: boolean; /** proč tady pustit nejde */ ne: string | null } | null = null
+  let tahK: { id: IdKridla; z: Zamysl | null; x: number; y: number; hl: Hladina; dotyk: boolean; /** proč tady pustit nejde */ ne: string | null; /** pod prstem jsou vlastní lidé: po puštění se nabídne, co dál */ nasi: Zamysl | null } | null = null
   /** Prst drží kartu nebo křídlo: kamera stojí, ať cíl neujede; dolétne až po puštění. */
   let drziKridlo = false
   let podKridlem: { id: IdKridla; dotyk: boolean } | null = null
@@ -133,7 +133,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     return id && { id, svaz: s }
   }
   /** Co by křídlo dělalo, kdyby hráč pustil tady; ne = proč to nejde. */
-  function zamyslPod(id: IdKridla, x: number, y: number, dotyk: boolean, hl?: Hladina): { z: Zamysl; ne: string | null } | null {
+  function zamyslPod(id: IdKridla, x: number, y: number, dotyk: boolean, hl?: Hladina): { z: Zamysl; ne: string | null; nasi?: boolean } | null {
     const k = krid()?.kridla.find((q) => q.id === id), c = k && stredKridla(plan!.stav, k), prvni = cleni(id)[0]
     if (!c || !prvni) return null
     // nepřítel přitahuje: do 40 px od něj je to útok, ne přesun vedle
@@ -141,7 +141,8 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     // štítek nepřítele má přednost před stanicí, která je pod ním
     const naStitku = !!s && stitky.podBodem(x, y, dotyk ? 7 : 2) === s.id
     const cil = q && !naStitku && !(o && Math.hypot(o.x - x, o.y - y) < q.d) ? q.id : s?.strana === 'souper' ? s.id : null
-    if (cil && cil === s?.id && s.stav !== 'boj') return { z: { typ: 'uder', cil }, ne: `${s.jmeno} už utíká, z boje vypadl sám.` }
+    if (cil && cil === s?.id && s.stav !== 'boj') return { z: { typ: 'uder', cil }, ne: `Svaz ${s.jmeno} už utíká, z boje vypadl sám.` }
+    if (cil && s?.vlastni && cil === s.id) return { z: { typ: 'uder', cil }, ne: 'Jsou to naši lidé.', nasi: true }
     if (cil) {
       const ted = krid()!.zamysly[id]
       return { z: ted?.typ === 'obejit' && ted.cil === cil ? ted : { typ: 'uder', cil }, ne: null }
@@ -156,21 +157,23 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     const k = krid()?.kridla.find((q) => q.id === id), c = k && stredKridla(plan!.stav, k)
     if (!c) return
     zkoumany = null; najed(null); nadCilem = null; listek = null
-    tahK = { id, z: null, x, y, hl: c.hladina, dotyk, ne: null }; drziKridlo = true; spinavy = true
+    tahK = { id, z: null, x, y, hl: c.hladina, dotyk, ne: null, nasi: null }; drziKridlo = true; spinavy = true
     platno.style.cursor = 'grabbing'
   }
   function tahniK(x: number, y: number, nad?: IdSkupiny) {
     if (!tahK) return
     tahK.x = x; tahK.y = y
     const p = nad ? kryti(tahK.id, nad) : zamyslPod(tahK.id, x, y, tahK.dotyk, tahK.hl), n = p && !p.ne ? p.z : null
-    tahK.ne = p?.ne ?? null
+    tahK.ne = p?.ne ?? null; tahK.nasi = p && 'nasi' in p && p.nasi ? p.z : null
     listekK = p && { id: tahK.id, x, y, do: Infinity, dotyk: tahK.dotyk, ...(p.ne ? { ne: p.ne } : {}) }
     if (JSON.stringify(n) !== JSON.stringify(tahK.z)) { tahK.z = n; cekaEmise = true; spinavy = true }
   }
   function vysliZamysl(id: IdKridla, z: Zamysl | null, hotovo: boolean, x?: number, y?: number) {
     const t = performance.now(), r = platno.getBoundingClientRect(), sKam = !!z && x !== undefined && (z.typ === 'drzet' ? !!z.kam : (z.typ === 'uder' || z.typ === 'obejit') && !!svaz(z.cil))
     const stred = cleni(id).reduce((a, s, _, m) => a.addScaledVector(kde(s).p, 1 / m.length), new T.Vector3()), o = naObraz(stred)
-    vysli({ typ: 'zamysl', kridlo: id, zamysl: z, hotovo, ...(sKam ? { kde: { x: r.left + x!, y: r.top + y!, ...(o ? { od: { x: r.left + o.x, y: r.top + o.y } } : {}) } } : {}) })
+    const plno = !sKam || !hotovo ? [] : [...stitky.obdelniky(), ...plan!.stav.svazy.filter(naScene).flatMap((s) => { const k = kde(s), q = naObraz(k.p), m = q ? Math.min(60, Math.min(k.r, 170) * q.mer * 0.7) : 0; return q ? [{ x0: q.x - m, y0: q.y - m * 0.6, x1: q.x + m, y1: q.y + m * 0.6 }] : [] })]
+      .map((q) => ({ x0: q.x0 + r.left, y0: q.y0 + r.top, x1: q.x1 + r.left, y1: q.y1 + r.top }))
+    vysli({ typ: 'zamysl', kridlo: id, zamysl: z, hotovo, ...(sKam ? { kde: { x: r.left + x!, y: r.top + y!, plno, ...(o ? { od: { x: r.left + o.x, y: r.top + o.y } } : {}) } } : {}) })
     if (sKam && hotovo) listekK = null // čísla ukáže nabídka směru u prstu
     emise = performance.now(); emiseTrva = emise - t
   }
@@ -179,7 +182,8 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     tahK = null; podKridlem = null; drziKridlo = false; cekaEmise = false; platno.style.cursor = ''; spinavy = true
     if (!t) return
     // neplatné místo odpoví větou, zrušené tažení mlčí
-    if (zrusit || !t.z) { listekK = zrusit ? null : { id: t.id, x: t.x, y: t.y, do: performance.now() + 2600, dotyk: t.dotyk, ne: t.ne ?? 'Tady nic. Pusť kartu nad bojištěm nebo na jiné křídlo.' }; vysliZamysl(t.id, null, false) } else { if (listekK) listekK.do = performance.now() + 1600; vysliZamysl(t.id, t.z, true, t.x, t.y) }
+    if (t.nasi && !zrusit) { listekK = null; vysliZamysl(t.id, t.nasi, true, t.x, t.y) }
+    else if (zrusit || !t.z) { listekK = zrusit ? null : { id: t.id, x: t.x, y: t.y, do: performance.now() + 2600, dotyk: t.dotyk, ne: t.ne ?? 'Tady nic. Pusť kartu nad bojištěm nebo na jiné křídlo.' }; vysliZamysl(t.id, null, false) } else { if (listekK) listekK.do = performance.now() + 1600; vysliZamysl(t.id, t.z, true, t.x, t.y) }
   }
   /** Ťuk, když se velí křídlům. true = vyřízeno. */
   function tukKridla(x: number, y: number, dotyk: boolean): boolean {
@@ -194,6 +198,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     if (vybrany() || !k.vybrane || k.vybrane === 'transporty') return false
     const z = zamyslPod(k.vybrane, x, y, dotyk)
     if (!z) return true
+    if (z.nasi) { vysliZamysl(k.vybrane, z.z, true, x, y); return true }
     if (z.ne) { listekK = { id: k.vybrane, x, y, do: performance.now() + 2600, dotyk, ne: z.ne }; return true }
     if (z.z.typ !== 'uder' && z.z.typ !== 'obejit') {
       if (zkoumany) { zkoumany = null; spinavy = true; vysli({ typ: 'najeti', svaz: null }); return true }
@@ -1026,7 +1031,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
     pravyTuk(x, y) {
       if (stavi()) return
       const my = vybrany(), s = svazPod(x, y, false, (q) => q !== my), vk = krid()?.vybrane
-      if (vk && vk !== 'transporty' && !my) { const z = zamyslPod(vk, x, y, false); if (z) { listekK = { id: vk, x, y, do: performance.now() + (z.ne ? 2600 : 1600), dotyk: false, ...(z.ne ? { ne: z.ne } : {}) }; if (!z.ne) vysliZamysl(vk, z.z, true, x, y) } return }
+      if (vk && vk !== 'transporty' && !my) { const z = zamyslPod(vk, x, y, false); if (z?.nasi) vysliZamysl(vk, z.z, true, x, y); else if (z) { listekK = { id: vk, x, y, do: performance.now() + (z.ne ? 2600 : 1600), dotyk: false, ...(z.ne ? { ne: z.ne } : {}) }; if (!z.ne) vysliZamysl(vk, z.z, true, x, y) } return }
       if (my && s?.strana === 'souper' && s.stav === 'boj') vysli({ typ: 'cil', svaz: my.id, cil: s.id })
       else if (my && velim(s)) vysli({ typ: 'kryt', svaz: my.id, kryje: s.id })
       else if (my) { const k = sekcePod(x, y, false); if (k) vysli({ typ: 'cil', svaz: my.id, cil: k.id }) }
@@ -1231,7 +1236,7 @@ export function vytvorPlan(j: Jeviste): PlanVrstva {
       if (faze === 'konec' || faze === 'zrusit') { if (tahK) konecTahuK(faze === 'zrusit'); drziKridlo = false; return }
       if (!tahK) zacniTahK(id, X, Y, matchMedia('(pointer: coarse)').matches)
       if (faze === 'tah') tahniK(X, Y, nad)
-      else if (tahK) { if (tahK.z) { cekaEmise = true; spinavy = true } Object.assign(tahK, { z: null, ne: null, x: X, y: Y }); listekK = null }
+      else if (tahK) { if (tahK.z) { cekaEmise = true; spinavy = true } Object.assign(tahK, { z: null, ne: null, nasi: null, x: X, y: Y }); listekK = null }
     },
     on(f) { posluchaci.add(f); return () => { posluchaci.delete(f) } },
     kamera: { naSvaz, prehled: () => pohled('prehled'), zboku: () => pohled('zboku'), shora: () => pohled('shora') },

@@ -52,6 +52,8 @@ export interface PlanZobrazeni {
   /** velení záměrem: místo svazů tři křídla a jejich šipky; null = podrobný režim */
   kridla?: { kridla: Kridlo[]; zamysly: Zamysly; vybrane: IdSkupiny | null; otevrene: boolean; transporty: { svazy: string[]; zamysl?: ZamyslTransportu } | null } | null
 }
+/** Kde na obrazovce (souřadnice okna) hráč křídlo pustil a čemu se má nabídka směru vyhnout. */
+export interface MistoPusteni { x: number; y: number; /** střed křídla */ od?: { x: number; y: number }; /** svazy a štítky */ plno?: { x0: number; y0: number; x1: number; y1: number }[] }
 export type UdalostSceny =
   | { typ: 'vybrat'; svaz: string | null }
   | { typ: 'najeti'; svaz: string | null }
@@ -66,7 +68,7 @@ export type UdalostSceny =
   /** ťuknutí na křídlo */
   | { typ: 'kridlo'; kridlo: IdSkupiny | null }
   /** záměr křídla; hotovo=false během tažení, null = náhled zrušen, `kde` = místo puštění v souřadnicích okna (nabídka směru nebo hladiny) */
-  | { typ: 'zamysl'; kridlo: IdKridla; zamysl: Zamysl | null; hotovo: boolean; kde?: { x: number; y: number; /** střed křídla na obrazovce: nabídka nezakryje jeho cestu */ od?: { x: number; y: number } } }
+  | { typ: 'zamysl'; kridlo: IdKridla; zamysl: Zamysl | null; hotovo: boolean; kde?: MistoPusteni }
 
 /** ---- uvnitř scény: jeviště vlastní část „lode“, plánovací vrstva se k němu připojí ---- */
 export interface Jeviste {

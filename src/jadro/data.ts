@@ -51,9 +51,9 @@ export const VYZBROJ: Record<Trida, DataVyzbroje[]> = {
     { id: 'pruzkumna', jmeno: 'Průzkumná', popis: 'Vidí o polovinu dál a letí o pětinu dál. Kanóny má slabší.', zbrane: [{ zbran: 'delo', sila: 0.8, dosah: 1 }], let: 1.2, rozhled: 1.5 },
   ],
   fregaty: [
-    { id: 'clona', jmeno: 'Clona', popis: 'Samý flak. Nejlepší deštník proti stíhačům a torpédům.', zbrane: [{ zbran: 'flak', sila: 1, dosah: 1 }] },
-    { id: 'lovecka', jmeno: 'Lovecká', popis: 'Paprsky na lehké lodě, k tomu slabší flak.', zbrane: [{ zbran: 'paprsek', sila: 0.8, dosah: 1.3 }, { zbran: 'flak', sila: 0.4, dosah: 0.9 }], odboj: 0.55 },
-    { id: 'minonosna', jmeno: 'Minonosná', popis: 'Dvě minová pole na bitvu a slabší flak.', zbrane: [{ zbran: 'flak', sila: 0.82, dosah: 0.97 }, { zbran: 'miny', sila: 1, dosah: 0, zasoba: 2 }], odboj: 0.85 },
+    { id: 'clona', jmeno: 'Clona', popis: 'Samý flak. Nejlepší deštník proti stíhačům a torpédům.', zbrane: [{ zbran: 'flak', sila: 0.86, dosah: 1 }], odboj: 0.93 },
+    { id: 'lovecka', jmeno: 'Lovecká', popis: 'Paprsky na lehké lodě, k tomu slabší flak.', zbrane: [{ zbran: 'paprsek', sila: 0.85, dosah: 1.3 }, { zbran: 'flak', sila: 0.4, dosah: 0.9 }], odboj: 0.55 },
+    { id: 'minonosna', jmeno: 'Minonosná', popis: 'Dvě minová pole na bitvu a slabší flak.', zbrane: [{ zbran: 'flak', sila: 0.84, dosah: 1 }, { zbran: 'miny', sila: 1, dosah: 0, zasoba: 2 }], odboj: 0.9 },
   ],
   torpedovci: [
     { id: 'tezka', jmeno: 'Těžká torpéda', popis: 'Málo torpéd, ale každé bolí. Hustý flak jich hodně sestřelí.', zbrane: [{ zbran: 'torpedo', sila: 1.1, dosah: 1, zasoba: 4, odpor: 0.72 }] },
@@ -61,9 +61,9 @@ export const VYZBROJ: Record<Trida, DataVyzbroje[]> = {
     { id: 'zadni-voj', jmeno: 'Zadní voj', popis: 'Dvě minová pole a tři salvy torpéd. Na couvání a zavírání cest.', zbrane: [{ zbran: 'torpedo', sila: 1.12, dosah: 1, zasoba: 3 }, { zbran: 'miny', sila: 1, dosah: 0, zasoba: 2 }] },
   ],
   krizniky: [
-    { id: 'paprskova', jmeno: 'Paprsková', popis: 'Kosí lehké a střední lodě. Na pancíř nestačí.', zbrane: [{ zbran: 'paprsek', sila: 1, dosah: 1 }] },
-    { id: 'delova', jmeno: 'Dělová', popis: 'Těžká děla dostřelí daleko a prorážejí pancíř. Pálí jen dopředu a rychlé cíle často mine.', zbrane: [{ zbran: 'tezke', sila: 0.7, dosah: 1.2 }, { zbran: 'paprsek', sila: 0.2, dosah: 0.7 }] },
-    { id: 'smisena', jmeno: 'Smíšená', popis: 'Paprsky a tři salvy torpéd. Něco na každého, nic naplno.', zbrane: [{ zbran: 'paprsek', sila: 0.76, dosah: 0.95 }, { zbran: 'torpedo', sila: 0.75, dosah: 0.9, zasoba: 3 }] },
+    { id: 'paprskova', jmeno: 'Paprsková', popis: 'Kosí lehké a střední lodě. Na pancíř nestačí.', zbrane: [{ zbran: 'paprsek', sila: 1.08, dosah: 1 }] },
+    { id: 'delova', jmeno: 'Dělová', popis: 'Těžká děla dostřelí daleko a prorážejí pancíř. Pálí jen dopředu a rychlé cíle často mine.', zbrane: [{ zbran: 'tezke', sila: 0.64, dosah: 1.2 }, { zbran: 'paprsek', sila: 0.2, dosah: 0.7 }] },
+    { id: 'smisena', jmeno: 'Smíšená', popis: 'Paprsky a tři salvy torpéd. Něco na každého, nic naplno.', zbrane: [{ zbran: 'paprsek', sila: 0.8, dosah: 0.95 }, { zbran: 'torpedo', sila: 0.75, dosah: 0.9, zasoba: 3 }] },
   ],
   bitevni: [
     { id: 'ostrelovaci', jmeno: 'Ostřelovací', popis: 'Těžká děla s největším dostřelem ve hře. Pálí jen dopředu.', zbrane: [{ zbran: 'tezke', sila: 0.92, dosah: 1.1 }, { zbran: 'paprsek', sila: 0.15, dosah: 0.6 }] },
@@ -143,6 +143,19 @@ export const UCINKY = {
   zed: 0.8, salva: 2, salvaDoba: 5, navnadaDosah: 300, navnada: 0.5, opravaTrup: 0.5, opravaSoused: 0.25, opravaDosah: 220, opravaLodi: 6,
   ruseniDosah: 320, ruseni: 0.5, lov: 2, lovUtek: 0.3, lovMoralka: 45, lovLode: 0.5, slib: 20,
 }
+/** Co rys lodi dělá s celým svazem: násobky, chybějící = 1. */
+export interface UcinekRysu {
+  palba?: number; trup?: number; let?: number; /** rychlost otáčení */ obrat?: number; /** sestřelování torpéd */ odboj?: number
+  /** ztráta morálky */ moralka?: number; /** rány do slabé strany formace */ slabina?: number
+}
+/** Rysy jmenovitých lodí. Ve Svaz.vylepseni jsou jako `rys:<id>`, zděděný napůl `rys:<id>:pul`. Věty k nim má src/flotila/rysy.ts. */
+export const UCINKY_RYSU: Record<string, UcinekRysu> = {
+  sama: { moralka: 0.92 }, lovkyne: { palba: 1.06, moralka: 1.04 }, stitkonvoje: { trup: 1.06 }, pohrbena: { slabina: 0.93, let: 0.97 },
+  proklouzla: { let: 1.06 }, srazilavlajku: { palba: 1.05, trup: 0.97 }, destnik: { odboj: 1.08 }, sesivana: { trup: 1.07, obrat: 0.95 },
+  nedotknutelna: { slabina: 0.94, moralka: 1.04 }, sestry: { moralka: 0.95, palba: 1.03 },
+}
+/** Víc rysů jednoho svazu dohromady nikdy nepohne žádnou vlastností o víc. */
+export const MEZ_RYSU = 0.08
 
 /** Flotila, které v boji zbývá méně než tenhle díl původního trupu, se rozprchne a bitva končí. */
 export const ROZPRASENI = 0.25

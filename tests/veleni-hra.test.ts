@@ -71,7 +71,13 @@ describe('velení křídlům', () => {
     expect(v.zamysly[a.id]).toEqual(z); expect(Object.keys(v.zamysly).length).toBe(v.kridla.length); expect(v.zadane.length).toBe(v.kridla.length)
     expect(hra.stav.veleniZbyva).toBeGreaterThanOrEqual(0)
     await hra.akce.provest(); hra.akce.dalsiKolo()
-    expect(hra.stav.veleni).toMatchObject({ zamysly: v.zamysly, zadane: [], zasahy: {}, zamcene: [] })
+    expect(hra.stav.veleni).toMatchObject({ zamysly: { [a.id]: z }, zadane: [], zasahy: {}, zamcene: [] })
+    expect(Object.values(hra.stav.veleni.zamysly).map((q) => q!.typ)).toEqual(Object.values(v.zamysly).map((q) => q!.typ))
+  })
+  it('Provést hned po Štábu počká na jeho návrh', async () => {
+    const { hra } = await bitva()
+    hra.akce.poradit(); await hra.akce.provest()
+    expect(Object.keys(hra.stav.veleni.zamysly).length).toBe(hra.stav.veleni.kridla.length); expect(hra.stav.faze).toBe('shrnuti')
   })
   it('Podrobně převezme přeložené rozkazy a cestou zpět nechá zamčené, co hráč změnil', async () => {
     const { hra, plan, nepritel } = await bitva(), a = hra.stav.veleni.kridla[0]
@@ -82,13 +88,14 @@ describe('velení křídlům', () => {
     hra.akce.postoj(a.svazy[0], 'ustup'); hra.akce.podrobne(false)
     expect(hra.stav.veleni.zamcene).toEqual([a.svazy[0]]); expect(hra.stav.rozkazy[a.svazy[0]].postoj).toBe('ustup')
   })
-  it('puštění na vlastních lidech není útok, dokud ho hráč nepotvrdí', async () => {
+  it('křídlo na vlastní lidi neútočí, jen svaz, kterému to hráč zadá sám', async () => {
     const { hra, posli, nepritel } = await bitva(), a = hra.stav.veleni.kridla[0], cil = nepritel(), pred = hra.stav.rozkazy
     hra.stav.bitva!.svazy.find((x) => x.id === cil)!.vlastni = true
     for (const hotovo of [false, true]) posli({ typ: 'zamysl', kridlo: a.id, zamysl: { typ: 'uder', cil }, hotovo, kde: { x: 5, y: 5 } })
     expect(hra.stav.veleni.volba?.nasi).toBe(cil); expect(hra.stav.veleni.zamysly[a.id]).toBeUndefined(); expect(hra.stav.rozkazy).toEqual(pred)
-    hra.akce.zamysl(a.id, { typ: 'uder', cil })
-    expect(hra.stav.veleni.zamysly[a.id]).toEqual({ typ: 'uder', cil }); expect(hra.stav.veleni.volba).toBeNull()
+    hra.akce.zamysl(a.id, { typ: 'uder', cil }); expect(hra.stav.veleni.zamysly[a.id]).toBeUndefined(); expect(hra.stav.veleni.volba).toBeNull()
+    hra.akce.prepniKridlo(a.id); expect(hra.stav.veleni.otevrene).toBe(true)
+    hra.akce.cil(hra.stav.vybrany!, cil); expect(hra.stav.rozkazy[a.svazy[0]].cil).toBe(cil); expect(hra.stav.veleni.zamcene).toEqual([a.svazy[0]])
   })
   it('přesun svazu mezi křídly nevyprázdní žádné', async () => {
     const { hra } = await bitva(), k = hra.stav.veleni.kridla.find((x) => x.svazy.length > 1)!, jine = hra.stav.veleni.kridla.find((x) => x !== k)!
@@ -124,7 +131,7 @@ describe('kam hráč křídlo dotáhl', () => {
   it('cíl, který utíká, na kartě neplatí a hráč ví proč', () => {
     const svaz = (id: string, stav: string) => ({ id, jmeno: id, stav, lode: [1, 1] }), b = { svazy: [svaz('Sekera', 'utek'), svaz('Kopí', 'boj')], stanice: { sekce: [] } } as unknown as StavBitvy
     const z = { typ: 'uder' as const, cil: 'Sekera' }
-    expect(procNeplati(z, { typ: 'uder', cil: 'Kopí' }, b)).toBe('Sekera utíká, vyber nový cíl'); expect(procNeplati(z, z, b)).toBeNull()
+    expect(procNeplati(z, { typ: 'uder', cil: 'Kopí' }, b)).toBe('Svaz Sekera utíká, vyber nový cíl'); expect(procNeplati(z, z, b)).toBeNull()
   })
   it('nabídka směru nezakryje cíl, křídlo ani cestu mezi nimi', () => {
     const v = { x0: 8, y0: 52, x1: 1592, y1: 690 }, w = 260, h = 62

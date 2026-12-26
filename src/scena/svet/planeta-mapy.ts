@@ -1,6 +1,5 @@
 /** Nahrávání map planet: hned malá verze, ostrá dorazí na pozadí a do grafiky jde po pruzích, aby obraz necukl. */
 import * as T from 'three'
-import { TELEFON } from '../../telefon'
 
 const ZAKLAD = (import.meta.env?.BASE_URL ?? '/') + 'svet/'
 export interface DruhMapy { sede?: boolean; srgb?: boolean; opakovat?: boolean; pripona?: string }
@@ -30,8 +29,6 @@ export async function mala(r: T.WebGLRenderer, jmeno: string, d: DruhMapy): Prom
 }
 /** Ostrá verze. `plati` říká, jestli je o ni ještě zájem. */
 export async function ostra(r: T.WebGLRenderer, jmeno: string, sirka: number, max: number, d: DruhMapy, plati: () => boolean): Promise<T.Texture | null> {
-  // telefon zůstává u menší verze
-  if (TELEFON) return null
   const b = await bitmapa(`${jmeno}.${d.pripona ?? 'webp'}`, Math.min(max, r.capabilities.maxTextureSize), sirka)
   if (!b) return null
   if (!plati()) { b.close(); return null }

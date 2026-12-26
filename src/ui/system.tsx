@@ -77,6 +77,7 @@ function Rozkaz({ o }: { o: OvladacSystemu }) {
       <p class="veta">
         <b>{rozkazText(u, s.system!)}{p?.prilet != null && r?.typ !== 'stret' ? `, přílet ${zaHodin(p.prilet)}` : ''}.</b>{' '}
         {cluny > 0 && <span class="nasi">Posádky ve člunech: {cluny}. Vylovíme je, když hodinu nezapneme motory.</span>}
+        {s.honi && !s.rozhodnuti && <span class="pozor">Dostihnou nás {zaHodin(s.honi.hodin)}. </span>}
         {s.miny && <span class="pozor">Cestou přes miny, čekej ztrátu {s.miny.ztraty[0]} až {sklonuj(s.miny.ztraty[1], 'loď', 'lodě', 'lodí')}. </span>}
         {s.dojde !== null && r && <span class="pozor">Palivo klesne na {s.dojde}. </span>}
         {pozdeR && <span class="pozor">{pozdeR[0].toUpperCase() + pozdeR.slice(1)}. </span>}
@@ -102,6 +103,7 @@ function Rozkaz({ o }: { o: OvladacSystemu }) {
         <button onClick={() => setOkno('sestava')} data-popis="Jak uskupení letí a jak vstoupí do boje.">Sestava <b class="nasi">{SESTAVY[u.sestava]?.jmeno ?? 'vlastní'}</b></button>
         {u.svazy.length > 1 && naseUskupeni(s.system!).length < 4 && <button onClick={() => setOkno('rozdelit')}>Rozdělit</button>}
         {s.spojit.map(id => <button onClick={() => o.akce.spoj(id)}>Spojit: {s.system!.uskupeni.find(x => x.id === id)?.jmeno}</button>)}
+        {s.honi && !s.rozhodnuti && <button class="pozde" onClick={() => o.akce.rozhodnuti(true)}>Jak jim utéct</button>}
         {r && <button onClick={() => o.akce.rozkaz(null)}>Zrušit rozkaz</button>}
         {s.zpet > 0 && <button class="ikonove" aria-label="Vrátit poslední změnu" onClick={() => o.akce.zpet()}><Zpet /></button>}
       </div>
@@ -200,6 +202,39 @@ function Karta({ o }: { o: OvladacSystemu }) {
   )
 }
 
+const CESTA_VEN = { pridat: 'Přidat', schovat: 'Schovat se', bit: 'Bít se' }
+/** Pronásledování: tři cesty ven, u každé cena a jestli podle předpovědi vyjde. Potom, když nás ztratí, návrat na kurz. */
+function Rozhodnuti({ o }: { o: OvladacSystemu }) {
+  const s = o.stav, st = s.system!, r = s.rozhodnuti, u = st.uskupeni.find(x => x.id === s.vybrane); if (!r) return null
+  const jm = (id?: string) => (id ? najdiTeleso(st, id)?.jmeno ?? '' : '')
+  if (r.typ === 'volno') return (
+    <aside class="sy-karta" data-prekazka>
+      <header><h2>Ztratili nás</h2></header>
+      <p>Otáčejí to a k Majáku je volno.</p>
+      <div class="sy-nabidka">
+        <button class="zlate" data-dal onClick={() => o.akce.rozkaz({ typ: 'majak', teleso: r.teleso })}><b>{jm(r.teleso)}</b><small>{r.predpoved.prilet != null && `${zaHodin(r.predpoved.prilet)}, `}<Cena p={r.predpoved} u={u} /></small></button>
+        <button onClick={() => o.akce.rozhodnuti(false)}><b>Zůstat, kde jsme</b></button>
+      </div>
+    </aside>
+  )
+  return (
+    <aside class="sy-karta jejich-k" data-prekazka>
+      <header><h2>{s.honi ? `Dostihnou nás ${zaHodin(s.honi.hodin)}` : 'Dohánějí nás'}</h2></header>
+      <p>S dnešním kurzem k Majáku nedoletíme. Co s tím?</p>
+      <div class="sy-cesty">
+        {r.volby.map(v => (
+          <button onClick={() => o.akce.rozkaz(v.rozkaz)}>
+            <b>{CESTA_VEN[v.id]}{v.id === 'schovat' && <> za {jm(v.teleso).replace(/^Země$/, 'Zemi')}</>}</b>
+            <span>{v.id === 'pridat' ? `Naplno k Majáku${v.predpoved.prilet != null ? `, přílet ${zaHodin(v.predpoved.prilet)}` : ''}.` : v.id === 'schovat' ? 'Zatočit za planetu a zmizet jim z očí. Ztratíme náskok.' : `Letět jim naproti${v.predpoved.setkani ? `, potkáme se ${zaHodin(v.predpoved.setkani.hodin)}` : ''}.`}</span>
+            <small><Cena p={v.predpoved} u={u} />. <span class={v.vyjde ? 'nasi' : 'pozor'}>{v.vyjde ? 'Podle předpovědi to vyjde' : 'Podle předpovědi to nevyjde'}</span></small>
+          </button>
+        ))}
+      </div>
+      <button class="tl" onClick={() => o.akce.rozhodnuti(false)}>Držet kurz</button>
+    </aside>
+  )
+}
+
 function KartaStretu({ o }: { o: OvladacSystemu }) {
   const s = o.stav.system!, st = s.stret!, p = popisStretu(s, st), u = s.uskupeni.find(x => x.id === st.hrac), k = s.kontakty.hrac.find(x => x.id === st.souper)
   return (
@@ -229,8 +264,8 @@ export function System({ o }: { o: OvladacSystemu }) {
     const k = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.vk .okno[role="dialog"]') || /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName ?? '')) return
       const s = o.stav, nasi = s.system ? naseUskupeni(s.system) : []
-      if (e.code === 'Space') { e.preventDefault(); if (e.repeat) return; if (s.faze === 'plan') o.akce.hodina(); else if (s.faze === 'pauza') o.akce.pokracovat(); else if (s.faze === 'prehravani') o.akce.preskocit(); else if (s.faze === 'stret') o.akce.doBoje() }
-      else if (e.key === 'Escape') { if (s.kontakt || s.teleso) o.akce.zavritKartu() }
+      if (e.code === 'Space') { e.preventDefault(); if (e.repeat) return; if (s.faze === 'plan') { if (!s.rozhodnuti) o.akce.hodina() } else if (s.faze === 'pauza') o.akce.pokracovat(); else if (s.faze === 'prehravani') o.akce.preskocit(); else if (s.faze === 'stret') o.akce.doBoje() }
+      else if (e.key === 'Escape') { if (s.rozhodnuti) o.akce.rozhodnuti(false); else if (s.kontakt || s.teleso) o.akce.zavritKartu() }
       else if (/^[1-4]$/.test(e.key) && nasi[+e.key - 1]) o.akce.vybrat(nasi[+e.key - 1].id)
       else if (/^[zy]$/i.test(e.key)) o.akce.zpet()
       else if (/^c$/i.test(e.key)) o.akce.cely()
@@ -253,7 +288,7 @@ export function System({ o }: { o: OvladacSystemu }) {
         <button class="ikonove" onClick={() => o.akce.menu()}>Menu</button>
       </header>
       <Hlaseni o={o} />
-      <Karta o={o} />
+      {s.faze === 'plan' && s.rozhodnuti ? <Rozhodnuti o={o} /> : <Karta o={o} />}
       {s.faze === 'stret' && st.stret ? <KartaStretu o={o} /> : (
         <footer data-spodek class={'lista sy-lista' + (s.faze === 'plan' && naseUskupeni(st).length < 3 ? ' vedle' : '')}>
           {s.faze === 'plan' && <Rozkaz o={o} />}

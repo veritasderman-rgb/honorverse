@@ -5,7 +5,7 @@ import type { AkceDalky } from './dalka'
 import type { StavKlienta } from '../souboj/klient'
 import type { IdKridla, Kridlo, OdhadKridla, Zamysl, ZamyslTransportu, Zamysly } from '../veleni/typy'
 import type { IdSkupiny } from './veleni'
-import type { FazeTahu } from '../scena/smlouva'
+import type { FazeTahu, MistoPusteni } from '../scena/smlouva'
 import type { Odhad, Rozkaz, StavBitvy, Udalost, Zamer, ZaznamKola, NastaveniBitvy, Formace, Postoj, Zasah } from '../jadro/typy'
 
 /** rozhovor…epilog jsou obrazovky tažení mezi bitvami */
@@ -31,7 +31,7 @@ export interface StavVeleni {
   kousky: string[]
   odhady: OdhadKridla[]
   /** po puštění na nepříteli: kde na obrazovce nabídnout přímo / shora / zdola, po přesunu hladinu */
-  volba: { kridlo: IdKridla; x: number; y: number; od?: { x: number; y: number }; /** cíl jsou vzbouření vlastní lidé: útok musí hráč potvrdit */ nasi?: string } | null
+  volba: MistoPusteni & { kridlo: IdKridla; /** cíl jsou vzbouření vlastní lidé: křídlo na ně neútočí */ nasi?: string } | null
   /** štáb zrovna přemýšlí */
   premysli: boolean
 }
@@ -125,7 +125,7 @@ export interface HraAkce {
   cil(id: string, cil: string | null): void
   kryt(id: string, koho: string | null): void
   /** záměr křídla; hotovo=false je náhled během tažení (null ho zruší), `kde` = místo puštění na obrazovce (nabídka směru) */
-  zamysl(kridlo: IdKridla, z: Zamysl | null, hotovo?: boolean, kde?: { x: number; y: number; od?: { x: number; y: number } } | null): void
+  zamysl(kridlo: IdKridla, z: Zamysl | null, hotovo?: boolean, kde?: MistoPusteni | null): void
   /** první volání křídlo vybere, druhé otevře jeho svazy, třetí zavře; null = nic */
   prepniKridlo(id: IdSkupiny | null): void
   /** úkol transportům; platí, dokud ho hráč nezmění */

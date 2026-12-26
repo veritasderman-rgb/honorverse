@@ -13,6 +13,7 @@ export interface Sdilene {
   uCas: { value: number }                 // čas scény (zrychluje se s přehráváním), hodiny všech efektů
   uSlunce: { value: T.Vector3 }           // směr ke slunci
   uSlunceBarva: { value: T.Color }
+  /** plná barva hvězdy pro okraje trupů a sytost světla z okolí; mimo generované systémy totéž co uSlunceBarva a 1 */ uHvezda: { value: T.Color }; uSyt: { value: number }
   uNebe: { value: T.Color }               // slabé světlo hvězd a mlhoviny
   uPlanSmer: { value: T.Vector3 }         // směr k planetě a barva světla, které odráží
   uPlanBarva: { value: T.Color }
@@ -39,7 +40,7 @@ export function vytvorSdilene(): Sdilene {
   return {
     uCas: { value: 0 },
     uSlunce: { value: new T.Vector3(-0.5, 0.45, 0.6).normalize() },
-    uSlunceBarva: { value: new T.Color(4, 3.6, 3.1) },
+    uSlunceBarva: { value: new T.Color(4, 3.6, 3.1) }, uHvezda: { value: new T.Color(4, 3.6, 3.1) }, uSyt: { value: 1 },
     uNebe: { value: new T.Color(0.018, 0.024, 0.036) },
     uPlanSmer: { value: new T.Vector3(0.3, -0.7, -0.65).normalize() },
     uPlanBarva: { value: new T.Color(0.05, 0.1, 0.18) },

@@ -25,10 +25,8 @@ describe('hudba tažení', () => {
     expect(hudbaFaze('epilog', { nalada: 'klid' })).toBe('klid')
     expect(hudbaFaze('shrnuti', { bitva: b({ konec: { vitez: 'souper' } }) })).toBe('porazka')
   })
-  it('public/audio: ani jedna sada (plná, telefonní -m) nepřeroste 20 MB', () => {
-    // zařízení si bere jen jednu ze sad, takže se počítají zvlášť
-    const sada = (telefon: boolean) => readdirSync('public/audio').filter((f) => f.endsWith('-m.mp3') === telefon).reduce((a, f) => a + statSync(`public/audio/${f}`).size, 0)
-    for (const x of [false, true]) expect(sada(x)).toBeLessThan(20e6)
+  it('public/audio nepřeroste 20 MB', () => {
+    expect(readdirSync('public/audio').reduce((a, f) => a + statSync(`public/audio/${f}`).size, 0)).toBeLessThan(20e6)
   })
 })
 

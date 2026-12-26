@@ -6,7 +6,7 @@ import {
   BOJISTE, CENA_HLADINY, DELKA_KOLA, DOKOLA, FORMACE, HLADINY_DATA, HONBA, KRAJ_USTUPU, KROK, KRYT, LODI_VE_SVAZU, MINY, MORALKA, PALBA, PEVNOST, POLE, PRULET, PRULOM, ROZPRASENI, RYCHLY_CIL, SKLON_CELA, SOUSTREDIT, STANICE,
   TAH, TEMPO, TEMPO_VELIKOST, UTOK, TORPEDO, TRIDY, UCINKY, UCINNOST_ZBRANI, USTUP, VAHA_VYSKY, VELENI_ZA_KOLO, VYSKA_HLADINY, ZASAHY, type DataFormace, type DataTridy,
 } from './data'
-import { delka, dosahLetu, letiPruletem, odkrytiSekce, odstupKryti, orizniKam, polomerSvazu, smerVOsach } from './geometrie'
+import { delka, dosahLetu, letiPruletem, odkrytiSekce, odstupKryti, orizniKam, polomerSvazu, smerVOsach, ucinekRysu } from './geometrie'
 import { nahoda, smichej, type Nahoda } from './nahoda'
 import { uzavriMisi } from './mise'
 import { posilovySvaz } from './nova'
@@ -46,7 +46,7 @@ interface S {
   kx: number; ky: number; kz: number; leti: boolean; rychlost: number; vmax: number; rezerva: number
   /** přepočet svislé dráhy na vodorovný let */ svisle: number
   polomer: number; cil: S | null; sekce: number; klid: number; pole: boolean
-  dostal: number; slabina: boolean; podelnaV: number
+  dostal: number; slabina: boolean; /** rysy: násobek ran do slabé strany */ slabsi: number; podelnaV: number
   soustredit: boolean; rozevrit: boolean; tah: boolean; vzpruha: boolean; kryje: S | null
   jeVlajka: boolean; poradi: number
   odboj: number; moral: number
@@ -332,7 +332,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
     const lode = v.lode.slice(), zive: number[] = []
     for (let j = 0; j < lode.length; j++) if (lode[j] > 0) zive.push(j)
     const kousek = r.kousek && v.kousek && !v.kousekPouzit && v.stav === 'boj' ? v.kousek : null
-    const zk = v.zkusenost ?? 0, ma = (x: string) => !!v.vylepseni?.includes(x)
+    const zk = v.zkusenost ?? 0, ma = (x: string) => !!v.vylepseni?.includes(x), rys = ucinekRysu(v.vylepseni)
     const hl = r.kam ? r.kam.hladina : v.hladina
     // celý let za kolo; změna hladiny z něj část spolkne (svisle). Bonus střední hladiny má jen ten, kdo v ní začal i skončí.
     const R = dosahLetu({ ...v, poloha: [0, hl * VYSKA_HLADINY, 0] }, r.formace, r.zasah, hl, kousek === 'prulet') / (hl === 0 && Math.abs(v.poloha[1]) >= 1 ? HLADINY_DATA[0].let : 1)
@@ -360,9 +360,9 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
       cil: null, sekce: -1, klid: 0, pole: false, dostal: 0, slabina: false, podelnaV: -9,
       soustredit: r.zasah === 'soustredit', rozevrit: r.zasah === 'rozevrit', tah, vzpruha: r.zasah === 'vzpruha', kryje: null,
       jeVlajka: v.vlajkova, poradi,
-      odboj: d.odboj * (vb.odboj ?? 1) * FORMACE[r.formace].odboj, moral: FORMACE[r.formace].drzi * (v.vlajkova ? MORALKA.vlajkovySvaz : 1) * (1 - UCINKY.zkusenostMoralka * zk) * (ma('hlasnice') ? UCINKY.hlasnice : 1) * (v.trida === 'transporty' ? MORALKA.transporty : 1),
-      palba: (1 + UCINKY.zkusenostPalba * zk) * (ma('zamerovace') ? UCINKY.zamerovace : 1), trup: d.trup * (ma('pancir') ? UCINKY.pancir : 1),
-      clony: ma('clony') ? UCINKY.clony : 1, torpeda: ma('torpeda') ? UCINKY.torpeda : 1, obrat: ma('motory') ? UCINKY.motoryObrat : 1,
+      odboj: d.odboj * (vb.odboj ?? 1) * FORMACE[r.formace].odboj * rys.odboj, moral: FORMACE[r.formace].drzi * (v.vlajkova ? MORALKA.vlajkovySvaz : 1) * (1 - UCINKY.zkusenostMoralka * zk) * (ma('hlasnice') ? UCINKY.hlasnice : 1) * (v.trida === 'transporty' ? MORALKA.transporty : 1) * rys.moralka,
+      palba: (1 + UCINKY.zkusenostPalba * zk) * (ma('zamerovace') ? UCINKY.zamerovace : 1) * rys.palba, trup: d.trup * (ma('pancir') ? UCINKY.pancir : 1) * rys.trup, slabsi: rys.slabina,
+      clony: ma('clony') ? UCINKY.clony : 1, torpeda: ma('torpeda') ? UCINKY.torpeda : 1, obrat: (ma('motory') ? UCINKY.motoryObrat : 1) * rys.obrat,
       kousek, salvaDo: -1, odletel: false,
       zb, dosah: zb.reduce((a, z) => Math.max(a, z.dosah), 0), hl: hladinaVyska(v.poloha[1]), rychly: v.stav === 'boj' && jeRychly(delka(kx - v.poloha[0], kz - v.poloha[2], hl * VYSKA_HLADINY - v.poloha[1])),
       dohled: dohled(v, 0), urceny: v.urceny !== false, miny: zbyvaZasoby(v, 'miny'), polozil: false, odPoli: [], ux: ux / DELKA_KOLA, uz: uz / DELKA_KOLA,
@@ -446,9 +446,9 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
       if (s.stav === 'boj') { s.x = mez(s.x); s.z = mez(s.z) }
     }
   }
-  /** Místo je obsazené: svaz se netlačí dál a zůstane vedle. Kdo jen míjí někoho cestou, letí dál. */
+  /** Místo je obsazené: svaz se netlačí dál a zůstane vedle. Kdo jen míjí někoho cestou nebo před sebou tlačí vlastního ochránce, letí dál. */
   function zastav(s: S, o: S, min: number) {
-    if (!s.leti || s.kryje || s.stav !== 'boj' || delka(s.kx - s.x, s.kz - s.z) > s.polomer * 1.3) return
+    if (!s.leti || s.kryje || o.kryje === s || s.stav !== 'boj' || delka(s.kx - s.x, s.kz - s.z) > s.polomer * 1.3) return
     // dokud se o místo přou dva letící, letí oba; ustoupí si až u cíle
     if (delka(s.kx - (o.leti ? o.kx : o.x), s.kz - (o.leti ? o.kz : o.z)) > min || (o.leti && delka(s.kx - s.x, s.kz - s.z) > 40)) return
     s.kx = s.x; s.kz = s.z
@@ -556,7 +556,7 @@ export function spocti(stav: StavBitvy, vstup: Rozkaz[], o: { zaznam: boolean; o
     const tvar = na.stav === 'utek' ? 1 : tvarObrany(na, smer)
     const l = delka(dx, dy, dz) || 1, h = delka(na.cx, na.cz) || 1
     zasahy.push({
-      na, od, smer: SI[smer], trup: sila * m * ucinnost * (od?.bonus?.rana?.[smer] ?? 1) * (od && od.v.trida === 'stihaci' && na.stav === 'utek' ? HONBA : 1),
+      na, od, smer: SI[smer], trup: sila * m * ucinnost * (tvar >= 1.5 ? na.slabsi : 1) * (od?.bonus?.rana?.[smer] ?? 1) * (od && od.v.trida === 'stihaci' && na.stav === 'utek' ? HONBA : 1),
       lx: (dx * -na.cz + dz * na.cx) / h / l, ly: dy / l, lz: -(dx * na.cx + dy * na.cy + dz * na.cz) / l, slabina: tvar >= 1.5 ? 1 : 0,
     })
     return { smer, m, tvar }

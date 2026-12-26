@@ -35,7 +35,7 @@ export class Obloha {
   misto: Misto = 'zeme'
   /** pozadí generovaného systému, jinak se kreslí `misto` */ nebeBitvy: NebeBitvy | undefined
   /** kde planeta stojí a kudy chodí slunce */ zadani: Zadani = ZADANI.zeme
-  /** mlhovina, kterou má vidět i krychle okolí */ mlhovina: { sit: T.Mesh; u: { uInvP: { value: T.Matrix4 } }; barva: T.Color; znicit(): void } | null = null
+  /** mlhovina, kterou má vidět i krychle okolí */ mlhovina: { sit: T.Mesh; u: { uInvP: { value: T.Matrix4 }; uSila: { value: number } }; barva: T.Color; znicit(): void } | null = null
   private mesice: { sit: T.Mesh; znicit(): void }[] = []; private klicNebe = ''; private druhe: T.Mesh
   private uS2 = { uB: { value: new T.Color() }, uPom: { value: 1 }, uHdr: { value: new T.Vector3(1, 8, 1) }, uD: { value: new T.Vector3(0, 1, 0) } }
   /** světlo odražené od planety na bojiště: směr k nejjasnější části a lineární barva se silou (slunce = 1) */
@@ -96,7 +96,7 @@ export class Obloha {
   /** `uprava` = jiné postavení planety nebo slunce než v bitvě (mapa, záběry). */
   async nastav(misto: Misto, kvalita: number, uprava?: Partial<Pick<MistoPlanety, 'uhel' | 'slunce' | 'stred'>>, nebe?: NebeBitvy) {
     this.kvalita = kvalita
-    this.misto = misto; this.nebeBitvy = nebe; const muj = ++this.beh, plati = () => muj === this.beh
+    this.misto = misto; this.nebeBitvy = nebe; this.novaObloha = true; const muj = ++this.beh, plati = () => muj === this.beh
     // vymyšlené světy se nahrají až s prvním generovaným systémem
     const modul = nebe ? await import('./cizi') : null; if (!plati()) return
     const c = nebe && modul ? modul.ciziPlaneta(nebe, zadaniNebe(nebe)) : null; this.zadani = c?.zadani ?? ZADANI[misto] ?? ZADANI.zeme
@@ -115,6 +115,14 @@ export class Obloha {
   }
   /** podle kterého skutečného místa se chovají drobnosti (prach, tíže) */
   get vzor(): Misto { return this.tema.cizi?.vzor ?? this.misto }
+  private novaObloha = true; private silaMlhy = 1
+  /** Plánování: tlum = povrch ustoupí, odsun = planeta ke kraji. Ztlumení trvá 0,4 s, odsun jde pomalu s odjezdem kamery; `strih` = kamera skočila, odsun taky. */
+  klid(tlum: number, odsun: number, dt: number, strih: boolean) {
+    const p = this.planeta; if (!this.tema.cizi) { p.tlum = p.odsun = 0; return }
+    if (this.novaObloha) { this.novaObloha = false; p.tlum = tlum; p.odsun = odsun }
+    p.tlum += T.MathUtils.clamp(tlum - p.tlum, -dt / 0.4, dt / 0.4); p.odsun = strih ? odsun : p.odsun + T.MathUtils.clamp(odsun - p.odsun, -dt / 1.6, dt / 1.6)
+    if (this.mlhovina) this.mlhovina.u.uSila.value = this.silaMlhy * (1 - 0.55 * p.tlum)
+  }
   private temaCizi(n: NebeBitvy, c: { zadani: Zadani; atmosfera: number; korekce: [number[], number[]] }, p: MistoPlanety): Tema {
     const cizi = temaNebe(n, c.zadani), koule = n.druh !== 'pas'
     return { slunce: p.slunce, barvaSlunce: cizi.barvaSlunce, stred: p.stred.clone().multiplyScalar(9000), polomer: koule ? 9000 * Math.sin((p.uhel * Math.PI) / 180) : 1, atmosfera: c.atmosfera, nebe: cizi.nebe, jasNebe: cizi.jasNebe, cizi: { ...cizi, korekce: c.korekce, ovzdusi: !!c.zadani.cizi?.vzduch } }
@@ -122,7 +130,7 @@ export class Obloha {
   /** Mlhovina a měsíce; další bitva se stejným nebem je nechá být. */
   private postavNebe(modul: typeof import('./cizi'), c: TemaNebe, p: MistoPlanety, kvalita: number) {
     const svit = new T.Color(c.barvaSlunce).multiplyScalar(5.2 * c.silaSlunce)
-    if (c.mlhovina) { this.mlhovina = modul.mlhovinaNebe(this.r, c.mlhovina.id, c.mlhovina.sila, kvalita); this.skupina.add(this.mlhovina.sit) }
+    if (c.mlhovina) { this.mlhovina = modul.mlhovinaNebe(this.r, c.mlhovina.id, c.mlhovina.sila, kvalita); this.silaMlhy = c.mlhovina.sila; this.skupina.add(this.mlhovina.sit) }
     this.mesice = c.mesice.map((m) => modul.mesicNebe(this.r, m.id, m.velikost, m.smer, this.sd.uSlunce, svit, { smer: p.stred.clone().normalize(), barva: this.odraz.barva }))
     for (const m of this.mesice) this.skupina.add(m.sit)
   }

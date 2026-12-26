@@ -75,6 +75,11 @@
 .vk .sy-strety strong { font-size: 19px; font-weight: 800; }
 .vk .sy-strety span { font-size: 13.5px; }
 .vk .sy-strety small { font-size: 12.5px; color: var(--tlum); }
+.vk .sy-cesty { display: grid; gap: 6px; }
+.vk .sy-cesty button { flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px 10px; text-align: left; line-height: 1.3; border-color: rgba(236, 186, 79, .6); }
+.vk .sy-cesty button:hover, .vk .sy-cesty button:focus-visible { border-color: var(--zlato); background: #1b2742; }
+.vk .sy-cesty b { font-size: 16px; font-weight: 800; color: var(--zlato); }
+.vk .sy-cesty small { font-size: 13px; color: var(--tlum); }
 .vk .sy-strety small span { font-size: inherit; }
 .vk .sy-karta .pozor { color: var(--jejich); }
 .vk .sy-strety small.pozor { color: var(--jejich); }

@@ -92,6 +92,7 @@ ${GLSL_KVAT}${GLSL_SVETLO}${GLSL_STIN}${GLSL_TELESO}
 #ifdef BOD_PIXEL
 ${GLSL_BOD}
 #endif
+uniform vec3 uHvezda; uniform float uSyt;
 #ifdef SONDA
 uniform samplerCube uSonda, uSondaE; uniform float uSondaS;
 #endif
@@ -132,13 +133,15 @@ void main(){
   vec3 H=normalize(V+uSlunce);
   float st = nl>0. ? stin(vW,N) : 0.;
   vec3 dif=b*(1.-.72*kov), F=F0+(1.-F0)*pow(1.-max(dot(H,V),0.),5.);
-  vec3 c = uSlunceBarva*max(nl,0.)*st*(dif*mix(1.,ao,.35) + F*min(ggx(max(dot(N,H),0.),nv,max(nl,.02),a),9.));
+  // pod barevnou hvězdou zůstává trup ve svých barvách, její odstín nese okraj
+  vec3 c = mix(uSlunceBarva,uHvezda,pow(1.-nv,3.))*max(nl,0.)*st*(dif*mix(1.,ao,.35) + F*min(ggx(max(dot(N,H),0.),nv,max(nl,.02),a),9.));
   // okolí: hvězdy, odraz planety, odlesk oblohy v kovu
   vec3 R=reflect(-V,N), Fo=F0+(max(vec3(1.-dr),F0)-F0)*pow(1.-nv,5.);
   float rp=dot(R,uPlanSmer);
   #ifdef SONDA
   if(uSondaS>0.){ // skutečné okolí: co mají pod sebou, to na nich svítí; slabé vedlejší světlo drží čitelnost i ve stínu planety
     float p=dot(N,uPlanSmer)*.5+.5; vec3 e=textureLod(uSondaE,N,0.).rgb*1.05, l=textureLod(uSonda,R,1.6+dr*5.).rgb*1.25;
+    if(uSyt<1.){ e=mix(vec3(dot(e,vec3(.3,.55,.15))),e,uSyt); l=mix(vec3(dot(l,vec3(.3,.55,.15))),l,uSyt); }
     c += (dif*(uNebe*(1.3+.4*N.y+3.6*nv)+max(e,uPlanBarva*p*p*.9)) + Fo*(uNebe*1.6+max(l,uPlanBarva*smoothstep(.1,1.,rp)*.8)))*ao*mix(ao,1.,.3);
   } else
   #endif

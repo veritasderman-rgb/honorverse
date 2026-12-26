@@ -1,5 +1,6 @@
 /** Směry, dosahy a poloměry. Čisté funkce, volá je i plánovací vrstva a UI. */
-import { BOJISTE, CENA_HLADINY, FORMACE, HLADINY_DATA, KRYT, PEVNOST, TRANSPORTY_TAH, TRIDY, UCINKY, VAHA_VYSKY, VYSKA_HLADINY, VYZBROJ } from './data'
+import { BOJISTE, CENA_HLADINY, FORMACE, HLADINY_DATA, KRYT, MEZ_RYSU, PEVNOST, TRANSPORTY_TAH, TRIDY, UCINKY, UCINKY_RYSU, VAHA_VYSKY, VYSKA_HLADINY, VYZBROJ } from './data'
+import type { UcinekRysu } from './data'
 import type { Formace, Hladina, Rozkaz, Sekce, Smer, Svaz, Trida, Vec3, Zasah } from './typy'
 
 /** Math.hypot je v horkých smyčkách pomalý. */
@@ -25,11 +26,24 @@ export function urciSmer(cil: { poloha: Vec3; celo: Vec3 }, odkud: Vec3): Smer {
   return smerVOsach(c[0], c[1], c[2], odkud[0] - p[0], odkud[1] - p[1], odkud[2] - p[2])
 }
 
+const BEZ_RYSU: Required<UcinekRysu> = { palba: 1, trup: 1, let: 1, obrat: 1, odboj: 1, moralka: 1, slabina: 1 }
+/** Souhrnný účinek rysů ze Svaz.vylepseni, každá vlastnost nejvýš o MEZ_RYSU. Neznámý rys nedělá nic. */
+export function ucinekRysu(vylepseni?: string[]): Required<UcinekRysu> {
+  if (!vylepseni?.some((x) => x.startsWith('rys:'))) return BEZ_RYSU
+  const v = { ...BEZ_RYSU }
+  for (const x of vylepseni) if (x.startsWith('rys:')) {
+    const pul = x.endsWith(':pul'), id = x.slice(4, pul ? -4 : undefined), u = Object.hasOwn(UCINKY_RYSU, id) ? UCINKY_RYSU[id] : null
+    if (u) for (const k of Object.keys(u) as (keyof UcinekRysu)[]) v[k] *= 1 + (u[k]! - 1) * (pul ? 0.5 : 1)
+  }
+  for (const k of Object.keys(v) as (keyof UcinekRysu)[]) v[k] = Math.max(1 - MEZ_RYSU, Math.min(1 + MEZ_RYSU, v[k]))
+  return v
+}
+
 /** Celý let svazu za kolo (bez změny hladiny). prulet = kousek Průlet v tomto kole; s Plným tahem se nesčítá. */
 export function letZaKolo(trida: Trida, formace: Formace, zasah: Zasah | null, vylepseni?: string[], prulet = false, vyzbroj?: string): number {
-  if (trida === 'transporty') return TRIDY.transporty.let * Math.min(1, FORMACE[formace].rychlost) * (zasah === 'plnyTah' ? TRANSPORTY_TAH : 1) * (vylepseni?.includes('motory') ? UCINKY.motoryLet : 1)
+  if (trida === 'transporty') return TRIDY.transporty.let * Math.min(1, FORMACE[formace].rychlost) * (zasah === 'plnyTah' ? TRANSPORTY_TAH : 1) * (vylepseni?.includes('motory') ? UCINKY.motoryLet : 1) * ucinekRysu(vylepseni).let
   const v = vyzbroj ? VYZBROJ[trida].find((x) => x.id === vyzbroj)?.let ?? 1 : 1
-  return TRIDY[trida].let * v * FORMACE[formace].rychlost * (zasah === 'plnyTah' || prulet ? 2 : 1) * (vylepseni?.includes('motory') ? UCINKY.motoryLet : 1)
+  return TRIDY[trida].let * v * FORMACE[formace].rychlost * (zasah === 'plnyTah' || prulet ? 2 : 1) * (vylepseni?.includes('motory') ? UCINKY.motoryLet : 1) * ucinekRysu(vylepseni).let
 }
 /** Letí svaz v tomto kole Průletem? (rozkaz s kouskem a velitel, který ho umí a ještě nepoužil) */
 export const letiPruletem = (s: Pick<Svaz, 'kousek' | 'kousekPouzit'>, r: Pick<Rozkaz, 'kousek'>) => !!r.kousek && s.kousek === 'prulet' && !s.kousekPouzit

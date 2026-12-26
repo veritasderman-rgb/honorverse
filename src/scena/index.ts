@@ -312,6 +312,8 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
   }
 
   // ---- světlo a optika podle místa ----
+  /** nechá z barvy jen díl sytosti, jas zůstane */
+  const odbarvi = (c: T.Color, sytost: number) => { const j = c.r * 0.3 + c.g * 0.55 + c.b * 0.15; c.setRGB(j + (c.r - j) * sytost, j + (c.g - j) * sytost, j + (c.b - j) * sytost, T.LinearSRGBColorSpace) }
   const smerK = new T.Vector3(), bod = new T.Vector3(), barvaA = new T.Color(), barvaB = new T.Color(0.75, 0.8, 0.85), NEBE = sd.uNebe.value.clone()
   function osvetli() {
     const t = obloha.tema
@@ -320,6 +322,9 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     sd.uSlunceBarva.value.setHex(t.barvaSlunce).multiplyScalar((kvalita === 2 ? 3.7 : 4.1) * (t.cizi?.silaSlunce ?? 1)); sd.uSlunceBarva.value.g *= 0.96; sd.uSlunceBarva.value.b *= 0.90
     sd.uNebe.value.copy(NEBE); if (t.cizi?.okoli) sd.uNebe.value.lerp(barvaA.copy(t.cizi.okoli).multiplyScalar(0.07), 0.75)
     obloha.planeta.propousti(barvaPruchodu); sd.uSlunceBarva.value.multiply(barvaPruchodu)
+    // v cizím systému svítí hvězda na trupy skoro bíle, ať jsou poznat barvy stran; plný odstín má planeta a okraje lodí
+    sd.uHvezda.value.copy(sd.uSlunceBarva.value); sd.uSyt.value = t.cizi ? 0.5 : 1
+    if (t.cizi) odbarvi(sd.uSlunceBarva.value, 0.4)
     const tma = 1 - barvaPruchodu.r
     // skutečný odraz osvětlené části planety; dolní mez drží stinnou stranu trupů čitelnou
     sd.uPlanSmer.value.copy(obloha.odraz.smer)
@@ -328,6 +333,7 @@ export function vytvorScenu(kontejner: HTMLElement): Scena {
     const dno = 0.075 + 0.05 * tma + (zaberBezi && (zabery.druh === 'vyhra' || zabery.druh === 'prohra') ? 0.16 : 0)
     if (jas < dno) p.lerp(barvaA.setHex(t.atmosfera).lerp(barvaB, 0.3).multiplyScalar(0.2 + 0.14 * tma + (dno > 0.2 ? 0.8 : 0)), 1 - jas / dno)
     else if (jas > 0.3) p.multiplyScalar(0.3 / jas)
+    if (t.cizi) odbarvi(p, 0.5)
     slunce.position.copy(sd.uSlunce.value).multiplyScalar(1000)
   }
   /** Na jakou vzdálenost se kamera dívá (kvůli stínům). */

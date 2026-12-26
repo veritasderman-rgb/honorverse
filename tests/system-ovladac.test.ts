@@ -2,7 +2,10 @@
 import { describe, expect, it } from 'vitest'
 import type { MapaSystemu, UdalostMapy, ZobrazeniSystemu } from '../src/scena/system/smlouva'
 import { hodiny, stari } from '../src/scena/system/texty'
+import { PRIBEH } from '../src/pribeh'
 import { vytvorSystem } from '../src/system'
+import { vytvorTazeni } from '../src/tazeni'
+import { PRELETY, zacniPrelet } from '../src/tazeni/plavba'
 import type { StavSystemu, Stret } from '../src/system/typy'
 import type { SvazTazeni } from '../src/tazeni/typy'
 import { vytvorOvladacSystemu } from '../src/ui/system.ovladac'
@@ -97,6 +100,28 @@ describe('let', () => {
     expect(pozde(5, { zbyva: 4, dostihnou: null }, 'majak')).toBe('jen těsně, hlavní síly za 4 h')
     expect(pozde(5, { zbyva: 0, dostihnou: 3 }, 'majak')).toBe('nestihneme, dostihnou nás asi za 3 h'); expect(pozde(5, { zbyva: 9, dostihnou: null }, 'majak')).toBe('')
   })
+})
+
+describe('pronásledování v přeletu', () => {
+  const T0 = vytvorTazeni(PRIBEH)
+  async function prelet(volba: 'pridat' | 'schovat' | 'bit') {
+    const h = await hra(), t = T0.nove({ obtiznost: 'stredni', osloveni: 'Admirále', seed: 3 }), mise = Object.keys(PRELETY)[0]
+    h.o.nastav(zacniPrelet(t, mise).plavba!.system!); const ven = Object.keys(h.o.stav.prilety).at(-1)!
+    const leti = async () => { h.o.akce.dokud(); for (let i = 0; i < 600 && (h.o.stav.dokud || h.o.stav.faze === 'prehravani' || h.o.stav.faze === 'pauza'); i++) { await new Promise(r => setTimeout(r, 10)); if (h.o.stav.faze === 'pauza' && h.o.stav.kontakt) h.o.akce.pokracovat() } }
+    h.o.akce.rozkaz({ typ: 'majak', teleso: ven })
+    for (let i = 0; i < 8 && !h.o.stav.rozhodnuti && h.o.stav.faze === 'plan'; i++) await leti()
+    const r = h.o.stav.rozhodnuti; expect(r?.typ).toBe('dohaneji'); expect(h.o.stav.honi!.hodin).toBeGreaterThan(0); if (r?.typ !== 'dohaneji') throw new Error()
+    h.o.akce.rozkaz(r.volby.find(v => v.id === volba)!.rozkaz); expect(h.o.stav.rozhodnuti).toBeNull()
+    return { h, ven, leti }
+  }
+  it('let se zastaví a nabídne tři cesty; po přidání doletí', async () => {
+    const { h, leti } = await prelet('pridat'); for (let i = 0; i < 14 && h.o.stav.faze === 'plan' && !h.o.stav.system!.konec; i++) await leti()
+    expect(h.o.stav.system!.konec?.vysledek).toBe('prosli')
+  }, 30000)
+  it('kdo se schová, dostane po chvíli zpátky původní Maják', async () => {
+    const { h, ven, leti } = await prelet('schovat'); for (let i = 0; i < 14 && h.o.stav.faze === 'plan' && !h.o.stav.rozhodnuti; i++) await leti()
+    expect(h.o.stav.rozhodnuti).toMatchObject({ typ: 'volno', teleso: ven })
+  }, 30000)
 })
 
 describe('varování', () => {

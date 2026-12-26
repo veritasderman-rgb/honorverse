@@ -231,8 +231,10 @@ function najet(k: Kdo, m: Svaz[], cil: string, odkud: 'shora' | 'zdola' | 'zboku
     const nejvys = odkud && dh ? 285 : Infinity
     for (const dil of [0.45, 0.6, 0.75, 0.9]) {
       const vod = Math.min(nejvys, Math.max(s.trida === 'stihaci' ? 25 : 60, Math.sqrt(Math.max(0, (d * dil) ** 2 - dh * dh)))), x = c.poloha[0] + ux * vod, z = c.poloha[2] + uz * vod
+      // povel je udeřit: místo mimo dostřel se bere, jen když žádné lepší není, i kdyby na něm bylo bezpečněji
+      const mimo = naDostrel(k.b, s, { x, z, hladina: hl }, cil) ? 0 : 1e6
       for (const formace of FORMACE_VSE) for (const postoj of ['utok', 'drzet'] as Postoj[]) {
-        const q = skore(k.b, s, n, x, z, hl, formace, postoj, cil), w = formace === s.formace ? q + Math.abs(q) * (VAHY_MISTA.zvyk - 1) : q
+        const q = skore(k.b, s, n, x, z, hl, formace, postoj, cil), w = (formace === s.formace ? q + Math.abs(q) * (VAHY_MISTA.zvyk - 1) : q) - mimo
         if (w > nej + 1e-6) { nej = w; v = { x, z, formace, postoj, hl, r: vod } }
       }
     }

@@ -62,6 +62,8 @@ async function hra() {
   const z = provedKolo(st, st.svazy.filter((s) => s.stav === 'boj' && s.prilet <= st.kolo).map((s) => vychoziRozkaz(st, s.id)))
   Object.assign(window, {
     sc, st, z, posun(s: number, kr = 1 / 30) { const n = Math.max(1, Math.round(s / kr)); for (let k = 0; k < n; k++) sc.zkouska.snimek(kr, k === n - 1) }, film() { void sc.prehrat(z, { rychlost: 1, film: true }) },
+    /** jaký díl obrazu planeta zakrývá */
+    kryti() { const z = sc.zkouska, k = z.kamera, u = z.obloha.planeta.uniformy, o = u.uKam.value, zpl = u.uZpl.value; let n = 0, m = 0; for (let y = 0; y < 27; y++) for (let x = 0; x < 48; x++) { const d = new T.Vector3((x + 0.5) / 24 - 1, 1 - (y + 0.5) / 13.5, 0.5).unproject(k).sub(k.position).applyMatrix3(u.uOsy.value); d.y *= zpl; d.normalize(); const a = o.clone(); a.y *= zpl; const b = a.dot(d); n++; if (b < 0 && b * b - a.lengthSq() + 1 > 0) m++ } return Math.round((100 * m) / n) },
     async plan() { const m: any = await import('../src/souper'), { odhad } = await import('../src/jadro'), r = m.poradit(st, []), zam = m.zamery(st, m.naplanuj(st, 'souper')); sc.plan({ stav: st, vybrany: null, rozkazy: Object.fromEntries(r.map((x: any) => [x.svaz, x])), zamery: zam, odhady: odhad(st, r, zam), rezim: 'pohyb' }) },
   })
 }

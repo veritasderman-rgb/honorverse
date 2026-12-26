@@ -52,6 +52,8 @@ const MAPY: Mapa[][] = [
 const VZORKU = [5, 9, 16]
 /** Kolik poloměrů planety je jednotka scény: jen tolik, aby pohyb kamery dal cítit hloubku. */
 const PARALAXA = 1.1e-5
+/** o kolik stupňů mine okraj planety střed pohledu při plánování */
+const ODSUN = 3.5
 
 export class Planeta {
   readonly sit: T.Mesh
@@ -63,8 +65,12 @@ export class Planeta {
   /** false = mapy se musí nahrát znovu (jiná planeta, ztráta grafiky) */
   nahrano = false
   private m!: MistoPlanety; private uklidCizi: (() => void) | null = null; private vzdal = 1; private beh = 0; private v = new T.Vector3(); private q = new T.Vector3()
+  /** jen vymyšlené světy: ztlumení povrchu a odsun ke kraji obrazu při plánování, 0..1 */
+  tlum = 0; odsun = 0
+  private osyCiste = new T.Matrix3(); private qa = new T.Quaternion(); private qb = new T.Quaternion()
   constructor(private r: T.WebGLRenderer) {
     this.uniformy = {
+      uTlum: { value: 0 },
       uInvP: { value: new T.Matrix4() }, uOsy: { value: new T.Matrix3() }, uKam: { value: new T.Vector3(0, 0, 2) }, uSl: { value: new T.Vector3(1, 0, 0) }, uSvit: { value: new T.Vector3(1, 1, 1) },
       uCas: { value: 0 }, uPol: { value: 1 }, uSum: { value: this.sum }, uProp: { value: null }, uNas: { value: null }, uObl: { value: null }, uMol: { value: new T.Vector3() }, uPra: { value: new T.Vector3() }, uPoh: { value: new T.Vector3() }, uVys: { value: new T.Vector4(1, 1, 1, 1) },
       uStrop: { value: 0.01 }, uG: { value: 0.7 }, uProm: { value: new T.Vector2(SLUNCE_OD, SLUNCE_DO) }, uVyrez: { value: new T.Vector4(0, 0, 1, 1) }, uPosun: { value: 0 }, uMesic: { value: 1 }, uZpl: { value: 1 }, uMesicek: { value: new T.Vector4() }, uPrst: { value: null },
@@ -189,7 +195,24 @@ export class Planeta {
     ;(u.uSl.value as T.Vector3).set(sl.x * c + sl.z * s, sl.y, -sl.x * s + sl.z * c)
     ;(u.uKam.value as T.Vector3).copy(k).applyMatrix3(u.uOsy.value as T.Matrix3)
     if (this.m.druh === 2) this.mesicek()
+    if (this.m.cizi) { this.osyCiste.copy(u.uOsy.value as T.Matrix3); u.uTlum.value = this.tlum; if (this.odsun > 0 && !this.m.cizi.bezKoule) this.odsunout(kam) }
     u.uCas.value = cas; u.uPosun.value = 0.006 * Math.sin(cas * 0.0017)
+  }
+  /**
+   * V plánování nesmí planeta zabrat víc než asi 45 % obrazu. Kde by její okraj přešel přes střed pohledu, pootočí se celá i s kresbou ke kraji
+   * (nejraději dolů). Mění se jen paprsky, kterými se kreslí: světlo a stíny na lodích zůstávají, kde byly.
+   */
+  private odsunout(kam: T.PerspectiveCamera) {
+    const f = this.v.set(0, 0, -1).applyQuaternion(kam.quaternion), c = this.m.stred.clone().normalize(), a = f.angleTo(c), mez = (this.m.uhel + ODSUN) * RAD, s = 3 * RAD
+    const cil = mez + s * Math.log(1 + Math.exp(Math.min(40, (a - mez) / s))); if (cil - a < 1e-3) return
+    const t = c.clone().addScaledVector(f, -f.dot(c)).addScaledVector(this.q.set(0, -1, 0).applyQuaternion(kam.quaternion), 0.6 * Math.exp(-((a / (22 * RAD)) ** 2)) + 1e-4).normalize()
+    this.qb.setFromUnitVectors(c, f.multiplyScalar(Math.cos(cil)).addScaledVector(t, Math.sin(cil)).normalize()); this.qa.identity().slerp(this.qb, this.odsun).invert()
+    ;(this.uniformy.uOsy.value as T.Matrix3).multiply(new T.Matrix3().setFromMatrix4(new T.Matrix4().makeRotationFromQuaternion(this.qa)))
+  }
+  /** Krychle okolí (odrazy na lodích) má vidět planetu v plném jasu a na svém místě. */
+  bezTlumu(kresli: () => void) {
+    if (!this.m?.cizi) return kresli()
+    const o = this.uniformy.uOsy.value as T.Matrix3, m = o.clone(); o.copy(this.osyCiste); this.uniformy.uTlum.value = 0; kresli(); o.copy(m); this.uniformy.uTlum.value = this.tlum
   }
   /** Velké výbuchy se odrazí na tom místě planety, které je z kamery za nimi. */
   vybuchy(kam: T.PerspectiveCamera, z: { p: T.Vector3; r: number; g: number; b: number; sila: number; dosah: number }[]) {

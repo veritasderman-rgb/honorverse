@@ -49,7 +49,7 @@ export function prehled(stav: StavBitvy, strana: Strana, povaha: Povaha | null, 
 export function mista(p: Prehled, cizi: Rozkaz[]) {
   for (const r of cizi) {
     const s = p.stav.svazy.find((x) => x.id === r.svaz)!
-    p.kde.set(r.svaz, r.kam ? [r.kam.x * 0.8 + s.poloha[0] * 0.2, r.kam.z * 0.8 + s.poloha[2] * 0.2, r.kam.hladina] : [s.poloha[0], s.poloha[2], s.hladina])
+    p.kde.set(r.svaz, r.kam ? [r.kam.x * 0.8 + s.poloha[0] * 0.2, r.kam.z * 0.8 + s.poloha[2] * 0.2, r.kam.hladina] : [s.poloha[0] + (s.unasi?.[0] ?? 0), s.poloha[2] + (s.unasi?.[1] ?? 0), s.hladina])
   }
 }
 /** Domněnka o protivníkovi; v misi je vidět, že transporty míří do průchodu a zadní voj domů. */
@@ -119,7 +119,7 @@ export function doktrina(p: Prehled, styl: Styl = STYLY[p.povaha]): Rozkaz[] {
   const plan = new Map<string, Rozkaz>(), bezStanice = stav.stanice.rezim === 'zadna' || (stav.stanice.rezim === 'pevnost' && stav.stanice.drzi !== p.strana)
   const hotovo = () => {
     podleMise(p, plan)
-    if (!stav.mise) chranVlajku(p, plan)
+    if (!stav.mise || stav.mise.prulet) chranVlajku(p, plan)
     if (priblizuje(p)) { const n = priblizeni(p, plan, nahoda(smichej(stav.seed, stav.kolo * 7 + (p.strana === 'hrac' ? 3 : 4)))); for (const [k, v] of n) plan.set(k, v) }
     return moji.map((s) => mimoMiny(p, s, plan.get(s.id)!))
   }

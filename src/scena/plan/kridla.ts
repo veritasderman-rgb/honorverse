@@ -41,14 +41,14 @@ export function procNeplati(z: Zamysl | undefined, plati: Zamysl, stav: StavBitv
   if (z.typ === 'kryt') return 'Není už koho krýt, vyber nový záměr'
   if (z.typ !== 'uder' && z.typ !== 'obejit') return null
   const c = stav.svazy.find((s) => s.id === z.cil), q = stav.stanice.sekce.find((s) => s.id === z.cil)
-  return `${c?.jmeno ?? q?.jmeno ?? 'Cíl'} ${c?.stav === 'utek' ? 'utíká' : c && c.lode.some((l) => l > 0) ? 'je pryč' : c ? 'už nebojuje' : 'už není cíl'}, vyber nový cíl`
+  return `${c ? 'Svaz ' + c.jmeno : q ? 'Cíl ' + q.jmeno : 'Cíl'} ${c?.stav === 'utek' ? 'utíká' : c && c.lode.some((l) => l > 0) ? 'je pryč' : c ? 'už nebojuje' : 'už neplatí'}, vyber nový cíl`
 }
 interface Obdelnik { x0: number; y0: number; x1: number; y1: number }
-/** Kam dát nabídku směru: co nejblíž cíli, ale mimo cíl, křídlo a jejich spojnici. Souřadnice levého horního rohu. */
-export function mistoNabidky(w: number, h: number, cil: { x: number; y: number }, od: { x: number; y: number } | undefined, v: Obdelnik): { x: number; y: number } {
+/** Kam dát nabídku směru: co nejblíž cíli, ale mimo cíl, křídlo a jejich spojnici, a když to jde, i mimo ostatní svazy a štítky. Souřadnice levého horního rohu. */
+export function mistoNabidky(w: number, h: number, cil: { x: number; y: number }, od: { x: number; y: number } | undefined, v: Obdelnik, plno: Obdelnik[] = []): { x: number; y: number } {
   let nej = { x: 0, y: 0 }, nejCena = Infinity
   const o = od ?? cil, dl = Math.hypot(o.x - cil.x, o.y - cil.y), n = Math.max(1, Math.ceil(dl / 18))
-  for (const dal of [54, 80, 115, 160]) for (let i = 0; i < 16; i++) {
+  for (const dal of [54, 80, 115, 160, 220]) for (let i = 0; i < 16; i++) {
     const u = (i / 16) * Math.PI * 2, sx = Math.sin(u), sy = Math.cos(u)
     const x = Math.max(v.x0, Math.min(v.x1 - w, cil.x + sx * (dal + w / 2) - w / 2)), y = Math.max(v.y0, Math.min(v.y1 - h, cil.y + sy * (dal + h / 2) - h / 2))
     let cena = dal
@@ -58,6 +58,7 @@ export function mistoNabidky(w: number, h: number, cil: { x: number; y: number }
       const p = r - Math.hypot(px - Math.max(x, Math.min(x + w, px)), py - Math.max(y, Math.min(y + h, py)))
       if (p > 0) cena += 30 + p * 4
     }
+    for (const q of plno) if (Math.min(x + w, q.x1) > Math.max(x, q.x0) && Math.min(y + h, q.y1) > Math.max(y, q.y0)) cena += 45
     if (cena < nejCena) { nejCena = cena; nej = { x, y } }
   }
   return nej

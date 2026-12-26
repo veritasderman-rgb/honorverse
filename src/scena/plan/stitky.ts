@@ -235,6 +235,8 @@ export class Stitky {
     for (const z of this.poradi) if (z.videt && (!ber || ber(z.s.svaz ?? '')) && z.s.svaz && !z.s.drobny && x > z.ax + z.x - vule && x < z.ax + z.x + z.w + vule && y > z.ay + z.y - vule && y < z.ay + z.y + z.h + vule) return z.s.svaz
     return null
   }
+  /** Viditelné štítky na obrazovce. */
+  obdelniky() { return this.poradi.flatMap((z) => (z.videt ? [{ x0: z.ax + z.x, y0: z.ay + z.y, x1: z.ax + z.x + z.w, y1: z.ay + z.y + z.h }] : [])) }
   ukaz(ano: boolean) { this.koren.style.display = ano ? '' : 'none' }
   znicit() { this.koren.remove(); this.styl.remove(); this.mapa.clear() }
 }

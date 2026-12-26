@@ -50,7 +50,8 @@ export function hodnota(po: StavBitvy, strana: Strana, posledni: boolean, w: typ
     }
     h[a.s.strana] += nej * w.postaveni
   }
-  if (!po.mise) for (const { s, n } of vlajky) {
+  // v průletu není čas na nic jiného než na ztráty: soupeř si vlajku hlídá stejně jako ve volné bitvě
+  if (!po.mise || (po.mise.prulet && strana === 'souper')) for (const { s, n } of vlajky) {
     h[s.strana] += meritko * w.vlajka * (n > 0 ? Math.min(1, n / s.lode.length + 0.15) * (0.3 + 0.7 * Math.min(1, s.moralka / 55)) : -1)
     if (n <= 0 || s.strana !== strana) continue
     let rana = 0

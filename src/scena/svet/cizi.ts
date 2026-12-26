@@ -29,7 +29,8 @@ vec3 viry(vec3 n,float f,float sila,float hust){ vec3 K=vec3(f,f*1.9,f),i=floor(
   vec3 e=n-k; e.y*=1.9; float d=length(e)/R; if(d>2.3) continue; float u=sila*exp(-d*d*1.3)*(k.y<0.?-1.:1.)*(h.z<.8?1.:-1.); vec3 q=o-k*dot(o,k); o=k*dot(o,k)+q*cos(u)+cross(k,q)*sin(u); } return normalize(o); }
 vec4 jemne(vec3 n){
  // střih větru: každý pás táhne kresbu jinam
- float v0=fbm(vec3(n.y*19.,uZ,8.),2)-.5; vec3 q=viry(n,9.,2.2,.5); q=viry(q,17.,2.6,.65); q=viry(q,36.,2.6,.6);
+ float v0=fbm(vec3(n.y*19.,uZ,8.),2)-.5; float klid=smoothstep(.45,1.1,length((n-uVir[0].xyz)*vec3(1.,1.9,1.))/uVir[0].w); // střed velkého víru zůstane hladký
+ vec3 q=viry(n,9.,2.2*klid,.5); q=viry(q,17.,2.6*klid,.65); q=viry(q,36.,2.6*(.3+.7*klid),.6);
  q.y+=(fbm(vec3(q.x*9.,q.y*26.,q.z*9.)+uZ+5.,4)-.5)*.012; q=normalize(q);
  vec4 m=mapa(q); vec3 c=m.rgb*m.rgb; vec3 w=vec3(fbm(q*14.+uZ,4),fbm(q*14.+uZ+9.,4),fbm(q*14.+uZ+21.,4))-.5;
  float a=fbm(q*vec3(26.,170.,26.)+w*vec3(14.,9.,14.)+v0*20.,5), b=1.-abs(fbm(q*vec3(38.,120.,38.)+w*16.+uZ+50.,4)*2.-1.);
@@ -91,7 +92,12 @@ function upecVyrez(r: T.WebGLRenderer, roz: number, telo: string, vyraz: string,
 
 /* ───────────── kreslení ───────────── */
 
-const HLAVA = /* glsl */ `
+/** V plánování povrch ustoupí: třetina jasu, méně barvy a kousek do modra, aby na něm byly vidět lodě, mřížka a kružnice. */
+const TLUM = /* glsl */ `
+uniform float uTlum; vec3 ztlum(vec3 c){ return mix(c,mix(vec3(jas(c)),c,.5)*vec3(.80,.95,1.24)*.35,uTlum); }
+`
+const HLAVA = TLUM + /* glsl */ `
+uniform vec3 uPrum;
 uniform mat3 uL; uniform float uRoz, uTex, uVysk, uZar2; uniform vec3 uOvz, uA, uB, uC, uD; uniform vec2 uDel; uniform sampler2D uMraky, uZare; uniform vec4 uStinM;
 vec2 naV(vec3 q){ vec3 l=uL*q; return l.xy/(1.+l.z)/uRoz*.5+.5; }
 /** dva pootočené vzorky v rovině výřezu: bez švů, opakování není poznat */
@@ -123,14 +129,21 @@ vec3 povrch(vec3 N, vec3 V, vec3 l, vec2 p, vec2 u, vec2 dx, vec2 dy){
   voda=1.-smoothstep(.005,.05,t.a);
   #endif
   b*=1.+((s.r-.5)*.30+(s2.g-.5)*.34)*blizko*(1.-voda*.9);
+  #if DRUH==1
+  b*=vec3(.90,1.01,1.15);
+  #endif
+  // v plánování ustoupí i kontrast kresby a reliéfu
+  b=mix(b,uPrum,uTlum*.5*(1.-voda));
   // reliéf ze sklonu výšek
   float e=max(1./uTex,px*.7); vec2 sk=vec2(vyska(u+vec2(e,0.),lod)-vyska(u-vec2(e,0.),lod),vyska(u+vec2(0.,e),lod)-vyska(u-vec2(0.,e),lod))*uVysk/(2.*e*m);
   sk+=((s.gb-.5)*.16+(s2.rb-.5)*.20)*blizko*(1.-voda);
+  sk*=1.-.65*uTlum;
   vec3 n2=normalize(N-(X*sk.x+Y*sk.y)*(1.-voda)); float ml=max(0.,dot(n2,uSl))*smoothstep(-.03,.03,mu), stin=stinM(N);
   #if KV>1 && DRUH!=3
   // dlouhé stíny za nízkého slunce: krok za krokem ke slunci po výškách
   if(mu>-.03&&mu<.5){ float h0=t.a; for(int i=1;i<=6;i++){ float q=float(i*i)*.0012, h=vyska(u+ks*q,lod+float(i)*.35); stin=min(stin,1.-smoothstep(0.,uVysk*.10,(h-h0)*uVysk-q*tg-q*q*.5)); } }
   #endif
+  stin=mix(stin,1.,uTlum*.55);
   #if JE_VZDUCH
   vec3 S=slunceV(0.,mu), nebe=obloha(mu,.25);
   #else
@@ -214,7 +227,7 @@ void main(){
   // kouř nad nocí svítí odrazem lávy
   { float mu=dot(normalize(ro-rd*b),uSl); L+=vec3(1.,.25,.05)*(d>1.?exp(-(d-1.)/.0042):pow(d,40.))*.055*uZar2*(1.-smoothstep(-.1,.35,mu)*.8); }
   #endif
-  gl_FragColor=vec4(c*kryt+L,mix(1.-jas(P),1.,kryt)); ${GLSL_KONEC}
+  gl_FragColor=vec4(ztlum(c*kryt+L),mix(1.-jas(P),1.,kryt)); ${GLSL_KONEC}
 }`
 
 const PLYNNA = /* glsl */ `
@@ -234,11 +247,11 @@ vec3 mraky(vec3 q, vec2 u, vec2 dx, vec2 dy, float bl){
   #endif
 }
 void main(){
-  vec3 rd=normalize(vR), ro=uKam, q, N; float bliz, t=elipsoid(ro,rd,q,N,bliz), pix=max(fwidth(bliz),1e-6); vec4 ven=vec4(0.);
+  vec3 rd=normalize(vR), ro=uKam, q, N; float bliz, t=elipsoid(ro,rd,q,N,bliz), pix=clamp(fwidth(bliz),1e-6,.02); vec4 ven=vec4(0.); // za kamerou bliz skočí, bez meze by tam byla čára
   vec3 l=uL*q; vec2 p=l.xy/(1.+l.z), u=p/uRoz*.5+.5, dx=dFdx(u), dy=dFdy(u);
   if(bliz<1.+pix){
     float mu0=dot(N,uSl), mu=max(.02,dot(N,-rd)), px=max(length(dx),length(dy)), m=4.*uRoz/(1.+dot(p,p)), bl=px*m*240., lod=log2(max(px*uTex,1.));
-    vec3 a=mraky(q,u,dx,dy,bl);
+    vec3 a=mix(mraky(q,u,dx,dy,bl),uPrum,uTlum*.45);
     #if KV>1
     // světlé kupy leží výš než tmavé pásy: nízké slunce kreslí jejich hrany a dlouhé stíny
     if(mu0>-.06){ vec3 K=l+vec3(0.,0.,1.), X=(vec3(1.,0.,0.)-p.x*K)*uL, Y=(vec3(0.,1.,0.)-p.y*K)*uL, kS=normalize(uSl-N*mu0); vec2 ks=vec2(dot(kS,X),dot(kS,Y))/m;
@@ -256,32 +269,32 @@ void main(){
   }
   if(bliz>1.-pix&&bliz<1.04){ vec3 pT=normalize(ro-rd*dot(ro,rd)); float h=max(0.,bliz-1.), mu=dot(pT,uSl), za=pow(max(0.,dot(rd,uSl)),8.); ven.rgb+=(1.-ven.a)*uSvit*(uOvz*.15*exp(-h/.0034)+uOvz*vec3(.55,.75,1.15)*.05*exp(-h/.0085))*(smoothstep(-.06,.3,mu)+za*1.5*smoothstep(-.22,0.,mu)); }
   if(ven.a<=0.&&dot(ven.rgb,vec3(1.))<=0.) discard;
-  gl_FragColor=ven; ${GLSL_KONEC}
+  ven.rgb=ztlum(ven.rgb); gl_FragColor=ven; ${GLSL_KONEC}
 }`
 
 /** Pás kamení zevnitř: žádná koule, jen kamení a prach dokola podél jedné roviny. Kameny jsou nakreslené koule s hrbolatým okrajem ve čtyřech vrstvách. */
-const PAS = /* glsl */ `
+const PAS = TLUM + /* glsl */ `
 uniform vec3 uOsN, uOsX; uniform float uZrno;
 vec3 kameni(vec2 g, float N, float R, float hust, float jr, vec3 sl, inout float a, vec3 c){
   float K=N/6.2831853; vec2 q=vec2(g.x+uCas*jr,g.y)*K, i=floor(q), f=q-i; i.x=mod(i.x,N); float h=hash1(i+uZrno+N), dens=exp(-pow((i.y+.5)/K/.17,2.));
   if(h>hust*dens) return c; float h2=hash1(i*1.7+uZrno+3.), h3=hash1(i*2.3+uZrno+9.), r=R*(.25+.75*h2*h2*h2)*.5; vec2 s=vec2(hash1(i+5.1+uZrno),hash1(i+8.7+uZrno))*(1.-2.*r)+r; vec2 d=(f-s)/r; if(dot(d,d)>1.) return c;
   float u=h3*6.28+uCas*.012*(h2-.5); d=mat2(cos(u),sin(u),-sin(u),cos(u))*d; vec2 e=d*vec2(1.,1.+.5*h3); vec4 n=texture2D(uSum,d*.16+h2*7.), n2=texture2D(uSum,d*.55+h3*5.); float l=length(e)*(1.18+(n.r-.5)*.75), px=fwidth(l); if(l>1.) return c;
   vec3 nn=normalize(vec3(e+(n.gb-.5)*1.3+(n2.rg-.5)*.9,sqrt(max(.02,1.-l*l)))); nn.xy=mat2(cos(u),-sin(u),sin(u),cos(u))*nn.xy; float kr=smoothstep(1.,1.-max(px*1.5,.02),l);
-  vec3 b=mix(vec3(.20,.165,.135),vec3(.50,.43,.35),h3)*(.6+.8*n2.b); vec3 v=b*(max(0.,dot(nn,sl))*uSvit*.55+vec3(.030,.032,.040))+uSvit*.08*pow(1.-nn.z,2.5)*max(0.,-sl.z);
+  vec3 b=mix(vec3(.20,.165,.135),vec3(.50,.43,.35),h3)*(.6+.8*n2.b); vec3 v=b*(max(0.,dot(nn,sl))*uSvit*.55+vec3(.055,.056,.066))+uSvit*.10*pow(1.-nn.z,2.5)*max(0.,-sl.z);
   c=mix(c,v,kr); a=max(a,kr); return c; }
 void main(){
   vec3 d=normalize(vR); float h=dot(d,uOsN); vec3 z=cross(uOsN,uOsX); float az=atan(dot(d,z),dot(d,uOsX)), la=asin(clamp(h,-1.,1.)); if(abs(la)>.62) discard;
   vec3 r0=normalize(cross(uOsN,d)), n0=cross(d,r0); vec3 sl=vec3(dot(uSl,r0),dot(uSl,n0),-dot(uSl,d));
   // prach: svítí hlavně proti slunci, v něm tmavé pruhy
   vec4 s1=texture2D(uSum,vec2(az*.4774648,la*1.1+.3)), s2=texture2D(uSum,vec2(az*1.7507044+uCas*.0002,la*4.5+s1.g*.3)); float c0=dot(d,uSl), pr=exp(-pow(la/.16,2.))*(.35+.9*smoothstep(.3,.75,s1.r*.6+s2.g*.4))+.18*exp(-pow(la/.30,2.))*s1.b*1.4;
-  float faze=.30+.90*pow(max(0.,c0),4.)+1.2*pow(max(0.,c0),60.)+.12*pow(max(0.,-c0),4.); float a=clamp(pr*.42*smoothstep(.62,.4,abs(la)),0.,.8); vec3 c=vec3(.52,.42,.33)*uSvit*.31831*faze*a;
+  float faze=.30+.90*pow(max(0.,c0),4.)+1.2*pow(max(0.,c0),60.)+.12*pow(max(0.,-c0),4.); float a=clamp(pr*.42*smoothstep(.62,.4,abs(la)),0.,.8); vec3 c=vec3(.68,.55,.43)*uSvit*.31831*faze*a;
   float ak=0.; vec3 k=vec3(0.); vec2 g=vec2(az,la);
   k=kameni(g,420.,.95,.75,.00010,sl,ak,k); k=kameni(g+.013,190.,.95,.62,.00016,sl,ak,k);
   #if KV>0
   k=kameni(g+.031,96.,.95,.42,.00026,sl,ak,k);
   #endif
   k=kameni(g+.057,44.,.92,.20,.00040,sl,ak,k);
-  gl_FragColor=vec4(mix(c,k,ak),max(a,ak)); ${GLSL_KONEC}
+  gl_FragColor=vec4(ztlum(mix(c,k,ak)),max(a,ak)*(1.-.35*uTlum)); ${GLSL_KONEC}
 }`
 
 /* ───────────── zadání jednotlivých světů ───────────── */
@@ -297,6 +310,8 @@ function ovzdusi(druh: Druh, paleta: number, barvy: T.Vector3[]): Ovzdusi | null
   return null
 }
 const LOM: Record<Druh, number> = { plynny: 0.35, ledovy: 0.6, poustni: 0.9, oceansky: 1, lavovy: 0.9, mrtvy: 0 }
+/** kolik které barvy palety je na povrchu */
+const VAHY: Record<Druh, number[]> = { plynny: [0.25, 0.4, 0.28, 0.07], ledovy: [0.2, 0.4, 0.35, 0.05], poustni: [0.25, 0.4, 0.25, 0.1], oceansky: [0.35, 0.3, 0.12, 0.08], lavovy: [0.35, 0.4, 0.25, 0], mrtvy: [0.3, 0.45, 0.2, 0.05] }
 /** výškové měřítko reliéfu v poloměrech planety */
 const VYSKA: Record<Druh, number> = { plynny: 0, ledovy: 0.026, poustni: 0.034, oceansky: 0.016, lavovy: 0.026, mrtvy: 0.040 }
 
@@ -328,9 +343,8 @@ export function ciziPlaneta(n: NebeBitvy, z: Zadani): { zadani: Zadani; atmosfer
   if (n.druh === 'pas') return pas(n, z)
   const druh = n.druh, { pal, paleta, barvy, un } = recept(druh, n.id), v = ovzdusi(druh, paleta, barvy), jas = (c: T.Vector3) => c.x * 0.3 + c.y * 0.59 + c.z * 0.11
   // průměrná barva povrchu: určuje světlo odražené na lodě i to, jak moc planetu přisvítit, aby bílý led nepřesvítil flotilu
-  const vahy = { plynny: [0.25, 0.4, 0.28, 0.07], ledovy: [0.2, 0.4, 0.35, 0.05], poustni: [0.25, 0.4, 0.25, 0.1], oceansky: [0.35, 0.3, 0.12, 0.08], lavovy: [0.35, 0.4, 0.25, 0], mrtvy: [0.3, 0.45, 0.2, 0.05] }[druh]
-  const p = barvy.reduce((a, c, i) => a.addScaledVector(c, vahy[i]), new T.Vector3()); if (druh === 'oceansky') p.multiplyScalar(0.7).add(new T.Vector3(0.20, 0.21, 0.22))
-  const sila = T.MathUtils.clamp({ plynny: 1.9, ledovy: 1.9, poustni: 1.75, oceansky: 2.3, lavovy: 0.6, mrtvy: 1.5 }[druh] / Math.max(0.03, jas(p)), 3.2, 11)
+  const p = barvy.reduce((a, c, i) => a.addScaledVector(c, VAHY[druh][i]), new T.Vector3()); if (druh === 'oceansky') p.multiplyScalar(0.7).add(new T.Vector3(0.20, 0.21, 0.22))
+  const sila = T.MathUtils.clamp({ plynny: 1.5, ledovy: 1.8, poustni: 1.55, oceansky: 1.9, lavovy: 0.6, mrtvy: 1.5 }[druh] / Math.max(0.03, jas(p)), 2.6, 11)
   const cizi: CiziPlaneta = {
     klic: `${druh}:${n.id}`, zpl: druh === 'plynny' ? 1 / 0.93 : 1, vzduch: v, lom: LOM[druh], vzorku: [5, 7, 10],
     fs: `#define DRUH ${TYP[druh]}\n#define JE_VZDUCH ${v ? 1 : 0}\n` + SPOLECNE + (v ? VZDUCH : 'uniform float uStrop;') + HLAVA + (druh === 'plynny' ? ELIPSOID + PLYNNA : PEVNA),
@@ -338,14 +352,14 @@ export function ciziPlaneta(n: NebeBitvy, z: Zadani): { zadani: Zadani; atmosfer
   }
   const okraj = druh === 'plynny' ? pal[2] : { ledovy: 0x9fc8ff, poustni: pal[2], oceansky: [0x4a90ff, 0x48c0c0, 0x7a7cff][paleta % 3], lavovy: 0xff6a2a, mrtvy: 0x9aa0a8 }[druh]
   const KOREKCE: Record<Druh, [Tri, Tri]> = {
-    plynny: [[0.94, 0.97, 1.08], [1.05, 1.0, 0.92]], ledovy: [[0.90, 0.98, 1.12], [1.0, 1.01, 1.0]], poustni: [[0.97, 0.96, 1.06], [1.08, 1.0, 0.88]],
-    oceansky: [[0.93, 1.0, 1.08], [1.03, 1.0, 0.95]], lavovy: [[1.06, 0.94, 0.94], [1.08, 0.98, 0.88]], mrtvy: [[0.95, 0.98, 1.06], [1.02, 1.0, 0.97]],
+    plynny: [[0.94, 0.97, 1.08], [1.03, 1.0, 0.96]], ledovy: [[0.90, 0.98, 1.12], [1.0, 1.01, 1.0]], poustni: [[0.97, 0.96, 1.06], [1.04, 1.0, 0.94]],
+    oceansky: [[0.93, 1.0, 1.08], [1.03, 1.0, 0.95]], lavovy: [[1.05, 0.95, 0.96], [1.04, 0.99, 0.94]], mrtvy: [[0.95, 0.98, 1.06], [1.02, 1.0, 0.97]],
   }
-  return { zadani: { ...z, sila, barva: new T.Color(z.barva).lerp(new T.Color(1, 1, 1), 0.5).getHex(), albedo: [p.x, p.y, p.z], cizi }, atmosfera: okraj, korekce: KOREKCE[druh] }
+  return { zadani: { ...z, sila, barva: new T.Color(z.barva).lerp(new T.Color(1, 1, 1), druh === 'ledovy' ? 0.55 : 0.2).getHex(), albedo: [p.x, p.y, p.z], cizi }, atmosfera: okraj, korekce: KOREKCE[druh] }
 }
 
 function pripravSvet(r: T.WebGLRenderer, kvalita: number, m: MistoPlanety, n: NebeBitvy, druh: Druh, jeVzduch: boolean) {
-  const { pal, barvy, un } = recept(druh, n.id), cap = 90 - m.uhel, C = (h: number) => new T.Color(h)
+  const { pal, barvy, un } = recept(druh, n.id), prum = barvy.reduce((a, c, i) => a.addScaledVector(c, VAHY[druh][i]), new T.Vector3()), cap = 90 - m.uhel, C = (h: number) => new T.Color(h)
   // cíl (velký vír, nebo nejpestřejší kraj) má ležet mezi místem pod bojištěm a okrajem na straně slunce, tam se kamera dívá nejvíc
   let cil: [number, number]
   if (druh === 'plynny') { const v = (un.uVir.value as T.Vector4[])[0]; cil = [T.MathUtils.clamp(Math.asin(v.y) / RAD, -38, 38), Math.atan2(v.x, v.z) / RAD] } else cil = nejhezci(r, druh, un)
@@ -368,7 +382,7 @@ function pripravSvet(r: T.WebGLRenderer, kvalita: number, m: MistoPlanety, n: Ne
     sirka, delka, uklid: () => { for (const c of cile) c.dispose() },
     uniformy: {
       uMapa: { value: mapa }, uMraky: { value: mraky }, uZare: { value: zare }, uL: { value: osy }, uRoz: { value: pul }, uTex: { value: roz }, uVysk: { value: VYSKA[druh] }, uDel: { value: new T.Vector2(Math.cos(lo), Math.sin(lo)) },
-      uOvz: { value: C(pal[2]).lerp(C(0xffffff), 0.15) }, uA: { value: barvy[0] }, uB: { value: barvy[1] }, uC: { value: barvy[2] }, uD: { value: barvy[3] }, uZar2: { value: 0.95 }, uStinM: { value: stinM },
+      uOvz: { value: C(pal[2]).lerp(C(0xffffff), 0.15) }, uA: { value: barvy[0] }, uB: { value: barvy[1] }, uC: { value: barvy[2] }, uD: { value: barvy[3] }, uZar2: { value: 0.95 }, uStinM: { value: stinM }, uPrum: { value: prum },
       ...(jeVzduch ? {} : { uStrop: { value: 0.002 } }),
     },
   }
